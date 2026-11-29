@@ -6,7 +6,8 @@ second, manually maintained list and preserves the exact identifiers emitted
 by the game server in kill logs.
 
 The reference data also contains bandages, supplies and construction tools.
-Those entries cannot meaningfully be restricted by the seeding kill rule and
+Log spellings and later additions supplement the reference snapshot below.
+Non-weapon entries cannot meaningfully be restricted by the seeding kill rule and
 are deliberately omitted from the settings catalogue.
 """
 
@@ -83,7 +84,48 @@ for _weapon in HLLVWeapon.all():
         continue
 
     HLLV_WEAPONS[_weapon.id] = _weapon_type
+    # M72 and M79 have trailing spaces in the reference snapshot.
+    # Preserve both the reference name and the name emitted in kill logs.
+    HLLV_WEAPONS.setdefault(_weapon.id.strip(), _weapon_type)
     if _team := _logical_team(_weapon):
         HLLV_WEAPON_SIDES[_weapon.id] = _team
+        HLLV_WEAPON_SIDES.setdefault(_weapon.id.strip(), _team)
+
+# Inherit classifications for observed alternative log spellings.
+_LOG_ALIASES = {
+    "M16A1 - 30 rounds": "M16A1",
+    "Dhsk": "Dhsk [NVA Boat]",
+    "M2 Browning": "M2 Browning [US Boat]",
+    "M60D": "M60D [US Transport Helicopter]",
+}
+for _alias, _canonical in _LOG_ALIASES.items():
+    if _alias in HLLV_WEAPONS:
+        continue
+    HLLV_WEAPONS[_alias] = HLLV_WEAPONS[_canonical]
+    if _team := HLLV_WEAPON_SIDES.get(_canonical):
+        HLLV_WEAPON_SIDES.setdefault(_alias, _team)
+
+# M14 and SKS arrived in Update 1.5, Thompson in Patch 1.7.
+# https://www.hellletloose.com/blog/hllv-2026-roadmap
+# https://hellletloose.com/blog/hllv-patch-1-7
+_ADDITIONAL_WEAPONS = {
+    "M14": (WeaponType.Infantry, Team.ALLIES),
+    "SKS Bayonet": (WeaponType.Infantry, Team.AXIS),
+    "M1A1 Thompson": (WeaponType.Infantry, Team.ALLIES),
+    "Artillery Strike": (WeaponType.Commander, None),
+    "BOMBING RUN": (WeaponType.Commander, None),
+    "NAPALM STRIKE": (WeaponType.Commander, None),
+    "PRECISION STRIKE": (WeaponType.Commander, None),
+    "STRAFING RUN": (WeaponType.Commander, None),
+}
+for _name, (_kind, _team) in _ADDITIONAL_WEAPONS.items():
+    if _name in HLLV_WEAPONS:
+        continue
+    HLLV_WEAPONS[_name] = _kind
+    if _team:
+        HLLV_WEAPON_SIDES.setdefault(_name, _team)
+
+# UNKNOWN/Unknown carry no identity. BARBED WIRE and FireSpot have no
+# supported combat-weapon class or unambiguous faction assignment.
 
 __all__ = ["HLLV_WEAPONS", "HLLV_WEAPON_SIDES"]
