@@ -63,6 +63,21 @@ jobs:
 
   test-discord-service:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: discord_test
+          POSTGRES_PASSWORD: discord_test
+          POSTGRES_DB: discord_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U discord_test -d discord_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
     defaults:
       run:
         working-directory: discord_service
@@ -73,6 +88,20 @@ jobs:
           python-version: '3.13'
       - run: pip install '.[test]'
       - run: python -m pytest -q
+      - name: Run dedicated Discord PostgreSQL regressions without skips
+        env:
+          DISCORD_SERVICE_DATABASE_URL: postgresql+psycopg://discord_test:discord_test@localhost:5432/discord_test
+          DISCORD_LANGUAGE_DEDICATED_TEST_DB: 'yes'
+          DISCORD_SERVICE_SECRET: ci-only-discord-secret-not-for-production-0001
+          DISCORD_SERVICE_DRY_RUN: 'true'
+        run: |
+          python -m pytest -v --junitxml=test-results/discord-postgres.xml tests/test_incident_language_postgres.py
+          python - <<'PY'
+          import xml.etree.ElementTree as ET
+          report = ET.parse('test-results/discord-postgres.xml').getroot()
+          assert len(report.findall('.//testcase')) == 3, 'Expected all three PostgreSQL regressions'
+          assert not any(report.findall('.//' + tag) for tag in ('skipped', 'failure', 'error')), 'PostgreSQL regressions must pass without skips'
+          PY
 
   build-admin-ui:
     runs-on: ubuntu-latest
@@ -249,3 +278,14 @@ jobs:
           PYTHONPATH=. python -m django test api.test_live_view --settings=rconweb.rconweb.test_settings --verbosity=1
           PYTHONPATH=. python -m django test api.test_leadership_vote --settings=rconweb.rconweb.test_settings --verbosity=1
           PYTHONPATH=. python ./rconweb/manage.py test api.test_eventador_control --settings=rconweb.eventador_test_settings --verbosity=1
+      - name: Run previously skipped DST regression without skips
+        run: |
+          export HLL_DB_URL=postgresql://${HLL_DB_USER}:${HLL_DB_PASSWORD}@${HLL_DB_HOST}:${HLL_DB_HOST_PORT}/${HLL_DB_NAME}
+          export HLL_REDIS_URL=redis://${HLL_REDIS_HOST}:${HLL_REDIS_PORT}/${HLL_REDIS_DB}
+          PYTHONPATH=. pytest -v --junitxml=test-results/report-dst.xml tests/test_report_admin.py::test_report_session_token_uses_absolute_connect_time_across_dst
+          python - <<'PY'
+          import xml.etree.ElementTree as ET
+          report = ET.parse('test-results/report-dst.xml').getroot()
+          assert len(report.findall('.//testcase')) == 1, 'Expected the report session DST regression'
+          assert not any(report.findall('.//' + tag) for tag in ('skipped', 'failure', 'error')), 'DST regression must pass without skips'
+          PY

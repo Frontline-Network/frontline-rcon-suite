@@ -120,6 +120,25 @@ zugestellt und die KI als nicht verfügbar markiert. Fällt Discord oder der
 Frontline-Dienst aus, hält die Outbox das Ereignis mit exponentiellem Backoff zur
 erneuten Zustellung vor; CRCON und Mobile Admin bleiben funktionsfähig.
 
+## Antworten auf Voice-Rückfragen im Spiel
+
+Auf die Frage, ob der Spieler inzwischen im Voice antwortet, genügt das
+angezeigte **Ja/Nein** beziehungsweise **Yes/No**. Die bisherigen Kurzbefehle
+wie `!voice ja`, `!voice nein`, `!voice yes` und `!voice no` sowie die alten
+Antworten mit Fallnummer bleiben kompatibel.
+
+Ist der Zielspieler unklar, antwortet der Melder nur mit dessen genauem
+Spielernamen. Dafür muss genau eine Zielklärung für diesen Melder offen sein;
+der Bot prüft weiterhin Sitzung, Karte und die ursprüngliche Spielerposition.
+Der bisherige Befehl `!voice <Fallnummer> target <Spielername>` bleibt nutzbar.
+Ungültige Voice-Befehle erhalten während einer offenen Rückfrage einmalig den
+passenden Antworthinweis. Normale Chatnachrichten bleiben normale Nachrichten,
+solange sie keinen eindeutig passenden Zielnamen für diese Rückfrage enthalten.
+
+Bei einem getrennten Update zuerst den zentralen Discord-Dienst aktualisieren:
+Er akzeptiert den neuen Übersetzungskatalog und weiterhin den Katalog aus
+v0.9.36. Danach können die RCON-Instanzen mit den vereinfachten Hinweisen folgen.
+
 ## Betriebsstatus und Diagnose
 
 `GET /api/discord/v1/status` liefert ausschließlich technische Zustände aus

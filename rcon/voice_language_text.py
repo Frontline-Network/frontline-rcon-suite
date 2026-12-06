@@ -128,11 +128,11 @@ TEXT = {
         "Antwoord in de chat met {yes} of {no}.",
     ),
     "pc_clarify": (
-        "Antworte mit !voice {case} target <Spielername>. Deine Antwort im Chat kann sichtbar sein.",
-        "Reply with !voice {case} target <player name>. Your chat reply may be visible.",
-        "Réponds avec !voice {case} target <nom du joueur>. Ta réponse dans le chat peut être visible.",
-        "Odpowiedz: !voice {case} target <nazwa gracza>. Inni mogą zobaczyć twoją odpowiedź na czacie.",
-        "Antwoord met !voice {case} target <spelersnaam>. Je chatantwoord kan zichtbaar zijn.",
+        "Antworte im Chat nur mit dem genauen Spielernamen. Deine Antwort kann sichtbar sein.",
+        "Reply in chat with only the exact player name. Your reply may be visible.",
+        "Réponds dans le chat uniquement par le nom exact du joueur. Ta réponse peut être visible.",
+        "Odpowiedz na czacie samą dokładną nazwą gracza. Inni mogą zobaczyć twoją odpowiedź.",
+        "Antwoord in de chat alleen met de exacte spelersnaam. Je antwoord kan zichtbaar zijn.",
     ),
     "discord_reply": (
         "Discord → Meine Meldungen",
@@ -234,7 +234,5 @@ def valid_templates(texts):
         ) != re.findall(r"!\w+", source):
             return False
         if key == "pc_reply" and fields != expected:
-            return False
-        if key == "pc_clarify" and "!voice {case} target " not in value:
             return False
     return True
