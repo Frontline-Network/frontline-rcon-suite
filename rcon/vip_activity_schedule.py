@@ -100,31 +100,39 @@ def prior_playday_players(sess, sessions, contacts, family, now):
         or_(*windows), matching_connection).distinct()}
 
 
-def invitation_key(contacts, had_another_day, start, now):
-    """The previous durable contact identifies the next distinct opportunity."""
+def invitation_key(contacts, had_another_day, start, now, *, cooldown_hours=24,
+                   min_session_minutes=15):
+    """Invite once per cooldown after the configured minimum session time."""
     invitations = [contact for contact in contacts if contact.rule == "unverified"]
     # A previously activated trial is incompatible with a fresh acquisition offer.
-    if any(contact.rule.startswith("trial_") for contact in contacts):
+    if any(contact.rule.startswith(("trial_", "paid_")) for contact in contacts):
+        return None
+    if now - start < timedelta(minutes=min_session_minutes):
         return None
     if not invitations:
-        minimum = 15 if had_another_day else 45
-        if now - start >= timedelta(minutes=minimum):
-            return "invitation"
-        return None
+        return "invitation"
     last = max(invitations, key=lambda contact: (contact.at, contact.id))
-    minimum_days = 60 if len(invitations) >= 2 else 14
-    if now - last.at < timedelta(days=minimum_days) or now - start < timedelta(minutes=15):
-        return None
-    if not had_another_day or play_day(start) <= play_day(last.at):
+    if now - last.at < timedelta(hours=cooldown_hours):
         return None
     return f"after-{last.id}"
 
 
 def budget_available(contacts, session_id, now):
-    return (
-        not any(contact.session_id == session_id for contact in contacts)
-        and sum(contact.at > now - timedelta(days=28) for contact in contacts) < 2
-    )
+    """Keep one personal VIP contact per visit, without a monthly quota."""
+    return not any(contact.session_id == session_id for contact in contacts)
+
+
+def status_already_attempted(contacts, rule, fingerprint):
+    """Each trial or paid state has its own durable, once-per-period delivery."""
+    for contact in contacts:
+        if contact.rule != rule:
+            continue
+        parts = contact.fingerprint.split(":", 2)
+        if len(parts) != 3 or parts[0] not in {"v2", "a1"}:
+            return True
+        if parts[2] in {fingerprint, "single"}:
+            return True
+    return False
 
 
 def separate_visit(sess, row):

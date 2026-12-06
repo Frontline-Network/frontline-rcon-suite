@@ -20,6 +20,9 @@ class VipLifecycleMessagesType(TypedDict, total=False):
     trial_active: str
     trial_expiring: str
     trial_expired: str
+    paid_active: str
+    paid_expiring: str
+    paid_expired: str
 
 
 class VipLifecycleCampaignType(TypedDict, total=False):
@@ -37,11 +40,15 @@ class VipLifecycleCampaignsType(TypedDict, total=False):
     trial_active: VipLifecycleCampaignType
     trial_expiring: VipLifecycleCampaignType
     trial_expired: VipLifecycleCampaignType
+    paid_active: VipLifecycleCampaignType
+    paid_expiring: VipLifecycleCampaignType
+    paid_expired: VipLifecycleCampaignType
 
 
 class VipLifecycleConfigType(TypedDict, total=False):
     enabled: bool
     activity_model: bool
+    invitation_cooldown_hours: int
     server_family: Literal["hll", "hll_vietnam"]
     expiry_window_hours: int
     # Accepted for backwards compatibility with v0.6.0. New configurations
@@ -66,6 +73,9 @@ _PREVIOUS_VIP_INVITATION = (
 
 
 VIP_LIFECYCLE_DEFAULT_MESSAGES = {
+    "paid_active": "Dein VIP ist aktiv. Danke für deine Unterstützung! Infos: fln.gg/vip",
+    "paid_expiring": "Dein VIP endet am {expires_at}. Jetzt verlängern: fln.gg/vip",
+    "paid_expired": "Dein VIP endete am {expires_at}. Wieder VIP holen: fln.gg/vip",
     "unverified": (
         "Gratis-VIP: Öffne https://fln.gg/mein-konto/spielidentitaeten/ am Handy. "
         "Suche deinen Spielernamen und fordere den Code an. Gib den Code aus der privaten Spielnachricht auf der Webseite ein."
@@ -110,6 +120,21 @@ class VipLifecycleCampaign(BaseModel):
 
 
 class VipLifecycleCampaigns(BaseModel):
+    paid_active: VipLifecycleCampaign = Field(
+        default_factory=lambda: VipLifecycleCampaign(
+            enabled=False, message=VIP_LIFECYCLE_DEFAULT_MESSAGES["paid_active"]
+        )
+    )
+    paid_expiring: VipLifecycleCampaign = Field(
+        default_factory=lambda: VipLifecycleCampaign(
+            enabled=False, message=VIP_LIFECYCLE_DEFAULT_MESSAGES["paid_expiring"]
+        )
+    )
+    paid_expired: VipLifecycleCampaign = Field(
+        default_factory=lambda: VipLifecycleCampaign(
+            enabled=False, message=VIP_LIFECYCLE_DEFAULT_MESSAGES["paid_expired"]
+        )
+    )
     unverified: VipLifecycleCampaign = Field(
         default_factory=lambda: VipLifecycleCampaign(
             message=VIP_LIFECYCLE_DEFAULT_MESSAGES["unverified"]
@@ -149,6 +174,7 @@ class VipLifecycleConfig(BaseModel):
 
     enabled: bool = Field(default=False, strict=True)
     activity_model: bool = Field(default=False, strict=True)
+    invitation_cooldown_hours: int = Field(default=24, ge=24, le=2160)
     server_family: Literal["hll", "hll_vietnam"] = "hll_vietnam"
     expiry_window_hours: int = Field(default=48, ge=1, le=168)
     status_cache_seconds: int = Field(default=60, ge=30, le=900)

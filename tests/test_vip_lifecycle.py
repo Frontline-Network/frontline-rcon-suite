@@ -180,15 +180,12 @@ def test_delivery_key_ignores_expiry_edits_and_separates_grants_and_modes():
     assert key(status(), True) != key(status())
 
 
-def test_paid_or_ambiguous_players_never_receive_advertising():
-    assert (
-        classify_status(
-            status(has_purchased_vip=True, grant_source="paid"),
-            now=NOW,
-            expiry_window_hours=48,
-        )
-        is None
-    )
+def test_paid_players_match_paid_rules_and_ambiguous_statuses_are_ignored():
+    assert classify_status(
+        status(has_purchased_vip=True, grant_source="paid"),
+        now=NOW,
+        expiry_window_hours=48,
+    ).rule == "paid_active"
     assert (
         classify_status(status(status_known=False), now=NOW, expiry_window_hours=48)
         is None

@@ -20,6 +20,21 @@ EOS = re.compile(r"[0-9a-fA-F]{32}")
 IDENTITIES = "https://fln.gg/mein-konto/spielidentitaeten/"
 SHOP = "https://fln.gg/community/vip/"
 COPY = {
+    "paid_active": {
+        "de": "Dein VIP ist aktiv. Danke für deine Unterstützung! Infos: fln.gg/vip",
+        "en": "Your VIP is active. Thanks for your support! Info: fln.gg/vip",
+        "fr": "Ton VIP est actif. Merci pour ton soutien ! Infos : fln.gg/vip",
+    },
+    "paid_expiring": {
+        "de": "Dein VIP endet am {expires_at}. Jetzt verlängern: fln.gg/vip",
+        "en": "Your VIP ends on {expires_at}. Renew now: fln.gg/vip",
+        "fr": "Ton VIP se termine le {expires_at}. Renouvelle-le : fln.gg/vip",
+    },
+    "paid_expired": {
+        "de": "Dein VIP endete am {expires_at}. Wieder VIP holen: fln.gg/vip",
+        "en": "Your VIP ended on {expires_at}. Get VIP again: fln.gg/vip",
+        "fr": "Ton VIP a pris fin le {expires_at}. Retrouve ton accès VIP : fln.gg/vip",
+    },
     "unverified": {
         "de": f"Teste Vietnam-VIP 7 Tage gratis. Öffne am Handy {IDENTITIES} und verknüpfe deinen Spieler. Kein Abo.",
         "en": f"Try Vietnam VIP free for 7 days. Open {IDENTITIES} on your phone and link your player. No subscription.",
@@ -67,7 +82,8 @@ def _frontline_offer():
 def render_activity_message(*, rule, player_id, source, translations=None, reminder=False, expires_at=None):
     locale = preferred_language(player_id)
     frontline = _frontline_offer()
-    if frontline and reminder and rule == "unverified":
+    if (frontline and reminder and rule == "unverified"
+            and source.strip() == VIP_LIFECYCLE_DEFAULT_MESSAGES.get(rule)):
         variants = COPY["reminder"]
     elif frontline and source.strip() == VIP_LIFECYCLE_DEFAULT_MESSAGES.get(rule):
         variants = {**COPY[rule], **(translations or {})}
@@ -81,7 +97,7 @@ def render_activity_message(*, rule, player_id, source, translations=None, remin
         text = variants.get(locale) or variants.get("en", "")
     if not text.strip():
         return ""
-    if rule in {"trial_expiring", "trial_expired"} or "{expires_at}" in text:
+    if rule in {"trial_expiring", "trial_expired", "paid_expiring", "paid_expired"} or "{expires_at}" in text:
         try:
             end = datetime.fromisoformat(expires_at.replace("Z", "+00:00")) if isinstance(expires_at, str) else expires_at
             if not isinstance(end, datetime) or end.tzinfo is None:
@@ -167,7 +183,7 @@ def handle_chat_vip_ads(rcon, event):
 
 
 def activity_window_open(sess, *, server_number, now):
-    """Only confirmed intermissions are suitable; stop early if a new round starts."""
+    """Allow live play while leaving space for the end-of-match messages."""
     wall_now = datetime.fromtimestamp(now.timestamp())  # log_lines stores host-local wall time
     latest = sess.execute(select(LogLine.type, LogLine.event_time).where(
         LogLine.server == str(server_number),
@@ -175,8 +191,8 @@ def activity_window_open(sess, *, server_number, now):
         LogLine.event_time >= wall_now - timedelta(seconds=120),
         LogLine.event_time <= wall_now,
     ).order_by(LogLine.event_time.desc(), LogLine.id.desc()).limit(1)).first()
-    if latest is None or latest.type != "MATCH ENDED":
-        return False
+    if latest is None or latest.type == "MATCH START":
+        return True
     age = (wall_now - latest.event_time).total_seconds()
     if age < 20:
         return False

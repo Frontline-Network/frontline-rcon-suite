@@ -39,4 +39,16 @@ const fr = {
   },
 };
 
+Object.assign(fr.settings.campaigns.vipLifecycle, {
+  activityHelp: "Messages personnels adaptés au statut du VIP d’essai et acheté, en respectant le temps de jeu minimum et les délais entre contacts.",
+  activityFrequency: "Une fois par visite, avec un délai entre contacts",
+  oncePerTrial: "Une fois par phase d’essai",
+  oncePerPaidPeriod: "Une fois par phase du VIP acheté",
+});
+Object.assign(fr.settings.campaigns.vipLifecycle.rules, {
+  paid_active: { title: "VIP acheté actif", description: "La période achetée est active au-delà de la fenêtre de rappel." },
+  paid_expiring: { title: "VIP acheté bientôt expiré", description: "La période achetée se termine dans la fenêtre de rappel configurée." },
+  paid_expired: { title: "VIP acheté expiré", description: "La période achetée est terminée et aucun VIP n’est actif sur ce serveur." },
+});
+
 export default fr;
