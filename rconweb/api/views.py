@@ -21,7 +21,7 @@ from discord.utils import escape_markdown
 from rcon.api_commands import get_rcon_api
 from rcon.commands import HLLCommandFailedError
 from rcon.blacklist import InvalidBlacklistExpiration
-from rcon.connection import HLLServerError
+from rcon.connection import HLLCommandError, HLLServerError
 from rcon.discord import send_to_discord_audit
 from rcon.operational_health import rcon_latency_tracker
 from rcon.system_usage import system_usage_sampler
@@ -250,6 +250,7 @@ def expose_api_endpoint(
         arguments = {}
         failure = False
         rcon_unavailable = False
+        upstream_status = None
         others = None
         error: str | None = None
         errors_as_json: bool = False
@@ -372,6 +373,22 @@ def expose_api_endpoint(
         except HLLCommandFailedError as e:
             failure = True
             error = e.args[0] if e.args else None
+        except HLLServerError as exc:
+            # A game/protocol failure is not an unexpected application bug.
+            # The command may have taken effect, so preserve an unknown outcome
+            # and never replay it or turn it into a successful response.
+            failure = True
+            upstream_status = (
+                504 if isinstance(exc, HLLCommandError) and exc.status_code == 504 else 502
+            )
+            logger.warning(
+                "Game server did not confirm RCON command %s (%s)",
+                command_name, type(exc).__name__,
+            )
+            error = (
+                "The game server did not confirm the command. Its outcome is unknown; "
+                "check the current state before trying again."
+            )
         except (TimeoutError, OSError):
             logger.exception(
                 "RCON command %s timed out or could not reach the game server",
@@ -424,7 +441,9 @@ def expose_api_endpoint(
                 forward_results=others,
                 version=TAG_VERSION,
             ),
-            status=504 if rcon_unavailable else (400 if error is not None else 200),
+            status=upstream_status or (
+                504 if rcon_unavailable else (400 if error is not None else 200)
+            ),
         )
 
         rcon_latency_tracker.record(
