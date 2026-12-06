@@ -197,6 +197,54 @@ def test_trial_phases_are_separate_and_new_grants_have_no_monthly_quota(pilot):
     assert p.tick()["sent"] == 0           # the same expired phase is not repeated
 
 
+def test_paid_phases_and_renewal_use_durable_period_claims(pilot):
+    p = pilot
+    p.visit(BASE, 15)
+    expires = p.now + timedelta(days=7)
+    p.state.update(verified=True, grant_source="paid", has_purchased_vip=True,
+                   vip_active=True, expires_at=expires.isoformat())
+    for rule in vip.PAID_RULES:
+        getattr(p.config.campaigns, rule).enabled = True
+    p.ctl._native_vip_member_ids.return_value = {PLAYER}
+    with p.session() as sess:
+        sess.add(PlayerVIP(player_id_id=p.dbid, server_number=3, expiration=expires))
+
+    assert p.preview()["eligible"]
+    assert p.tick()["sent"] == 1
+    p.visit(BASE + timedelta(days=1), 15)
+    assert p.tick()["sent"] == 0  # same active period, new visit
+
+    p.visit(BASE + timedelta(days=6), 15)
+    assert p.tick()["sent"] == 1
+    p.visit(BASE + timedelta(days=6, hours=2), 15)
+    assert p.tick()["sent"] == 0  # expiring phase already recorded
+
+    p.visit(BASE + timedelta(days=8), 15)
+    p.state["vip_active"] = False
+    # Stale website expiry cannot override a current native entitlement.
+    assert p.tick()["sent"] == 0
+    p.ctl._native_vip_member_ids.return_value = set()
+    assert p.tick()["sent"] == 1
+    p.visit(BASE + timedelta(days=9), 15)
+    assert p.tick()["sent"] == 0
+
+    p.visit(BASE + timedelta(days=10), 15)
+    renewed = p.now + timedelta(days=30)
+    p.state.update(vip_active=True, expires_at=renewed.isoformat())
+    p.ctl._native_vip_member_ids.return_value = {PLAYER}
+    with p.session() as sess:
+        sess.query(PlayerVIP).filter_by(player_id_id=p.dbid).one().expiration = renewed
+    assert p.tick()["sent"] == 1
+    assert p.tick()["sent"] == 0
+    with p.session() as sess:
+        deliveries = sess.query(VipLifecycleDelivery).order_by(VipLifecycleDelivery.id).all()
+        assert [d.rule for d in deliveries] == [
+            "paid_active", "paid_expiring", "paid_expired", "paid_active",
+        ]
+        assert all(d.status == "sent" for d in deliveries)
+        assert deliveries[0].status_fingerprint != deliveries[-1].status_fingerprint
+
+
 def test_parallel_claim_on_separate_servers(pilot):
     p = pilot
     if not p.pg:
