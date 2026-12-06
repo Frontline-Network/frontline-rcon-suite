@@ -22,7 +22,8 @@ def test_recipient_language_reminder_and_expiry(monkeypatch):
         rule=rule, player_id=EOS, source=kwargs.pop("source", VIP_LIFECYCLE_DEFAULT_MESSAGES[rule]), **kwargs)
     monkeypatch.setattr(offers, "preferred_language", lambda _: "fr")
     assert "téléphone" in render("unverified")
-    assert "prioritaire" in render("unverified", source="Original", translations={"fr":"Première invitation"}, reminder=True)
+    assert render("unverified", source="Original", translations={"fr":"Première invitation"}, reminder=True).startswith("Première invitation")
+    assert "prioritaire" in render("unverified", reminder=True)
     assert render("unverified", source="Original", translations={"fr":"Mon invitation"}).startswith("Mon invitation")
     assert "2026-11-28 12:00 UTC" in render("trial_expiring", expires_at="2026-11-28T13:00:00+01:00")
     assert render("trial_expiring", expires_at=None) == ""
@@ -76,7 +77,7 @@ def test_quiet_window_protects_stats_witness_actions_and_new_round(db, monkeypat
             return offers.activity_message_allowed(sess, server_number=3, player_db_id=db_id, player_id=EOS, now=NOW)
         stats = EndMatchStatsUserConfig(enabled=True, include_squads=True)
         monkeypatch.setattr(EndMatchStatsUserConfig, "load_from_db", classmethod(lambda cls, **kw: stats))
-        assert not allowed()  # no recent, confirmed match end
+        assert allowed()  # live play does not require a recent match end
         marker("MATCH ENDED", 65)
         assert not allowed()  # squad leaderboard may still be queued
         stats.enabled = False
@@ -104,4 +105,4 @@ def test_quiet_window_protects_stats_witness_actions_and_new_round(db, monkeypat
         assert not allowed()
         offers.set_activity_consent(sess, EOS, True, chosen_at=datetime.now(timezone.utc)+timedelta(seconds=1))
         marker("MATCH START", 1)
-        assert not allowed()
+        assert allowed()

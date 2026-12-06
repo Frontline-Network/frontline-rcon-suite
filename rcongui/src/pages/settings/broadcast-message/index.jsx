@@ -60,6 +60,9 @@ const createCampaign = (index = 0) => ({
 });
 
 const VIP_LIFECYCLE_DEFAULT_MESSAGES = {
+  paid_active: "Dein VIP ist aktiv. Danke für deine Unterstützung! Infos: fln.gg/vip",
+  paid_expiring: "Dein VIP endet am {expires_at}. Jetzt verlängern: fln.gg/vip",
+  paid_expired: "Dein VIP endete am {expires_at}. Wieder VIP holen: fln.gg/vip",
   unverified:
     "Gratis-VIP: Öffne https://fln.gg/mein-konto/spielidentitaeten/ am Handy. Suche deinen Spielernamen und fordere den Code an. Gib den Code aus der privaten Spielnachricht auf der Webseite ein.",
   trial_active:
@@ -89,7 +92,7 @@ const createVipLifecycleConfig = () => ({
   campaigns: Object.fromEntries(
     Object.entries(VIP_LIFECYCLE_DEFAULT_MESSAGES).map(([rule, message]) => [
       rule,
-      createVipLifecycleCampaign(message),
+      { ...createVipLifecycleCampaign(message), enabled: !rule.startsWith("paid_") },
     ])
   ),
 });
@@ -99,7 +102,7 @@ const normalizeConfig = (config) => {
   const lifecycleConfig = config?.vip_lifecycle ?? {};
   const lifecycleSettings = { ...lifecycleConfig };
   delete lifecycleSettings.messages;
-  const lifecycleCampaigns = Object.fromEntries(
+  const lifecycleCampaigns = { ...lifecycleConfig.campaigns, ...Object.fromEntries(
     Object.entries(lifecycleDefaults.campaigns).map(([rule, defaults]) => [
       rule,
       {
@@ -111,7 +114,7 @@ const normalizeConfig = (config) => {
           defaults.message,
       },
     ])
-  );
+  ) };
   return {
     enabled: Boolean(config?.enabled),
     randomize: Boolean(config?.randomize),

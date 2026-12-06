@@ -8,20 +8,53 @@ import {
 
 const path = "/settings/broadcast-message";
 
-test("activity-based VIP settings expose translations and suppress one-off trial prompts", async ({ page }) => {
+test("activity-based VIP settings expose translations and each trial phase", async ({ page }) => {
   const main = await openDemoPage(page, path);
   const shell = main.getByTestId("campaign-workbench");
   await shell.getByRole("navigation", { name: "Kampagnenbereiche" })
     .getByRole("button", { name: /^VIP-Lebenszyklus/ }).click();
   await shell.getByLabel("Aktivitätsabhängige VIP-Hinweise").check();
-  await expect(shell.getByText("Während der aktiven Probe pausiert")).toBeVisible();
-  await expect(shell.getByText("Höchstens zwei Angebote in 28 Tagen")).toBeVisible();
+  await expect(shell.getByText("Während der aktiven Probe pausiert")).toHaveCount(0);
+  await expect(shell.getByText("Einmal pro Besuch, mit Kontaktabstand")).toBeVisible();
+  await expect(shell.getByText("Einmal je Phase des Probe-VIP").first()).toBeVisible();
+  await expect(shell.getByText("Einmal je Phase der gekauften Laufzeit").first()).toBeVisible();
   await shell.getByText("Sprachvarianten bearbeiten").first().click();
   const translation = shell.getByLabel("English", { exact: true }).first();
   await translation.fill("Free VIP trial on your phone");
   await expect(translation).toHaveValue("Free VIP trial on your phone");
   await expect(shell.getByTestId("config-dirty-indicator")).toBeVisible();
   await expectNoHorizontalPageOverflow(page);
+});
+
+test("paid VIP campaign switches and translated messages survive saving", async ({ page }) => {
+  const main = await openDemoPage(page, path);
+  const shell = main.getByTestId("campaign-workbench");
+  const openVip = () => shell.getByRole("navigation", { name: "Kampagnenbereiche" })
+    .getByRole("button", { name: /^VIP-Lebenszyklus/ }).click();
+  await openVip();
+  await shell.getByLabel("Aktivitätsabhängige VIP-Hinweise").check();
+  for (const rule of ["paid_active", "paid_expiring", "paid_expired"]) {
+    const card = shell.getByTestId(`vip-campaign-${rule}`);
+    await expect(card.getByLabel("Aktiviert", { exact: true })).not.toBeChecked();
+    await card.getByLabel("Aktiviert", { exact: true }).check();
+    const suffix = rule === "paid_active" ? "" : " {expires_at}";
+    await card.getByLabel("Persönliche Ingame-Nachricht", { exact: true }).fill(`VIP ${rule}${suffix}`);
+    await card.getByText("Sprachvarianten bearbeiten").click();
+    await card.getByLabel("English", { exact: true }).fill(`Paid VIP ${rule}${suffix}`);
+  }
+  await shell.getByRole("button", { name: "Speichern", exact: true }).click();
+  await expect(shell.getByTestId("config-dirty-indicator")).toHaveCount(0);
+  await openVip();
+  for (const rule of ["paid_active", "paid_expiring", "paid_expired"]) {
+    const card = shell.getByTestId(`vip-campaign-${rule}`);
+    const suffix = rule === "paid_active" ? "" : " {expires_at}";
+    await expect(card.getByLabel("Aktiviert", { exact: true })).toBeChecked();
+    await expect(card.getByLabel("Persönliche Ingame-Nachricht", { exact: true })).toHaveValue(`VIP ${rule}${suffix}`);
+    if ((await card.locator("details").getAttribute("open")) === null) {
+      await card.getByText("Sprachvarianten bearbeiten").click();
+    }
+    await expect(card.getByLabel("English", { exact: true })).toHaveValue(`Paid VIP ${rule}${suffix}`);
+  }
 });
 
 for (const [viewportName, viewport] of Object.entries(VIEWPORTS)) {

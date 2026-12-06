@@ -215,6 +215,62 @@ def test_hllv_legacy_catalog_preserves_historical_layer_metadata():
     assert layer.game_mode is GameMode.WARFARE
 
 
+@pytest.mark.parametrize(
+    ("suffix", "mode", "attackers"),
+    [
+        ("warfare", GameMode.WARFARE, None),
+        ("domination", GameMode.DOMINATION, None),
+        ("conquest", GameMode.CONQUEST, None),
+        ("offensiveus", GameMode.OFFENSIVE, Team.ALLIES),
+        ("offensivenva", GameMode.OFFENSIVE, Team.AXIS),
+    ],
+)
+def test_khe_sanh_layers_follow_existing_vietnam_conventions(suffix, mode, attackers):
+    canonical_id = f"wdevg_{suffix}_day"
+    layer = HLLV_PROFILE.parse_layer(canonical_id)
+
+    assert layer.id == canonical_id
+    assert layer.map.id == "WDEV_G"
+    assert layer.map.pretty_name == "Khe Sanh"
+    assert layer.map.tag == "KHE"
+    assert layer.map.allies.name == "us"
+    assert layer.map.axis.name == "nva"
+    assert layer.game_mode is mode
+    assert layer.attackers is attackers
+    assert layer.environment.value == "day"
+    assert layer.pretty_name.startswith("Khe Sanh ")
+    assert layer.image_name == "wdev_g-day.webp"
+    assert HLLV_PROFILE.maps["wdev_g"] is layer.map
+    assert HLLV_PROFILE.maps["wdevg"] is layer.map
+    assert "wdev_g" not in HLL_PROFILE.maps
+    assert canonical_id not in HLL_PROFILE.layers
+    assert (Path("assets/images/maps") / layer.image_name).is_file()
+    assert (Path("assets/images/maps/icons") / layer.image_name).is_file()
+
+
+@pytest.mark.parametrize(
+    "alias",
+    [
+        "WDEVG_WARFARE_DAY",
+        "WDEV_G_warfare_day",
+        "wdev_g_warfare",
+        "khe_sanh_warfare_day",
+        "khe_sanh_warfare",
+    ],
+)
+def test_khe_sanh_layer_aliases_resolve_to_the_canonical_id(alias):
+    layer = HLLV_PROFILE.parse_layer(alias)
+    assert layer.id == "wdevg_warfare_day"
+    assert layer.map.pretty_name == "Khe Sanh"
+
+
+@pytest.mark.parametrize("side", ["us", "nva"])
+def test_khe_sanh_offensive_alias_preserves_attackers(side):
+    layer = HLLV_PROFILE.parse_layer(f"WDEV_G_offensive_{side}_day")
+    assert layer.id == f"wdevg_offensive{side}_day"
+    assert layer.attacking_faction.name == side
+
+
 def test_hllv_catalog_map_images_exist():
     map_images = Path("assets/images/maps")
     map_icons = map_images / "icons"
