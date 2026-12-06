@@ -291,6 +291,7 @@ const VipLifecyclePanel = ({ value, onChange, initialStatus }) => {
             return (
               <Paper
                 key={rule}
+                data-testid={`vip-campaign-${rule}`}
                 variant="outlined"
                 sx={{
                   p: 2,
