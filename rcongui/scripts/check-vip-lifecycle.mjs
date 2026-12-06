@@ -26,7 +26,7 @@ for (const rule of ["paid_active", "paid_expiring", "paid_expired"]) {
 const panel = fs.readFileSync(new URL("src/pages/settings/broadcast-message/VipLifecyclePanel.jsx", root), "utf8");
 assert.ok(!panel.includes('value.activity_model && rule === "trial_active"'));
 for (const locale of ["de", "en", "fr"]) {
-  const text = fs.readFileSync(new URL("src/i18n/locales/" + locale + ".js", root), "utf8");
+  const text = fs.readFileSync(new URL("src/i18n/locales/" + (locale === "fr" ? "fr-campaigns" : locale) + ".js", root), "utf8");
   for (const rule of ["paid_active", "paid_expiring", "paid_expired"]) assert.ok(text.includes(rule + ":"));
 }
 console.log("Paid messages and unknown future fields survive the editor; new defaults remain disabled.");
