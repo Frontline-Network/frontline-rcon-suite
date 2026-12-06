@@ -90,7 +90,7 @@ def test_paid_copy_never_promises_a_free_trial(monkeypatch, rule, locale):
     c = getattr(VipLifecycleConfig().campaigns, rule)
     text = messages.render_activity_message(rule=rule, player_id=PLAYER, source=c.message,
         expires_at="2026-12-10T12:00:00Z")
-    assert "fln.gg/vip" in text and "!vipads off" in text
+    assert "fln.gg/vip" in text and "!vipads" not in text
     assert "{expires_at}" not in text
     assert not any(word in text.lower() for word in ("probe", "trial", "essai", "gratis", "free", "gratuit"))
     if rule != "paid_active":

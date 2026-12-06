@@ -16,10 +16,10 @@ def test_custom_short_invitation_is_used_for_initial_and_repeat_contacts(monkeyp
     monkeypatch.setattr(messages, "_frontline_offer", lambda: True)
     text = messages.render_activity_message(rule="unverified", player_id="test", source=COPY["de"],
         translations=COPY, reminder=reminder)
-    assert text.startswith(COPY[locale] + "\n")
+    assert text == COPY[locale]
     assert text.count("fln.gg/vip/start") == 1
     assert "spielidentitaeten" not in text
-    assert "!vipads off" in text
+    assert "!vipads" not in text
 
 
 def test_stock_reminder_is_preserved_for_unmodified_stock_campaign(monkeypatch):
@@ -40,5 +40,5 @@ def test_bilingual_preference_uses_the_same_address_in_both_languages(monkeypatc
     monkeypatch.setattr(messages, "_frontline_offer", lambda: True)
     text = messages.render_activity_message(rule="unverified", player_id="test", source=COPY["de"],
         translations=COPY, reminder=True)
-    assert text.startswith(COPY["de"] + "\n" + COPY["en"])
+    assert text == COPY["de"] + "\n" + COPY["en"]
     assert text.count("fln.gg/vip/start") == 2
