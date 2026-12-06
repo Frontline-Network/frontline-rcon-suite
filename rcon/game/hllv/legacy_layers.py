@@ -4,7 +4,7 @@
 allowed to drop obsolete IDs.  CRCON also reads historical rounds, where a
 removed ID must still render with its original map, mode and factions.  Keep
 the initial HLLV catalogue here as a deliberately small, declarative snapshot
-and extend it whenever the game changes an identifier.
+and extend it whenever the game changes or adds an identifier.
 """
 
 from __future__ import annotations
@@ -19,7 +19,7 @@ from rcon.maps import Environment, Faction, GameMode, Layer, Map, Orientation, T
 logger = getLogger(__name__)
 
 # Bump this whenever a new game build changes or removes an HLLV identifier.
-HLLV_LEGACY_CATALOG_VERSION = "2026.09.27.1"
+HLLV_LEGACY_CATALOG_VERSION = "2026.12.06.1"
 
 
 @dataclass(frozen=True)
@@ -33,6 +33,9 @@ class _MapDefinition:
 
 
 _MAP_DEFINITIONS = (
+    # Pre-release support follows the launch maps' day-layer conventions.
+    # Verify Khe Sanh's sector orientation against the released map.
+    _MapDefinition("wdevg", "WDEV_G", "Khe Sanh", "KHE", "Khe Sanh", Orientation.VERTICAL),
     _MapDefinition("wdeve", "WDEV_E", "Cam Ranh Port", "CAM", "Cam Ranh", Orientation.HORIZONTAL),
     _MapDefinition("wdevd", "WDEV_D", "Đăk Tô Airfield", "DAK", "Đăk Tô", Orientation.HORIZONTAL),
     _MapDefinition("wdevc", "WDEV_C", "Huế Outskirts", "HUE", "Huế", Orientation.VERTICAL),
@@ -104,7 +107,7 @@ def _human_map_aliases(definition: _MapDefinition) -> tuple[str, ...]:
     ascii_name = unicodedata.normalize("NFKD", definition.name.lower().replace("đ", "d"))
     ascii_name = "".join(char for char in ascii_name if not unicodedata.combining(char))
     ascii_name = ascii_name.replace(" ", "_")
-    return tuple(dict.fromkeys((definition.layer_prefix, normalized, ascii_name)))
+    return tuple(dict.fromkeys((definition.layer_prefix, definition.map_id.lower(), normalized, ascii_name)))
 
 
 # Aliases cover IDs observed before the explicit ``_day`` suffix as well as

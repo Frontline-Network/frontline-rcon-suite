@@ -1,8 +1,7 @@
 """HLL Vietnam map data.
 
-The catalog is intentionally isolated even while it only contains the unknown
-fallback. Known HLLV maps and layers can be added here without changing shared
-RCON command code or risking a lookup in the WW2 catalog.
+The catalog combines upstream reference data with locally retained HLLV maps
+and layers, including pre-release additions, without consulting the WW2 catalog.
 """
 
 import hllrcon
