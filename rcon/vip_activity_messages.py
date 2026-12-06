@@ -106,12 +106,7 @@ def render_activity_message(*, rule, player_id, source, translations=None, remin
         except (ValueError, OverflowError):
             return ""
         text = text.replace("{expires_at}", date) if "{expires_at}" in text else f"{text} ({date})"
-    footer = {
-        "de": "Angebote aus: !vipads off oder Discord → Meine Meldungen.",
-        "en": "Turn off offers: !vipads off or Discord → My reports.",
-        "fr": "Désactiver les offres : !vipads off ou Discord → Mes signalements.",
-    }
-    return text.strip() + "\n" + footer.get(locale, footer["en"])
+    return text.strip()
 
 
 def opted_out_player_ids(sess, player_ids):
