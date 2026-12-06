@@ -6704,4 +6704,16 @@ en.releaseHighlights = {
   saveFailed: "The reminder could not be postponed. Please try again.",
 };
 
+Object.assign(en.settings.campaigns.vipLifecycle, {
+  activityHelp: "Personal messages matching trial and purchased VIP status, respecting minimum play time and contact intervals.",
+  activityFrequency: "Once per visit, with a contact interval",
+  oncePerTrial: "Once per trial phase",
+  oncePerPaidPeriod: "Once per purchased VIP phase",
+});
+Object.assign(en.settings.campaigns.vipLifecycle.rules, {
+  paid_active: { title: "Purchased VIP active", description: "The purchased period is active beyond the notice window." },
+  paid_expiring: { title: "Purchased VIP ending soon", description: "The purchased period ends inside the configured notice window." },
+  paid_expired: { title: "Purchased VIP expired", description: "The purchased period has ended and there is no active VIP on this server." },
+});
+
 export default mergeMissingTranslations(en, enMasterFallback);

@@ -22,7 +22,8 @@ import { useTranslation } from "react-i18next";
 import { isFakeMode } from "@/mirage/demo-data";
 import { cmd } from "@/utils/fetchUtils";
 
-const RULES = ["unverified", "trial_active", "trial_expiring", "trial_expired"];
+const RULES = ["unverified", "trial_active", "trial_expiring", "trial_expired",
+  "paid_active", "paid_expiring", "paid_expired"];
 
 const fakePreview = {
   available: true,
@@ -287,14 +288,6 @@ const VipLifecyclePanel = ({ value, onChange, initialStatus }) => {
         >
           {RULES.map((rule) => {
             const campaign = value.campaigns[rule];
-            if (value.activity_model && rule === "trial_active") {
-              return (
-                <Paper key={rule} variant="outlined" sx={{ p: 2 }}>
-                  <Typography variant="subtitle2">{t("settings.campaigns.vipLifecycle.rules.trial_active.title")}</Typography>
-                  <Typography variant="body2" color="text.secondary">{t("settings.campaigns.vipLifecycle.activeTrialPaused")}</Typography>
-                </Paper>
-              );
-            }
             return (
               <Paper
                 key={rule}
@@ -346,6 +339,8 @@ const VipLifecyclePanel = ({ value, onChange, initialStatus }) => {
                         ? "settings.campaigns.vipLifecycle.activityFrequency"
                         : rule === "unverified"
                         ? "settings.campaigns.vipLifecycle.onceReturning"
+                        : rule.startsWith("paid_")
+                        ? "settings.campaigns.vipLifecycle.oncePerPaidPeriod"
                         : "settings.campaigns.vipLifecycle.oncePerTrial"
                     )}
                     sx={{ alignSelf: "flex-start" }}

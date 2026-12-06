@@ -42,11 +42,16 @@ RULE_UNVERIFIED = "unverified"
 RULE_TRIAL_ACTIVE = "trial_active"
 RULE_TRIAL_EXPIRING = "trial_expiring"
 RULE_TRIAL_EXPIRED = "trial_expired"
+RULE_PAID_ACTIVE = "paid_active"
+RULE_PAID_EXPIRING = "paid_expiring"
+RULE_PAID_EXPIRED = "paid_expired"
+PAID_RULES = (RULE_PAID_ACTIVE, RULE_PAID_EXPIRING, RULE_PAID_EXPIRED)
 RULES = (
     RULE_UNVERIFIED,
     RULE_TRIAL_ACTIVE,
     RULE_TRIAL_EXPIRING,
     RULE_TRIAL_EXPIRED,
+    *PAID_RULES,
 )
 _cache_lock = threading.Lock()
 _status_cache: dict[tuple[str, str], tuple[float, dict[str, Any]]] = {}
@@ -110,6 +115,8 @@ def classify_status(
         return None
 
     if status.get("verified") is False:
+        if status.get("has_purchased_vip") is True or status.get("grant_source") == "paid":
+            return None
         return LifecycleDecision(
             RULE_UNVERIFIED,
             _fingerprint_status(status, RULE_UNVERIFIED),
@@ -118,11 +125,9 @@ def classify_status(
     if status.get("verified") is not True:
         return None
 
-    # Paid customers never receive lifecycle advertising, active or expired.
-    if status.get("has_purchased_vip") is True:
-        return None
-
-    if status.get("grant_source") != "trial":
+    paid = status.get("has_purchased_vip") is True and status.get("grant_source") == "paid"
+    trial = status.get("has_purchased_vip") is False and status.get("grant_source") == "trial"
+    if not paid and not trial:
         return None
 
     expires_at = parse_utc_timestamp(status.get("expires_at"))
@@ -132,17 +137,15 @@ def classify_status(
     if status.get("vip_active") is True and expires_at > now:
         remaining = expires_at - now
         rule = (
-            RULE_TRIAL_EXPIRING
+            (RULE_PAID_EXPIRING if paid else RULE_TRIAL_EXPIRING)
             if remaining <= timedelta(hours=expiry_window_hours)
-            else RULE_TRIAL_ACTIVE
+            else (RULE_PAID_ACTIVE if paid else RULE_TRIAL_ACTIVE)
         )
         return LifecycleDecision(rule, _fingerprint_status(status, rule))
 
     if status.get("vip_active") is False and expires_at <= now:
-        return LifecycleDecision(
-            RULE_TRIAL_EXPIRED,
-            _fingerprint_status(status, RULE_TRIAL_EXPIRED),
-        )
+        rule = RULE_PAID_EXPIRED if paid else RULE_TRIAL_EXPIRED
+        return LifecycleDecision(rule, _fingerprint_status(status, rule))
     return None
 
 
@@ -151,6 +154,13 @@ def _fingerprint_status(status: dict[str, Any], rule: str) -> str:
     # offering repeat trials can identify each grant independently of its expiry.
     if rule == RULE_UNVERIFIED:
         return "invitation"
+    if rule in PAID_RULES:
+        # A renewal extends the confirmed entitlement and creates a new period.
+        # The key remains stable across active/expiring/expired and WP metadata changes.
+        end = parse_utc_timestamp(status.get("expires_at"))
+        assert end is not None
+        period = f"paid|{status.get('server_family')}|{end.isoformat()}"
+        return hashlib.sha256(period.encode()).hexdigest()[:48]
     trial_id = status.get("trial_id")
     if not trial_id:
         return "single"
@@ -428,11 +438,10 @@ def _audience_sessions(statuses, server_number, config, now=None):
 
 def _attach_activity(sess, rows, config, now):
     contacts = activity.contacts_by_player(sess, [row["player_db_id"] for row in rows.values()], config)
-    prior_day = activity.prior_playday_players(sess, rows, contacts, config.server_family, now)
     for row in rows.values():
         player = row["player_db_id"]
         row["contacts"] = contacts[player]
-        row["prior_day"] = player in prior_day
+        row["prior_day"] = False
 
 
 def _scheduled_decision(status_decision, row, config, now):
@@ -443,10 +452,16 @@ def _scheduled_decision(status_decision, row, config, now):
     if row["start"] is None or not activity.budget_available(row["contacts"], row["session_id"], now):
         return None
     if status_decision.rule == RULE_UNVERIFIED:
-        key = activity.invitation_key(row["contacts"], row["prior_day"], _as_utc(row["start"]), now)
+        key = activity.invitation_key(
+            row["contacts"], row["prior_day"], _as_utc(row["start"]), now,
+            cooldown_hours=config.invitation_cooldown_hours,
+            min_session_minutes=config.campaigns.unverified.min_session_minutes,
+        )
         return LifecycleDecision(RULE_UNVERIFIED, key) if key else None
-    if status_decision.rule in (RULE_TRIAL_EXPIRING, RULE_TRIAL_EXPIRED):
-        if not activity.expiry_already_attempted(row["contacts"], status_decision.status_fingerprint):
+    if status_decision.rule in (RULE_TRIAL_ACTIVE, RULE_TRIAL_EXPIRING, RULE_TRIAL_EXPIRED, *PAID_RULES):
+        if not activity.status_already_attempted(
+            row["contacts"], status_decision.rule, status_decision.status_fingerprint
+        ):
             return status_decision
     return None
 
@@ -476,14 +491,25 @@ def _can_contact(sess, *, row, player_id, server_number, config, decision, statu
     stored = sess.query(PlayerVIP.expiration).filter(
         PlayerVIP.player_id_id == pid, PlayerVIP.server_number == server_number,
         PlayerVIP.expiration > now).scalar()
-    # A server-listed VIP may be a trial. A longer or indefinite grant (including
-    # manual/reward/seed VIP) precludes even the trial purchase reminder.
-    if (key or player_id) in native or stored is not None:
+    listed = (key or player_id) in native
+    if decision.rule in PAID_RULES:
+        end = parse_utc_timestamp(status.get("expires_at"))
+        if status.get("grant_source") != "paid" or status.get("has_purchased_vip") is not True or end is None:
+            return False
+        if decision.rule == RULE_PAID_EXPIRED:
+            # A renewed/manual/reward entitlement on this server must never be
+            # described as expired while the WordPress status catches up.
+            if listed or stored is not None:
+                return False
+        elif not listed or stored is None or _as_utc(stored) > end:
+            return False
+    # A longer manual/reward grant precludes a trial expiry/purchase reminder.
+    elif listed or stored is not None:
         trial_end = parse_utc_timestamp(status.get("expires_at"))
-        if (decision.rule != RULE_TRIAL_EXPIRING or trial_end is None
+        if (decision.rule not in (RULE_TRIAL_ACTIVE, RULE_TRIAL_EXPIRING) or trial_end is None
                 or stored is None or _as_utc(stored) > trial_end):
             return False
-    return activity.separate_visit(sess, row) and activity_message_allowed(
+    return activity_message_allowed(
         sess, player_db_id=pid, player_id=player_id, server_number=server_number, now=now)
 
 

@@ -55,6 +55,7 @@ def pilot(request, monkeypatch):
         monkeypatch.setenv("FRONTLINE_VIP_LIFECYCLE_ENABLED", "true")
         monkeypatch.setenv("HLL_GAME", "hllv")
         config = VipLifecycleConfig(enabled=True, activity_model=True)
+        config.campaigns.unverified.min_session_minutes = 15
         ctl = Mock()
         ctl.get_player_ids.return_value = [("Test", PLAYER)]
         ctl._native_vip_member_ids.return_value = set()
@@ -113,9 +114,9 @@ class Pilot:
         return vip.preview(self.ctl, self.config)["players"][0]
 
 
-def test_first_repeat_backoff_and_dry_run(pilot):
+def test_configured_wait_daily_contacts_without_monthly_quota_and_dry_run(pilot):
     p = pilot
-    p.visit(BASE, 44)
+    p.visit(BASE, 14)
     assert not p.preview()["eligible"]
     p.now += timedelta(minutes=1)
     assert p.preview()["eligible"]
@@ -124,33 +125,34 @@ def test_first_repeat_backoff_and_dry_run(pilot):
     p.config.test_mode = False
     assert p.tick()["sent"] == 1
     assert p.tick()["sent"] == 0
-    p.visit(BASE + timedelta(days=14), 45, server=4)
-    assert p.tick()["sent"] == 0   # only one distinct later play day
-    p.visit(BASE + timedelta(days=15), 15)
+    p.visit(BASE + timedelta(days=1), 14, server=4)
+    assert p.tick()["sent"] == 0   # less than 24 hours since the first contact
+    p.now += timedelta(minutes=1)
     assert p.preview()["eligible"]
     assert p.tick()["sent"] == 1
     assert [c.args[1] for c in p.ctl.message_player_info.call_args_list] == ["Invitation", "Reminder"]
-    p.visit(BASE + timedelta(days=31), 15)
-    assert p.tick()["sent"] == 0
-    p.visit(BASE + timedelta(days=75), 14)
+    p.visit(BASE + timedelta(days=2), 15)
+    assert p.tick()["sent"] == 1   # a third contact is allowed within 28 days
+    p.visit(BASE + timedelta(days=3), 14)
     assert p.tick()["sent"] == 0
     p.now += timedelta(minutes=2)
     assert p.tick()["sent"] == 1
     with p.session() as sess:
         assert [r.message for r in sess.query(VipLifecycleDelivery)
-                .filter_by(test_mode=False).order_by(VipLifecycleDelivery.id)] == ["Invitation", "Reminder", "Reminder"]
+                .filter_by(test_mode=False).order_by(VipLifecycleDelivery.id)] == ["Invitation", "Reminder", "Reminder", "Reminder"]
 
 
 def test_legacy_dates_family_and_failed_protect(pilot):
     p = pilot
     p.visit(BASE, 15, exact=False, game=1, closed=True)
     p.visit(BASE + timedelta(days=1), 15)
-    assert p.tick()["sent"] == 0   # wrong game history
+    assert p.preview()["eligible"]   # a prior matching play day is no longer required
     p.visit(BASE + timedelta(days=2), 15, exact=False)
     p.ctl.message_player_info.side_effect = TimeoutError("unknown")
     assert p.tick()["sent"] == 0
     p.ctl.message_player_info.side_effect = None
-    p.visit(BASE + timedelta(days=3), 45, server=4)
+    assert p.tick()["sent"] == 0   # an uncertain attempt is never immediately retried
+    p.visit(BASE + timedelta(days=2, hours=12), 45, server=4)
     assert p.tick()["sent"] == 0
     with p.session() as sess:
         assert sess.query(VipLifecycleDelivery).one().status == "failed"
@@ -176,21 +178,23 @@ def test_native_vip_credit_stale_status_and_uncertain_roster(pilot, monkeypatch)
     p.ctl.message_player_info.assert_not_called()
 
 
-def test_trial_cap_and_legacy_grants(pilot):
+def test_trial_phases_are_separate_and_new_grants_have_no_monthly_quota(pilot):
     p = pilot
     p.visit(BASE, 45)
     assert p.tick()["sent"] == 1
     p.state.update(verified=True, grant_source="trial", vip_active=True, trial_id="grant",
                    expires_at=(p.now+timedelta(days=7)).isoformat())
-    assert not p.preview()["eligible"]    # no generic active-trial notice
+    assert not p.preview()["eligible"]    # one VIP contact per current session
     p.visit(BASE + timedelta(days=6), 25)
     assert p.tick()["sent"] == 1
     p.state.update(trial_id="next", expires_at=(p.now+timedelta(hours=10)).isoformat())
     p.visit(BASE + timedelta(days=6, hours=2), 25, server=4)
-    assert p.tick()["sent"] == 0           # two promotional contacts in 28 days
+    assert p.tick()["sent"] == 1           # a new grant is not blocked by a monthly quota
     p.state.update(trial_id="grant", vip_active=False)
     p.visit(BASE + timedelta(days=35), 25)
-    assert p.tick()["sent"] == 0           # no second expiry notice for same grant
+    assert p.tick()["sent"] == 1           # expired is its own phase after expiring
+    p.visit(BASE + timedelta(days=36), 25)
+    assert p.tick()["sent"] == 0           # the same expired phase is not repeated
 
 
 def test_parallel_claim_on_separate_servers(pilot):
@@ -211,18 +215,19 @@ def test_parallel_claim_on_separate_servers(pilot):
     assert sum(key is not None for key in claimed) == 1
 
 
-def test_quick_switches_do_not_reset_same_visit_across_rule_changes(pilot):
+def test_new_phase_can_use_a_later_session_but_switches_do_not_repeat_it(pilot):
     p = pilot
     p.visit(BASE, 45)
     assert p.tick()["sent"] == 1
     p.state.update(verified=True, grant_source="trial", vip_active=True, trial_id="grant",
                    expires_at=(p.now+timedelta(days=1)).isoformat())
     p.visit(p.now + timedelta(minutes=1), 180, server=4)
-    assert not p.preview()["eligible"]
+    assert p.preview()["eligible"]
+    assert p.tick()["sent"] == 1
     p.visit(p.now + timedelta(minutes=1), 60)
     assert p.tick()["sent"] == 0
     p.visit(p.now + timedelta(minutes=30), 15)
-    assert p.tick()["sent"] == 1
+    assert p.tick()["sent"] == 0
 
 
 def test_old_simulation_is_not_an_invitation_in_the_activity_pilot(pilot):

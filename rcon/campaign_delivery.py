@@ -538,6 +538,22 @@ def send_test_message(ctl, campaign: AutoBroadcastMessage, player_id: str) -> st
     return formatted
 
 
+def _lifecycle_turn_due(server_number: int, *, test_mode: bool = False) -> bool:
+    """Alternate occupied send slots instead of starving VIP behind the queue."""
+    with enter_session() as sess:
+        direct = sess.query(func.max(CampaignDelivery.last_attempt_at)).filter(
+            CampaignDelivery.server_number == server_number).scalar()
+        vip = sess.query(func.max(func.coalesce(
+            VipLifecycleDelivery.last_attempt_at, VipLifecycleDelivery.created_at
+        ))).filter(
+            VipLifecycleDelivery.server_number == server_number,
+            VipLifecycleDelivery.status != "test",
+            or_(VipLifecycleDelivery.test_mode.is_(False),
+                VipLifecycleDelivery.test_mode.is_(test_mode)),
+        ).scalar()
+    return direct is not None and (vip is None or _clock_time(direct) > _clock_time(vip))
+
+
 def run(stop_event=None) -> None:
     from rcon.rcon import get_rcon
     from rcon.vip_lifecycle import (
@@ -573,6 +589,19 @@ def run(stop_event=None) -> None:
                 continue
 
             delivery = None
+            lifecycle_processed = False
+            if (direct_enabled and lifecycle_enabled and config.vip_lifecycle.activity_model
+                    and _lifecycle_turn_due(server_number, test_mode=config.vip_lifecycle.test_mode)):
+                lifecycle_processed = True
+                outcome = process_vip_lifecycle(
+                    ctl, config.vip_lifecycle,
+                    player_message_interval_sec=config.player_message_interval_sec,
+                    player_message_gap_sec=config.player_message_gap_sec,
+                )
+                if outcome["sent"] or outcome["simulated"]:
+                    if wait(stop_event, CHECK_INTERVAL):
+                        return
+                    continue
             if direct_enabled:
                 online_players = _online_players(ctl)
                 active_sessions = _active_sessions(set(online_players), server_number)
@@ -637,9 +666,8 @@ def run(stop_event=None) -> None:
                     )
                 else:
                     finish_delivery(delivery["id"], success=True, now=datetime.utcnow())
-            elif lifecycle_enabled:
-                # Keep lifecycle traffic behind already queued direct campaigns so
-                # a player never receives two campaign messages in one cycle.
+            elif lifecycle_enabled and not lifecycle_processed:
+                # When a direct slot is unused, VIP may use it immediately.
                 process_vip_lifecycle(
                     ctl,
                     config.vip_lifecycle,

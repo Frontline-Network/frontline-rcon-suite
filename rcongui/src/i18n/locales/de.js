@@ -6751,4 +6751,16 @@ de.releaseHighlights = {
   saveFailed: "Die Erinnerung konnte nicht verschoben werden. Bitte versuche es erneut.",
 };
 
+Object.assign(de.settings.campaigns.vipLifecycle, {
+  activityHelp: "Persönliche Meldungen passend zum Status von Probe-VIP und gekauftem VIP. Mindestspielzeit und Kontaktabstände werden berücksichtigt.",
+  activityFrequency: "Einmal pro Besuch, mit Kontaktabstand",
+  oncePerTrial: "Einmal je Phase des Probe-VIP",
+  oncePerPaidPeriod: "Einmal je Phase der gekauften Laufzeit",
+});
+Object.assign(de.settings.campaigns.vipLifecycle.rules, {
+  paid_active: { title: "Gekauftes VIP aktiv", description: "Die gekaufte Laufzeit ist aktiv und endet außerhalb des Hinweisfensters." },
+  paid_expiring: { title: "Gekauftes VIP läuft bald ab", description: "Die gekaufte Laufzeit endet innerhalb des eingestellten Hinweisfensters." },
+  paid_expired: { title: "Gekauftes VIP abgelaufen", description: "Die gekaufte Laufzeit ist beendet; es besteht kein aktives VIP auf dem Server." },
+});
+
 export default mergeMissingTranslations(de, deMasterFallback);

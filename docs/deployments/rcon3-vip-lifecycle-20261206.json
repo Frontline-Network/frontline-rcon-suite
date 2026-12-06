@@ -1,0 +1,106 @@
+{
+  "player_message_interval_sec": 60,
+  "player_message_gap_sec": 60,
+  "vip_lifecycle": {
+    "enabled": true,
+    "activity_model": true,
+    "invitation_cooldown_hours": 24,
+    "server_family": "hll_vietnam",
+    "expiry_window_hours": 48,
+    "status_cache_seconds": 60,
+    "test_mode": false,
+    "campaigns": {
+      "unverified": {
+        "enabled": true,
+        "message": "Server voll? Hol dir 7 Tage VIP gratis – ohne Abo. Jetzt aktivieren: fln.gg/go",
+        "translations": {
+          "de": "Server voll? Hol dir 7 Tage VIP gratis – ohne Abo. Jetzt aktivieren: fln.gg/go",
+          "en": "Server full? Get 7 days of VIP free, with no subscription. Activate now: fln.gg/go",
+          "fr": "Serveur complet ? Profite de 7 jours de VIP gratuits, sans abonnement. Active-le : fln.gg/go"
+        },
+        "min_session_minutes": 15,
+        "min_players": 0,
+        "max_players": 100,
+        "pause_during_seeding": false
+      },
+      "trial_active": {
+        "enabled": true,
+        "message": "Dein Probe-VIP ist aktiv. Bevorzugter Zugang bei vollem Server. Infos: fln.gg/vip",
+        "translations": {
+          "de": "Dein Probe-VIP ist aktiv. Bevorzugter Zugang bei vollem Server. Infos: fln.gg/vip",
+          "en": "Your VIP trial is active. Get priority access when the server is full. Info: fln.gg/vip",
+          "fr": "Ton essai VIP est actif. Accès prioritaire quand le serveur est complet. Infos : fln.gg/vip"
+        },
+        "min_session_minutes": 15,
+        "min_players": 0,
+        "max_players": 100,
+        "pause_during_seeding": false
+      },
+      "trial_expiring": {
+        "enabled": true,
+        "message": "Dein Probe-VIP endet am {expires_at}. Weiter VIP nutzen: fln.gg/vip",
+        "translations": {
+          "de": "Dein Probe-VIP endet am {expires_at}. Weiter VIP nutzen: fln.gg/vip",
+          "en": "Your VIP trial ends on {expires_at}. Keep VIP access: fln.gg/vip",
+          "fr": "Ton essai VIP se termine le {expires_at}. Garde ton accès VIP : fln.gg/vip"
+        },
+        "min_session_minutes": 20,
+        "min_players": 0,
+        "max_players": 100,
+        "pause_during_seeding": false
+      },
+      "trial_expired": {
+        "enabled": true,
+        "message": "Dein Probe-VIP endete am {expires_at}. Wieder VIP holen: fln.gg/vip",
+        "translations": {
+          "de": "Dein Probe-VIP endete am {expires_at}. Wieder VIP holen: fln.gg/vip",
+          "en": "Your VIP trial ended on {expires_at}. Get VIP again: fln.gg/vip",
+          "fr": "Ton essai VIP a pris fin le {expires_at}. Retrouve l’accès VIP : fln.gg/vip"
+        },
+        "min_session_minutes": 15,
+        "min_players": 0,
+        "max_players": 100,
+        "pause_during_seeding": false
+      },
+      "paid_active": {
+        "enabled": true,
+        "message": "Dein VIP ist aktiv. Danke für deine Unterstützung! Infos: fln.gg/vip",
+        "max_players": 100,
+        "min_players": 0,
+        "translations": {
+          "de": "Dein VIP ist aktiv. Danke für deine Unterstützung! Infos: fln.gg/vip",
+          "en": "Your VIP is active. Thanks for your support! Info: fln.gg/vip",
+          "fr": "Ton VIP est actif. Merci pour ton soutien ! Infos : fln.gg/vip"
+        },
+        "min_session_minutes": 15,
+        "pause_during_seeding": false
+      },
+      "paid_expiring": {
+        "enabled": true,
+        "message": "Dein VIP endet am {expires_at}. Jetzt verlängern: fln.gg/vip",
+        "max_players": 100,
+        "min_players": 0,
+        "translations": {
+          "de": "Dein VIP endet am {expires_at}. Jetzt verlängern: fln.gg/vip",
+          "en": "Your VIP ends on {expires_at}. Renew now: fln.gg/vip",
+          "fr": "Ton VIP se termine le {expires_at}. Renouvelle-le : fln.gg/vip"
+        },
+        "min_session_minutes": 20,
+        "pause_during_seeding": false
+      },
+      "paid_expired": {
+        "enabled": true,
+        "message": "Dein VIP endete am {expires_at}. Wieder VIP holen: fln.gg/vip",
+        "max_players": 100,
+        "min_players": 0,
+        "translations": {
+          "de": "Dein VIP endete am {expires_at}. Wieder VIP holen: fln.gg/vip",
+          "en": "Your VIP ended on {expires_at}. Get VIP again: fln.gg/vip",
+          "fr": "Ton VIP a pris fin le {expires_at}. Retrouve ton accès VIP : fln.gg/vip"
+        },
+        "min_session_minutes": 15,
+        "pause_during_seeding": false
+      }
+    }
+  }
+}
