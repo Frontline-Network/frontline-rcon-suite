@@ -226,6 +226,25 @@ def clarify(sess, event, players, now, context=None):
     _reporter_message(sess, event, "clarify")
 
 
+def _open_clarifications(sess, server, pid, stamp, now):
+    return sess.scalars(
+        select(AdminIncidentEvent)
+        .join(AdminIncident)
+        .where(
+            AdminIncident.server_number == server,
+            AdminIncident.source == "chat",
+            AdminIncident.reporter_id == pid,
+            AdminIncident.status == "new",
+            AdminIncident.assigned_to.is_(None),
+            AdminIncidentEvent.event_type == "report_admin",
+            AdminIncidentEvent.payload["status"].as_string() == "voice",
+            AdminIncidentEvent.payload["voice"]["phase"].as_string() == "clarify",
+            AdminIncidentEvent.payload["report_time"].as_float() <= stamp,
+            AdminIncidentEvent.payload["voice"]["deadline"].as_float() > now,
+        )
+    ).all()
+
+
 def clarify_target(server, event_id, pid, name, context, stamp):
     from rcon import report_reason
     from rcon.admin_incidents import player_snapshot, _subject_from_payload
@@ -233,7 +252,13 @@ def clarify_target(server, event_id, pid, name, context, stamp):
     now = time.time()
     with admin.enter_session() as sess:
         admin.votes.lock(sess, server)
-        event = sess.get(AdminIncidentEvent, event_id)
+        if event_id is None:
+            matches = _open_clarifications(sess, server, pid, stamp, now)
+            if len(matches) != 1 or _open_pc_questions(sess, server, pid, stamp, now):
+                return False
+            event = matches[0]
+        else:
+            event = sess.get(AdminIncidentEvent, event_id)
         if not event or event.event_type != "report_admin":
             return False
         i, p = event.incident, event.payload
@@ -525,6 +550,17 @@ def advance(api, server, event_id, context):
                     "No target clarification before deadline",
                 )
             return
+        # A late worker tick must keep the specific unanswered-question receipt,
+        # rather than taking the generic report-age guard in invalid_reason.
+        if v["phase"] == "awaiting_answer" and now >= v["deadline"]:
+            _final(
+                sess,
+                event,
+                "manual",
+                "expired",
+                "No voice witness reply within two minutes",
+            )
+            return
         if problem := admin.invalid_reason(sess, event, context, now):
             _final(sess, event, "manual", "manual", problem)
             return
@@ -536,14 +572,6 @@ def advance(api, server, event_id, context):
             keep_or_simulate(sess, event, now)
             p = event.payload
         if v["phase"] == "awaiting_answer":
-            if now >= v["deadline"]:
-                _final(
-                    sess,
-                    event,
-                    "manual",
-                    "expired",
-                    "No voice witness reply within two minutes",
-                )
             return
         if v["phase"] == "notice_pending":
             sending = "notice_sending"
@@ -795,11 +823,90 @@ def answer(server, case_id, player_id, working, context, *, at=None):
     return _answer(server, case_id, player_id, working, context, at)
 
 
+def _clarify_chat(api, log, server, name):
+    """Ordinary chat is a correction only when one open case accepts that exact name."""
+    from rcon.leadership_vote.domain import event_time
+
+    if not name or len(name) > 255 or name.startswith("!"):
+        return False
+    stamp = event_time(log)
+    pid = str(log.get("player_id_1") or "")
+    now = time.time()
+    if stamp is None or not pid or stamp > now:
+        return False
+    try:
+        # Do not request a live roster for normal chat outside a clarification.
+        with admin.enter_session() as sess:
+            matches = _open_clarifications(sess, server, pid, stamp, now)
+            if len(matches) != 1 or _open_pc_questions(sess, server, pid, stamp, now):
+                return False
+        return clarify_target(server, None, pid, name, admin.read_context(api), stamp)
+    except Exception:
+        admin.logger.exception(
+            "Voice clarification unavailable; ordinary chat flow continues"
+        )
+        return False
+
+
+def _command_hint(server, log):
+    """Queue one contextual usage hint per case, only for its current participant."""
+    from rcon.leadership_vote.domain import event_time
+
+    stamp = event_time(log)
+    pid = str(log.get("player_id_1") or "")
+    now = time.time()
+    if stamp is None or not pid or stamp > now:
+        return
+    with admin.enter_session() as sess:
+        admin.votes.lock(sess, server)
+        for event in admin.pending(sess, server):
+            i, p = event.incident, event.payload
+            v = p.get("voice", {})
+            if (
+                p["status"] != "voice"
+                or i.status != "new"
+                or i.assigned_to
+                or not p["report_time"] <= stamp <= now < v.get("deadline", 0)
+            ):
+                continue
+            if v.get("phase") == "clarify" and i.reporter_id == pid:
+                key, token, locale = (
+                    "pc_clarify",
+                    p["reporter_session"],
+                    v["reporter_language"],
+                )
+            elif (
+                v.get("phase") == "awaiting_answer"
+                and v.get("witness_route") == "pc"
+                and v.get("witness_id") == pid
+                and stamp >= v["question_at"]
+            ):
+                key, token, locale = (
+                    "pc_reply",
+                    v["witness_session"],
+                    v["reply_language"],
+                )
+            else:
+                continue
+            if token is None or admin.session_token(sess, server, pid, now) != token:
+                continue
+            # Repeated malformed input must not fill the queue or repeat receipts.
+            if not sess.scalar(
+                select(AdminIncidentEvent.id).where(
+                    AdminIncidentEvent.idempotency_key == f"voice:{i.id}:{key}"
+                )
+            ):
+                _message(sess, event, key, pid, token, locale=locale)
+            return
+
+
 def handle_chat(api, log, server):
     text = str(log.get("sub_content") or "").strip()
     word = text.casefold()
     if not enabled(server):
         return False
+    if _clarify_chat(api, log, server, text):
+        return True
     if word in _BARE:
         from rcon.leadership_vote.domain import event_time
 
@@ -880,6 +987,8 @@ def handle_chat(api, log, server):
             stamp,
             by_event=True,
         )
+    else:
+        _command_hint(server, log)
     return True
 
 
@@ -943,9 +1052,14 @@ def flush_messages(api, server):
             job.payload = {**p, "status": "expired"}
             return
         case = sess.get(AdminIncidentEvent, p["event_id"])
-        if p["key"] == "discord_reply":
+        if p["key"] in {"discord_reply", "pc_reply", "pc_clarify"}:
             v = case.payload.get("voice", {})
-            if v.get("phase") != "awaiting_answer" or now >= v["deadline"]:
+            phase = "clarify" if p["key"] == "pc_clarify" else "awaiting_answer"
+            if (
+                case.payload["status"] != "voice"
+                or v.get("phase") != phase
+                or now >= v["deadline"]
+            ):
                 job.payload = {**p, "status": "expired"}
                 return
         msg = render(

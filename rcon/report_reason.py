@@ -374,6 +374,7 @@ def finish(sess, event, context, now):
         return
     # Bind to the original event time, never to a reconnect/new incumbent after
     # model latency. enqueue also checks both current database session tokens.
+    revision_before_enqueue = i.revision
     admin.enqueue(
         sess,
         i,
@@ -387,7 +388,10 @@ def finish(sess, event, context, now):
         existing_event=event,
     )
     event.payload = {**event.payload, "reason_analysis": summary}
-    admin.publish(sess, event, event.payload["status"], event.payload["result"])
+    # Voice routing publishes its own transition. Publish only paths that have
+    # not already journaled and queued the result during enqueue.
+    if i.revision == revision_before_enqueue:
+        admin.publish(sess, event, event.payload["status"], event.payload["result"])
     event.payload = {**event.payload, "incident_revision": i.revision}
 
 

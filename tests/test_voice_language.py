@@ -65,9 +65,11 @@ def test_explicit_preference_and_different_language_for_one_report(db):
     assert lang.preferred_language(db, game_id="target") == "nl"
 
 
-@pytest.mark.parametrize('locale',[None,'','not-a-language'])
-def test_missing_or_invalid_voice_language_renders_english(db,locale):
-    assert lang.render(db,'notice_squad',locale)==lang.render(db,'notice_squad','en')
+@pytest.mark.parametrize("locale", [None, "", "not-a-language"])
+def test_missing_or_invalid_voice_language_renders_english(db, locale):
+    assert lang.render(db, "notice_squad", locale) == lang.render(
+        db, "notice_squad", "en"
+    )
 
 
 def test_conflicting_links_never_move_preference(db):
@@ -145,6 +147,15 @@ def test_console_question_and_buttons_fit_without_case_number_or_chat_commands(d
     assert lang.render(db, "still_silent", "de+en") == "Nein / No"
 
 
+def test_target_clarification_does_not_require_a_case_number_or_command(db):
+    for locale in (*BUILTIN, "de+en"):
+        hint = lang.render(db, "pc_clarify", locale, case="9876")
+        assert "!voice" not in hint and "9876" not in hint
+    assert not valid_templates(
+        {**ENGLISH, "pc_clarify": "Use !voice {case} target <name>."}
+    )
+
+
 def test_pc_reply_preserves_bare_words_and_polarity_in_translated_catalogs(db):
     for locale, yes, no in (
         ("de", "ja", "nein"),
@@ -166,7 +177,11 @@ def test_pc_reply_preserves_bare_words_and_polarity_in_translated_catalogs(db):
     db.flush()
     assert lang.render(db, "pc_reply", "es") == "Responde con Yes o No."
     assert lang.render(db, "pc_reply", "de+en") == "Chat: Ja/Yes · Nein/No"
-    for invalid in ["Chat: !voice {yes} / !voice {no}", "Chat: {no} / {yes}", "Chat: sí / no"]:
+    for invalid in [
+        "Chat: !voice {yes} / !voice {no}",
+        "Chat: {no} / {yes}",
+        "Chat: sí / no",
+    ]:
         assert not valid_templates({**ENGLISH, "pc_reply": invalid})
 
 

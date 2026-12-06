@@ -346,6 +346,9 @@ def enqueue(sess, incident, context, now, *, interpreted=None, existing_event=No
         "result": "Nicht eindeutig prüfbar / Cannot validate safely",
         "updated_at": now,
     }
+    if existing_event is not None and "reason_analysis" in existing_event.payload:
+        # Voice routing can publish immediately, including terminal duplicates.
+        payload["reason_analysis"] = existing_event.payload["reason_analysis"]
     event = existing_event or AdminIncidentEvent(
         actor=ACTOR,
         event_type="report_admin",
