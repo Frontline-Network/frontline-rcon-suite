@@ -108,6 +108,9 @@ class WatchStatus:
     noted: Mapping[str, List[datetime]] = field(default_factory=dict)
     warned: Mapping[str, List[datetime]] = field(default_factory=dict)
     punished: Mapping[str, List[datetime]] = field(default_factory=dict)
+    # Explicitly failed Levelmod commands do not count as punishments, but
+    # must still observe the configured interval before a new evaluation.
+    punish_failed_at: Mapping[str, datetime] = field(default_factory=dict)
 
 
 def upgrade_legacy_warning_state(state: WatchStatus) -> WatchStatus:

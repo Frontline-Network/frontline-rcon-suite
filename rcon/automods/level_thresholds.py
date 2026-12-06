@@ -261,6 +261,23 @@ class LevelThresholdsAutomod(WarningConfirmationMixin):
             except Exception:
                 self.logger.exception("tried to cleanup punished time but failed")
 
+    def player_punish_rejected(self, aplayer):
+        """Release an explicit failure without counting it or immediately retrying."""
+        with self.watch_state(aplayer.team, aplayer.squad) as watch_status:
+            key = self.progress_key(aplayer)
+            punishes = watch_status.punished.get(key)
+            if not punishes or punishes[-1] != PENDING_WARNING:
+                return
+            punishes.pop()
+            # Old pickles predate this optional field; keep them readable.
+            if not hasattr(watch_status, "punish_failed_at"):
+                watch_status.punish_failed_at = {}
+            watch_status.punish_failed_at[key] = datetime.now()
+        self.logger.info(
+            "%s Punishment failed; re-evaluating after the configured %ss interval",
+            aplayer.short_repr(), self.config.punish_interval_seconds,
+        )
+
     def punitions_to_apply(
         self,
         team_view,
@@ -568,6 +585,14 @@ class LevelThresholdsAutomod(WarningConfirmationMixin):
             get_team_count(team_view, "allies") + get_team_count(team_view, "axis")
         ) < self.config.min_server_players_for_punish:
             self.logger.debug("Server below min player count for punish")
+            return PunishStepState.WAIT
+
+        last_failure = getattr(watch_status, "punish_failed_at", {}).get(
+            self.progress_key(aplayer)
+        )
+        if last_failure and not is_time(
+            [last_failure], self.config.punish_interval_seconds
+        ):
             return PunishStepState.WAIT
 
         punishes = watch_status.punished.setdefault(self.progress_key(aplayer), [])

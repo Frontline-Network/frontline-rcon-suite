@@ -241,12 +241,23 @@ def _do_punitions(
             # event reservations are eligible for replay of the same log line.
             # The watch state stays pending until the current violation resets.
             if guard_token is None:
-                return
+                return True
             try:
-                action_guard.review(guard_server, aplayer.player_id, guard_token,
-                                    'Automod', reason)
+                return action_guard.review(guard_server, aplayer.player_id, guard_token,
+                                           'Automod', reason) == len(guard_rules)
             except Exception:
                 logger.exception('Could not record the unsuccessful automod attempt')
+                return False
+
+        def resume_levelmod_after_rejection():
+            # Only a server response is eligible. A timeout/lost response or
+            # interrupted send retains the pending marker to prevent replay.
+            for moderator in origins:
+                if isinstance(moderator, LevelThresholdsAutomod):
+                    try:
+                        moderator.player_punish_rejected(aplayer)
+                    except Exception:
+                        logger.exception("Could not release failed Levelmod punishment; watch remains pending")
 
         try:
             if method == ActionMethod.MESSAGE:
@@ -355,7 +366,8 @@ def _do_punitions(
                 close_unsuccessful_attempt('Game server rejected the warning')
         except PunishmentRejected:
             logger.warning("Game server rejected automod punishment")
-            close_unsuccessful_attempt('Game server rejected the punishment')
+            if close_unsuccessful_attempt('Game server rejected the punishment'):
+                resume_levelmod_after_rejection()
         except KickRejected:
             logger.warning("Game server rejected automod kick; it can be retried")
             for moderator in _originating_moderators(mods, aplayer):
@@ -380,7 +392,10 @@ def _do_punitions(
                     # for review rather than guessing a reusable identity.
                     logger.warning('Unconfirmed warning has no verified session/round; retaining action for review')
                 else:
-                    close_unsuccessful_attempt(reason)
+                    closed = close_unsuccessful_attempt(reason)
+                    if (closed and method == ActionMethod.PUNISH
+                            and isinstance(exc, HLLCommandError) and exc.status_code == 500):
+                        resume_levelmod_after_rejection()
 
 
 def do_punitions(
