@@ -165,6 +165,7 @@ for (const viewportName of ["desktop", "mobile"]) {
           .click();
       }
       if (label === "AI & report admin") {
+        await page.getByRole("tab", { name: "Report automation", exact: true }).click();
         const report = page.getByRole("region", {
           name: "Report admin – communication, teamkills & cheat review",
           exact: true,
