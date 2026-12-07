@@ -998,6 +998,24 @@ class HLLServerCtl(ServerCtl):
 class HLLVServerCtl(ServerCtl):
     """Hell Let Loose: Vietnam controller extension point."""
 
+    def add_vip(self, player_id: str, description: str) -> bool:
+        # Current HLLV uses Description; older builds advertised Comment.
+        # Determine the contract before the write, never by replaying AddVip.
+        details = self.exchange("GetClientReferenceData", 2, "AddVip")
+        parameters = details.content_dict.get("dialogueParameters")
+        if not isinstance(parameters, list):
+            raise HLLCommandFailedError("HLL Vietnam did not expose VIP parameters")
+        fields = {
+            parameter.get("iD") for parameter in parameters
+            if isinstance(parameter, dict) and isinstance(parameter.get("iD"), str)
+        }
+        field = "Description" if "Description" in fields else "Comment"
+        if "PlayerId" not in fields or field not in fields:
+            raise HLLCommandFailedError("Unsupported HLL Vietnam VIP contract; no VIP change sent")
+        return self.exchange_success(
+            "AddVip", 2, {"PlayerId": player_id, field: description}
+        )
+
     def get_objective_rows(self) -> List[List[str]]:
         details = self.exchange("GetClientReferenceData", 2, "SetSectorLayout")
         parameters = details.content_dict.get("dialogueParameters") or []
