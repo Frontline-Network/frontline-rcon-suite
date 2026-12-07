@@ -3,7 +3,7 @@ from __future__ import annotations
 import uuid
 from datetime import datetime, timezone
 
-from sqlalchemy import Boolean, DateTime, Integer, String, Text, UniqueConstraint
+from sqlalchemy import Boolean, DateTime, Integer, String, Text, UniqueConstraint, JSON, Float
 from sqlalchemy.orm import Mapped, mapped_column
 
 from .db import Base
@@ -79,6 +79,36 @@ class EventReceipt(Base):
     received_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=lambda: datetime.now(tz=timezone.utc)
     )
+
+
+class ForumCase(Base):
+    """Projection metadata only; names, reports and dialogue stay in CRCON."""
+
+    __tablename__ = "discord_forum_case"
+    __table_args__ = (UniqueConstraint("installation_id", "incident_id"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    installation_id: Mapped[str] = mapped_column(String(64), index=True)
+    incident_id: Mapped[str] = mapped_column(String(36), index=True)
+    forum_id: Mapped[str] = mapped_column(String(32))
+    thread_id: Mapped[str | None] = mapped_column(String(32))
+    section_ids: Mapped[dict] = mapped_column(JSON, default=dict)
+    section_pending: Mapped[dict] = mapped_column(JSON, default=dict)
+    state: Mapped[str] = mapped_column(String(32), default="checking")
+    category: Mapped[str] = mapped_column(String(32), default="other")
+    server_number: Mapped[int] = mapped_column(Integer)
+    last_event_id: Mapped[int] = mapped_column(Integer, default=0)
+    lease_until: Mapped[float] = mapped_column(Float, default=0)
+    create_uncertain: Mapped[bool] = mapped_column(Boolean, default=False)
+    attention: Mapped[bool] = mapped_column(Boolean, default=False)
+    layout: Mapped[str] = mapped_column(String(10), default="forum")
+
+
+class ForumOverview(Base):
+    __tablename__ = "discord_forum_overview"
+    installation_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    message_id: Mapped[str | None] = mapped_column(String(32))
+    lease_until: Mapped[float] = mapped_column(Float, default=0)
+    create_uncertain: Mapped[bool] = mapped_column(Boolean, default=False)
 
 
 class TechnicalUsageMetric(Base):

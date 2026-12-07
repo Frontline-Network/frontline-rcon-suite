@@ -79,3 +79,48 @@ def test_concurrent_revisions_do_not_overwrite_newer_incident_language():
     with SessionLocal() as session:
         mapping = session.query(IncidentMessage).one()
         assert (mapping.last_revision, mapping.discord_language) == (3, "fr")
+
+
+def test_additive_forum_schema_is_safe_during_concurrent_service_startup():
+    from discord_service.app.db import initialize_schema
+    Base.metadata.drop_all(engine)
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        list(pool.map(lambda _: initialize_schema(engine), range(4)))
+    assert {"discord_forum_case", "discord_forum_overview", "discord_incident_message"} <= set(inspect(engine).get_table_names())
+    # Older readers ignore the additive tables and retain all existing columns.
+    assert "discord_language" in {column["name"] for column in inspect(engine).get_columns("discord_incident_message")}
+
+
+def test_concurrent_forum_delivery_has_one_case_and_retries_busy_projection():
+    from threading import Event
+    from unittest.mock import Mock
+    from types import SimpleNamespace
+    from discord_service.app.models import ForumCase
+    from discord_service.tests.test_case_dossier import event
+    Base.metadata.drop_all(engine)
+    Base.metadata.create_all(engine)
+    _seed()
+    started, release = Event(), Event()
+    calls = []
+    def upsert(channel, payload, message=None):
+        calls.append((channel, message))
+        if len(calls) == 1:
+            started.set()
+            assert release.wait(10)
+        return message or str(1000 + len(calls))
+    client = SimpleNamespace(settings=SimpleNamespace(dry_run=True), upsert=upsert)
+    data = event()
+    def send(key):
+        return TestClient(app).post("/v1/events", headers={"Authorization": "Bearer events-test", "Idempotency-Key": key}, json=data)
+    with patch("discord_service.app.main.DiscordClient", return_value=client), ThreadPoolExecutor(max_workers=2) as pool:
+        first = pool.submit(send, "forum-first")
+        assert started.wait(10)
+        try:
+            assert send("forum-second").status_code == 429
+        finally:
+            release.set()
+        assert first.result().status_code == 202
+        assert send("forum-second").status_code == 202
+    with SessionLocal() as session:
+        assert session.query(ForumCase).count() == 1
+        assert set(session.query(ForumCase).one().section_ids) == {"overview", "evidence", "history"}
