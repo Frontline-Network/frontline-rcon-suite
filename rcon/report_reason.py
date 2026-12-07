@@ -12,10 +12,11 @@ def enqueue(sess, incident, context, now, cfg, *, existing_event=None):
     from rcon.models import AdminIncidentEvent
 
     raw = str(incident.raw_message or "")
+    analysis_message = (context or {}).get("assistance_dialogue") or raw
     discord = voice_reports.discord_intake(incident, context)
     if incident.source == "chat" and raw.strip().casefold() == "!admin":
         return True  # The reporter supplies the reason before AI interpretation.
-    if (incident.source != "chat" and not discord) or not re.match(
+    if (incident.source != "chat" and not discord and not (context or {}).get("report_assistance_intake")) or not re.match(
         r"^\s*!admin\b", raw, re.I
     ):
         return True
@@ -39,7 +40,7 @@ def enqueue(sess, incident, context, now, cfg, *, existing_event=None):
         event = existing_event
     stamp = (context or {}).get("event_time")
     if (
-        len(raw) > 4000
+        len(raw) > 4000 or len(analysis_message) > 4000
         or not admin.valid_context(context, now)
         or not isinstance(stamp, (int, float))
         or not 0 <= now - stamp <= 30
@@ -76,7 +77,7 @@ def enqueue(sess, incident, context, now, cfg, *, existing_event=None):
             )
             if k in p
         }
-        for p in players
+        for p in context.get("assistance_original_players", players)
     ]
     event.payload = {
         **event.payload,
@@ -93,6 +94,8 @@ def enqueue(sess, incident, context, now, cfg, *, existing_event=None):
         "incident_revision": incident.revision,
         "original_target_id": incident.target_id,
         "original_message": raw,
+        **({"analysis_message": analysis_message, "assistance_origin_time": context["assistance_origin_time"],
+            "report_assistance_intake": True} if context.get("report_assistance_intake") else {}),
         "reason_request": {"status": "pending", "roster": roster},
     }
     return True
@@ -245,9 +248,10 @@ def finish(sess, event, context, now):
     failure = None
     try:
         decision = ReportReasonDecision.model_validate(assessment.get("decision"))
-        failure = interpretation_failure(i.to_dict(), decision)
+        interpreted_incident = {**i.to_dict(), "raw_message": p.get("analysis_message") or i.raw_message}
+        failure = interpretation_failure(interpreted_incident, decision)
         before = target(
-            i.to_dict(),
+            interpreted_incident,
             request["roster"],
             decision,
             cfg.allow_self_reports,
@@ -255,7 +259,7 @@ def finish(sess, event, context, now):
             bool(p.get("voice_pilot")),
         )
         after = target(
-            i.to_dict(),
+            interpreted_incident,
             context["players"],
             decision,
             cfg.allow_self_reports,
@@ -277,6 +281,10 @@ def finish(sess, event, context, now):
         elif not after:
             failure = "live_target_unresolved"
         elif before != after:
+            failure = "target_identity_changed"
+        elif p.get("assistance_origin_time") and (
+            admin.session_token(sess, i.server_number, after["player_id"], p["assistance_origin_time"]) !=
+            admin.session_token(sess, i.server_number, after["player_id"], now)):
             failure = "target_identity_changed"
         elif not getattr(cfg, decision.rule, False):
             failure = "rule_disabled"
@@ -382,6 +390,7 @@ def finish(sess, event, context, now):
             **context,
             "event_time": p["report_time"],
             "voice_discord_intake": p.get("discord_voice", False),
+            "report_assistance_intake": p.get("report_assistance_intake", False),
         },
         now,
         interpreted=(decision.rule, after),

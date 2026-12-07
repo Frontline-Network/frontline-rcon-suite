@@ -32,6 +32,7 @@ if not any(
         log_stream,
         leadership_vote,
         report_admin,
+        report_assistance,
         name_kicks,
         population_history,
         player_language,

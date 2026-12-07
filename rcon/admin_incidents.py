@@ -1285,7 +1285,8 @@ def mutate_incident(
         else:
             raise ValueError("Unsupported incident operation")
 
-        incident.revision += 1
+        if operation != "note":
+            incident.revision += 1
         incident.updated_at = now
         event = _event(actor, operation, payload)
         event.idempotency_key = idempotency_key
@@ -1467,6 +1468,7 @@ def reserve_incident_action(
     idempotency_key: str,
     confirm_subject_id: str | None = None,
     validate_action_subject: bool = False,
+    expected_revision: int | None = None,
 ) -> tuple[dict, bool]:
     if not idempotency_key or len(idempotency_key) > 64:
         raise ValueError("A valid Idempotency-Key header is required")
@@ -1493,6 +1495,8 @@ def reserve_incident_action(
         ).scalar_one_or_none()
         if not incident:
             raise IncidentNotFound("Incident not found")
+        if expected_revision is not None and incident.revision != expected_revision:
+            raise IncidentConflict("Incident revision changed since action preview")
         if incident.status not in {"new", "claimed"}:
             raise InvalidIncidentTransition(
                 "Only open incidents can receive player actions"
