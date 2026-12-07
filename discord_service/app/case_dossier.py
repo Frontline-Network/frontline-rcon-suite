@@ -17,6 +17,30 @@ STATES = {
     "claimed": "In Bearbeitung",
     "closed": "Abgeschlossen",
 }
+CATEGORIES = {
+    "communication": "Kommunikation",
+    "teamkills": "Teamkills",
+    "cheating": "Cheat-Verdacht",
+    "chat": "Chat",
+    "player_name": "Spielername",
+    "other": "Sonstiges",
+}
+
+
+def category_for(incident):
+    value = (incident.get("assistance") or {}).get("category") or (
+        incident.get("report_admin") or {}
+    ).get("rule")
+    return value if value in CATEGORIES else "other"
+
+
+def thread_title(envelope):
+    category = category_for(envelope.incident)
+    target = " ".join(
+        str(envelope.incident.get("target_name") or "Ungeklärt").split()
+    ).replace("@", "＠")[:25]
+    server = " ".join(envelope.server_name.split())[:20]
+    return f"{'🔴 ' if category == 'cheating' else ''}{server} · {CATEGORIES[category]} · {target} · {envelope.incident_id[:8]}"
 
 
 def case_state(incident):
@@ -71,7 +95,7 @@ def sections(envelope, legacy):
         "allowed_mentions": {"parse": []},
         "embeds": [
             {
-                "title": f"Fallakte · {envelope.server_name}"[:250],
+                "title": thread_title(envelope),
                 "description": f"**{STATES[state]}**\n{_text(why, 1000)}\n\n**Nächster Schritt:** {_text(next_step, 500)}",
                 "fields": [
                     {
@@ -194,10 +218,29 @@ def validate_forum(client, forum_id, guild_id, moderator_roles):
         raise HTTPException(409, "Forum must deny @everyone View Channel")
     me = _request(client, "get", "/users/@me")
     allowed = {str(r) for r in moderator_roles} | {str(me.get("id"))}
-    if any(
-        int(o.get("allow", 0)) & view and str(o.get("id")) not in allowed
+    extra = [
+        o
         for o in overwrites
-    ):
+        if int(o.get("allow", 0)) & view and str(o.get("id")) not in allowed
+    ]
+    if extra:
+        # A managed role tagged for this exact bot is its service identity,
+        # not a general role merely assigned to the bot alongside players.
+        roles = _request(client, "get", f"/guilds/{guild_id}/roles")
+        if not isinstance(roles, list):
+            raise HTTPException(503, "Guild role metadata unavailable")
+        bot_roles = {
+            str(r["id"])
+            for r in roles
+            if r.get("managed") is True
+            and str((r.get("tags") or {}).get("bot_id")) == str(me.get("id"))
+        }
+        extra = [
+            o
+            for o in extra
+            if int(o.get("type", 0)) != 0 or str(o.get("id")) not in bot_roles
+        ]
+    if extra:
         raise HTTPException(409, "Forum grants access outside configured moderators")
     return forum
 
@@ -345,17 +388,11 @@ def project(session, integration, envelope, legacy, client):
             or (envelope.incident.get("report_admin") or {}).get("rule")
             or "other"
         )
-        if category not in {
-            "communication",
-            "teamkills",
-            "cheating",
-            "chat",
-            "player_name",
-            "other",
-        }:
+        if category not in CATEGORIES:
             category = "other"
         available = {str(tag["id"]) for tag in forum.get("available_tags", [])}
-        tags = [str(config.get("tags", {}).get(k)) for k in (state, category)]
+        priority = "priority_high" if category == "cheating" else "priority_normal"
+        tags = [str(config.get("tags", {}).get(k)) for k in (state, category, priority)]
         tags = list(dict.fromkeys(t for t in tags if t in available))[:5]
         if not row.thread_id:
             if row.create_uncertain:
@@ -383,9 +420,7 @@ def project(session, integration, envelope, legacy, client):
                         "post",
                         f"/channels/{forum_id}/threads",
                         json={
-                            "name": f"{envelope.server_name} · {envelope.incident_id[:8]}"[
-                                :100
-                            ],
+                            "name": thread_title(envelope),
                             "message": messages["overview"],
                             "applied_tags": tags,
                             "auto_archive_duration": 1440,
@@ -408,7 +443,11 @@ def project(session, integration, envelope, legacy, client):
                 client,
                 "patch",
                 f"/channels/{row.thread_id}",
-                json={"archived": False, "applied_tags": tags},
+                json={
+                    "archived": False,
+                    "applied_tags": tags,
+                    "name": thread_title(envelope),
+                },
             )
         for section, payload in messages.items():
             upsert_section(session, row, section, row.thread_id, payload, client)
@@ -452,7 +491,7 @@ def open_cases(session, integration, page=0):
             ForumCase.state != "closed",
             ForumCase.thread_id.is_not(None),
         )
-        .order_by(ForumCase.id)
+        .order_by(ForumCase.category != "cheating", ForumCase.id)
     ).all()
     page = max(0, min(page, max(0, (len(rows) - 1) // 15)))
     lines = [

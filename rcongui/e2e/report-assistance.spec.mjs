@@ -114,9 +114,28 @@ test("mobile settings show safe defaults and allow forum setup without enabling 
   await section.getByLabel("Case files in private forum").check();
   await section.getByLabel("Forum ID", { exact: true }).fill("123456789");
   await section
+    .getByText("Set up filter tags (optional)", { exact: true })
+    .click();
+  await section
+    .getByLabel("Forum tag ID · Suspected cheating", { exact: true })
+    .fill("5");
+  await section
+    .getByLabel("Forum tag ID · Prioritized admin review", { exact: true })
+    .fill("6");
+  await section
     .getByRole("button", { name: "Save settings", exact: true })
     .click();
   await expect(section.getByText("Saved", { exact: true })).toBeVisible();
+  await expect
+    .poll(async () =>
+      page.evaluate(
+        async () =>
+          (
+            await (await fetch("/api/discord/v1/assistance/config")).json()
+          ).result.config.forum_tags
+      )
+    )
+    .toMatchObject({ cheating: "5", priority_high: "6" });
   await expect(
     section.getByLabel("Enable player assistance")
   ).not.toBeChecked();

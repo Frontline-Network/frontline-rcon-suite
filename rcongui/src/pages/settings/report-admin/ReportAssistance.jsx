@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
 import {
   Alert,
+  Accordion,
+  AccordionSummary,
+  AccordionDetails,
   Box,
   Button,
   Checkbox,
@@ -11,6 +14,7 @@ import {
   TextField,
   Typography,
 } from "@mui/material";
+import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "@/hooks/useAuth";
 import { canUse } from "@/pages/views/live-map/api";
@@ -69,6 +73,9 @@ const copies = {
     review:
       "Öffentliche Antworten, interne Regeln und Quellen prüfen und bei Bedarf bearbeiten. Änderungen brauchen eine neue Freigabe.",
     tag: "Forum-Tag-ID",
+    filters: "Filter-Tags einrichten (optional)",
+    high: "Priorisierte Admin-Prüfung",
+    normal: "Normale Priorität",
     open: "Offene Vorgänge",
   },
   en: {
@@ -123,6 +130,9 @@ const copies = {
     review:
       "Review and edit public answers, internal rules and their sources. Changes require new approval.",
     tag: "Forum tag ID",
+    filters: "Set up filter tags (optional)",
+    high: "Prioritized admin review",
+    normal: "Normal priority",
     open: "Open cases",
   },
   fr: {
@@ -177,6 +187,9 @@ const copies = {
     review:
       "Vérifiez les réponses publiques, les règles internes et leurs sources. Les modifications nécessitent une nouvelle approbation.",
     tag: "ID du tag du forum",
+    filters: "Configurer les tags de filtre (facultatif)",
+    high: "Vérification admin prioritaire",
+    normal: "Priorité normale",
     open: "Dossiers ouverts",
   },
 };
@@ -292,25 +305,46 @@ export default function ReportAssistance() {
                     setSettings({ ...settings, forum_id: e.target.value })
                   }
                 />
-                {[
-                  ["checking", "Bot prüft"],
-                  ["waiting_player", "Spielerantwort ausstehend"],
-                  ["waiting_admin", "Admin nötig"],
-                  ["claimed", "In Bearbeitung"],
-                  ["closed", "Abgeschlossen"],
-                ].map(([key], index) => (
-                  <TextField
-                    key={key}
-                    label={`${c.tag} · ${c.states[index]}`}
-                    value={settings.forum_tags[key] || ""}
-                    onChange={(e) => {
-                      const tags = { ...settings.forum_tags };
-                      if (e.target.value) tags[key] = e.target.value;
-                      else delete tags[key];
-                      setSettings({ ...settings, forum_tags: tags });
-                    }}
-                  />
-                ))}
+                <Accordion>
+                  <AccordionSummary expandIcon={<ExpandMoreIcon />}>
+                    <Typography>{c.filters}</Typography>
+                  </AccordionSummary>
+                  <AccordionDetails>
+                    <Stack spacing={2}>
+                      {[
+                        ...[
+                          "checking",
+                          "waiting_player",
+                          "waiting_admin",
+                          "claimed",
+                          "closed",
+                        ].map((key, index) => [key, c.states[index]]),
+                        ...[
+                          "communication",
+                          "teamkills",
+                          "cheating",
+                          "chat",
+                          "player_name",
+                          "other",
+                        ].map((key, index) => [key, c.categories[index]]),
+                        ["priority_high", c.high],
+                        ["priority_normal", c.normal],
+                      ].map(([key, title]) => (
+                        <TextField
+                          key={key}
+                          label={`${c.tag} · ${title}`}
+                          value={settings.forum_tags[key] || ""}
+                          onChange={(e) => {
+                            const tags = { ...settings.forum_tags };
+                            if (e.target.value) tags[key] = e.target.value;
+                            else delete tags[key];
+                            setSettings({ ...settings, forum_tags: tags });
+                          }}
+                        />
+                      ))}
+                    </Stack>
+                  </AccordionDetails>
+                </Accordion>
               </>
             )}
             <TextField

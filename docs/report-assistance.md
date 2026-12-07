@@ -33,6 +33,11 @@ Discord-Archivierung schließt einen Fall nicht ab. Historische Textkanal-Fälle
 werden nicht automatisch in das Forum migriert. Doppelmeldungen werden mit dem
 vorhandenen offenen Fall verknüpft; zusätzliche Meldungen sind kein neuer Beweis.
 
+Beitragstitel nennen Server, Kategorie und betroffenen Spieler. Kategorie- und
+Prioritäts-Tags lassen sich unter den optionalen Filter-Einstellungen zuordnen.
+Cheat-Verdacht wird für die menschliche Prüfung priorisiert; dies ist keine
+Feststellung eines Regelverstoßes und erlaubt keine automatische Sanktion.
+
 ## Regel- und Wissensfreigabe
 
 Serverregeln und öffentliche Hilfe werden als Quelle eingegeben. Der vorhandene

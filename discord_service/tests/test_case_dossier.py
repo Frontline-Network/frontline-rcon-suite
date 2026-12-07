@@ -184,6 +184,8 @@ def test_private_forum_denies_public_and_unapproved_access(overwrites, monkeypat
     client = SimpleNamespace(settings=SimpleNamespace(dry_run=False))
 
     def request(client, method, path):
+        if path.endswith("/roles"):
+            return []
         return (
             {"id": "bot"}
             if path == "/users/@me"
@@ -193,6 +195,43 @@ def test_private_forum_denies_public_and_unapproved_access(overwrites, monkeypat
     monkeypatch.setattr(dossier, "_request", request)
     with pytest.raises(HTTPException):
         dossier.validate_forum(client, "800", "123", ["42"])
+
+
+@pytest.mark.parametrize(
+    "managed,owner,permitted",
+    [
+        (True, "bot", True),
+        (False, "bot", False),
+        (True, "other-bot", False),
+        (True, None, False),
+    ],
+)
+def test_private_forum_accepts_only_its_own_managed_bot_role(
+    monkeypatch, managed, owner, permitted
+):
+    client = SimpleNamespace(settings=SimpleNamespace(dry_run=False))
+    forum = {
+        "type": 15,
+        "guild_id": "123",
+        "permission_overwrites": [
+            {"id": "123", "type": 0, "deny": "1024", "allow": "0"},
+            {"id": "777", "type": 0, "deny": "0", "allow": "1024"},
+        ],
+    }
+
+    def request(client, method, path):
+        if path == "/users/@me":
+            return {"id": "bot"}
+        if path.endswith("/roles"):
+            return [{"id": "777", "managed": managed, "tags": {"bot_id": owner}}]
+        return forum
+
+    monkeypatch.setattr(dossier, "_request", request)
+    if permitted:
+        assert dossier.validate_forum(client, "800", "123", ["42"]) == forum
+    else:
+        with pytest.raises(HTTPException):
+            dossier.validate_forum(client, "800", "123", ["42"])
 
 
 def test_archived_case_remains_open_and_overview_is_paginated(network):
@@ -273,3 +312,24 @@ def test_fallback_preserves_forum_history_and_rebinds_legacy_channel(network):
     with SessionLocal() as session:
         assert session.scalar(select(IncidentMessage)).channel_id == "456"
         assert session.scalar(select(ForumCase)).thread_id == "900"
+
+
+def test_case_title_and_priority_tag_make_suspicions_findable_without_deciding_guilt(
+    network, monkeypatch
+):
+    _seed()
+    data = event()
+    data["incident"]["assistance"]["category"] = "cheating"
+    data["incident"]["case_forum"]["tags"]["priority_high"] = "6"
+    monkeypatch.setattr(
+        dossier,
+        "validate_forum",
+        lambda *a: {"available_tags": [{"id": "5"}, {"id": "6"}]},
+    )
+    assert send(data, "priority-case").status_code == 202
+    title = network[1][0]["name"]
+    assert "Cheat-Verdacht" in title and "PrivateTarget" in title
+    assert data["incident_id"][:8] in title and len(title) <= 100
+    assert network[1][0]["applied_tags"] == ["5", "6"]
+    with SessionLocal() as session:
+        assert session.scalar(select(ForumCase)).state == "waiting_admin"
