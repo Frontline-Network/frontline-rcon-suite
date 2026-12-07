@@ -718,16 +718,18 @@ class Rcon(ServerCtl):
     def _struct_ban(self, ban, type_) -> GameServerBanType:
         # '76561197984877751 : nickname "Dr.WeeD" banned for 2 hours on 2020.12.03-12.40.08 for "None" by admin "test"'
         # {'userId': '76561199200242461', 'userName': '', 'timeOfBanning': '2025-10-08T00:20:33.035Z', 'durationHours': 2, 'banReason': 'Test :)', 'adminName': 'Fragger'}
+        # Current HLLV builds use ``username``; retain the older wire format.
+        name = ban["userName"] if "userName" in ban else ban["username"]
         return {
             "type": type_,
-            "name": ban["userName"],
+            "name": name,
             PLAYER_ID: ban["userId"],
             # TODO FIX
             "timestamp": None,
             "ban_time": ban["timeOfBanning"],
             "reason": ban["banReason"],
             "by": ban["adminName"],
-            "raw": f'{ban["userId"]} : nickname "{ban["userName"]}" banned for {ban["durationHours"]} hours on {datetime.fromisoformat(ban["timeOfBanning"]):%Y.%m.%d-%H.%M.%S} for "{ban["banReason"]}" by admin "{ban["adminName"]}"',
+            "raw": f'{ban["userId"]} : nickname "{name}" banned for {ban["durationHours"]} hours on {datetime.fromisoformat(ban["timeOfBanning"]):%Y.%m.%d-%H.%M.%S} for "{ban["banReason"]}" by admin "{ban["adminName"]}"',
         }
 
     def get_bans(self) -> list[GameServerBanType]:
