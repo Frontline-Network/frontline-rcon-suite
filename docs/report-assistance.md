@@ -44,7 +44,9 @@ Serverregeln und öffentliche Hilfe werden als Quelle eingegeben. Der vorhandene
 KI-Zugang erstellt daraus einen Entwurf mit Quellenbelegen. Öffentliche Antworten
 und interne Regeln werden getrennt angezeigt und können bearbeitet oder entfernt
 werden. **Geprüften Entwurf freigeben** speichert eine vom Server vergebene Version,
-Inhaltshash, Zeitpunkt und freigebenden Admin. Jede Freigabe bleibt als eigene
+Inhaltshash, Zeitpunkt und freigebenden Admin. Öffentliche Antworten sind auf 500
+Zeichen begrenzt, damit eine freigegebene Antwort vollständig ins Spiel passt.
+Jede Freigabe bleibt als eigene
 Revision in CRCON erhalten. Ein Entwurf allein aktiviert keine Assistenz.
 Regeländerungen benötigen eine neue Freigabe. Regeländerungen und Änderungen der
 Assistenzkonfiguration stoppen betroffene laufende Abläufe einschließlich ihrer

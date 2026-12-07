@@ -5,7 +5,7 @@ import time
 
 import httpx
 from fastapi import HTTPException
-from sqlalchemy import select
+from sqlalchemy import select, or_
 from sqlalchemy.exc import IntegrityError
 
 from .models import ForumCase, ForumOverview
@@ -489,7 +489,10 @@ def open_cases(session, integration, page=0):
         .where(
             ForumCase.installation_id == integration.installation_id,
             ForumCase.state != "closed",
-            ForumCase.thread_id.is_not(None),
+            or_(
+                ForumCase.thread_id.is_not(None),
+                ForumCase.section_ids["fallback"].as_string().is_not(None),
+            ),
         )
         .order_by(ForumCase.category != "cheating", ForumCase.id)
     ).all()
@@ -498,7 +501,8 @@ def open_cases(session, integration, page=0):
         f"• [{r.incident_id[:8]} · Server {r.server_number}](https://discord.com/channels/{integration.guild_id}/"
         + (
             f"{integration.channel_id}/{r.section_ids['fallback']}"
-            if r.layout == "legacy" and r.section_ids.get("fallback")
+            if (r.layout == "legacy" or not r.thread_id)
+            and r.section_ids.get("fallback")
             else r.thread_id
         )
         + f") · {STATES.get(r.state, r.state)}"

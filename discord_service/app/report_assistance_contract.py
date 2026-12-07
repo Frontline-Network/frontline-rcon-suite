@@ -18,7 +18,7 @@ class StrictModel(BaseModel):
 class KnowledgeEntry(StrictModel):
     id: str = Field(min_length=1, max_length=64)
     question: str = Field(min_length=1, max_length=300)
-    answer: str = Field(min_length=1, max_length=1500)
+    answer: str = Field(min_length=1, max_length=500)
     source: str = Field(min_length=1, max_length=2000)
 
 
@@ -65,7 +65,7 @@ class AssistanceDecision(StrictModel):
 
 class DialogueRecord(StrictModel):
     role: Literal["player", "assistant", "server"]
-    text: str = Field(max_length=2000)
+    text: str = Field(max_length=4000)
     at: float | None = None
 
 

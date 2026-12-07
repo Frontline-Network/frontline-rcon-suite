@@ -152,6 +152,15 @@ def test_requests_are_bounded_and_do_not_accept_arbitrary_evidence_fields():
     with pytest.raises(ValidationError):
         AssistanceRequest.model_validate(payload)
     payload["evidence"] = []
-    payload["messages"][0]["text"] = "x" * 2001
+    payload["messages"][0]["text"] = "x" * 4001
+    with pytest.raises(ValidationError):
+        AssistanceRequest.model_validate(payload)
+
+
+def test_full_reports_are_accepted_but_public_answers_must_fit_the_game():
+    payload = job().model_dump()
+    payload["messages"][0]["text"] = "x" * 3000
+    assert len(AssistanceRequest.model_validate(payload).messages[0].text) == 3000
+    payload["profile"]["public_knowledge"][0]["answer"] = "x" * 501
     with pytest.raises(ValidationError):
         AssistanceRequest.model_validate(payload)

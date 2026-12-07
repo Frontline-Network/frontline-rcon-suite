@@ -415,6 +415,16 @@ export default function ReportAssistance() {
                             label={label}
                             multiline
                             value={entry[field]}
+                            inputProps={
+                              field === "answer"
+                                ? { maxLength: 500 }
+                                : undefined
+                            }
+                            helperText={
+                              field === "answer"
+                                ? `${entry.answer.length}/500`
+                                : undefined
+                            }
                             onChange={(e) =>
                               updateEntry(group, index, field, e.target.value)
                             }
