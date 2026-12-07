@@ -1,11 +1,19 @@
 import { cmd } from "@/utils/fetchUtils";
-import { demoMapLayers, isFakeMode } from "@/mirage/demo-data";
+import {
+  demoMapLayers,
+  demoVietnamMapLayers,
+  isFakeMode,
+} from "@/mirage/demo-data";
 import { redirect } from "react-router-dom";
 
 export const loader = async () => {
   if (isFakeMode()) {
-    const candidates = demoMapLayers.slice(0, 4);
-    const voteCounts = [34, 22, 11, 6];
+    const candidates = new URLSearchParams(window.location.search).has(
+      "demo_six_map_votes"
+    )
+      ? demoVietnamMapLayers.slice(0, 6)
+      : demoMapLayers.slice(0, 4);
+    const voteCounts = [34, 22, 11, 6, 3, 1];
     const demoVoters = [
       { player_id: "76561198000000001", player_name: "FLN_Raven", count: 1 },
       { player_id: "76561198000000002", player_name: "FLN_Wolf", count: 1 },
