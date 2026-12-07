@@ -30,6 +30,7 @@ async function openReportAdmin(page, language = "de", query = {}) {
     await wizard.getByRole("button", { name: label, exact: true }).click();
   }
   await expect(page.getByTestId("discord-wizard-step-ai")).toBeVisible();
+  await page.getByRole("tab", { name: language === "de" ? "Report-Automatik" : "Report automation", exact: true }).click();
   return page.getByRole("region", { name: titles[language], exact: true });
 }
 

@@ -5,6 +5,7 @@ from . import discord_integration, voice_player_api, report_assistance
 urlpatterns = [
     path("assistance/config", report_assistance.settings),
     path("assistance/forum", report_assistance.settings, {"operation": "forum"}),
+    path("assistance/activation", report_assistance.settings, {"operation": "activation"}),
     path("assistance/profile-draft", report_assistance.settings, {"operation": "profile-draft"}),
     path("assistance/approve", report_assistance.settings, {"operation": "approve"}),
     path("incidents/dossier", report_assistance.dossier),

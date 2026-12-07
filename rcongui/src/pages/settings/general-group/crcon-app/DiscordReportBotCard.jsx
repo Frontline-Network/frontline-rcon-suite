@@ -28,6 +28,8 @@ import {
   Switch,
   TextField,
   Typography,
+  Tabs,
+  Tab,
   useMediaQuery,
   useTheme,
 } from "@mui/material";
@@ -53,6 +55,7 @@ import { useGlobalStore } from "@/stores/global-state";
 import { discordRequest } from "@/utils/fetchUtils";
 import ReportAdmin from "@/pages/settings/report-admin";
 import ReportAssistance from "@/pages/settings/report-admin/ReportAssistance";
+import { setupCopy } from "@/pages/settings/report-admin/setup-copy.mjs";
 
 const ACTIONS = [
   "message",
@@ -202,6 +205,7 @@ const TechnicalDetails = ({ error, status, t }) => {
 
 export default function DiscordReportBotCard() {
   const { t, i18n } = useTranslation();
+  const [reportSection, setReportSection] = useState("forum");
   const theme = useTheme();
   const compact = useMediaQuery(theme.breakpoints.down("sm"));
   const serverState = useGlobalStore((state) => state.serverState);
@@ -718,248 +722,306 @@ export default function DiscordReportBotCard() {
   );
 
   const renderAi = () => {
+    const u =
+      setupCopy[
+        (i18n.resolvedLanguage || i18n.language || "en").split("-")[0]
+      ] || setupCopy.en;
     const provider = config.ai_config?.provider || "api_key";
     return (
       <Stack spacing={2.5}>
-        <ReportAdmin embedded />
-        <ReportAssistance
-          forums={discordOptions.forums || []}
-          onReloadForums={loadDiscordOptions}
-        />
-        <Divider />
-        <SectionTitle
-          icon={<AiIcon />}
-          title={t("settings.discordReports.step_ai")}
-          help={t("settings.discordReports.sectionAiHelp")}
-        />
-        <Alert severity="info">
-          {t("settings.discordReports.externalBilling")}
-        </Alert>
-        <TextField
-          select
-          label={t("settings.discordReports.aiProvider")}
-          value={provider}
-          onChange={(event) =>
-            setConfig({
-              ...config,
-              ai_config: {
-                ...(config.ai_config || {}),
-                provider: event.target.value,
-              },
-            })
-          }
-          helperText={t(`settings.discordReports.provider_${provider}_help`)}
-          fullWidth
+        <Typography color="text.secondary">{u.setupHelp}</Typography>
+        <Tabs
+          value={reportSection}
+          onChange={(_, value) => setReportSection(value)}
+          variant="scrollable"
+          scrollButtons="auto"
+          allowScrollButtonsMobile
+          aria-label={u.navigation}
+          sx={{ minWidth: 0 }}
         >
-          <MenuItem value="api_key">
-            {t("settings.discordReports.provider_api_key")}
-          </MenuItem>
-          <MenuItem value="codex">
-            {t("settings.discordReports.provider_codex")}
-          </MenuItem>
-        </TextField>
-        {provider === "api_key" && (
-          <TextField
-            type="password"
-            label={t("settings.discordReports.apiKey")}
-            value={apiKey}
-            onChange={(event) => setApiKey(event.target.value)}
-            placeholder={config.has_api_key ? "sk-••••••••••••" : "sk-…"}
-            helperText={
-              config.has_api_key
-                ? t("settings.discordReports.apiKeyStored")
-                : t("settings.discordReports.apiKeyHelp")
-            }
-            slotProps={{
-              input: { startAdornment: <ApiKeyIcon sx={{ mr: 1 }} /> },
-            }}
-            fullWidth
+          {["forum", "assistance", "automation", "ai"].map((value) => (
+            <Tab
+              key={value}
+              value={value}
+              label={u[value]}
+              id={`report-tab-${value}`}
+              aria-controls={`report-panel-${value}`}
+            />
+          ))}
+        </Tabs>
+        <Box hidden={!["forum", "assistance"].includes(reportSection)}>
+          <ReportAssistance
+            section={reportSection === "assistance" ? "assistance" : "forum"}
+            forums={discordOptions.forums || []}
+            onReloadForums={loadDiscordOptions}
           />
-        )}
-        {provider === "codex" && (
-          <Stack spacing={1.25}>
-            {aiStatus?.connected ? (
-              <Alert
-                severity="success"
-                action={
-                  <Button
-                    color="inherit"
-                    size="small"
-                    onClick={() =>
-                      discordRequest("ai/logout", { method: "POST" })
-                        .then(loadAiStatus)
-                        .catch(captureError)
-                    }
-                  >
-                    {t("settings.discordReports.codexLogout")}
-                  </Button>
-                }
-              >
-                {t("settings.discordReports.codexConnected", {
-                  email: aiStatus.email || "ChatGPT",
-                  plan: aiStatus.plan_type || "Codex",
-                })}
-              </Alert>
-            ) : aiStatus?.state === "pending" ? (
-              <Alert severity="info">
-                {t("settings.discordReports.codexPending", {
-                  code: aiStatus.user_code || "",
-                })}
-              </Alert>
-            ) : (
-              <Alert
-                severity={aiStatus?.available === false ? "warning" : "info"}
-                action={
-                  <Button
-                    color="inherit"
-                    size="small"
-                    startIcon={<LoginIcon />}
-                    disabled={aiStatus?.available === false}
-                    onClick={() =>
-                      discordRequest("ai/login", { method: "POST" })
-                        .then((next) => {
-                          setAiStatus(next);
-                          window.open(
-                            next.verification_url,
-                            "_blank",
-                            "noopener,noreferrer"
-                          );
-                        })
-                        .catch(captureError)
-                    }
-                  >
-                    {t("settings.discordReports.codexLogin")}
-                  </Button>
-                }
-              >
-                {aiStatus?.available === false
-                  ? t("settings.discordReports.codexUnavailable")
-                  : t("settings.discordReports.codexDisconnected")}
-              </Alert>
-            )}
-            {aiStatus?.state === "pending" && aiStatus.verification_url && (
-              <Button
-                variant="outlined"
-                onClick={() =>
-                  window.open(
-                    aiStatus.verification_url,
-                    "_blank",
-                    "noopener,noreferrer"
-                  )
-                }
-              >
-                {t("settings.discordReports.codexOpenLogin", {
-                  code: aiStatus.user_code,
-                })}
-              </Button>
-            )}
-          </Stack>
-        )}
+        </Box>
         <Box
+          role="tabpanel"
+          id="report-panel-automation"
+          aria-labelledby="report-tab-automation"
+          hidden={reportSection !== "automation"}
+          sx={{ maxWidth: 1040, mx: "auto", width: "100%" }}
+        >
+          <Typography color="text.secondary" sx={{ mb: 2 }}>
+            {u.automationHelp}
+          </Typography>
+          <ReportAdmin embedded />
+        </Box>
+        <Stack
+          role="tabpanel"
+          id="report-panel-ai"
+          aria-labelledby="report-tab-ai"
+          hidden={reportSection !== "ai"}
+          spacing={2.5}
           sx={{
-            display: "grid",
-            gridTemplateColumns: { xs: "1fr", md: "repeat(2, minmax(0, 1fr))" },
-            gap: 2,
+            display: reportSection === "ai" ? "flex" : "none",
+            maxWidth: 1040,
+            mx: "auto",
+            width: "100%",
           }}
         >
-          {["ai_model", "player_name_model"].map((key) => {
-            const options =
-              provider === "codex"
-                ? aiStatus?.models || []
-                : config.api_model_options || [];
-            const selected =
-              config.ai_config?.[key] ||
-              (key === "ai_model" ? "gpt-5.6-luna" : "gpt-5.4-nano");
-            const visibleOptions = options.some(
-              (option) => option.id === selected
-            )
-              ? options
-              : [{ id: selected, name: selected }, ...options];
-            return (
-              <TextField
-                key={key}
-                select
-                label={t(`settings.discordReports.${key}`)}
-                value={selected}
-                onChange={(event) =>
-                  setConfig({
-                    ...config,
-                    ai_config: {
-                      ...(config.ai_config || {}),
-                      [key]: event.target.value,
-                    },
-                  })
-                }
-                disabled={provider === "codex" && !aiStatus?.connected}
-                helperText={t(`settings.discordReports.${key}Help`)}
-                fullWidth
-              >
-                {visibleOptions.map((option) => (
-                  <MenuItem key={option.id} value={option.id}>
-                    {option.name || option.id}
-                  </MenuItem>
-                ))}
-              </TextField>
-            );
-          })}
-        </Box>
-        <Stack direction="row" spacing={2} useFlexGap flexWrap="wrap">
-          {[
-            "chat_enabled",
-            "names_enabled",
-            "shadow_mode",
-            "quality_opt_in",
-          ].map((key) => (
-            <FormControlLabel
-              key={key}
-              control={
-                <Switch
-                  checked={Boolean(config.ai_config?.[key])}
+          <Typography color="text.secondary">{u.aiHelp}</Typography>
+          <SectionTitle
+            icon={<AiIcon />}
+            title={t("settings.discordReports.step_ai")}
+            help={t("settings.discordReports.sectionAiHelp")}
+          />
+          <Alert severity="info">
+            {t("settings.discordReports.externalBilling")}
+          </Alert>
+          <TextField
+            select
+            label={t("settings.discordReports.aiProvider")}
+            value={provider}
+            onChange={(event) =>
+              setConfig({
+                ...config,
+                ai_config: {
+                  ...(config.ai_config || {}),
+                  provider: event.target.value,
+                },
+              })
+            }
+            helperText={t(`settings.discordReports.provider_${provider}_help`)}
+            fullWidth
+          >
+            <MenuItem value="api_key">
+              {t("settings.discordReports.provider_api_key")}
+            </MenuItem>
+            <MenuItem value="codex">
+              {t("settings.discordReports.provider_codex")}
+            </MenuItem>
+          </TextField>
+          {provider === "api_key" && (
+            <TextField
+              type="password"
+              label={t("settings.discordReports.apiKey")}
+              value={apiKey}
+              onChange={(event) => setApiKey(event.target.value)}
+              placeholder={config.has_api_key ? "sk-••••••••••••" : "sk-…"}
+              helperText={
+                config.has_api_key
+                  ? t("settings.discordReports.apiKeyStored")
+                  : t("settings.discordReports.apiKeyHelp")
+              }
+              slotProps={{
+                input: { startAdornment: <ApiKeyIcon sx={{ mr: 1 }} /> },
+              }}
+              fullWidth
+            />
+          )}
+          {provider === "codex" && (
+            <Stack spacing={1.25}>
+              {aiStatus?.connected ? (
+                <Alert
+                  severity="success"
+                  action={
+                    <Button
+                      color="inherit"
+                      size="small"
+                      onClick={() =>
+                        discordRequest("ai/logout", { method: "POST" })
+                          .then(loadAiStatus)
+                          .catch(captureError)
+                      }
+                    >
+                      {t("settings.discordReports.codexLogout")}
+                    </Button>
+                  }
+                >
+                  {t("settings.discordReports.codexConnected", {
+                    email: aiStatus.email || "ChatGPT",
+                    plan: aiStatus.plan_type || "Codex",
+                  })}
+                </Alert>
+              ) : aiStatus?.state === "pending" ? (
+                <Alert severity="info">
+                  {t("settings.discordReports.codexPending", {
+                    code: aiStatus.user_code || "",
+                  })}
+                </Alert>
+              ) : (
+                <Alert
+                  severity={aiStatus?.available === false ? "warning" : "info"}
+                  action={
+                    <Button
+                      color="inherit"
+                      size="small"
+                      startIcon={<LoginIcon />}
+                      disabled={aiStatus?.available === false}
+                      onClick={() =>
+                        discordRequest("ai/login", { method: "POST" })
+                          .then((next) => {
+                            setAiStatus(next);
+                            window.open(
+                              next.verification_url,
+                              "_blank",
+                              "noopener,noreferrer"
+                            );
+                          })
+                          .catch(captureError)
+                      }
+                    >
+                      {t("settings.discordReports.codexLogin")}
+                    </Button>
+                  }
+                >
+                  {aiStatus?.available === false
+                    ? t("settings.discordReports.codexUnavailable")
+                    : t("settings.discordReports.codexDisconnected")}
+                </Alert>
+              )}
+              {aiStatus?.state === "pending" && aiStatus.verification_url && (
+                <Button
+                  variant="outlined"
+                  onClick={() =>
+                    window.open(
+                      aiStatus.verification_url,
+                      "_blank",
+                      "noopener,noreferrer"
+                    )
+                  }
+                >
+                  {t("settings.discordReports.codexOpenLogin", {
+                    code: aiStatus.user_code,
+                  })}
+                </Button>
+              )}
+            </Stack>
+          )}
+          <Box
+            sx={{
+              display: "grid",
+              gridTemplateColumns: {
+                xs: "1fr",
+                md: "repeat(2, minmax(0, 1fr))",
+              },
+              gap: 2,
+            }}
+          >
+            {["ai_model", "player_name_model"].map((key) => {
+              const options =
+                provider === "codex"
+                  ? aiStatus?.models || []
+                  : config.api_model_options || [];
+              const selected =
+                config.ai_config?.[key] ||
+                (key === "ai_model" ? "gpt-5.6-luna" : "gpt-5.4-nano");
+              const visibleOptions = options.some(
+                (option) => option.id === selected
+              )
+                ? options
+                : [{ id: selected, name: selected }, ...options];
+              return (
+                <TextField
+                  key={key}
+                  select
+                  label={t(`settings.discordReports.${key}`)}
+                  value={selected}
                   onChange={(event) =>
                     setConfig({
                       ...config,
                       ai_config: {
                         ...(config.ai_config || {}),
-                        [key]: event.target.checked,
+                        [key]: event.target.value,
                       },
                     })
                   }
-                />
-              }
-              label={t(`settings.discordReports.${key}`)}
+                  disabled={provider === "codex" && !aiStatus?.connected}
+                  helperText={t(`settings.discordReports.${key}Help`)}
+                  fullWidth
+                >
+                  {visibleOptions.map((option) => (
+                    <MenuItem key={option.id} value={option.id}>
+                      {option.name || option.id}
+                    </MenuItem>
+                  ))}
+                </TextField>
+              );
+            })}
+          </Box>
+          <Stack direction="row" spacing={2} useFlexGap flexWrap="wrap">
+            {[
+              "chat_enabled",
+              "names_enabled",
+              "shadow_mode",
+              "quality_opt_in",
+            ].map((key) => (
+              <FormControlLabel
+                key={key}
+                control={
+                  <Switch
+                    checked={Boolean(config.ai_config?.[key])}
+                    onChange={(event) =>
+                      setConfig({
+                        ...config,
+                        ai_config: {
+                          ...(config.ai_config || {}),
+                          [key]: event.target.checked,
+                        },
+                      })
+                    }
+                  />
+                }
+                label={t(`settings.discordReports.${key}`)}
+              />
+            ))}
+          </Stack>
+          <Box
+            sx={{
+              display: "grid",
+              gridTemplateColumns: {
+                xs: "1fr",
+                lg: "repeat(3, minmax(0, 1fr))",
+              },
+              gap: 2,
+            }}
+          >
+            <TextField
+              multiline
+              minRows={3}
+              label={t("settings.discordReports.customTerms")}
+              value={terms}
+              onChange={(event) => setTerms(event.target.value)}
             />
-          ))}
+            <TextField
+              multiline
+              minRows={3}
+              label={t("settings.discordReports.exceptions")}
+              value={exceptions}
+              onChange={(event) => setExceptions(event.target.value)}
+            />
+            <TextField
+              multiline
+              minRows={3}
+              label={t("settings.discordReports.regexes")}
+              value={regexes}
+              onChange={(event) => setRegexes(event.target.value)}
+            />
+          </Box>
+          <Alert severity="info">{t("settings.discordReports.aiSafety")}</Alert>
         </Stack>
-        <Box
-          sx={{
-            display: "grid",
-            gridTemplateColumns: { xs: "1fr", lg: "repeat(3, minmax(0, 1fr))" },
-            gap: 2,
-          }}
-        >
-          <TextField
-            multiline
-            minRows={3}
-            label={t("settings.discordReports.customTerms")}
-            value={terms}
-            onChange={(event) => setTerms(event.target.value)}
-          />
-          <TextField
-            multiline
-            minRows={3}
-            label={t("settings.discordReports.exceptions")}
-            value={exceptions}
-            onChange={(event) => setExceptions(event.target.value)}
-          />
-          <TextField
-            multiline
-            minRows={3}
-            label={t("settings.discordReports.regexes")}
-            value={regexes}
-            onChange={(event) => setRegexes(event.target.value)}
-          />
-        </Box>
-        <Alert severity="info">{t("settings.discordReports.aiSafety")}</Alert>
       </Stack>
     );
   };
@@ -1245,6 +1307,8 @@ export default function DiscordReportBotCard() {
       elevation={0}
       sx={{
         overflow: "hidden",
+        minWidth: 0,
+        width: "100%",
         border: "1px solid",
         borderColor: "divider",
         borderRadius: 3,

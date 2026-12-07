@@ -16,7 +16,13 @@ const DiscordReportBotPage = () => {
   return (
     <Box
       className="wardogs-app-page"
-      sx={{ py: { xs: 2, md: 2.5 }, maxWidth: 1280, mx: "auto" }}
+      sx={{
+        py: { xs: 2, md: 2.5 },
+        width: "100%",
+        minWidth: 0,
+        maxWidth: 1280,
+        mx: "auto",
+      }}
     >
       {isWardogs ? (
         <PageHeader

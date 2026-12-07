@@ -541,6 +541,12 @@ export function makeServer({ environment = "development" } = {}) {
         max_questions: 2, response_seconds: 120, reminder_seconds: 60,
         admin_update_seconds: 300, max_model_calls: 6, new_actions_enabled: false,
       };
+      if (new URLSearchParams(window.location.search).get("demo_assistance") === "empty-approved") {
+        assistanceConfig = { ...assistanceConfig,
+          profile: { version: 1, public_knowledge: [], internal_rules: [] },
+          approved_by: "Demo Admin", approved_digest: "legacy-empty", approved_at: 1700000000,
+        };
+      }
       const assistanceResponse = () => ok({ config: assistanceConfig, can_enable_actions: getDemoRole() !== "viewer", open_states: {} });
       this.get("/discord/v1/assistance/config", assistanceResponse);
       this.put("/discord/v1/assistance/config", (_schema, request) => {
@@ -550,6 +556,11 @@ export function makeServer({ environment = "development" } = {}) {
       this.put("/discord/v1/assistance/forum", (_schema, request) => {
         const { forum_enabled, forum_id, forum_tags } = JSON.parse(request.requestBody);
         assistanceConfig = { ...assistanceConfig, forum_enabled, forum_id, forum_tags };
+        return assistanceResponse();
+      });
+      this.put("/discord/v1/assistance/activation", (_schema, request) => {
+        const { enabled, mode, new_actions_enabled } = JSON.parse(request.requestBody);
+        assistanceConfig = { ...assistanceConfig, enabled, mode, new_actions_enabled };
         return assistanceResponse();
       });
       this.post("/discord/v1/assistance/profile-draft", (_schema, request) => ok({ profile: {

@@ -195,6 +195,10 @@ def settings(request, operation="config"):
                 if data.get("expected_digest", "") != old.approved_digest:
                     raise ValueError("Profile changed; reload before approving")
                 profile = AssistanceProfile.model_validate(data["profile"])
+                if not profile.public_knowledge and not profile.internal_rules:
+                    raise ValueError(
+                        "An empty profile cannot be approved; add public answers or internal rules first"
+                    )
                 # Versions are assigned by the server, never approved by AI.
                 latest_version = (
                     sess.scalar(
@@ -260,8 +264,29 @@ def settings(request, operation="config"):
                     )
             elif operation == "forum" and request.method == "PUT":
                 cfg = Config.model_validate({**old.model_dump(), **data})
+            elif operation == "activation" and request.method == "PUT":
+                if set(data) - {"enabled", "mode", "new_actions_enabled"}:
+                    raise ValueError(
+                        "Only assistance activation settings can be changed here"
+                    )
+                cfg = Config.model_validate({**old.model_dump(), **data})
+                if cfg.new_actions_enabled and not request.user.has_perm(
+                    "api.can_kick_players"
+                ):
+                    raise PermissionError(
+                        "Kick permission required to enable new actions"
+                    )
             else:
                 raise ValueError("Unsupported method or operation")
+            if (
+                operation in {"config", "activation"}
+                and cfg.enabled
+                and (
+                    not cfg.profile
+                    or not (cfg.profile.public_knowledge or cfg.profile.internal_rules)
+                )
+            ):
+                raise ValueError("An empty profile cannot enable player assistance")
             store(sess, server, cfg)
             if old.model_dump(exclude=FORUM_FIELDS) != cfg.model_dump(
                 exclude=FORUM_FIELDS

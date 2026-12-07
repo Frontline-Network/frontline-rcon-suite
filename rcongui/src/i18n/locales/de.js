@@ -1718,7 +1718,7 @@ const de = {
       template_claimed: "Meldestatus: Übernahme",
       template_resolved: "Meldestatus: Abschluss",
       template_dismissed: "Meldestatus: Ablehnung",
-      aiSafety: "Die hier eingerichteten Chat-/Namensanalysen liefern Vorschläge für Moderatoren. Manuelle Spielaktionen benötigen passende Rechte und bei destruktiven Aktionen Grund, Vorschau und Bestätigung. Separat davon kann der oben aktivierte Report-Admin Kicks nach seinen freigegebenen Regeln ausführen.",
+      aiSafety: "Die hier eingerichteten Chat-/Namensanalysen liefern Vorschläge für Moderatoren. Manuelle Spielaktionen benötigen passende Rechte und bei destruktiven Aktionen Grund, Vorschau und Bestätigung. Separat davon kann die im Reiter Report-Automatik aktivierte Funktion Kicks nach seinen freigegebenen Regeln ausführen.",
       save: "Speichern",
       saved: "Discord- und KI-Konfiguration gespeichert.",
       test: "Testmeldung",

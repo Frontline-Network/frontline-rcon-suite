@@ -2,9 +2,9 @@ export const copy = {
   fr: {
     receiptLanguage: "Langue de l’accusé de réception", receiptLanguageHelp: "Concerne les confirmations envoyées au joueur ayant effectué le signalement. Les motifs d’expulsion personnalisés ne sont pas modifiés.",
     title: "Administration des signalements – communication, teamkills et triche",
-    info: "Automatisation des signalements propre au serveur, avec interprétation facultative du motif complet par IA. Enregistrez ici séparément ; configurez le fournisseur d’IA ci-dessous. Les autres plaintes restent manuelles. Les votes de commandement ont été supprimés.",
+    info: "Automatisation des signalements propre au serveur, avec interprétation facultative du motif complet par IA. Enregistrez ici séparément ; configurez le fournisseur dans l’onglet Connexion IA. Les autres plaintes restent manuelles. Les votes de commandement ont été supprimés.",
     reasonMode: "Interprétation du motif du signalement", aiReason: "IA – interpréter le signalement complet", rulesReason: "Règles de mots-clés existantes (sans IA)",
-    aiReasonHelp: "Utilise le fournisseur d’IA et le modèle de signalement configurés ci-dessous. Le signalement complet et les noms et rôles actuels des joueurs sont transmis à l’IA ; des frais API ou limites de compte peuvent s’appliquer. Le sens, les négations et le contexte sont analysés, pas seulement les mots-clés. L’identification des joueurs et les protections restent vérifiées séparément. Les réponses incertaines, l’absence de connexion et les erreurs restent traitées manuellement, sans recours aux mots-clés. Le signalement ne prouve pas qu’une personne ne parle pas.",
+    aiReasonHelp: "Utilise le fournisseur d’IA et le modèle de signalement de l’onglet Connexion IA. Le signalement complet et les noms et rôles actuels des joueurs sont transmis à l’IA ; des frais API ou limites de compte peuvent s’appliquer. Le sens, les négations et le contexte sont analysés, pas seulement les mots-clés. L’identification des joueurs et les protections restent vérifiées séparément. Les réponses incertaines, l’absence de connexion et les erreurs restent traitées manuellement, sans recours aux mots-clés. Le signalement ne prouve pas qu’une personne ne parle pas.",
     rulesReasonHelp: "Mode de compatibilité : reconnaît uniquement les formulations prises en charge. Pas de compréhension générale du langage ni d’appel à l’IA.",
     warning: "Mode actif : un signalement de communication sans ambiguïté peut déclencher une expulsion sans vote ni avertissement. L’activité vocale ne peut pas être vérifiée. De faux signalements peuvent donc être utilisés abusivement.",
     teamkills: "Teamkills : examen individuel avec jusqu’à 15 minutes de contexte et une attente silencieuse de 60 secondes à partir du teamkill. Le signaleur et l’accusé sont examinés. Une expulsion automatique exige un teamkill enregistré et un aveu explicite et rapide de l’intention à la première personne. L’absence d’excuses, un nombre élevé ou de nouveaux teamkills après des excuses ne prouvent pas à eux seuls l’intention. Les excuses, teamkills réciproques et cas incertains sont transmis aux administrateurs. Aucune sollicitation n’est envoyée à l’accusé.",
@@ -21,12 +21,12 @@ export const copy = {
   de: {
     receiptLanguage: "Sprache der Eingangsbestätigung", receiptLanguageHelp: "Gilt für Bestätigungen an den meldenden Spieler. Individuelle Kick-Gründe bleiben unverändert.",
     title: "Report-Admin – Kommunikation, Teamkills & Cheatprüfung",
-    info: "Serverbezogene Report-Automatik mit wählbarer KI-Einordnung des vollständigen Meldegrunds. Hier separat speichern; die KI-Anbindung wird darunter eingerichtet. Andere Beschwerden bleiben manuell. Führungsabstimmungen wurden eingestellt.",
+    info: "Serverbezogene Report-Automatik mit wählbarer KI-Einordnung des vollständigen Meldegrunds. Hier separat speichern; die KI-Anbindung hat einen eigenen Reiter. Andere Beschwerden bleiben manuell. Führungsabstimmungen wurden eingestellt.",
     reasonMode: "Einordnung des Meldegrunds",
     aiReason: "KI – vollständigen Inhalt einordnen",
     rulesReason: "Bisherige Suchregeln (ohne KI)",
     aiReasonHelp:
-      "Nutzt den unten konfigurierten KI-Anbieter und das Report-Modell. Der vollständige Report und aktuelle Spielernamen/Rollen werden zur KI übertragen; API-Kosten bzw. Kontolimits können anfallen. Prüft Bedeutung, Verneinungen und Zusätze statt nur Suchwörter. Spielerzuordnung und Schutzregeln bleiben technisch geprüft. Unklare Antworten, fehlende Anbindung und Fehler bleiben manuell; kein Suchwort-Fallback. Der Report ist kein Beweis für tatsächliches Schweigen.",
+      "Nutzt den im Reiter KI-Anbindung konfigurierten Anbieter und das Report-Modell. Der vollständige Report und aktuelle Spielernamen/Rollen werden zur KI übertragen; API-Kosten bzw. Kontolimits können anfallen. Prüft Bedeutung, Verneinungen und Zusätze statt nur Suchwörter. Spielerzuordnung und Schutzregeln bleiben technisch geprüft. Unklare Antworten, fehlende Anbindung und Fehler bleiben manuell; kein Suchwort-Fallback. Der Report ist kein Beweis für tatsächliches Schweigen.",
     rulesReasonHelp:
       "Kompatibilitätsmodus: erkennt nur unterstützte Formulierungen. Kein allgemeines Sprachverständnis und keine KI-Abfrage.",
     warning:
@@ -63,12 +63,12 @@ export const copy = {
   en: {
     receiptLanguage: "Acknowledgement language", receiptLanguageHelp: "Applies to confirmations sent to the reporting player. Custom kick reasons are unchanged.",
     title: "Report admin – communication, teamkills & cheat review",
-    info: "Server-specific report automation with optional AI interpretation of the entire complaint. Save separately here; configure the AI provider below. Other complaints remain manual. Leadership voting has been retired.",
+    info: "Server-specific report automation with optional AI interpretation of the entire complaint. Save separately here; configure the provider in the AI connection tab. Other complaints remain manual. Leadership voting has been retired.",
     reasonMode: "Report reason interpretation",
     aiReason: "AI – interpret the entire report",
     rulesReason: "Existing keyword rules (no AI)",
     aiReasonHelp:
-      "Uses the configured provider and report model below. The complete report and current player names/roles are sent to AI; API charges or account limits may apply. Evaluates meaning, negations and context rather than keywords alone. Player matching and safety checks remain independently enforced. Uncertain output, missing credentials and failures stay manual, with no keyword fallback. The report does not prove actual voice silence.",
+      "Uses the provider and report model configured in the AI connection tab. The complete report and current player names/roles are sent to AI; API charges or account limits may apply. Evaluates meaning, negations and context rather than keywords alone. Player matching and safety checks remain independently enforced. Uncertain output, missing credentials and failures stay manual, with no keyword fallback. The report does not prove actual voice silence.",
     rulesReasonHelp:
       "Compatibility mode: recognizes supported wording only. No general language understanding or AI request.",
     warning:

@@ -98,6 +98,7 @@ for (const [viewportName, viewport] of Object.entries(VIEWPORTS)) {
         }
         await expect(page.getByTestId(step.testId)).toBeVisible();
         if (step.testId === "discord-wizard-step-ai") {
+          await page.getByRole("tab", { name: "Report-Automatik", exact: true }).click();
           const report = page.getByRole("region", {
             name: "Report-Admin – Kommunikation, Teamkills & Cheatprüfung",
           });

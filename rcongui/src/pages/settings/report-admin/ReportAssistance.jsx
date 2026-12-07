@@ -13,6 +13,8 @@ import {
   Switch,
   TextField,
   Typography,
+  Chip,
+  AlertTitle,
 } from "@mui/material";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import { useTranslation } from "react-i18next";
@@ -20,6 +22,15 @@ import { useAuth } from "@/hooks/useAuth";
 import { canUse } from "@/pages/views/live-map/api";
 import { fetchWithCsrf } from "@/utils/fetchUtils";
 import { suggestedForumTags } from "./forum-tags.mjs";
+import ConfigFormSection from "@/pages/settings/config-form/ConfigFormSection";
+import {
+  setupCopy,
+  forumFields,
+  activationFields,
+  pickFields,
+  hasProfileContent,
+  isProfileApproved,
+} from "./setup-copy.mjs";
 
 const copies = {
   de: {
@@ -243,19 +254,28 @@ async function request(path, method = "GET", body) {
   return data.result;
 }
 
-export default function ReportAssistance({ forums = [], onReloadForums }) {
+export default function ReportAssistance({
+  forums = [],
+  onReloadForums,
+  section = "all",
+}) {
   const { permissions } = useAuth();
   const { i18n } = useTranslation();
   const c =
     copies[(i18n.resolvedLanguage || i18n.language || "en").split("-")[0]] ||
     copies.en;
+  const u =
+    setupCopy[(i18n.resolvedLanguage || i18n.language || "en").split("-")[0]] ||
+    setupCopy.en;
   const allowed = canUse(permissions, "can_manage_discord_report_bot");
   const [settings, setSettings] = useState(null);
   const [profile, setProfile] = useState(null);
   const [source, setSource] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [saved, setSaved] = useState(false);
+  const [saved, setSaved] = useState(null);
+  const [savedForum, setSavedForum] = useState(null);
+  const [savedActivation, setSavedActivation] = useState(null);
   const [canActions, setCanActions] = useState(false);
   const [counts, setCounts] = useState({});
   useEffect(() => {
@@ -266,6 +286,8 @@ export default function ReportAssistance({ forums = [], onReloadForums }) {
         if (!active) return;
         setSettings(data.config);
         setProfile(data.config.profile);
+        setSavedForum(pickFields(data.config, forumFields));
+        setSavedActivation(pickFields(data.config, activationFields));
         setCanActions(data.can_enable_actions);
         setCounts(data.open_states || {});
       })
@@ -276,13 +298,13 @@ export default function ReportAssistance({ forums = [], onReloadForums }) {
       active = false;
     };
   }, [allowed]);
-  async function run(action, showSaved = true) {
+  async function run(action, successMessage = "") {
     setBusy(true);
     setError("");
-    setSaved(false);
+    setSaved(null);
     try {
       await action();
-      setSaved(showSaved);
+      setSaved(successMessage ? { section, message: successMessage } : null);
     } catch (e) {
       setError(e.message);
     } finally {
@@ -296,423 +318,628 @@ export default function ReportAssistance({ forums = [], onReloadForums }) {
         i === index ? { ...entry, [field]: value } : entry
       ),
     }));
-  const approved =
-    settings?.profile &&
-    JSON.stringify(profile) === JSON.stringify(settings.profile);
+  const hasContent = hasProfileContent(profile);
+  const approved = isProfileApproved(profile, settings);
+  const forumDirty =
+    settings &&
+    JSON.stringify(pickFields(settings, forumFields)) !==
+      JSON.stringify(savedForum);
+  const activationDirty =
+    settings &&
+    JSON.stringify(pickFields(settings, activationFields)) !==
+      JSON.stringify(savedActivation);
+  const mergeSaved = (next, fields) =>
+    setSettings((current) => ({ ...current, ...pickFields(next, fields) }));
   const selectedForum = forums.find((forum) => forum.id === settings?.forum_id);
   const availableTags = selectedForum?.available_tags || [];
   if (!allowed) return null;
   return (
-    <Box component="section" aria-label={c.title}>
+    <Box
+      component="section"
+      aria-label={c.title}
+      sx={{ maxWidth: 1040, mx: "auto", width: "100%" }}
+    >
       <Stack
         component="fieldset"
         disabled={busy}
         spacing={2}
         sx={{ border: 0, m: 0, p: 0, minWidth: 0 }}
       >
-        <Typography variant="h5" component="h2">
-          {c.title}
-        </Typography>
-        <Alert severity="info">{c.info}</Alert>
         {error && <Alert severity="error">{error}</Alert>}
-        {saved && <Alert severity="success">{c.saved}</Alert>}
+        {saved?.section === section && (
+          <Alert severity="success">{saved.message}</Alert>
+        )}
         {!settings ? (
           <Typography>{c.loading}</Typography>
         ) : (
           <>
-            <Alert severity="info">{c.forumHelp}</Alert>
-            <TextField
-              select
-              label={c.forumId}
-              value={settings.forum_id}
-              onChange={(event) => {
-                const forum = forums.find(
-                  (forum) => forum.id === event.target.value
-                );
-                setSettings({
-                  ...settings,
-                  forum_id: event.target.value,
-                  forum_tags: suggestedForumTags(forum?.available_tags),
-                });
-              }}
+            <Box
+              role="tabpanel"
+              id="report-panel-forum"
+              aria-labelledby="report-tab-forum"
+              hidden={section !== "all" && section !== "forum"}
             >
-              <MenuItem value="">{c.chooseForum}</MenuItem>
-              {settings.forum_id && !selectedForum && (
-                <MenuItem value={settings.forum_id}>{c.chooseForum}</MenuItem>
-              )}
-              {forums.map((forum) => (
-                <MenuItem
-                  key={forum.id}
-                  value={forum.id}
-                  disabled={!forum.private}
-                >
-                  {forum.name}
-                  {!forum.private ? ` · ${c.privateOnly}` : ""}
-                </MenuItem>
-              ))}
-            </TextField>
-            {onReloadForums && (
-              <Button onClick={() => run(onReloadForums, false)}>
-                {c.refreshForums}
-              </Button>
-            )}
-            {!forums.length && <Alert severity="info">{c.noForums}</Alert>}
-            <FormControlLabel
-              label={c.forum}
-              control={
-                <Switch
-                  disabled={
-                    busy || (!settings.forum_id && !settings.forum_enabled)
-                  }
-                  checked={settings.forum_enabled}
-                  onChange={(e) =>
-                    setSettings({
-                      ...settings,
-                      forum_enabled: e.target.checked,
-                    })
-                  }
-                />
-              }
-            />
-            {settings.forum_enabled && (
-              <>
-                <Typography variant="body2">{c.tagsHelp}</Typography>
-                {availableTags.length > 0 && (
+              <ConfigFormSection
+                id="report-forum-settings"
+                title={u.forum}
+                description={u.forumHelp}
+                status={
+                  forumDirty
+                    ? u.unsaved
+                    : savedForum?.forum_enabled
+                    ? u.on
+                    : u.off
+                }
+                statusColor={
+                  !forumDirty && savedForum?.forum_enabled
+                    ? "success"
+                    : "default"
+                }
+              >
+                <Stack spacing={2.5}>
+                  <Typography variant="body2" color="text.secondary">
+                    {c.forumHelp}
+                  </Typography>
                   <TextField
                     select
-                    label={c.defaultTag}
-                    required={selectedForum?.requires_tag}
-                    value={settings.forum_tags.default || ""}
+                    label={c.forumId}
+                    value={settings.forum_id}
                     onChange={(event) => {
-                      const tags = { ...settings.forum_tags };
-                      if (event.target.value) tags.default = event.target.value;
-                      else delete tags.default;
-                      setSettings({ ...settings, forum_tags: tags });
+                      const forum = forums.find(
+                        (forum) => forum.id === event.target.value
+                      );
+                      setSettings({
+                        ...settings,
+                        forum_id: event.target.value,
+                        forum_tags: suggestedForumTags(forum?.available_tags),
+                      });
                     }}
                   >
-                    <MenuItem value="">{c.noTag}</MenuItem>
-                    {availableTags.map((tag) => (
-                      <MenuItem key={tag.id} value={tag.id}>
-                        {tag.name}
+                    <MenuItem value="">{c.chooseForum}</MenuItem>
+                    {settings.forum_id && !selectedForum && (
+                      <MenuItem value={settings.forum_id}>
+                        {c.chooseForum}
+                      </MenuItem>
+                    )}
+                    {forums.map((forum) => (
+                      <MenuItem
+                        key={forum.id}
+                        value={forum.id}
+                        disabled={!forum.private}
+                      >
+                        {forum.name}
+                        {!forum.private ? ` · ${c.privateOnly}` : ""}
                       </MenuItem>
                     ))}
                   </TextField>
+                  {onReloadForums && (
+                    <Button
+                      sx={{ alignSelf: "flex-start" }}
+                      onClick={() => run(onReloadForums)}
+                    >
+                      {c.refreshForums}
+                    </Button>
+                  )}
+                  {!forums.length && (
+                    <Alert severity="info">{c.noForums}</Alert>
+                  )}
+                  <FormControlLabel
+                    label={c.forum}
+                    control={
+                      <Switch
+                        disabled={
+                          busy ||
+                          (!settings.forum_id && !settings.forum_enabled)
+                        }
+                        checked={settings.forum_enabled}
+                        onChange={(e) =>
+                          setSettings({
+                            ...settings,
+                            forum_enabled: e.target.checked,
+                          })
+                        }
+                      />
+                    }
+                  />
+                  {settings.forum_enabled && (
+                    <>
+                      <Typography variant="body2">{c.tagsHelp}</Typography>
+                      {availableTags.length > 0 && (
+                        <TextField
+                          select
+                          label={c.defaultTag}
+                          required={selectedForum?.requires_tag}
+                          value={settings.forum_tags.default || ""}
+                          onChange={(event) => {
+                            const tags = { ...settings.forum_tags };
+                            if (event.target.value)
+                              tags.default = event.target.value;
+                            else delete tags.default;
+                            setSettings({ ...settings, forum_tags: tags });
+                          }}
+                        >
+                          <MenuItem value="">{c.noTag}</MenuItem>
+                          {availableTags.map((tag) => (
+                            <MenuItem key={tag.id} value={tag.id}>
+                              {tag.name}
+                            </MenuItem>
+                          ))}
+                        </TextField>
+                      )}
+                      {availableTags.length > 0 && (
+                        <Accordion>
+                          <AccordionSummary expandIcon={<ExpandMoreIcon />}>
+                            <Typography>{c.filters}</Typography>
+                          </AccordionSummary>
+                          <AccordionDetails>
+                            <Stack spacing={2}>
+                              {[
+                                ...[
+                                  "checking",
+                                  "waiting_player",
+                                  "waiting_admin",
+                                  "claimed",
+                                  "closed",
+                                ].map((key, index) => [key, c.states[index]]),
+                                ...[
+                                  "communication",
+                                  "teamkills",
+                                  "cheating",
+                                  "chat",
+                                  "player_name",
+                                  "other",
+                                ].map((key, index) => [
+                                  key,
+                                  c.categories[index],
+                                ]),
+                                ["priority_high", c.high],
+                                ["priority_normal", c.normal],
+                              ].map(([key, title]) => (
+                                <TextField
+                                  key={key}
+                                  select
+                                  label={`${c.tag} · ${title}`}
+                                  value={settings.forum_tags[key] || ""}
+                                  onChange={(e) => {
+                                    const tags = { ...settings.forum_tags };
+                                    if (e.target.value)
+                                      tags[key] = e.target.value;
+                                    else delete tags[key];
+                                    setSettings({
+                                      ...settings,
+                                      forum_tags: tags,
+                                    });
+                                  }}
+                                >
+                                  <MenuItem value="">{c.noTag}</MenuItem>
+                                  {availableTags.map((tag) => (
+                                    <MenuItem key={tag.id} value={tag.id}>
+                                      {tag.name}
+                                    </MenuItem>
+                                  ))}
+                                </TextField>
+                              ))}
+                            </Stack>
+                          </AccordionDetails>
+                        </Accordion>
+                      )}
+                    </>
+                  )}
+                  <Button
+                    disabled={
+                      busy ||
+                      !forumDirty ||
+                      (settings.forum_enabled &&
+                        (!selectedForum?.private ||
+                          (selectedForum?.requires_tag &&
+                            !settings.forum_tags.default)))
+                    }
+                    onClick={() =>
+                      run(async () => {
+                        const data = await request("forum", "PUT", {
+                          forum_enabled: settings.forum_enabled,
+                          forum_id: settings.forum_id,
+                          forum_tags: settings.forum_tags,
+                        });
+                        mergeSaved(data.config, forumFields);
+                        setSavedForum(pickFields(data.config, forumFields));
+                      }, u.forumSaved)
+                    }
+                    variant="contained"
+                    sx={{ alignSelf: "flex-start" }}
+                  >
+                    {c.forumSave}
+                  </Button>
+                  {forumDirty && (
+                    <Typography variant="caption" color="text.secondary">
+                      {u.unsaved}
+                    </Typography>
+                  )}
+                </Stack>
+              </ConfigFormSection>
+            </Box>
+            <Stack
+              role="tabpanel"
+              id="report-panel-assistance"
+              aria-labelledby="report-tab-assistance"
+              spacing={3}
+              hidden={section !== "all" && section !== "assistance"}
+              sx={{
+                ...(section !== "all" && section !== "assistance"
+                  ? { display: "none" }
+                  : {}),
+              }}
+            >
+              <ConfigFormSection
+                id="assistance-source"
+                title={u.sourceTitle}
+                description={u.sourceHelp}
+              >
+                <Stack spacing={2}>
+                  <TextField
+                    label={c.source}
+                    multiline
+                    minRows={4}
+                    value={source}
+                    inputProps={{ maxLength: 30000 }}
+                    onChange={(e) => setSource(e.target.value)}
+                  />
+                  <Button
+                    disabled={busy || !source.trim()}
+                    onClick={() =>
+                      run(
+                        async () =>
+                          setProfile(
+                            (await request("profile-draft", "POST", { source }))
+                              .profile
+                          ),
+                        u.draftReady
+                      )
+                    }
+                    variant="contained"
+                    sx={{ alignSelf: "flex-start" }}
+                  >
+                    {c.draft}
+                  </Button>
+                </Stack>
+              </ConfigFormSection>
+              <ConfigFormSection
+                id="assistance-review"
+                title={u.reviewTitle}
+                status={
+                  hasContent
+                    ? approved
+                      ? u.configured
+                      : u.needsReview
+                    : u.noContent
+                }
+                statusColor={approved ? "success" : "default"}
+              >
+                {!hasContent && (
+                  <Alert
+                    severity={
+                      settings.profile && settings.approved_by
+                        ? "warning"
+                        : "info"
+                    }
+                  >
+                    <AlertTitle>{u.emptyTitle}</AlertTitle>
+                    {settings.profile && settings.approved_by
+                      ? u.legacyEmpty
+                      : u.emptyHelp}
+                  </Alert>
                 )}
-                {availableTags.length > 0 && (
-                  <Accordion>
-                    <AccordionSummary expandIcon={<ExpandMoreIcon />}>
-                      <Typography>{c.filters}</Typography>
-                    </AccordionSummary>
-                    <AccordionDetails>
-                      <Stack spacing={2}>
-                        {[
-                          ...[
-                            "checking",
-                            "waiting_player",
-                            "waiting_admin",
-                            "claimed",
-                            "closed",
-                          ].map((key, index) => [key, c.states[index]]),
-                          ...[
-                            "communication",
-                            "teamkills",
-                            "cheating",
-                            "chat",
-                            "player_name",
-                            "other",
-                          ].map((key, index) => [key, c.categories[index]]),
-                          ["priority_high", c.high],
-                          ["priority_normal", c.normal],
-                        ].map(([key, title]) => (
-                          <TextField
-                            key={key}
-                            select
-                            label={`${c.tag} · ${title}`}
-                            value={settings.forum_tags[key] || ""}
-                            onChange={(e) => {
-                              const tags = { ...settings.forum_tags };
-                              if (e.target.value) tags[key] = e.target.value;
-                              else delete tags[key];
-                              setSettings({ ...settings, forum_tags: tags });
+                {profile && hasContent && (
+                  <>
+                    <Typography color="text.secondary" sx={{ mb: 2 }}>
+                      {c.review}
+                    </Typography>
+                    <Stack
+                      direction="row"
+                      spacing={1}
+                      useFlexGap
+                      flexWrap="wrap"
+                      sx={{ mb: 2 }}
+                    >
+                      <Chip
+                        size="small"
+                        label={`${c.public}: ${profile.public_knowledge.length}`}
+                      />
+                      <Chip
+                        size="small"
+                        label={`${c.internal}: ${profile.internal_rules.length}`}
+                      />
+                    </Stack>
+                    {[
+                      ["public_knowledge", c.public],
+                      ["internal_rules", c.internal],
+                    ].map(([group, title]) => (
+                      <Stack key={group} spacing={2}>
+                        <Typography variant="h6">{title}</Typography>
+                        {!profile[group].length && (
+                          <Typography variant="body2" color="text.secondary">
+                            {group === "public_knowledge"
+                              ? u.noPublic
+                              : u.noRules}
+                          </Typography>
+                        )}
+                        {profile[group].map((entry, index) => (
+                          <Stack
+                            key={`${group}-${index}`}
+                            spacing={1}
+                            sx={{
+                              border: "1px solid",
+                              borderColor: "divider",
+                              p: 2,
                             }}
                           >
-                            <MenuItem value="">{c.noTag}</MenuItem>
-                            {availableTags.map((tag) => (
-                              <MenuItem key={tag.id} value={tag.id}>
-                                {tag.name}
-                              </MenuItem>
-                            ))}
-                          </TextField>
-                        ))}
-                      </Stack>
-                    </AccordionDetails>
-                  </Accordion>
-                )}
-              </>
-            )}
-            <Button
-              disabled={
-                busy ||
-                (settings.forum_enabled &&
-                  (!selectedForum?.private ||
-                    (selectedForum?.requires_tag &&
-                      !settings.forum_tags.default)))
-              }
-              onClick={() =>
-                run(async () => {
-                  const data = await request("forum", "PUT", {
-                    forum_enabled: settings.forum_enabled,
-                    forum_id: settings.forum_id,
-                    forum_tags: settings.forum_tags,
-                  });
-                  setSettings(data.config);
-                })
-              }
-            >
-              {c.forumSave}
-            </Button>
-            <TextField
-              label={c.source}
-              multiline
-              minRows={4}
-              value={source}
-              inputProps={{ maxLength: 30000 }}
-              onChange={(e) => setSource(e.target.value)}
-            />
-            <Button
-              disabled={busy || !source.trim()}
-              onClick={() =>
-                run(async () =>
-                  setProfile(
-                    (await request("profile-draft", "POST", { source })).profile
-                  )
-                )
-              }
-            >
-              {c.draft}
-            </Button>
-            {profile && (
-              <>
-                <Typography>{c.review}</Typography>
-                {[
-                  ["public_knowledge", c.public],
-                  ["internal_rules", c.internal],
-                ].map(([group, title]) => (
-                  <Stack key={group} spacing={2}>
-                    <Typography variant="h6">{title}</Typography>
-                    {profile[group].map((entry, index) => (
-                      <Stack
-                        key={`${group}-${index}`}
-                        spacing={1}
-                        sx={{
-                          border: "1px solid",
-                          borderColor: "divider",
-                          p: 2,
-                        }}
-                      >
-                        <Button
-                          onClick={() =>
-                            setProfile((p) => ({
-                              ...p,
-                              [group]: p[group].filter((_, i) => i !== index),
-                            }))
-                          }
-                        >
-                          {c.remove}
-                        </Button>
-                        {(group === "public_knowledge"
-                          ? [
-                              ["question", c.question],
-                              ["answer", c.answer],
-                              ["source", c.evidence],
-                            ]
-                          : [
-                              ["title", c.titleRule],
-                              ["instruction", c.instruction],
-                              ["source", c.evidence],
-                              ["player_notice", c.notice],
-                              ["match_text", c.match],
-                            ]
-                        ).map(([field, label]) => (
-                          <TextField
-                            key={field}
-                            label={label}
-                            multiline
-                            value={entry[field]}
-                            inputProps={
-                              field === "answer"
-                                ? { maxLength: 500 }
-                                : undefined
-                            }
-                            helperText={
-                              field === "answer"
-                                ? `${entry.answer.length}/500`
-                                : undefined
-                            }
-                            onChange={(e) =>
-                              updateEntry(group, index, field, e.target.value)
-                            }
-                          />
-                        ))}
-                        {group === "internal_rules" && (
-                          <>
-                            <TextField
-                              select
-                              label={c.category}
-                              value={entry.category}
-                              onChange={(e) =>
-                                updateEntry(
-                                  group,
-                                  index,
-                                  "category",
-                                  e.target.value
-                                )
+                            <Button
+                              onClick={() =>
+                                setProfile((p) => ({
+                                  ...p,
+                                  [group]: p[group].filter(
+                                    (_, i) => i !== index
+                                  ),
+                                }))
                               }
                             >
-                              {[
-                                "communication",
-                                "teamkills",
-                                "cheating",
-                                "chat",
-                                "player_name",
-                                "other",
-                              ].map((category, index) => (
-                                <MenuItem key={category} value={category}>
-                                  {c.categories[index]}
-                                </MenuItem>
-                              ))}
-                            </TextField>
-                            <TextField
-                              select
-                              label={c.check}
-                              value={entry.evidence_mode}
-                              onChange={(e) =>
-                                updateEntry(
-                                  group,
-                                  index,
-                                  "evidence_mode",
-                                  e.target.value
-                                )
-                              }
-                            >
-                              {[
-                                ["manual", c.manual],
-                                ["exact_chat", c.exactChat],
-                                ["exact_name", c.exactName],
-                              ].map(([value, label]) => (
-                                <MenuItem key={value} value={value}>
-                                  {label}
-                                </MenuItem>
-                              ))}
-                            </TextField>
-                            {[
-                              ["message", c.warn],
-                              ["kick", c.kick],
-                            ].map(([action, label]) => (
-                              <FormControlLabel
-                                key={action}
+                              {c.remove}
+                            </Button>
+                            {(group === "public_knowledge"
+                              ? [
+                                  ["question", c.question],
+                                  ["answer", c.answer],
+                                  ["source", c.evidence],
+                                ]
+                              : [
+                                  ["title", c.titleRule],
+                                  ["instruction", c.instruction],
+                                  ["source", c.evidence],
+                                  ["player_notice", c.notice],
+                                  ["match_text", c.match],
+                                ]
+                            ).map(([field, label]) => (
+                              <TextField
+                                key={field}
                                 label={label}
-                                control={
-                                  <Checkbox
-                                    disabled={action === "kick" && !canActions}
-                                    checked={entry.allowed_actions.includes(
-                                      action
-                                    )}
-                                    onChange={(e) =>
-                                      updateEntry(
-                                        group,
-                                        index,
-                                        "allowed_actions",
-                                        e.target.checked
-                                          ? [...entry.allowed_actions, action]
-                                          : entry.allowed_actions.filter(
-                                              (a) => a !== action
-                                            )
-                                      )
-                                    }
-                                  />
+                                multiline
+                                value={entry[field]}
+                                inputProps={
+                                  field === "answer"
+                                    ? { maxLength: 500 }
+                                    : undefined
+                                }
+                                helperText={
+                                  field === "answer"
+                                    ? `${entry.answer.length}/500`
+                                    : undefined
+                                }
+                                onChange={(e) =>
+                                  updateEntry(
+                                    group,
+                                    index,
+                                    field,
+                                    e.target.value
+                                  )
                                 }
                               />
                             ))}
-                          </>
-                        )}
+                            {group === "internal_rules" && (
+                              <>
+                                <TextField
+                                  select
+                                  label={c.category}
+                                  value={entry.category}
+                                  onChange={(e) =>
+                                    updateEntry(
+                                      group,
+                                      index,
+                                      "category",
+                                      e.target.value
+                                    )
+                                  }
+                                >
+                                  {[
+                                    "communication",
+                                    "teamkills",
+                                    "cheating",
+                                    "chat",
+                                    "player_name",
+                                    "other",
+                                  ].map((category, index) => (
+                                    <MenuItem key={category} value={category}>
+                                      {c.categories[index]}
+                                    </MenuItem>
+                                  ))}
+                                </TextField>
+                                <TextField
+                                  select
+                                  label={c.check}
+                                  value={entry.evidence_mode}
+                                  onChange={(e) =>
+                                    updateEntry(
+                                      group,
+                                      index,
+                                      "evidence_mode",
+                                      e.target.value
+                                    )
+                                  }
+                                >
+                                  {[
+                                    ["manual", c.manual],
+                                    ["exact_chat", c.exactChat],
+                                    ["exact_name", c.exactName],
+                                  ].map(([value, label]) => (
+                                    <MenuItem key={value} value={value}>
+                                      {label}
+                                    </MenuItem>
+                                  ))}
+                                </TextField>
+                                {[
+                                  ["message", c.warn],
+                                  ["kick", c.kick],
+                                ].map(([action, label]) => (
+                                  <FormControlLabel
+                                    key={action}
+                                    label={label}
+                                    control={
+                                      <Checkbox
+                                        disabled={
+                                          action === "kick" && !canActions
+                                        }
+                                        checked={entry.allowed_actions.includes(
+                                          action
+                                        )}
+                                        onChange={(e) =>
+                                          updateEntry(
+                                            group,
+                                            index,
+                                            "allowed_actions",
+                                            e.target.checked
+                                              ? [
+                                                  ...entry.allowed_actions,
+                                                  action,
+                                                ]
+                                              : entry.allowed_actions.filter(
+                                                  (a) => a !== action
+                                                )
+                                          )
+                                        }
+                                      />
+                                    }
+                                  />
+                                ))}
+                              </>
+                            )}
+                          </Stack>
+                        ))}
                       </Stack>
                     ))}
-                  </Stack>
-                ))}
-                {approved && (
-                  <Typography>
-                    {c.approved}: {settings.approved_by}
-                  </Typography>
+                    {approved && (
+                      <Typography>
+                        {c.approved}: {settings.approved_by}
+                      </Typography>
+                    )}
+                    <Button
+                      disabled={busy || approved || !hasContent}
+                      variant="contained"
+                      sx={{ mt: 2 }}
+                      onClick={() =>
+                        run(async () => {
+                          const data = await request("approve", "POST", {
+                            profile,
+                            expected_digest: settings.approved_digest,
+                          });
+                          mergeSaved(data.config, [
+                            "profile",
+                            "approved_digest",
+                            "approved_by",
+                            "approved_at",
+                          ]);
+                          setProfile(data.config.profile);
+                        }, u.profileApproved)
+                      }
+                    >
+                      {c.approve}
+                    </Button>
+                  </>
                 )}
-                <Button
-                  disabled={busy || approved}
-                  onClick={() =>
-                    run(async () => {
-                      const data = await request("approve", "POST", {
-                        profile,
-                        expected_digest: settings.approved_digest,
-                      });
-                      setSettings(data.config);
-                      setProfile(data.config.profile);
-                    })
-                  }
-                >
-                  {c.approve}
-                </Button>
-              </>
-            )}
-            <FormControlLabel
-              label={c.enabled}
-              control={
-                <Switch
-                  checked={settings.enabled}
-                  disabled={busy || !approved}
-                  onChange={(e) =>
-                    setSettings({ ...settings, enabled: e.target.checked })
-                  }
-                />
-              }
-            />
-            <TextField
-              select
-              label={c.mode}
-              value={settings.mode}
-              onChange={(e) =>
-                setSettings({ ...settings, mode: e.target.value })
-              }
-            >
-              <MenuItem value="shadow">{c.shadow}</MenuItem>
-              <MenuItem value="active">{c.active}</MenuItem>
-            </TextField>
-            <FormControlLabel
-              label={c.actions}
-              control={
-                <Switch
-                  checked={settings.new_actions_enabled}
-                  disabled={busy || !canActions || !approved}
-                  onChange={(e) =>
-                    setSettings({
-                      ...settings,
-                      new_actions_enabled: e.target.checked,
-                    })
-                  }
-                />
-              }
-            />
-            <Button
-              disabled={busy}
-              onClick={() =>
-                run(async () =>
-                  setSettings((await request("config", "PUT", settings)).config)
-                )
-              }
-            >
-              {c.save}
-            </Button>
-            <Typography>
-              {c.open}: {Object.values(counts).reduce((sum, n) => sum + n, 0)}
-            </Typography>
+              </ConfigFormSection>
+              <ConfigFormSection
+                id="assistance-activation"
+                title={u.activationTitle}
+                description={u.activationHelp}
+                status={
+                  activationDirty
+                    ? u.unsaved
+                    : savedActivation?.enabled
+                    ? u.on
+                    : u.off
+                }
+                statusColor={
+                  !activationDirty && savedActivation?.enabled
+                    ? "success"
+                    : "default"
+                }
+              >
+                <Stack spacing={2}>
+                  {!approved && (
+                    <Alert severity="info">{u.activationBlocked}</Alert>
+                  )}
+                  <FormControlLabel
+                    label={c.enabled}
+                    control={
+                      <Switch
+                        checked={settings.enabled}
+                        disabled={busy || (!approved && !settings.enabled)}
+                        onChange={(e) =>
+                          setSettings({
+                            ...settings,
+                            enabled: e.target.checked,
+                          })
+                        }
+                      />
+                    }
+                  />
+                  <TextField
+                    select
+                    label={c.mode}
+                    disabled={busy || !approved}
+                    value={settings.mode}
+                    onChange={(e) =>
+                      setSettings({ ...settings, mode: e.target.value })
+                    }
+                  >
+                    <MenuItem value="shadow">{c.shadow}</MenuItem>
+                    <MenuItem value="active">{c.active}</MenuItem>
+                  </TextField>
+                  <FormControlLabel
+                    label={c.actions}
+                    control={
+                      <Switch
+                        checked={settings.new_actions_enabled}
+                        disabled={busy || !canActions || !approved}
+                        onChange={(e) =>
+                          setSettings({
+                            ...settings,
+                            new_actions_enabled: e.target.checked,
+                          })
+                        }
+                      />
+                    }
+                  />
+                  <Alert severity="info">{c.info}</Alert>
+                  <Button
+                    disabled={
+                      busy ||
+                      !activationDirty ||
+                      (settings.enabled && !approved)
+                    }
+                    variant="contained"
+                    sx={{ alignSelf: "flex-start" }}
+                    onClick={() =>
+                      run(async () => {
+                        const data = await request(
+                          "activation",
+                          "PUT",
+                          pickFields(settings, activationFields)
+                        );
+                        mergeSaved(data.config, activationFields);
+                        setSavedActivation(
+                          pickFields(data.config, activationFields)
+                        );
+                      }, u.activationSaved)
+                    }
+                  >
+                    {c.save}
+                  </Button>
+                  <Typography>
+                    {c.open}:{" "}
+                    {Object.values(counts).reduce((sum, n) => sum + n, 0)}
+                  </Typography>
+                </Stack>
+              </ConfigFormSection>
+            </Stack>
           </>
         )}
       </Stack>

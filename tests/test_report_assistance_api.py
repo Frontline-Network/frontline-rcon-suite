@@ -93,6 +93,85 @@ def test_new_action_activation_requires_kick_permission(call):
     assert call("PUT", config, perms=[MANAGE, KICK]).status_code == 200
 
 
+def test_empty_profile_cannot_be_approved_or_create_a_revision(call, setup):
+    from rcon.models import UserConfig
+
+    before = result(call())["config"]
+    empty = {"version": 1, "public_knowledge": [], "internal_rules": []}
+    response = call("POST", {"profile": empty}, "approve")
+    assert response.status_code == 400
+    assert "empty profile" in response.content.decode()
+    assert result(call())["config"] == before
+    with setup[0]() as session:
+        assert (
+            not session.query(UserConfig)
+            .filter(UserConfig.key.like("1_ReportAssistanceProfileRevision_%"))
+            .count()
+        )
+
+
+def test_legacy_empty_approval_stays_readable_and_forum_can_be_configured(
+    call, setup, monkeypatch
+):
+    from rcon.report_assistance_contract import AssistanceProfile
+    from rcon.user_config.report_assistance import ReportAssistanceUserConfig as Config
+
+    empty = AssistanceProfile(version=1, public_knowledge=[], internal_rules=[])
+    legacy = Config(
+        profile=empty, approved_by="Old admin", approved_digest=empty.fingerprint()
+    )
+    with setup[0]() as session:
+        api.store(session, 1, legacy)
+    assert result(call())["config"]["approved_by"] == "Old admin"
+    monkeypatch.setattr(api, "check_forum_configuration", lambda *a: set())
+    assert (
+        call("PUT", {"forum_enabled": True, "forum_id": "800"}, "forum").status_code
+        == 200
+    )
+    before = result(call())["config"]
+    assert call("PUT", {"enabled": True}, "activation").status_code == 400
+    assert call("PUT", {**before, "enabled": True}).status_code == 400
+    assert result(call())["config"] == before
+
+
+def test_activation_preserves_forum_and_profile_and_requires_action_permission(
+    call, monkeypatch
+):
+    monkeypatch.setattr(api, "check_forum_configuration", lambda *a: set())
+    call("POST", {"profile": profile().model_dump()}, "approve")
+    call("PUT", {"forum_enabled": True, "forum_id": "800"}, "forum")
+    before = result(call())["config"]
+    activation = {"enabled": True, "mode": "active", "new_actions_enabled": True}
+    assert call("PUT", activation, "activation").status_code == 403
+    assert result(call())["config"] == before
+    response = call("PUT", activation, "activation", perms=[MANAGE, KICK])
+    assert response.status_code == 200
+    after = result(response)["config"]
+    assert after == {**before, **activation}
+    assert (
+        call(
+            "PUT", {"enabled": False, "new_actions_enabled": False}, "activation"
+        ).status_code
+        == 200
+    )
+
+
+@pytest.mark.parametrize(
+    "field,value",
+    [
+        ("profile", profile().model_dump()),
+        ("approved_by", "forged"),
+        ("approved_digest", "forged"),
+        ("forum_enabled", True),
+        ("forum_id", "999"),
+    ],
+)
+def test_activation_rejects_unrelated_or_forged_settings(call, field, value):
+    before = result(call())["config"]
+    assert call("PUT", {field: value}, "activation").status_code == 400
+    assert result(call())["config"] == before
+
+
 def test_settings_are_csrf_protected():
     from django.middleware.csrf import CsrfViewMiddleware
     from django.http import HttpResponse
