@@ -43,14 +43,22 @@ test("draft review and approval are separate from activation and rule changes ne
     .getByRole("tab", { name: "Spielerassistenz", exact: true })
     .click();
   await expect(
-    section.getByLabel("Spielerassistenz einschalten")
+    section.getByRole("checkbox", {
+      name: "Spielerassistenz einschalten",
+      exact: true,
+      includeHidden: true,
+    })
   ).toBeDisabled();
   await section
     .getByLabel("Serverregeln und öffentliche Hilfe")
     .fill("Die Regeln stehen auf unserer Website.");
   await section.getByRole("button", { name: "Regelentwurf erstellen" }).click();
   await expect(
-    section.getByLabel("Spielerassistenz einschalten")
+    section.getByRole("checkbox", {
+      name: "Spielerassistenz einschalten",
+      exact: true,
+      includeHidden: true,
+    })
   ).not.toBeChecked();
   await section
     .getByLabel("Antwort", { exact: true })
@@ -60,9 +68,19 @@ test("draft review and approval are separate from activation and rule changes ne
     .click();
   await expect(section.getByText("Freigegeben von: Demo Admin")).toBeVisible();
   await expect(
-    section.getByLabel("Spielerassistenz einschalten")
+    section.getByRole("checkbox", {
+      name: "Spielerassistenz einschalten",
+      exact: true,
+      includeHidden: true,
+    })
   ).not.toBeChecked();
-  await section.getByLabel("Spielerassistenz einschalten").check();
+  await section
+    .getByRole("checkbox", {
+      name: "Spielerassistenz einschalten",
+      exact: true,
+      includeHidden: true,
+    })
+    .check();
   await section
     .getByRole("button", { name: "Einstellungen speichern", exact: true })
     .click();
@@ -94,11 +112,25 @@ test("draft review and approval are separate from activation and rule changes ne
     .getByLabel("Antwort", { exact: true })
     .fill("Noch nicht freigegebene Änderung.");
   await expect(
-    section.getByLabel("Spielerassistenz einschalten")
+    section.getByRole("checkbox", {
+      name: "Spielerassistenz einschalten",
+      exact: true,
+      includeHidden: true,
+    })
   ).toBeEnabled(); // An enabled service must still be switchable off.
-  await section.getByLabel("Spielerassistenz einschalten").uncheck();
+  await section
+    .getByRole("checkbox", {
+      name: "Spielerassistenz einschalten",
+      exact: true,
+      includeHidden: true,
+    })
+    .uncheck();
   await expect(
-    section.getByLabel("Spielerassistenz einschalten")
+    section.getByRole("checkbox", {
+      name: "Spielerassistenz einschalten",
+      exact: true,
+      includeHidden: true,
+    })
   ).toBeDisabled();
   await expect(
     section.getByRole("button", { name: "Geprüften Entwurf freigeben" })
@@ -115,7 +147,11 @@ test("mobile settings show safe defaults and allow forum setup without enabling 
   await page.setViewportSize(VIEWPORTS.mobile);
   const section = await open(page, "en");
   await expect(
-    section.getByLabel("Enable player assistance")
+    section.getByRole("checkbox", {
+      name: "Enable player assistance",
+      exact: true,
+      includeHidden: true,
+    })
   ).not.toBeChecked();
   await expect(section.getByLabel("Allow new rule actions")).not.toBeChecked();
   await expect(
@@ -148,7 +184,11 @@ test("mobile settings show safe defaults and allow forum setup without enabling 
     )
     .toMatchObject({ cheating: "5", priority_high: "6" });
   await expect(
-    section.getByLabel("Enable player assistance")
+    section.getByRole("checkbox", {
+      name: "Enable player assistance",
+      exact: true,
+      includeHidden: true,
+    })
   ).not.toBeChecked();
   await expectNoHorizontalPageOverflow(page);
   const formBounds = await page
@@ -180,7 +220,11 @@ test("legacy empty approval is explained and cannot activate assistance", async 
   );
   await expect(section.getByText(/Freigegeben von:/)).toHaveCount(0);
   await expect(
-    section.getByLabel("Spielerassistenz einschalten")
+    section.getByRole("checkbox", {
+      name: "Spielerassistenz einschalten",
+      exact: true,
+      includeHidden: true,
+    })
   ).toBeDisabled();
   await expect(
     section.getByRole("button", { name: "Geprüften Entwurf freigeben" })
@@ -209,7 +253,13 @@ test("approving and enabling assistance preserves unsaved forum edits", async ({
     .getByRole("button", { name: "Geprüften Entwurf freigeben" })
     .click();
   await expect(section.getByText("Freigegeben von: Demo Admin")).toBeVisible();
-  await section.getByLabel("Spielerassistenz einschalten").check();
+  await section
+    .getByRole("checkbox", {
+      name: "Spielerassistenz einschalten",
+      exact: true,
+      includeHidden: true,
+    })
+    .check();
   await section
     .getByRole("button", { name: "Einstellungen speichern", exact: true })
     .click();
@@ -244,6 +294,10 @@ test("approving and enabling assistance preserves unsaved forum edits", async ({
     .getByRole("tab", { name: "Spielerassistenz", exact: true })
     .click();
   await expect(
-    section.getByLabel("Spielerassistenz einschalten")
+    section.getByRole("checkbox", {
+      name: "Spielerassistenz einschalten",
+      exact: true,
+      includeHidden: true,
+    })
   ).toBeChecked();
 });
