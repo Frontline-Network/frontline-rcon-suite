@@ -5,7 +5,7 @@ from unittest.mock import Mock, call
 
 import pytest
 
-from rcon.rcon import HLLRcon, HLLVRcon
+from rcon.rcon import HLLRcon, HLLVRcon, Rcon
 
 
 def ban_payload(name_field="userName"):
@@ -49,6 +49,9 @@ def test_combined_ban_reader_accepts_server_payload_and_keeps_all_bans(
     controller = controller_type.__new__(controller_type)
     temporary = ban_payload(name_field)
     permanent = {**ban_payload(name_field), "userId": "other-synthetic-id"}
+    # Exercise the protocol readers without sharing deployment Redis cache keys.
+    controller.get_temp_bans = Rcon.get_temp_bans.__wrapped__.__get__(controller)
+    controller.get_perma_bans = Rcon.get_perma_bans.__wrapped__.__get__(controller)
     controller.exchange = Mock(side_effect=[
         SimpleNamespace(content_dict={"banList": [temporary]}),
         SimpleNamespace(content_dict={"banList": [permanent]}),
