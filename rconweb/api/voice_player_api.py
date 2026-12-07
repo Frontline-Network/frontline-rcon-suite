@@ -31,6 +31,7 @@ from rcon.models import AdminIncident, AdminIncidentEvent, enter_session
 from rcon.utils import get_server_number
 from rcon.voice_player_delivery import answer_actions, status_key
 from rcon.voice_player_store import VoiceDraft, VoiceLinkChallenge
+from rcon.user_config.report_assistance import ReportAssistanceUserConfig
 
 COMMAND = "discord_player_reports"
 
@@ -60,6 +61,7 @@ def _roster_ref(server, actor, player):
 def _roster(server, actor):
     players = read_context(get_rcon_api())["players"]
     return {
+        "general_reports": ReportAssistanceUserConfig.load_from_db().enabled,
         "players": [
             {
                 "ref": _roster_ref(server, actor, p),
@@ -187,6 +189,7 @@ def _verify(sess, server, actor, args, locale):
 
 
 def _report(server, actor, interaction, args, clarify=False):
+    general = ReportAssistanceUserConfig.load_from_db().enabled
     context = read_context(get_rcon_api())
     now = datetime.fromtimestamp(time.time(), timezone.utc)
     draft_id = (
@@ -256,7 +259,7 @@ def _report(server, actor, interaction, args, clarify=False):
                 ],
             )
         )
-        if not target:
+        if not target and not general:
             if not draft:
                 sess.add(
                     VoiceDraft(
@@ -285,7 +288,7 @@ def _report(server, actor, interaction, args, clarify=False):
         if pid
         else {}
     )
-    target_name = str(target.get("name") or target.get("player_name"))
+    target_name = str(target.get("name") or target.get("player_name")) if target else None
     incident, _ = create_incident(
         server_number=server,
         source="manual",
@@ -293,18 +296,18 @@ def _report(server, actor, interaction, args, clarify=False):
         reporter_id=pid,
         reporter_name=reporter.get("name"),
         reason=message,
-        target_id=target["player_id"],
+        target_id=target["player_id"] if target else None,
         target_name=target_name,
         reporter_context={
             "voice_discord_id": actor,
             "voice_locale": locale,
             "online": bool(reporter),
         },
-        raw_message=f"!admin {target_name}: {message}",
+        raw_message=f"!admin {target_name}: {message}" if target_name else f"!admin {message}",
         idempotency_key="voice:" + draft_id,
         leadership_context={
             **context,
-            "voice_discord_intake": True,
+            "voice_discord_intake": not general,
             "event_time": time.time(),
         },
     )
@@ -351,6 +354,15 @@ def _list(sess, server, actor, locale):
     ).all()
     lines, actions = [], []
     for case in cases:
+        from rcon.report_assistance import state as assistance_state
+        assistance = assistance_state(case)
+        if assistance:
+            messages = [e for e in case.events if e.event_type == "assistance_message" and e.payload.get("status") in {"sent", "private_pending"}]
+            text = messages[-1].payload["text"] if messages else language.render(sess, "received", locale)
+            lines.append(text)
+            if assistance.payload.get("status") == "awaiting_answer" and assistance.payload.get("deadline", 0) > time.time():
+                actions.append({"operation": "reply", "incident_id": case.id, "question_id": str(assistance.payload.get("question_message_id")), "label": "Antworten / Reply"})
+            continue
         event = next((e for e in case.events if e.event_type == "report_admin"), None)
         key = status_key(event)
         if case.status in {"resolved", "dismissed"} and key not in {
@@ -461,6 +473,15 @@ def _handle(server, actor, interaction, op, args):
         return _link(server, actor, args)
     with enter_session() as sess:
         locale = language.preferred_language(sess, discord_id=actor)
+        if op == "reply":
+            from rcon.report_assistance import private_reply
+            incident_id = str(uuid.UUID(_arg(args, "incident_id", 36)))
+            lock(sess, server)
+            incident = sess.get(AdminIncident, incident_id)
+            if not incident or incident.server_number != server:
+                raise ValueError("Invalid case")
+            private_reply(sess, incident, actor, _arg(args, "message", 2000), time.time(), _arg(args, "question_id", 18))
+            return _content(sess, "received", locale)
         if op in {"list", "home"}:
             return _list(sess, server, actor, locale)
         if op == "verify":
@@ -535,7 +556,7 @@ def player_reports(request):
             return HttpResponse(
                 res.content, status=res.status_code, content_type="application/json"
             )
-        if not enabled(server):
+        if not enabled(server) and not ReportAssistanceUserConfig.load_from_db().enabled:
             return _error(COMMAND, "Player reports are disabled", 404)
         actor = data.get("discord_user_id")
         interaction = data.get("interaction_id")

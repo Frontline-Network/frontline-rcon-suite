@@ -99,7 +99,7 @@ jobs:
           python - <<'PY'
           import xml.etree.ElementTree as ET
           report = ET.parse('test-results/discord-postgres.xml').getroot()
-          assert len(report.findall('.//testcase')) == 3, 'Expected all three PostgreSQL regressions'
+          assert len(report.findall('.//testcase')) == 5, 'Expected all five PostgreSQL regressions, including forum startup and concurrent projection'
           assert not any(report.findall('.//' + tag) for tag in ('skipped', 'failure', 'error')), 'PostgreSQL regressions must pass without skips'
           PY
 

@@ -632,6 +632,13 @@ def ballot(server, player_id, yes, stamp, players, round_id, now=None):
 
 
 def cancel_linked(sess, incident, actor, now=None):
+    from rcon.report_assistance import state, change
+    assistance = state(incident)
+    if assistance and assistance.payload.get("status") not in {"cancelled", "answered", "completed"}:
+        if assistance.payload.get("status") == "action_sending":
+            from rcon.admin_incidents import IncidentConflict
+            raise IncidentConflict("Action send already started; wait for its result")
+        change(assistance, "cancelled", summary="Von Admin übernommen.")
     from rcon.report_admin import cancel_incident
 
     cancel_incident(sess, incident, actor)
@@ -673,13 +680,26 @@ def before_manual_action(player_id, actor="admin", *, all_targets=False):
     from rcon.user_config.report_admin import ReportAdminUserConfig
 
     report_enabled = ReportAdminUserConfig.load_from_db().enabled
-    if not Config.load_from_db().enabled and not report_enabled:
+    from rcon.user_config.report_assistance import ReportAssistanceUserConfig
+    if not Config.load_from_db().enabled and not report_enabled and not ReportAssistanceUserConfig.load_from_db().enabled:
         return
     from rcon.utils import get_server_number
 
     server = int(get_server_number())
     with enter_session() as sess:
         lock(sess, server)
+        from rcon.report_assistance import state, change
+        assistance_cases = sess.scalars(select(AdminIncident).where(
+            AdminIncident.server_number == server, AdminIncident.status == "new",
+            True if all_targets else AdminIncident.target_id == str(player_id),
+            AdminIncident.events.any(AdminIncidentEvent.event_type == "report_assistance"))).all()
+        for case in assistance_cases:
+            assistance = state(case)
+            if assistance and assistance.payload.get("status") not in {"cancelled", "duplicate", "answered", "completed"}:
+                if assistance.payload.get("status") == "action_sending":
+                    from rcon.admin_incidents import IncidentConflict
+                    raise IncidentConflict("Action send already started; wait for its result")
+                change(assistance, "cancelled", summary="Manuelle Spielermaßnahme hat die Assistenz gestoppt.")
         if report_enabled:
             from rcon.report_admin import cancel_player
 
