@@ -5,6 +5,7 @@ uncertain deliveries hand off to admins and never resolve or punish a player.
 """
 
 import time
+import math
 from datetime import datetime, timezone
 
 from sqlalchemy import select, and_
@@ -82,7 +83,20 @@ def enqueue(sess, incident, context, now):
     # Legacy Discord voice intake retains its tested ownership and reply forms.
     if admin.voice_reports.discord_intake(incident, context):
         return False
-    token = admin.session_token(sess, incident.server_number, incident.reporter_id, now)
+    stamp = (context or {}).get("event_time")
+    recent = (
+        type(stamp) in {int, float} and math.isfinite(stamp) and 0 <= now - stamp <= 30
+    )
+    # Bind to the actual game event, including reconnects during log delivery.
+    token = (
+        admin.session_token(sess, incident.server_number, incident.reporter_id, stamp)
+        if recent
+        else None
+    )
+    players = (context or {}).get("players")
+    players = (
+        [p for p in players if isinstance(p, dict)] if isinstance(players, list) else []
+    )
     event = journal(
         incident,
         "report_assistance",
@@ -92,7 +106,7 @@ def enqueue(sess, incident, context, now):
         config=cfg.model_dump(),
         reporter_session=token,
         round_id=(context or {}).get("round_id"),
-        created_at=now,
+        created_at=stamp if recent else now,
         updated_at=now,
         original_players=[
             {
@@ -109,7 +123,7 @@ def enqueue(sess, incident, context, now):
                 )
                 if k in p
             }
-            for p in (context or {}).get("players", [])
+            for p in players
         ][:150],
         request_at=now,
         calls=0,
@@ -125,6 +139,12 @@ def enqueue(sess, incident, context, now):
         "Deine Meldung ist angekommen. Ich prüfe sie und melde mich bei Rückfragen. / Report received; I will keep you informed.",
         "receipt",
     )
+    if not recent or not admin.valid_context(context, now):
+        event.payload = {**event.payload, "intent": "report"}
+        handoff(
+            event,
+            "Ursprünglicher Meldezeitpunkt oder Live-Kontext nicht frisch bestätigt; manuell prüfen.",
+        )
     return True
 
 

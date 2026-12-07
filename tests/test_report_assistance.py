@@ -323,3 +323,20 @@ def test_confirmed_action_checks_preview_revision_before_taking_over(enabled):
             expected_revision=incident["revision"] - 1,
         )
     assert current(database, incident["id"])[1]["status"] == "queued_ai"
+
+
+@pytest.mark.parametrize("age", [31, -1, None])
+def test_stale_future_or_missing_report_time_never_starts_automatic_work(enabled, age):
+    database, _, context = enabled
+    context["event_time"] = None if age is None else database.clock.now - age
+    incident = report(enabled, "!admin BattlefieldHero test")
+    case, p = current(database, incident["id"])
+    assert case["status"] == "new" and p["status"] == "waiting_admin"
+    assert p["calls"] == 0 and p["intent"] == "report"
+
+
+def test_original_session_anchor_uses_game_event_time(enabled):
+    database, _, context = enabled
+    context["event_time"] = database.clock.now - 10
+    incident = report(enabled, "!admin BattlefieldHero test")
+    assert current(database, incident["id"])[1]["created_at"] == database.clock.now - 10
