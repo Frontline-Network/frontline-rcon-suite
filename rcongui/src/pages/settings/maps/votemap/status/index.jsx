@@ -45,8 +45,6 @@ import {
   mapsManagerQueryOptions,
 } from "../../queries";
 
-const MAX_HISTORY_ITEMS = 4;
-
 const errorToast = (error) => {
   toast.error(
     <div>
@@ -452,29 +450,28 @@ function History({ results, page, onPageChange }) {
                 {dayjs.unix(current.ts).format("lll")}
               </Typography>
             </Stack>
-            {(current.results ?? [])
-              .slice(0, MAX_HISTORY_ITEMS)
-              .map((result, index) => (
-                <Stack
-                  key={result.map.id}
-                  direction="row"
-                  alignItems="center"
-                  justifyContent="space-between"
-                  sx={{
-                    px: 2,
-                    py: 1,
-                    borderTop: "1px solid",
-                    borderColor: "divider",
-                  }}
-                >
-                  <Typography variant="body2">
-                    {index + 1}. {result.map.map.pretty_name}
-                  </Typography>
-                  <Typography variant="body2" fontWeight={800}>
-                    {result.votes_count}
-                  </Typography>
-                </Stack>
-              ))}
+            {(current.results ?? []).map((result, index) => (
+              <Stack
+                key={result.map.id}
+                data-testid="votemap-history-row"
+                direction="row"
+                alignItems="center"
+                justifyContent="space-between"
+                sx={{
+                  px: 2,
+                  py: 1,
+                  borderTop: "1px solid",
+                  borderColor: "divider",
+                }}
+              >
+                <Typography variant="body2">
+                  {index + 1}. {result.map.map.pretty_name}
+                </Typography>
+                <Typography variant="body2" fontWeight={800}>
+                  {result.votes_count}
+                </Typography>
+              </Stack>
+            ))}
           </>
         ) : (
           <Typography variant="body2" color="text.secondary" sx={{ p: 2.5 }}>
@@ -827,7 +824,8 @@ export default function VotemapStatusPage() {
             canRemove={can("can_remove_map_from_votemap") && active}
           />
         </Box>
-        <Box data-theme-surface="panel"
+        <Box
+          data-theme-surface="panel"
           component="aside"
           aria-labelledby="vote-actions-heading"
           sx={{
