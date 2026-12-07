@@ -32,6 +32,8 @@ HLLV_PROFILE = GameProfile(
     game_mode_aliases={
         "nva offensive": GameMode.OFFENSIVE,
         "us offensive": GameMode.OFFENSIVE,
+        "nva & allies offensive": GameMode.OFFENSIVE,
+        "us & allies offensive": GameMode.OFFENSIVE,
     },
     player_adapter=HLLVPlayerInfoAdapter(),
     team_ids={Team.ALLIES: 1, Team.AXIS: 2},
