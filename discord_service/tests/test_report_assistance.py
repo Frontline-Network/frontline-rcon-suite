@@ -164,3 +164,39 @@ def test_full_reports_are_accepted_but_public_answers_must_fit_the_game():
     payload["profile"]["public_knowledge"][0]["answer"] = "x" * 501
     with pytest.raises(ValidationError):
         AssistanceRequest.model_validate(payload)
+
+
+def test_draft_has_its_own_longer_budget_without_changing_live_decisions():
+    from discord_service.app.report_assistance_contract import ProfileDraftRequest
+
+    draft = ProfileDraftRequest(
+        installation_id=job().installation_id,
+        request_id="draft",
+        source="Synthetic rules",
+        ai_provider="codex",
+        ai_model="configured-model",
+    )
+    with patch.object(
+        ai, "run_structured", return_value=job().profile.model_dump()
+    ) as infer:
+        ai.analyze(draft, True)
+        assert infer.call_args.kwargs["timeout_seconds"] == 90
+    live = job().model_copy(update={"ai_provider": "codex"})
+    with patch.object(
+        ai, "run_structured", return_value=decision().model_dump()
+    ) as infer:
+        ai.analyze(live)
+        assert infer.call_args.kwargs["timeout_seconds"] == 35
+
+
+def test_failure_code_is_useful_and_logs_do_not_contain_provider_content(caplog):
+    _seed()
+    data = {**job().model_dump(), "api_key": job().api_key}
+    with patch.object(ai, "analyze", side_effect=TimeoutError("SECRET-SOURCE-TEXT")):
+        response = TestClient(app).post(
+            "/v1/report-assistance",
+            headers={"Authorization": "Bearer events-test"},
+            json=data,
+        )
+    assert response.json()["detail"] == "assistance_timeout"
+    assert "assistance_timeout" in caplog.text and "SECRET" not in caplog.text

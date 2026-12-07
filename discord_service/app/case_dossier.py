@@ -394,6 +394,8 @@ def project(session, integration, envelope, legacy, client):
         priority = "priority_high" if category == "cheating" else "priority_normal"
         tags = [str(config.get("tags", {}).get(k)) for k in (state, category, priority)]
         tags = list(dict.fromkeys(t for t in tags if t in available))[:5]
+        if not tags and str(config.get("tags", {}).get("default")) in available:
+            tags = [str(config["tags"]["default"])]
         if not row.thread_id:
             if row.create_uncertain:
                 recovered = reconcile(client, integration, row)
@@ -459,18 +461,26 @@ def project(session, integration, envelope, legacy, client):
                 for r in envelope.incident.get("admin_notification_role_ids", [])
                 if str(r).isdigit()
             ]
-            client.upsert(
-                row.thread_id,
-                {
-                    "content": " ".join(f"<@&{r}>" for r in roles)
-                    + " Admin-Prüfung erforderlich.",
-                    "allowed_mentions": {"parse": [], "roles": roles},
-                    "nonce": hashlib.sha256(
-                        f"attention:{envelope.incident_id}:{envelope.event_id}".encode()
-                    ).hexdigest()[:24],
-                    "enforce_nonce": True,
-                },
-            )
+            try:
+                client.upsert(
+                    row.thread_id,
+                    {
+                        "content": " ".join(f"<@&{r}>" for r in roles)
+                        + " Admin-Prüfung erforderlich.",
+                        "allowed_mentions": {"parse": [], "roles": roles},
+                        "nonce": hashlib.sha256(
+                            f"attention:{envelope.incident_id}:{envelope.event_id}".encode()
+                        ).hexdigest()[:24],
+                        "enforce_nonce": True,
+                    },
+                )
+            except httpx.HTTPStatusError as exc:
+                if 400 <= exc.response.status_code < 500:
+                    # A rejected/deferred ping was never delivered. Keep it due;
+                    # unknown transport/5xx outcomes remain protected from replay.
+                    row.attention = False
+                    session.commit()
+                raise
         row.attention = state == "waiting_admin"
         row.state, row.category = state, category
         row.layout = "forum"

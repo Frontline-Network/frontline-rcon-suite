@@ -106,3 +106,137 @@ def test_settings_are_csrf_protected():
         .status_code
         == 403
     )
+
+
+@pytest.mark.parametrize(
+    "detail,expected",
+    [
+        ("assistance_timeout", "timed out"),
+        ("assistance_invalid_output", "required format"),
+        ({"private": "SECRET"}, "unavailable"),
+        ("SECRET-UPSTREAM", "unavailable"),
+    ],
+)
+def test_draft_errors_are_allowlisted_and_use_the_separate_budget(
+    call, monkeypatch, detail, expected
+):
+    import requests
+    from unittest.mock import Mock
+
+    integration = SimpleNamespace(
+        ai_config={"provider": "codex", "ai_model": "configured-model"},
+        installation_id="test-installation",
+        outbound_capability_ciphertext=b"test",
+        ai_api_key_ciphertext=b"",
+        service_url="https://discord.example",
+    )
+    monkeypatch.setattr(api.integration_api, "_integration", lambda: integration)
+    monkeypatch.setattr(api, "decrypt_capability", lambda _: "not-a-real-secret")
+    response = requests.Response()
+    response.status_code = 503
+    response._content = json.dumps({"detail": detail}).encode()
+    post = Mock(side_effect=requests.HTTPError(response=response))
+    monkeypatch.setattr(api.requests, "post", post)
+    output = call("POST", {"source": "Synthetic rules"}, "profile-draft")
+    assert output.status_code == 503
+    assert expected in json.loads(output.content)["error"]
+    assert "SECRET" not in output.content.decode()
+    assert post.call_args.kwargs["timeout"] == (3, 100)
+
+
+def test_forum_save_does_not_enqueue_old_cases_or_change_ai_approval(
+    call, setup, monkeypatch
+):
+    from rcon.models import AdminIncident, AdminIncidentEvent
+    from unittest.mock import Mock
+
+    with setup[0]() as session:
+        session.add_all(
+            [
+                AdminIncident(server_number=1, source="manual", reason="Old case")
+                for _ in range(10)
+            ]
+        )
+    checked = Mock(return_value=set())
+    monkeypatch.setattr(api, "check_forum_configuration", checked)
+    cfg = result(call())["config"]
+    response = call(
+        "PUT", {"forum_enabled": True, "forum_id": "800", "forum_tags": {}}, "forum"
+    )
+    assert response.status_code == 200
+    saved = result(response)["config"]
+    assert not saved["enabled"] and not saved["new_actions_enabled"]
+    assert (
+        saved["approved_digest"] == cfg["approved_digest"]
+        and saved["profile"] == cfg["profile"]
+    )
+    checked.assert_called_once()
+    with setup[0]() as session:
+        assert (
+            not session.query(AdminIncidentEvent)
+            .filter_by(event_type="assistance_layout")
+            .all()
+        )
+    assert call("PUT", {"enabled": True}, "forum").status_code == 400
+
+
+def test_forum_validation_failure_preserves_previous_configuration(call, monkeypatch):
+    def reject(*args):
+        raise api.ForumConfigurationError("Bot needs Send Messages in Threads", 409)
+
+    monkeypatch.setattr(api, "check_forum_configuration", reject)
+    before = result(call())["config"]
+    assert (
+        call(
+            "PUT", {"forum_enabled": True, "forum_id": "800", "forum_tags": {}}, "forum"
+        ).status_code
+        == 409
+    )
+    assert result(call())["config"] == before
+
+
+def test_forum_changes_only_update_confirmed_forum_cases(call, setup, monkeypatch):
+    from rcon.models import AdminIncident, AdminIncidentEvent
+
+    with setup[0]() as session:
+        rows = [
+            AdminIncident(server_number=1, source="manual", reason="Old case")
+            for _ in range(10)
+        ]
+        session.add_all(rows)
+        session.flush()
+        projected = rows[0].id
+    monkeypatch.setattr(api, "check_forum_configuration", lambda *a: {projected})
+    assert (
+        call(
+            "PUT", {"forum_enabled": True, "forum_id": "800", "forum_tags": {}}, "forum"
+        ).status_code
+        == 200
+    )
+    with setup[0]() as session:
+        updates = (
+            session.query(AdminIncidentEvent)
+            .filter_by(event_type="assistance_layout")
+            .all()
+        )
+        assert [event.incident_id for event in updates] == [projected]
+
+
+def test_forum_save_rejects_configuration_changed_during_remote_check(
+    call, setup, monkeypatch
+):
+    from rcon.user_config.report_assistance import ReportAssistanceUserConfig as Config
+
+    def concurrent_change(*args):
+        with setup[0]() as session:
+            api.store(session, 1, Config(forum_id="999"))
+        return set()
+
+    monkeypatch.setattr(api, "check_forum_configuration", concurrent_change)
+    assert (
+        call(
+            "PUT", {"forum_enabled": True, "forum_id": "800", "forum_tags": {}}, "forum"
+        ).status_code
+        == 409
+    )
+    assert result(call())["config"]["forum_id"] == "999"

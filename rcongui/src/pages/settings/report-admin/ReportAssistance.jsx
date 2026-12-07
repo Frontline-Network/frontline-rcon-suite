@@ -19,6 +19,7 @@ import { useTranslation } from "react-i18next";
 import { useAuth } from "@/hooks/useAuth";
 import { canUse } from "@/pages/views/live-map/api";
 import { fetchWithCsrf } from "@/utils/fetchUtils";
+import { suggestedForumTags } from "./forum-tags.mjs";
 
 const copies = {
   de: {
@@ -30,7 +31,19 @@ const copies = {
     save: "Einstellungen speichern",
     enabled: "Spielerassistenz einschalten",
     forum: "Fallakten im privaten Forum",
-    forumId: "Forum-ID",
+    forumId: "Forum auswählen",
+    chooseForum: "Bitte ein Forum auswählen",
+    refreshForums: "Foren neu laden",
+    forumHelp:
+      "Wähle ein privates Admin-Forum. Datenschutz und Bot-Rechte werden vor dem Aktivieren geprüft. Die Ausgabe beginnt mit neuen Reports.",
+    noForums:
+      "Noch kein Forum gefunden. Lege in Discord ein privates Forum für deine Admins an und lade die Liste neu.",
+    privateOnly: "Nur private Admin-Foren sind geeignet",
+    tagsHelp:
+      "Passende vorhandene Filter-Tags werden vorgeschlagen. Falls dein Forum einen Tag verlangt, wähle einen Standard-Tag aus.",
+    defaultTag: "Standard-Tag",
+    noTag: "Kein Tag",
+    forumSave: "Forum-Einstellungen speichern",
     shadow: "Vorschau: Entscheidungen durch Admins",
     active: "Aktiv: freigegebene Abläufe ausführen",
     mode: "Betrieb",
@@ -72,7 +85,7 @@ const copies = {
     loading: "Lädt …",
     review:
       "Öffentliche Antworten, interne Regeln und Quellen prüfen und bei Bedarf bearbeiten. Änderungen brauchen eine neue Freigabe.",
-    tag: "Forum-Tag-ID",
+    tag: "Filter-Tag",
     filters: "Filter-Tags einrichten (optional)",
     high: "Priorisierte Admin-Prüfung",
     normal: "Normale Priorität",
@@ -87,7 +100,19 @@ const copies = {
     save: "Save settings",
     enabled: "Enable player assistance",
     forum: "Case files in private forum",
-    forumId: "Forum ID",
+    forumId: "Choose forum",
+    chooseForum: "Select a forum",
+    refreshForums: "Reload forums",
+    forumHelp:
+      "Choose a private admin forum. Privacy and bot permissions are checked before enabling it. New reports will use this destination.",
+    noForums:
+      "No forums found yet. Create a private forum for your admins in Discord, then reload the list.",
+    privateOnly: "A private admin forum is required",
+    tagsHelp:
+      "Matching existing filter tags are suggested. If your forum requires a tag, choose a default tag.",
+    defaultTag: "Default tag",
+    noTag: "No tag",
+    forumSave: "Save forum settings",
     shadow: "Preview: admins decide",
     active: "Active: execute approved workflows",
     mode: "Mode",
@@ -129,7 +154,7 @@ const copies = {
     loading: "Loading …",
     review:
       "Review and edit public answers, internal rules and their sources. Changes require new approval.",
-    tag: "Forum tag ID",
+    tag: "Filter tag",
     filters: "Set up filter tags (optional)",
     high: "Prioritized admin review",
     normal: "Normal priority",
@@ -144,7 +169,19 @@ const copies = {
     save: "Enregistrer",
     enabled: "Activer l’assistance",
     forum: "Dossiers dans un forum privé",
-    forumId: "ID du forum",
+    forumId: "Choisir le forum",
+    chooseForum: "Sélectionner un forum",
+    refreshForums: "Actualiser les forums",
+    forumHelp:
+      "Choisissez un forum privé pour les admins. Les accès et les permissions du bot sont vérifiés avant l’activation. Les nouveaux signalements utiliseront ce forum.",
+    noForums:
+      "Aucun forum trouvé. Créez un forum privé pour vos admins dans Discord, puis actualisez la liste.",
+    privateOnly: "Un forum privé pour les admins est requis",
+    tagsHelp:
+      "Les tags de filtre existants correspondants sont proposés. Si votre forum exige un tag, choisissez un tag par défaut.",
+    defaultTag: "Tag par défaut",
+    noTag: "Aucun tag",
+    forumSave: "Enregistrer le forum",
     shadow: "Aperçu : les admins décident",
     active: "Actif : exécuter les procédures approuvées",
     mode: "Mode",
@@ -186,7 +223,7 @@ const copies = {
     loading: "Chargement …",
     review:
       "Vérifiez les réponses publiques, les règles internes et leurs sources. Les modifications nécessitent une nouvelle approbation.",
-    tag: "ID du tag du forum",
+    tag: "Tag de filtre",
     filters: "Configurer les tags de filtre (facultatif)",
     high: "Vérification admin prioritaire",
     normal: "Priorité normale",
@@ -206,7 +243,7 @@ async function request(path, method = "GET", body) {
   return data.result;
 }
 
-export default function ReportAssistance() {
+export default function ReportAssistance({ forums = [], onReloadForums }) {
   const { permissions } = useAuth();
   const { i18n } = useTranslation();
   const c =
@@ -239,13 +276,13 @@ export default function ReportAssistance() {
       active = false;
     };
   }, [allowed]);
-  async function run(action) {
+  async function run(action, showSaved = true) {
     setBusy(true);
     setError("");
     setSaved(false);
     try {
       await action();
-      setSaved(true);
+      setSaved(showSaved);
     } catch (e) {
       setError(e.message);
     } finally {
@@ -262,6 +299,8 @@ export default function ReportAssistance() {
   const approved =
     settings?.profile &&
     JSON.stringify(profile) === JSON.stringify(settings.profile);
+  const selectedForum = forums.find((forum) => forum.id === settings?.forum_id);
+  const availableTags = selectedForum?.available_tags || [];
   if (!allowed) return null;
   return (
     <Box component="section" aria-label={c.title}>
@@ -281,11 +320,50 @@ export default function ReportAssistance() {
           <Typography>{c.loading}</Typography>
         ) : (
           <>
+            <Alert severity="info">{c.forumHelp}</Alert>
+            <TextField
+              select
+              label={c.forumId}
+              value={settings.forum_id}
+              onChange={(event) => {
+                const forum = forums.find(
+                  (forum) => forum.id === event.target.value
+                );
+                setSettings({
+                  ...settings,
+                  forum_id: event.target.value,
+                  forum_tags: suggestedForumTags(forum?.available_tags),
+                });
+              }}
+            >
+              <MenuItem value="">{c.chooseForum}</MenuItem>
+              {settings.forum_id && !selectedForum && (
+                <MenuItem value={settings.forum_id}>{c.chooseForum}</MenuItem>
+              )}
+              {forums.map((forum) => (
+                <MenuItem
+                  key={forum.id}
+                  value={forum.id}
+                  disabled={!forum.private}
+                >
+                  {forum.name}
+                  {!forum.private ? ` · ${c.privateOnly}` : ""}
+                </MenuItem>
+              ))}
+            </TextField>
+            {onReloadForums && (
+              <Button onClick={() => run(onReloadForums, false)}>
+                {c.refreshForums}
+              </Button>
+            )}
+            {!forums.length && <Alert severity="info">{c.noForums}</Alert>}
             <FormControlLabel
               label={c.forum}
               control={
                 <Switch
-                  disabled={busy}
+                  disabled={
+                    busy || (!settings.forum_id && !settings.forum_enabled)
+                  }
                   checked={settings.forum_enabled}
                   onChange={(e) =>
                     setSettings({
@@ -298,55 +376,101 @@ export default function ReportAssistance() {
             />
             {settings.forum_enabled && (
               <>
-                <TextField
-                  label={c.forumId}
-                  value={settings.forum_id}
-                  onChange={(e) =>
-                    setSettings({ ...settings, forum_id: e.target.value })
-                  }
-                />
-                <Accordion>
-                  <AccordionSummary expandIcon={<ExpandMoreIcon />}>
-                    <Typography>{c.filters}</Typography>
-                  </AccordionSummary>
-                  <AccordionDetails>
-                    <Stack spacing={2}>
-                      {[
-                        ...[
-                          "checking",
-                          "waiting_player",
-                          "waiting_admin",
-                          "claimed",
-                          "closed",
-                        ].map((key, index) => [key, c.states[index]]),
-                        ...[
-                          "communication",
-                          "teamkills",
-                          "cheating",
-                          "chat",
-                          "player_name",
-                          "other",
-                        ].map((key, index) => [key, c.categories[index]]),
-                        ["priority_high", c.high],
-                        ["priority_normal", c.normal],
-                      ].map(([key, title]) => (
-                        <TextField
-                          key={key}
-                          label={`${c.tag} · ${title}`}
-                          value={settings.forum_tags[key] || ""}
-                          onChange={(e) => {
-                            const tags = { ...settings.forum_tags };
-                            if (e.target.value) tags[key] = e.target.value;
-                            else delete tags[key];
-                            setSettings({ ...settings, forum_tags: tags });
-                          }}
-                        />
-                      ))}
-                    </Stack>
-                  </AccordionDetails>
-                </Accordion>
+                <Typography variant="body2">{c.tagsHelp}</Typography>
+                {availableTags.length > 0 && (
+                  <TextField
+                    select
+                    label={c.defaultTag}
+                    required={selectedForum?.requires_tag}
+                    value={settings.forum_tags.default || ""}
+                    onChange={(event) => {
+                      const tags = { ...settings.forum_tags };
+                      if (event.target.value) tags.default = event.target.value;
+                      else delete tags.default;
+                      setSettings({ ...settings, forum_tags: tags });
+                    }}
+                  >
+                    <MenuItem value="">{c.noTag}</MenuItem>
+                    {availableTags.map((tag) => (
+                      <MenuItem key={tag.id} value={tag.id}>
+                        {tag.name}
+                      </MenuItem>
+                    ))}
+                  </TextField>
+                )}
+                {availableTags.length > 0 && (
+                  <Accordion>
+                    <AccordionSummary expandIcon={<ExpandMoreIcon />}>
+                      <Typography>{c.filters}</Typography>
+                    </AccordionSummary>
+                    <AccordionDetails>
+                      <Stack spacing={2}>
+                        {[
+                          ...[
+                            "checking",
+                            "waiting_player",
+                            "waiting_admin",
+                            "claimed",
+                            "closed",
+                          ].map((key, index) => [key, c.states[index]]),
+                          ...[
+                            "communication",
+                            "teamkills",
+                            "cheating",
+                            "chat",
+                            "player_name",
+                            "other",
+                          ].map((key, index) => [key, c.categories[index]]),
+                          ["priority_high", c.high],
+                          ["priority_normal", c.normal],
+                        ].map(([key, title]) => (
+                          <TextField
+                            key={key}
+                            select
+                            label={`${c.tag} · ${title}`}
+                            value={settings.forum_tags[key] || ""}
+                            onChange={(e) => {
+                              const tags = { ...settings.forum_tags };
+                              if (e.target.value) tags[key] = e.target.value;
+                              else delete tags[key];
+                              setSettings({ ...settings, forum_tags: tags });
+                            }}
+                          >
+                            <MenuItem value="">{c.noTag}</MenuItem>
+                            {availableTags.map((tag) => (
+                              <MenuItem key={tag.id} value={tag.id}>
+                                {tag.name}
+                              </MenuItem>
+                            ))}
+                          </TextField>
+                        ))}
+                      </Stack>
+                    </AccordionDetails>
+                  </Accordion>
+                )}
               </>
             )}
+            <Button
+              disabled={
+                busy ||
+                (settings.forum_enabled &&
+                  (!selectedForum?.private ||
+                    (selectedForum?.requires_tag &&
+                      !settings.forum_tags.default)))
+              }
+              onClick={() =>
+                run(async () => {
+                  const data = await request("forum", "PUT", {
+                    forum_enabled: settings.forum_enabled,
+                    forum_id: settings.forum_id,
+                    forum_tags: settings.forum_tags,
+                  });
+                  setSettings(data.config);
+                })
+              }
+            >
+              {c.forumSave}
+            </Button>
             <TextField
               label={c.source}
               multiline

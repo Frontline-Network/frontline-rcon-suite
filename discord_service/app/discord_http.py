@@ -10,6 +10,8 @@ from contextvars import ContextVar
 
 import httpx
 
+from .discord_rate_limit import rate_hooks
+
 
 def _limits():
     return httpx.Limits(
@@ -48,6 +50,7 @@ class DiscordHTTPPool:
             timeout=10,
             transport=_BorrowedTransport(self._owner),
             trust_env=False,  # Routing and TLS environment belong to the owner.
+            event_hooks=rate_hooks(),
         ) as client:
             yield client
 
@@ -69,7 +72,7 @@ def discord_http_client(injected=None):
         with pool.client() as client:
             yield client
     else:
-        with httpx.Client(timeout=10, limits=_limits()) as client:
+        with httpx.Client(timeout=10, limits=_limits(), event_hooks=rate_hooks()) as client:
             yield client
 
 

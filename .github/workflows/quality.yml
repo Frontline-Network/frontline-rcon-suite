@@ -278,6 +278,19 @@ jobs:
           PYTHONPATH=. python -m django test api.test_live_view --settings=rconweb.rconweb.test_settings --verbosity=1
           PYTHONPATH=. python -m django test api.test_leadership_vote --settings=rconweb.rconweb.test_settings --verbosity=1
           PYTHONPATH=. python ./rconweb/manage.py test api.test_eventador_control --settings=rconweb.eventador_test_settings --verbosity=1
+      - name: Run Discord outbox pressure tests against dedicated PostgreSQL
+        run: |
+          docker compose -f docker-compose.dev.yml exec -T postgres createdb -U "$HLL_DB_USER" backpressure_test
+          export HLL_DB_URL=postgresql://${HLL_DB_USER}:${HLL_DB_PASSWORD}@${HLL_DB_HOST}:${HLL_DB_HOST_PORT}/${HLL_DB_NAME}
+          export HLL_REDIS_URL=redis://${HLL_REDIS_HOST}:${HLL_REDIS_PORT}/${HLL_REDIS_DB}
+          export REPORT_OUTBOX_TEST_DSN=postgresql://${HLL_DB_USER}:${HLL_DB_PASSWORD}@127.0.0.1:${HLL_DB_HOST_PORT}/backpressure_test
+          PYTHONPATH=. pytest -v --junitxml=test-results/discord-outbox-postgres.xml tests/test_discord_delivery_backpressure.py
+          python - <<'PY'
+          import xml.etree.ElementTree as ET
+          report = ET.parse('test-results/discord-outbox-postgres.xml').getroot()
+          assert len(report.findall('.//testcase')) == 9, 'Expected all nine Discord delivery regressions'
+          assert not any(report.findall('.//' + tag) for tag in ('skipped', 'failure', 'error')), 'Discord outbox PostgreSQL tests must pass without skips'
+          PY
       - name: Run previously skipped DST regression without skips
         run: |
           export HLL_DB_URL=postgresql://${HLL_DB_USER}:${HLL_DB_PASSWORD}@${HLL_DB_HOST}:${HLL_DB_HOST_PORT}/${HLL_DB_NAME}

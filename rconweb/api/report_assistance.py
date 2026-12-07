@@ -38,6 +38,62 @@ def store(sess, server, cfg):
         sess.add(UserConfig(key=service.key(server), value=cfg.model_dump()))
 
 
+FORUM_FIELDS = {"forum_enabled", "forum_id", "forum_tags"}
+
+
+class ForumConfigurationError(Exception):
+    def __init__(self, message, status=503):
+        super().__init__(message)
+        self.status = status
+
+
+def check_forum_configuration(cfg, server):
+    integration = integration_api._integration()
+    if not integration.outbound_capability_ciphertext:
+        raise ForumConfigurationError(
+            "Connect Discord before setting up case files", 409
+        )
+    try:
+        response = requests.post(
+            integration.service_url.rstrip("/") + "/v1/report-assistance/forum-check",
+            headers={
+                "Authorization": "Bearer "
+                + decrypt_capability(integration.outbound_capability_ciphertext)
+            },
+            json={
+                "installation_id": str(integration.installation_id),
+                "server_number": server,
+                "enabled": cfg.forum_enabled,
+                "forum_id": cfg.forum_id,
+                "tags": cfg.forum_tags,
+                "moderator_role_ids": integration.moderator_role_ids or [],
+            },
+            timeout=(3, 25),
+            allow_redirects=False,
+        )
+        if not response.ok:
+            raise ForumConfigurationError(
+                integration_api._service_error(
+                    response, "Discord forum checks are unavailable"
+                ),
+                response.status_code if 400 <= response.status_code < 500 else 503,
+            )
+        data = response.json()
+        ids = data["projected_incident_ids"]
+        if (
+            data.get("ready") is not True
+            or not isinstance(ids, list)
+            or len(ids) > 5000
+            or any(not isinstance(value, str) for value in ids)
+        ):
+            raise ValueError("Invalid forum-check response")
+        return {str(uuid.UUID(value)) for value in ids}
+    except (requests.RequestException, ValueError, KeyError, TypeError) as exc:
+        raise ForumConfigurationError(
+            "Discord forum checks are unavailable; settings were not changed"
+        ) from exc
+
+
 @login_required()
 @require_http_methods(["GET", "PUT", "POST"])
 def settings(request, operation="config"):
@@ -75,6 +131,23 @@ def settings(request, operation="config"):
         if request.content_type != "application/json" or len(request.body) > 160000:
             raise ValueError("Bounded JSON body required")
         data = _json_body(request)
+        projection_ids = set()
+        if operation in {"forum", "config"} and request.method == "PUT":
+            with admin.enter_session() as sess:
+                previous = service.config(sess, server)
+                if operation == "forum":
+                    if set(data) - FORUM_FIELDS:
+                        raise ValueError("Only forum settings can be changed here")
+                    candidate = Config.model_validate({**previous.model_dump(), **data})
+                else:
+                    candidate = Config.model_validate(data)
+                forum_changed = any(
+                    getattr(candidate, key) != getattr(previous, key)
+                    for key in FORUM_FIELDS
+                )
+            # No database transaction is held during the read-only Discord check.
+            if forum_changed or operation == "forum":
+                projection_ids = check_forum_configuration(candidate, server)
         if operation == "profile-draft" and request.method == "POST":
             integration = integration_api._integration()
             ai = dict(integration.ai_config or {})
@@ -98,7 +171,7 @@ def settings(request, operation="config"):
                     + decrypt_capability(integration.outbound_capability_ciphertext)
                 },
                 json={**job.model_dump(), "api_key": api_key},
-                timeout=(3, 45),
+                timeout=(3, 100),
                 allow_redirects=False,
             )
             response.raise_for_status()
@@ -111,6 +184,13 @@ def settings(request, operation="config"):
         with admin.enter_session() as sess:
             admin.votes.lock(sess, server)
             old = service.config(sess, server)
+            if operation in {"forum", "config"} and request.method == "PUT":
+                if any(
+                    getattr(old, key) != getattr(previous, key) for key in FORUM_FIELDS
+                ):
+                    raise IncidentConflict(
+                        "Forum settings changed; reload before saving"
+                    )
             if operation == "approve" and request.method == "POST":
                 if data.get("expected_digest", "") != old.approved_digest:
                     raise ValueError("Profile changed; reload before approving")
@@ -178,10 +258,14 @@ def settings(request, operation="config"):
                     raise PermissionError(
                         "Kick permission required to enable new actions"
                     )
+            elif operation == "forum" and request.method == "PUT":
+                cfg = Config.model_validate({**old.model_dump(), **data})
             else:
                 raise ValueError("Unsupported method or operation")
             store(sess, server, cfg)
-            if old.model_dump() != cfg.model_dump():
+            if old.model_dump(exclude=FORUM_FIELDS) != cfg.model_dump(
+                exclude=FORUM_FIELDS
+            ):
                 for incident in sess.scalars(
                     select(AdminIncident).where(
                         AdminIncident.server_number == server,
@@ -201,10 +285,11 @@ def settings(request, operation="config"):
                             "cancelled",
                             summary="Assistenz-Konfiguration geändert; Admin-Prüfung erforderlich.",
                         )
-            if old.forum_enabled != cfg.forum_enabled:
+            if old.forum_enabled != cfg.forum_enabled and projection_ids:
                 for incident in sess.scalars(
                     select(AdminIncident).where(
                         AdminIncident.server_number == server,
+                        AdminIncident.id.in_(projection_ids),
                         AdminIncident.status.in_(["new", "claimed"]),
                     )
                 ):
@@ -228,12 +313,33 @@ def settings(request, operation="config"):
         return api_response(
             command=command, failed=False, result={"config": cfg.model_dump()}
         )
+    except ForumConfigurationError as exc:
+        return _error(command, str(exc), exc.status)
     except PermissionError as exc:
         return _error(command, str(exc), 403)
     except IncidentConflict as exc:
         return _error(command, str(exc), 409)
-    except requests.RequestException:
-        return _error(command, "AI service unavailable; profile was not approved", 503)
+    except requests.RequestException as exc:
+        # Only expose our central service's allowlisted technical outcomes.
+        # Provider response text may contain the administrator's source rules.
+        detail = None
+        if exc.response is not None:
+            try:
+                detail = exc.response.json().get("detail")
+            except (ValueError, AttributeError):
+                pass
+        if not isinstance(detail, str):
+            detail = None
+        messages = {
+            "assistance_timeout": "AI draft timed out; profile was not approved",
+            "assistance_invalid_output": "AI draft did not match the required format; profile was not approved",
+            "assistance_not_started_busy": "AI service is busy; profile was not approved",
+        }
+        return _error(
+            command,
+            messages.get(detail, "AI service unavailable; profile was not approved"),
+            503,
+        )
     except (ValueError, KeyError, TypeError) as exc:
         return _error(command, str(exc), 400)
 

@@ -10,11 +10,13 @@ from datetime import datetime, timedelta, timezone
 
 import requests
 from django.core.management.base import BaseCommand, CommandError
-from sqlalchemy import and_, or_, select
+from sqlalchemy import and_, or_, select, func
+from sqlalchemy.orm import aliased
 
 from api.discord_capabilities import decrypt_capability
 from api.models import DiscordReportIntegration
 from rcon.incident_settings import ai_moderation_enabled, discord_reports_enabled
+from rcon.discord_delivery import EventPacer, retry_after_seconds
 from rcon.models import (
     AdminIncidentDiscordDelivery,
     AdminIncidentEvent,
@@ -40,6 +42,51 @@ def _server_label(server_number: int) -> tuple[str, str]:
     raw_game = (os.getenv(f"HLL_GAME{suffix}") or "hll").strip().lower()
     game = "hll_vietnam" if raw_game in {"hllv", "hll_vietnam", "vietnam"} else "hll"
     return name[:255], game
+
+
+def _newer_layout():
+    newer = aliased(AdminIncidentEvent)
+    return (
+        select(func.max(newer.id))
+        .where(
+            newer.incident_id == AdminIncidentEvent.incident_id,
+            newer.event_type == "assistance_layout",
+            newer.id > AdminIncidentEvent.id,
+        )
+        .correlate(AdminIncidentEvent)
+        .scalar_subquery()
+    )
+
+
+def _coalesce_layouts(session, since, now):
+    """Keep the journal; retire only obsolete presentation deliveries."""
+    rows = session.execute(
+        select(AdminIncidentEvent, AdminIncidentDiscordDelivery, _newer_layout())
+        .outerjoin(
+            AdminIncidentDiscordDelivery,
+            AdminIncidentDiscordDelivery.event_id == AdminIncidentEvent.id,
+        )
+        .where(
+            AdminIncidentEvent.created_at >= since,
+            AdminIncidentEvent.event_type == "assistance_layout",
+            _newer_layout().is_not(None),
+            AdminIncidentDiscordDelivery.delivered_at.is_(None),
+        )
+        .order_by(AdminIncidentEvent.id)
+        .limit(500)
+        .with_for_update(of=AdminIncidentEvent, skip_locked=True)
+    ).all()
+    for event, delivery, latest in rows:
+        if delivery is None:
+            delivery = AdminIncidentDiscordDelivery(
+                event_id=event.id, next_attempt_at=now
+            )
+            session.add(delivery)
+        delivery.delivered_at = now
+        delivery.updated_at = now
+        delivery.last_error = f"superseded_layout:{latest}"
+    session.commit()
+    return len(rows)
 
 
 class Command(BaseCommand):
@@ -156,6 +203,7 @@ class Command(BaseCommand):
             incident_context_by_id = {}
             rows = []
             if deliver_events:
+                _coalesce_layouts(session, delivery_started_at, now)
                 rows = session.execute(
                     select(AdminIncidentEvent, AdminIncidentDiscordDelivery)
                     .outerjoin(
@@ -167,6 +215,10 @@ class Command(BaseCommand):
                         AdminIncidentEvent.created_at >= delivery_started_at,
                         AdminIncidentEvent.event_type != "action_started",
                         or_(
+                            AdminIncidentEvent.event_type != "assistance_layout",
+                            _newer_layout().is_(None),
+                        ),
+                        or_(
                             AdminIncidentDiscordDelivery.id.is_(None),
                             and_(
                                 AdminIncidentDiscordDelivery.delivered_at.is_(None),
@@ -174,8 +226,13 @@ class Command(BaseCommand):
                             ),
                         ),
                     )
-                    .order_by(AdminIncidentEvent.id.asc())
-                    .limit(50)
+                    # Backfills must not stand ahead of a new report or action.
+                    .order_by(
+                        (AdminIncidentEvent.event_type == "assistance_layout").asc(),
+                        AdminIncidentEvent.id.asc(),
+                    )
+                    .limit(1)
+                    .with_for_update(of=AdminIncidentEvent, skip_locked=True)
                 ).all()
             for event, delivery in rows:
                 if delivery is None:
@@ -269,6 +326,13 @@ class Command(BaseCommand):
                     incident=incident_payload,
                     analysis=analysis,
                 )
+                session.commit()
+                pacer = EventPacer(integration.installation_id)
+                token = pacer.acquire()
+                if token is None:
+                    break
+                cooldown = 0
+                local_only = False
                 try:
                     response = self._post_after_commit(
                         session,
@@ -289,14 +353,26 @@ class Command(BaseCommand):
                         f"{type(exc).__name__}:status="
                         f"{getattr(exc.response, 'status_code', None)}"
                     )[:500]
-                    delivery.next_attempt_at = now + timedelta(
-                        seconds=min(300, 2 ** min(delivery.attempts, 8))
+                    if getattr(exc.response, "status_code", None) == 429:
+                        cooldown = retry_after_seconds(exc.response)
+                    delivery.next_attempt_at = datetime.now(tz=timezone.utc) + timedelta(
+                        seconds=cooldown or min(300, 2 ** min(delivery.attempts, 8))
                     )
                 else:
+                    try:
+                        acknowledgement = response.json()
+                        local_only = isinstance(acknowledgement, dict) and (
+                            acknowledgement.get("cached") is True
+                            or acknowledgement.get("layout_unchanged") is True
+                        )
+                    except ValueError:
+                        pass
                     delivery.attempts += 1
                     delivery.delivered_at = now
                     delivery.last_error = None
                     delivered_count += 1
+                finally:
+                    pacer.finish(token, cooldown, local_only=local_only)
                 delivery.updated_at = now
                 session.flush()
             if not deliver_moderation or not ai_moderation_enabled():

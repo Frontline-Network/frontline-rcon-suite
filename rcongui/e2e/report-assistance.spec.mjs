@@ -61,7 +61,7 @@ test("draft review and approval are separate from activation and rule changes ne
   ).not.toBeChecked();
   await section.getByLabel("Spielerassistenz einschalten").check();
   await section
-    .getByRole("button", { name: "Einstellungen speichern" })
+    .getByRole("button", { name: "Einstellungen speichern", exact: true })
     .click();
   await expect
     .poll(async () =>
@@ -104,26 +104,28 @@ test("draft review and approval are separate from activation and rule changes ne
 
 test("mobile settings show safe defaults and allow forum setup without enabling AI", async ({
   page,
-}) => {
+}, testInfo) => {
   await page.setViewportSize(VIEWPORTS.mobile);
   const section = await open(page, "en");
   await expect(
     section.getByLabel("Enable player assistance")
   ).not.toBeChecked();
   await expect(section.getByLabel("Allow new rule actions")).not.toBeChecked();
-  await section.getByLabel("Case files in private forum").check();
-  await section.getByLabel("Forum ID", { exact: true }).fill("123456789");
+  await expect(
+    section.getByLabel("Case files in private forum")
+  ).toBeDisabled();
   await section
-    .getByText("Set up filter tags (optional)", { exact: true })
+    .getByRole("combobox", { name: "Choose forum", exact: true })
     .click();
+  await expect(
+    page.getByRole("option", { name: /Public discussion/ })
+  ).toHaveAttribute("aria-disabled", "true");
+  await page
+    .getByRole("option", { name: "Private reports", exact: true })
+    .click();
+  await section.getByLabel("Case files in private forum").check();
   await section
-    .getByLabel("Forum tag ID · Suspected cheating", { exact: true })
-    .fill("5");
-  await section
-    .getByLabel("Forum tag ID · Prioritized admin review", { exact: true })
-    .fill("6");
-  await section
-    .getByRole("button", { name: "Save settings", exact: true })
+    .getByRole("button", { name: "Save forum settings", exact: true })
     .click();
   await expect(section.getByText("Saved", { exact: true })).toBeVisible();
   await expect
@@ -140,4 +142,10 @@ test("mobile settings show safe defaults and allow forum setup without enabling 
     section.getByLabel("Enable player assistance")
   ).not.toBeChecked();
   await expectNoHorizontalPageOverflow(page);
+  await section
+    .getByRole("button", { name: "Save forum settings", exact: true })
+    .scrollIntoViewIfNeeded();
+  await page.screenshot({
+    path: testInfo.outputPath("forum-setup-mobile.png"),
+  });
 });

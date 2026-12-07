@@ -1292,11 +1292,13 @@ class DiscordClient:
         return self.guild_options(guild_id)
 
     def guild_options(self, guild_id: str) -> dict:
+        from .forum_setup import forum_catalog
         if self.settings.dry_run or not self.settings.discord_bot_token:
             return {
                 "guild": {"id": guild_id, "name": guild_id},
                 "channels": [],
                 "roles": [],
+                "forums": [],
             }
         headers = {"Authorization": f"Bot {self.settings.discord_bot_token}"}
         with self.http_client() as http:
@@ -1344,6 +1346,7 @@ class DiscordClient:
             },
             "channels": channels,
             "roles": roles,
+            "forums": forum_catalog(channels_response.json(), guild_id),
         }
 
     def upsert(

@@ -122,6 +122,80 @@ def test_equal_revision_late_notes_do_not_overwrite_newer_sections(network):
     assert network[0].upsert.call_count == calls
 
 
+def test_deferred_admin_ping_remains_due_and_retry_keeps_one_forum_thread(network):
+    _seed()
+    fake, posts = network
+    original = fake.upsert.side_effect
+    delivered_pings = []
+    first = True
+
+    def upsert(channel, payload, mid=None):
+        nonlocal first
+        if str(payload.get("content", "")).endswith(" Admin-Prüfung erforderlich."):
+            if first:
+                first = False
+                response = httpx.Response(
+                    429,
+                    headers={"Retry-After": "3"},
+                    request=httpx.Request(
+                        "POST", "https://discord.com/api/v10/channels/900/messages"
+                    ),
+                )
+                raise httpx.HTTPStatusError(
+                    "deferred", request=response.request, response=response
+                )
+            delivered_pings.append(payload)
+        return original(channel, payload, mid)
+
+    fake.upsert.side_effect = upsert
+    data = event()
+    assert send(data, "deferred-ping").status_code == 429
+    with SessionLocal() as session:
+        assert not session.scalar(select(ForumCase)).attention
+    assert send(data, "deferred-ping").status_code == 202
+    assert send(data, "deferred-ping").json()["cached"]
+    assert len(posts) == 1 and len(delivered_pings) == 1
+
+
+def test_setup_does_not_migrate_or_edit_old_text_cards(network):
+    _seed()
+    data = event()
+    data["incident"].pop("case_forum")
+    assert send(data, "legacy").status_code == 202
+    data = event()
+    data["event_id"] = 2
+    data["event_type"] = "assistance_layout"
+    calls = network[0].upsert.call_count
+    assert send(data, "migration").json()["layout_unchanged"]
+    assert len(network[1]) == 0
+    assert network[0].upsert.call_count == calls
+    assert send(data, "migration").json()["cached"]
+    assert len(network[1]) == 0
+    with SessionLocal() as session:
+        assert session.scalar(select(IncidentMessage)).channel_id == "456"
+
+
+def test_upstream_retry_after_reaches_outbox_without_repeating_write(network):
+    _seed()
+    fake, _ = network
+    response = httpx.Response(
+        429,
+        headers={"Retry-After": "13.2"},
+        json={"retry_after": 13.2},
+        request=httpx.Request(
+            "PATCH", "https://discord.com/api/v10/channels/1/messages/2"
+        ),
+    )
+    fake.upsert.side_effect = httpx.HTTPStatusError(
+        "rate limit", request=response.request, response=response
+    )
+    data = event()
+    data["incident"].pop("case_forum")
+    result = send(data, "limited")
+    assert result.status_code == 429 and result.headers["Retry-After"] == "14"
+    assert fake.upsert.call_count == 1
+
+
 def test_unknown_thread_creation_never_repeats_post(network, monkeypatch):
     _seed()
     attempts = []

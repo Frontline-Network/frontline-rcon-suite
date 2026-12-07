@@ -21,6 +21,9 @@ def settings(token="test-token"):
 
 @pytest.fixture
 def wire(monkeypatch):
+    # These tests cover client/pool ownership. Scheduling has its own fake-clock
+    # concurrency and provider-budget tests, without real sleeps.
+    monkeypatch.setattr(transport, "rate_hooks", lambda: {})
     for name in ("HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "NO_PROXY"):
         monkeypatch.delenv(name, raising=False)
         monkeypatch.delenv(name.lower(), raising=False)

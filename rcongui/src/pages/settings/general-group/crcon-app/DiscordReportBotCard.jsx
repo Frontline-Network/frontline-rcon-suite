@@ -215,6 +215,7 @@ export default function DiscordReportBotCard() {
     guild: null,
     channels: [],
     roles: [],
+    forums: [],
   });
   const [terms, setTerms] = useState("");
   const [exceptions, setExceptions] = useState("");
@@ -264,6 +265,7 @@ export default function DiscordReportBotCard() {
       guild: options.guild || null,
       channels: options.channels || [],
       roles: options.roles || [],
+      forums: options.forums || [],
     });
     return options;
   }, []);
@@ -720,7 +722,10 @@ export default function DiscordReportBotCard() {
     return (
       <Stack spacing={2.5}>
         <ReportAdmin embedded />
-        <ReportAssistance />
+        <ReportAssistance
+          forums={discordOptions.forums || []}
+          onReloadForums={loadDiscordOptions}
+        />
         <Divider />
         <SectionTitle
           icon={<AiIcon />}

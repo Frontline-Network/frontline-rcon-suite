@@ -146,3 +146,42 @@ Bei einem unbekannten Discord-POST-Ergebnis sucht der Dienst nach der eindeutig
 zugehörigen Bot-Nachricht. Er legt keine zweite Akte an, wenn das Ergebnis nicht
 bestätigt werden kann. Eine solche Zustellung bleibt fehlerhaft/offen und muss
 anhand der vorhandenen Akte und der technischen Zuordnung überprüft werden.
+
+## Gedrosselte Zustellung und Profilentwürfe
+
+Die Outbox fasst überholte `assistance_layout`-Aufträge je Fall zusammen. Die
+ursprünglichen Ereignisse bleiben im Journal; nur deren überholte Zustellungen
+werden mit `superseded_layout:<event-id>` abgeschlossen. Der neueste gewünschte
+Stand bleibt offen. Neue Reports und Aktionen stehen vor dieser Hintergrundarbeit.
+Die Forum-Einrichtung gilt zunächst für neue Reports. Bisherige Textkarten bleiben
+erhalten. Layout-Aufträge werden nur für bereits bestätigte Forum-Akten erzeugt;
+überholte Aufträge für reine Textkarten bestätigt der Dienst ohne Discord-Aufruf.
+Bereits bestätigte Zustellungen erzeugen keine zweite Akte.
+
+Ein gemeinsamer Redis-Schlüssel pro Installation begrenzt die Zustellung auf
+einen laufenden HTTP-Aufruf und mindestens 1,5 Sekunden Abstand nach dessen Ende.
+Reine Bestätigungen ohne Discord-Aufruf können nach 0,1 Sekunden weiterlaufen.
+Eine Ratenbegrenzung pausiert auch andere Worker dieser Installation entsprechend
+`Retry-After`. Bei Redis-Ausfall wird die Zustellung angehalten. Der zentrale
+Discord-Dienst taktet zusätzlich die Bot- und Kanalanfragen und beachtet die
+Discord-Budgetheader. Er wiederholt keinen HTTP-Aufruf automatisch. Dadurch
+werden Bestandsaufträge kontrolliert abgearbeitet, ohne das Limit hochzusetzen.
+Externe Ratenbegrenzungen bleiben möglich und werden als Wartezeit behandelt.
+
+Profilentwürfe erhalten ein eigenes KI-Zeitbudget von 90 Sekunden; Live-Fälle
+behalten 35 Sekunden. Backend und mitgelieferter Nginx-Proxy warten 100 bzw.
+110 Sekunden. Ein zusätzlicher Hosting-Proxy muss vor dem Rollout ebenfalls
+mindestens 110 Sekunden erlauben. Fehlerprotokolle unterscheiden Zeitüberschreitung,
+ungültige strukturierte Antworten und Anbieterfehler, ohne Quelltexte oder
+Zugangsdaten zu protokollieren. Unklare KI-Aufrufe werden nicht automatisch
+wiederholt; Freigabe und Aktivierung bleiben separate Administratorschritte.
+
+Foren und Tags werden aus dem verbundenen Discord-Server ausgewählt. Passende
+vorhandene Tags werden anhand ihres Namens vorgeschlagen, ohne Tags oder Kanäle
+anzulegen. Tags bleiben optional; bei einem Forum mit Tag-Pflicht wird ein
+Standard-Tag aus der Liste ausgewählt. Vor dem Einschalten prüft der Dienst den
+privaten Zugriff, die konfigurierten Adminrollen und die effektiven Bot-Rechte.
+Ein anderes Zielforum kann erst gewählt werden, wenn die offenen Forum-Akten
+abgeschlossen sind; so bleiben ihre Zustellung und Aktionen erreichbar.
+Die eigene Forum-Speicheraktion verändert weder die KI-Freigabe noch laufende
+Spieler-Dialoge. Eine Änderung der Forum-Ausgabe ist keine neue Regel-Freigabe.

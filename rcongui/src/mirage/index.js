@@ -547,6 +547,11 @@ export function makeServer({ environment = "development" } = {}) {
         assistanceConfig = JSON.parse(request.requestBody);
         return assistanceResponse();
       });
+      this.put("/discord/v1/assistance/forum", (_schema, request) => {
+        const { forum_enabled, forum_id, forum_tags } = JSON.parse(request.requestBody);
+        assistanceConfig = { ...assistanceConfig, forum_enabled, forum_id, forum_tags };
+        return assistanceResponse();
+      });
       this.post("/discord/v1/assistance/profile-draft", (_schema, request) => ok({ profile: {
         version: 1, public_knowledge: [{ id: "help", question: "Wo stehen die Regeln?", answer: "Die Regeln stehen auf unserer Website.", source: JSON.parse(request.requestBody).source }], internal_rules: [],
       }, approved: false }));
@@ -594,6 +599,10 @@ export function makeServer({ environment = "development" } = {}) {
                 { id: "345678901234567891", name: "Discord Admin" },
               ]
             : [],
+          forums: isDiscordDemoConnected() ? [
+            { id: "123456789", name: "Private reports", private: true, requires_tag: false, available_tags: [{ id: "5", name: "Suspected cheating" }, { id: "6", name: "Prioritized admin review" }] },
+            { id: "987654321", name: "Public discussion", private: false, requires_tag: false, available_tags: [] },
+          ] : [],
         })
       );
       this.get("/discord/v1/status", () =>

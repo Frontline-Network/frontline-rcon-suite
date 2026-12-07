@@ -1,5 +1,6 @@
 from __future__ import annotations
 import hashlib
+import math
 
 import copy
 import ipaddress
@@ -61,6 +62,7 @@ from .models import (
 from .security import decrypt, derive_capability, digest, encrypt, matches
 from .report_reason import analyze_report_reason, PROMPT_VERSION as REPORT_REASON_VERSION
 from .report_reason_contract import ReportReasonRequest
+from .discord_rate_limit import retry_after as discord_retry_after
 
 initialize_schema(engine)
 migrate_incident_language(engine)
@@ -84,7 +86,11 @@ def _check_rate_limit(key: str):
         if started <= now - 60:
             started, count = now, 0
         if count >= get_settings().rate_limit_per_minute:
-            raise HTTPException(status_code=429, detail="Rate limit exceeded")
+            raise HTTPException(
+                status_code=429,
+                detail="Rate limit exceeded",
+                headers={"Retry-After": str(max(1, math.ceil(started + 60 - now)))},
+            )
         _rate_windows[key] = (started, count + 1)
         if len(_rate_windows) > 10000:
             expired = [
@@ -1036,11 +1042,10 @@ def receive_event(
             status_code=400, detail="A valid Idempotency-Key is required"
         )
     integration = _integration_for_event(session, envelope, authorization)
-    _purge_expired_relays(session)
-    _check_rate_limit(f"events:{integration.installation_id}")
     existing = session.get(EventReceipt, idempotency_key)
     if existing:
         return {"accepted": True, "cached": True}
+    _purge_expired_relays(session)
     mapping = session.execute(
         select(IncidentMessage).where(
             IncidentMessage.installation_id == envelope.installation_id,
@@ -1050,6 +1055,20 @@ def receive_event(
     forum_case = session.scalar(select(ForumCase).where(
         ForumCase.installation_id == integration.installation_id,
         ForumCase.incident_id == envelope.incident_id))
+    if envelope.event_type == "assistance_layout" and forum_case is None:
+        # Setup applies to future reports. Old layout waves must not edit every
+        # legacy card or create hundreds of unexpected forum threads.
+        session.add(
+            EventReceipt(
+                idempotency_key=idempotency_key,
+                installation_id=envelope.installation_id,
+                event_id=envelope.event_id,
+                event_type=envelope.event_type,
+            )
+        )
+        session.commit()
+        return {"accepted": True, "layout_unchanged": True}
+    _check_rate_limit(f"events:{integration.installation_id}")
     if (mapping and envelope.incident_revision < mapping.last_revision) or (forum_case and envelope.event_id < forum_case.last_event_id):
         session.add(
             EventReceipt(
@@ -1136,7 +1155,11 @@ def receive_event(
     except httpx.HTTPStatusError as exc:
         status_code = exc.response.status_code
         if status_code == 429:
-            raise HTTPException(status_code=429, detail="Discord rate limited") from exc
+            raise HTTPException(
+                status_code=429,
+                detail="Discord rate limited",
+                headers={"Retry-After": str(discord_retry_after(exc.response))},
+            ) from exc
         raise HTTPException(
             status_code=503, detail="Discord delivery unavailable"
         ) from exc
