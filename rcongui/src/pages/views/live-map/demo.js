@@ -1,4 +1,5 @@
 // Loaded only by the existing fake-build flag. Never used as a live fallback.
+import { demoVietnamMapLayers } from "@/mirage/demo-data";
 const now = () => Date.now() / 1000;
 const roundId = "demo-hllv-round";
 const config = {
@@ -33,8 +34,10 @@ let snapshotCount = 0;
 function frame(time) {
   const params = new URLSearchParams(window.location.search);
   const hllMap = params.get("tacticalHllMap");
+  const vietnamLayer = demoVietnamMapLayers.find((layer) => layer.id === params.get("demo_map"));
   const estimated = hllMap || params.get("tacticalScenario") === "estimated";
-  const uncalibrated = params.get("tacticalScenario") === "uncalibrated";
+  // Artwork integration does not establish a measured Khe Sanh projection.
+  const uncalibrated = vietnamLayer?.map.id === "WDEV_G" || params.get("tacticalScenario") === "uncalibrated";
   const players = Array.from({ length: 100 }, (_, i) => {
     const x = 0.1 + (i % 10) * 0.08 + Math.sin(time / 50 + i) * 0.015;
     const y = 0.1 + Math.floor(i / 10) * 0.08;
@@ -71,7 +74,7 @@ function frame(time) {
           pretty_name: `${hllMap} · Warfare`,
           map: { id: hllMap },
         }
-      : {
+      : vietnamLayer || {
           id: "wdeve_warfare_day",
           pretty_name: "Cam Ranh Port · Warfare",
           map: { id: "WDEV_E" },

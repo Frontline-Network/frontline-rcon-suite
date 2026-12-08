@@ -5,6 +5,7 @@ const HLLV_IMAGE_SUFFIX_BY_NAME = new Map([
   ["dak to airfield", "d"],
   ["cam ranh port", "e"],
   ["thanh hoa bridge", "f"],
+  ["khe sanh", "g"],
 ]);
 
 const normalizeMapIdentifier = (value) =>
@@ -30,7 +31,7 @@ const getHllvImageSuffix = (layer) => {
 
   for (const identifier of identifiers) {
     const mapIdMatch = identifier.match(
-      /(?:^|[^a-z0-9])wdev[_-]?([a-f])(?:[^a-z0-9]|$)/
+      /(?:^|[^a-z0-9])wdev[_-]?([a-g])(?:[^a-z0-9]|$)/
     );
     if (mapIdMatch) return mapIdMatch[1];
   }
@@ -79,7 +80,8 @@ export function getLiveMapArtwork(layer) {
   if (vietnam) {
     return {
       image: getTacticalMapImageSrc(layer),
-      headquarters: `/live-maps/wdev_${vietnam}-hq.svg`,
+      // Khe Sanh v5 already contains all four HQs in its tactical image.
+      headquarters: vietnam === "g" ? null : `/live-maps/wdev_${vietnam}-hq.svg`,
       grid: false,
     };
   }

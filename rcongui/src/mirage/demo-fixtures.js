@@ -58,6 +58,7 @@ const demoVietnamMapDefinitions = [
   ["d", "WDEV_D", "Đăk Tô Airfield", "horizontal"],
   ["e", "WDEV_E", "Cam Ranh Port", "horizontal"],
   ["f", "WDEV_F", "Thanh Hòa Bridge", "vertical"],
+  ["g", "WDEV_G", "Khe Sanh", "vertical"],
 ];
 
 export const demoVietnamMapLayers = demoVietnamMapDefinitions.map(
@@ -798,7 +799,9 @@ export const getDemoGameState = () => {
 
   return {
     ...gameState,
-    current_map: demoVietnamMapLayers[4],
+    current_map:
+      demoVietnamMapLayers.find((layer) => layer.id === readDemoParameter("demo_map"))
+      || demoVietnamMapLayers[4],
     next_map: demoVietnamMapLayers[3],
   };
 };

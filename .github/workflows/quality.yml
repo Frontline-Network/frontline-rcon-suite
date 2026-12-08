@@ -138,6 +138,8 @@ jobs:
       - run: node scripts/check-wardogs-colors.mjs
       - run: node --test src/components/layout/navigation/wardogs-shortcuts.test.mjs src/pages/account/password-client.test.mjs src/pages/documentation/api-reference.test.mjs src/features/updates/highlight-release.test.mjs
       - run: npm run check:live-balance
+      - name: Check map artwork and projection geometry
+        run: node --test src/utils/map-images.test.mjs src/pages/views/live-map/geometry.test.mjs
       - run: npx playwright install --with-deps chromium
       - name: run admin UI browser tests
         shell: bash
