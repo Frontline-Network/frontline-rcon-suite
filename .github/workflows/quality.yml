@@ -291,3 +291,70 @@ jobs:
           assert len(report.findall('.//testcase')) == 1, 'Expected the report session DST regression'
           assert not any(report.findall('.//' + tag) for tag in ('skipped', 'failure', 'error')), 'DST regression must pass without skips'
           PY
+
+  test-barricade-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: barricade_test
+          POSTGRES_PASSWORD: barricade_test
+          POSTGRES_DB: barricade_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U barricade_test -d barricade_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      REACT_APP_API_URL: /api/
+      BARRICADE_BROWSER_TEST_DSN: postgresql+psycopg://barricade_test:barricade_test@127.0.0.1:5432/barricade_test
+      RCONWEB_API_SECRET: ci-only-barricade-browser-secret-not-for-production-0001
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: rcongui/package-lock.json
+      - name: Install locked backend test dependencies
+        run: |
+          pip install --no-deps -r requirements-vcs.txt --no-compile
+          pip install --require-hashes --no-deps -r requirements-dev.lock --no-compile
+      - working-directory: rcongui
+        run: |
+          npm ci
+          npm run copy-assets
+          npx vite build --mode fake
+          npx playwright install --with-deps chromium
+      - name: Run isolated Barricade browser regression without skips
+        working-directory: rcongui
+        env:
+          PLAYWRIGHT_JUNIT_OUTPUT_NAME: test-results/barricade-isolated.xml
+        run: |
+          npx vite preview --host 127.0.0.1 --port 3000 > "$RUNNER_TEMP/barricade-preview.log" 2>&1 &
+          preview_pid=$!
+          trap 'kill "$preview_pid" 2>/dev/null || true' EXIT
+          for attempt in {1..60}; do
+            if curl -fsS http://127.0.0.1:3000/ >/dev/null; then break; fi
+            kill -0 "$preview_pid"
+            sleep 1
+          done
+          npx playwright test e2e/barricade-real-recovery-test.spec.mjs --workers 1 --reporter=line,junit
+          python - <<'PY'
+          import xml.etree.ElementTree as ET
+          report = ET.parse('test-results/barricade-isolated.xml').getroot()
+          assert len(report.findall('.//testcase')) == 1, 'Expected the isolated Barricade browser regression'
+          assert not any(report.findall('.//' + tag) for tag in ('skipped', 'failure', 'error')), 'Barricade browser regression must pass without skips'
+          PY
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: barricade-browser-failure
+          path: rcongui/test-results
