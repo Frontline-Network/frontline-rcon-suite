@@ -32,3 +32,8 @@ in the running Khe Sanh map. This artwork change does not add a display
 projection or verified calibration. Existing operator-supplied calibration
 continues to take precedence; without it the map and HQs can be displayed but
 unprojected player markers stay hidden.
+
+The catalogue sector axis is horizontal: `KHE_L_LayoutMeta` declares five
+columns along X and two rows along Y, matching the US HQs on the western edge
+and NVA HQs on the eastern edge. This corrects the earlier provisional vertical
+entry; it does not establish a measured player-position calibration.

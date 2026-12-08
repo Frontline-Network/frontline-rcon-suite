@@ -61,6 +61,14 @@ for (const viewportName of ["desktop", "mobile"]) {
       const map = page.getByTestId("objective-tactical-map");
       await expect(map.locator("img")).toHaveAttribute("src", tacticalPath);
       await expect(map.locator("img")).toHaveAttribute("alt", /Khe Sanh/);
+      // The playable strip runs west/east: only top and bottom are blocked.
+      // A vertical catalogue entry would darken the HQ edges instead.
+      const cells = map.getByRole("button");
+      await expect(cells).toHaveCount(25);
+      for (const index of [0, 2, 4, 20, 22, 24])
+        await expect(cells.nth(index)).toHaveAccessibleName(/nicht verfügbar/);
+      for (const index of [5, 9, 10, 14, 15, 19])
+        await expect(cells.nth(index)).not.toHaveAccessibleName(/nicht verfügbar/);
       await expectDecodedImage(page, tacticalPath, 4340, 4340);
       const response = await page.request.get(tacticalPath);
       expect(response.status()).toBe(200);

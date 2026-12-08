@@ -58,7 +58,7 @@ const demoVietnamMapDefinitions = [
   ["d", "WDEV_D", "Đăk Tô Airfield", "horizontal"],
   ["e", "WDEV_E", "Cam Ranh Port", "horizontal"],
   ["f", "WDEV_F", "Thanh Hòa Bridge", "vertical"],
-  ["g", "WDEV_G", "Khe Sanh", "vertical"],
+  ["g", "WDEV_G", "Khe Sanh", "horizontal"],
 ];
 
 export const demoVietnamMapLayers = demoVietnamMapDefinitions.map(
