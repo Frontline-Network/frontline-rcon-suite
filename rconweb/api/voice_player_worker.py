@@ -11,7 +11,7 @@ from sqlalchemy.orm import aliased
 
 from api.discord_capabilities import decrypt_capability
 from api.models import DiscordReportIntegration
-from rcon.models import AdminIncidentEvent, AdminIncident, enter_session
+from rcon.models import AdminIncidentEvent, enter_session
 from rcon.voice_language import render
 from rcon.voice_player_delivery import answer_actions
 from rcon.voice_player_store import VoicePlayerDelivery
@@ -69,26 +69,10 @@ def deliver_one(http):
                 row.done = True
                 return True
             fields["actions"] = answer_actions(sess, row.incident_id, p["locale"])
-        if p.get("assistance_message_id"):
-            message = sess.get(AdminIncidentEvent, p["assistance_message_id"])
-            if not message or message.payload.get("status") != "private_pending":
-                row.done = True
-                return True
-            from rcon.report_assistance import state, message_current, valid, config, final_message_allowed
-            assistance = state(message.incident)
-            cfg = config(sess, p["server_number"])
-            if not assistance or not message_current(assistance, message.payload) or not (valid(sess, assistance, cfg) or final_message_allowed(assistance, cfg, message.payload["purpose"])):
-                row.done = True
-                message.payload = {**message.payload, "status": "cancelled"}
-                return True
-            fields["content"] = p["text"]
-            if message.payload.get("purpose") == "question":
-                fields["actions"] = [{"operation": "reply", "incident_id": row.incident_id, "question_id": str(message.id), "label": "Antworten / Reply"}]
-        else:
-            fields["content"] = render(
-                sess, p["key"], p["locale"], target=p["target"], case=row.incident_id[:8])
+        fields["content"] = render(
+            sess, p["key"], p["locale"], target=p["target"], case=row.incident_id[:8]
+        )
         row.attempts += 1
-        row.payload = {**row.payload, "text": fields["content"], "template_version": "player-delivery-1"}
         row.due = now + timedelta(seconds=min(300, 15 * row.attempts))
         job_id = row.id
     integration = DiscordReportIntegration.objects.filter(pk=1, enabled=True).first()
@@ -124,15 +108,6 @@ def deliver_one(http):
         ):
             row.due = datetime.now(timezone.utc) + timedelta(seconds=2)
         elif row:
-            if row.payload.get("assistance_message_id"):
-                from rcon.report_assistance import private_receipt
-                private_receipt(sess, row.payload["assistance_message_id"],
-                                receipt.get("dm_sent") is True or receipt.get("ephemeral_updated") is True)
-            else:
-                incident = sess.get(AdminIncident, row.incident_id)
-                incident.events.append(AdminIncidentEvent(actor="system:report-admin", event_type="voice_delivery",
-                    payload={"text": row.payload.get("text", ""), "status": "sent" if receipt.get("dm_sent") or receipt.get("ephemeral_updated") else "unknown",
-                             "purpose": row.kind, "template_version": "player-delivery-1", "route": "discord"}))
             if (
                 row.kind == "question"
                 and receipt.get("delivery") == "disabled"

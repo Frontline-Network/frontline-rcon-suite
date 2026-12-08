@@ -1287,6 +1287,14 @@ def prepare_action(request):
         )
         if incident["assigned_to"] and incident["assigned_to"] != actor_name:
             raise IncidentConflict("Incident is already claimed by another moderator")
+        if incident["status"] == "new":
+            incident = mutate_incident(
+                interaction.incident_id,
+                actor=actor_name,
+                expected_revision=interaction.incident_revision,
+                operation="claim",
+                idempotency_key=f"claim:{interaction.interaction_id}"[:64],
+            )
         reason = str(interaction.payload.get("reason") or "").strip()
         if action in DESTRUCTIVE_ACTIONS and not reason:
             raise ValueError("Destructive actions require a reason")
@@ -1452,8 +1460,6 @@ def transition_incident(request):
             "resolve": "resolved",
             "dismiss": "dismissed",
         }.get(interaction.operation, interaction.operation)
-        if "feedback" in interaction.payload and (not isinstance(interaction.payload["feedback"], str) or len(interaction.payload["feedback"]) > 500):
-            raise ValueError("Player feedback must be at most 500 characters")
         result = mutate_incident(
             interaction.incident_id,
             actor=actor_name,
@@ -1476,29 +1482,18 @@ def transition_incident(request):
         template = (integration.reporter_templates or {}).get(
             template_key, DEFAULT_REPORTER_TEMPLATES.get(template_key or "")
         )
-        if "feedback" in interaction.payload:
-            feedback = interaction.payload["feedback"]
-            if not isinstance(feedback, str) or len(feedback) > 500:
-                raise ValueError("Player feedback must be at most 500 characters")
-            template = feedback
         notify_reporter = interaction.payload.get("notify_reporter", True) is not False
         if notify_reporter and template:
             try:
                 from . import views
 
-                feedback_text = (template if "feedback" in interaction.payload else player_status_text(result, "claimed" if template_key == "claimed" else "closed", template))
-                feedback_result = notify_incident_reporter(
+                notify_incident_reporter(
                     views.rcon_api,
                     result,
-                    message=feedback_text,
+                    message=player_status_text(result, "claimed" if template_key == "claimed" else "closed", template),
                     by=actor_name,
-                    save_message=False,
+                    save_message=True,
                 )
-                from rcon.report_assistance import journal
-                from rcon.models import AdminIncident
-                with enter_session() as sess:
-                    journal(sess.get(AdminIncident, interaction.incident_id), "reporter_feedback",
-                            text=feedback_text, status="sent" if feedback_result is True else "unknown")
             except Exception:
                 # Reporter feedback is best effort and cannot roll back the
                 # already committed, audited incident transition.
@@ -1572,7 +1567,6 @@ def execute_action(request, preparation_id):
             idempotency_key=f"discord:{interaction_id}"[:64],
             confirm_subject_id=str(arguments.get("confirm_subject_id") or "") or None,
             validate_action_subject=True,
-            expected_revision=prepared.incident_revision,
         )
         if not created:
             result = {"cached": True, "event": reservation}

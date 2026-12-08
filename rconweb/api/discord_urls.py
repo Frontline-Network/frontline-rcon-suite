@@ -1,13 +1,8 @@
 from django.urls import path
 
-from . import discord_integration, voice_player_api, report_assistance
+from . import discord_integration, voice_player_api
 
 urlpatterns = [
-    path("assistance/config", report_assistance.settings),
-    path("assistance/profile-draft", report_assistance.settings, {"operation": "profile-draft"}),
-    path("assistance/approve", report_assistance.settings, {"operation": "approve"}),
-    path("incidents/dossier", report_assistance.dossier),
-    path("incidents/note", report_assistance.dossier, {"operation": "note"}),
     path("player-reports", voice_player_api.player_reports, name="discord-player-reports"),
     path(
         "integration",

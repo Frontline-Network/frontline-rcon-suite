@@ -283,12 +283,8 @@ def valid_context(context, now):
         return False
 
 
-def enqueue(sess, incident, context, now, *, interpreted=None, existing_event=None, bypass_assistance=False):
+def enqueue(sess, incident, context, now, *, interpreted=None, existing_event=None):
     """True means this server uses report-admin routing, not leadership votes."""
-    if not bypass_assistance and interpreted is None and existing_event is None:
-        from rcon.report_assistance import enqueue as assist
-        if assist(sess, incident, context, now):
-            return True
     cfg = config(sess, incident.server_number)
     if not cfg.enabled:
         return False
@@ -303,7 +299,7 @@ def enqueue(sess, incident, context, now, *, interpreted=None, existing_event=No
     if not isinstance(players, list):
         players = []
     rule = interpreted[0] if interpreted else classify(incident.raw_message, players)
-    if (incident.source != "chat" and not discord_voice and not (context or {}).get("report_assistance_intake")) or not rule or not getattr(cfg, rule):
+    if (incident.source != "chat" and not discord_voice) or not rule or not getattr(cfg, rule):
         return True  # All other subjects remain strictly manual in this mode.
     resolution_subjects = data.get("subjects", [])
     target = (
@@ -848,8 +844,6 @@ def notify_reporter(api, server, event_id, *, review=False):
                 "finished_at": time.time(),
             },
         }
-        event.incident.events.append(AdminIncidentEvent(actor=ACTOR, event_type="reporter_feedback",
-            payload={"text": body, "status": "sent" if sent else "unknown", "route": "game"}, created_at=utc(time.time())))
 
 
 def defer_unavailable_context(server, tasks, now):
@@ -897,8 +891,6 @@ def defer_unavailable_context(server, tasks, now):
 
 
 def tick(api, server):
-    from rcon.report_assistance import tick as assistance_tick
-    assistance_tick(api, server)
     voice_reports.flush_messages(api, server)
     with enter_session() as sess:
         cfg = config(sess, server)

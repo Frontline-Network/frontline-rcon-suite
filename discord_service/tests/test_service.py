@@ -1934,7 +1934,7 @@ def _modal_interaction(action: str) -> dict:
     }
 
 
-def test_action_preview_keeps_case_unclaimed():
+def test_first_action_button_claims_before_opening_crcon_templates():
     _seed()
     claim = httpx.Response(
         200,
@@ -1960,15 +1960,16 @@ def test_action_preview_keeps_case_unclaimed():
     with (
         patch("discord_service.app.main._verify_discord_signature"),
         patch(
-            "discord_service.app.main.httpx.post", return_value=templates
+            "discord_service.app.main.httpx.post", side_effect=[claim, templates]
         ) as post,
     ):
         response = TestClient(app).post("/v1/discord/interactions", json=interaction)
     assert response.status_code == 200
     assert response.json()["type"] == 9
-    assert response.json()["data"]["custom_id"].endswith(":1:kick")
-    assert post.call_count == 1
-    assert post.call_args.kwargs["json"]["action"] == "kick"
+    assert response.json()["data"]["custom_id"].endswith(":2:kick")
+    assert post.call_args_list[0].kwargs["json"]["operation"] == "claim"
+    assert post.call_args_list[0].kwargs["json"]["payload"]["button"] == "kick"
+    assert post.call_args_list[1].kwargs["json"]["action"] == "kick"
 
 
 def _multi_squad_interaction_payload() -> tuple[dict, str]:

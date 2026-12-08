@@ -24,18 +24,6 @@ engine = create_engine(
 SessionLocal = sessionmaker(engine, expire_on_commit=False)
 
 
-def initialize_schema(target_engine):
-    """Serialize additive table creation across simultaneous service starts."""
-    with target_engine.begin() as connection:
-        if target_engine.dialect.name == "postgresql":
-            connection.exec_driver_sql("SELECT pg_advisory_xact_lock(194880, 1)")
-        elif target_engine.dialect.name == "sqlite":
-            connection.exec_driver_sql("BEGIN IMMEDIATE")
-        else:
-            raise RuntimeError("Unsupported Discord database")
-        Base.metadata.create_all(connection)
-
-
 def session_dependency():
     with SessionLocal() as session:
         yield session

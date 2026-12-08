@@ -30,7 +30,6 @@ from .security import decrypt, encrypt
 # The published panel is shared; the private form uses Discord's interface locale.
 # Player-specific case texts and action labels are rendered by the RCON backend.
 UI = {
-    "reply": ("Antworten", "Reply", "Répondre", "Odpowiedz", "Antwoorden"),
     "report": (
         "Vorfall melden",
         "Report incident",
@@ -133,7 +132,6 @@ UI = {
 }
 LANGUAGES = ("de", "en", "fr", "pl", "nl")
 FORM_FIELDS = {
-    "reply": (("message", 2000, True),),
     "report": (("target", 255, False), ("message", 2000, True)),
     "clarify": (("target", 255, True),),
     "language": (("language_value", 35, True),),
@@ -156,7 +154,7 @@ ACTIONS = {
     "pick_clarify",
     "legacy_form",
 }
-COMPONENT = re.compile(r"vp:([0-9a-f]{32}):([a-z_]{2,16})(?::([0-9a-fA-F-]{36}))?(?::([0-9]{1,18}))?")
+COMPONENT = re.compile(r"vp:([0-9a-f]{32}):([a-z_]{2,16})(?::([0-9a-fA-F-]{36}))?")
 SNOWFLAKE = re.compile(r"[0-9]{1,32}")
 INCIDENT_ID = re.compile(r"[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}")
 
@@ -210,15 +208,9 @@ def case_message(panel, result):
         incident = str(action.get("incident_id") or "")
         if incident and not INCIDENT_ID.fullmatch(incident):
             continue
-        if op in {"resolved", "persisting", "clarify", "reply"} and not incident:
+        if op in {"resolved", "persisting", "clarify"} and not incident:
             continue
-        value = button(panel, op, action["label"], incident)
-        if op == "reply":
-            question = str(action.get("question_id") or "")
-            if not re.fullmatch(r"[0-9]{1,18}", question):
-                continue
-            value["custom_id"] += ":" + question
-        buttons.append(value)
+        buttons.append(button(panel, op, action["label"], incident))
     rows = [
         {"type": 1, "components": buttons[i : i + 5]}
         for i in range(0, min(25, len(buttons)), 5)
@@ -226,7 +218,7 @@ def case_message(panel, result):
     return private_data(str(result["content"]), rows)
 
 
-def modal(panel, op, case_id, locale, title=None, question_id=None):
+def modal(panel, op, case_id, locale, title=None):
     components = []
     for name, length, required in FORM_FIELDS[op]:
         components.append(
@@ -249,7 +241,7 @@ def modal(panel, op, case_id, locale, title=None, question_id=None):
     return {
         "type": 9,
         "data": {
-            "custom_id": button(panel, op, "", case_id)["custom_id"] + (":" + question_id if question_id else ""),
+            "custom_id": button(panel, op, "", case_id)["custom_id"],
             "title": (title or ui(locale, op))[:45],
             "components": components,
         },
@@ -389,8 +381,6 @@ def _fetch_picker(panel_id, actor, interaction_id, selected, locale, post):
             if exc.response.status_code == 400:
                 return "legacy", []
             raise
-        if data.get("general_reports") is True:
-            return "legacy", []
         if not isinstance(data.get("players"), list):
             return "unavailable", []
         return picker.picker_view(
@@ -481,18 +471,16 @@ def handle_interaction(session, payload, background_tasks, post):
         or not SNOWFLAKE.fullmatch(str(payload.get("id", "")))
     ):
         return reject
-    panel_id, op, case_id, question_id = match.groups()
+    panel_id, op, case_id = match.groups()
     panel = session.get(PlayerPanel, panel_id)
     if (
         op not in ACTIONS
-        or (op == "reply" and not question_id)
-        or (op != "reply" and question_id is not None)
         or not active_integration(session, panel)
         or not panel.message_id
         or payload.get("guild_id") != panel.guild_id
         or payload.get("channel_id") != panel.channel_id
         or (case_id and not INCIDENT_ID.fullmatch(case_id))
-        or (op in {"clarify", "resolved", "persisting", "reply"} and not case_id)
+        or (op in {"clarify", "resolved", "persisting"} and not case_id)
     ):
         return reject
     if payload.get("type") == 3 and op in {
@@ -561,11 +549,9 @@ def handle_interaction(session, payload, background_tasks, post):
             if message.get("flags", 0) & 64
             else None
         )
-        return modal(panel, op, case_id, locale, title, question_id=question_id)
+        return modal(panel, op, case_id, locale, title)
     try:
         op, args = operation_args(payload, op, case_id)
-        if op == "reply":
-            args["question_id"] = question_id
     except (KeyError, TypeError, ValueError):
         return reject
     token = payload.get("token")

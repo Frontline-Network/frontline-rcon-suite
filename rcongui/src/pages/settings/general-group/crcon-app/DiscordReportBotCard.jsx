@@ -52,7 +52,6 @@ import { toast } from "react-toastify";
 import { useGlobalStore } from "@/stores/global-state";
 import { discordRequest } from "@/utils/fetchUtils";
 import ReportAdmin from "@/pages/settings/report-admin";
-import ReportAssistance from "@/pages/settings/report-admin/ReportAssistance";
 
 const ACTIONS = [
   "message",
@@ -720,7 +719,6 @@ export default function DiscordReportBotCard() {
     return (
       <Stack spacing={2.5}>
         <ReportAdmin embedded />
-        <ReportAssistance />
         <Divider />
         <SectionTitle
           icon={<AiIcon />}

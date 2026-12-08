@@ -280,12 +280,6 @@ def handle_on_chat(rcon, log):
     from rcon import voice_reports
     if voice_reports.handle_chat(rcon, log, int(get_server_number())):
         return
-    from rcon import report_assistance
-    try:
-        if report_assistance.handle_chat(rcon, log, int(get_server_number())):
-            return
-    except Exception:
-        logger.warning("Player assistance unavailable; ordinary report intake continues")
     from rcon.leadership_vote.service import read_context
     from rcon.leadership_vote.domain import event_time, private_chat
     from rcon.user_config.report_admin import ReportAdminUserConfig
@@ -339,8 +333,7 @@ def handle_on_chat(rcon, log):
                 context_mode = incident_context_mode()
                 include_recent_context = context_mode in {"enabled", "shadow"}
                 leadership_context = None
-                from rcon.user_config.report_assistance import ReportAssistanceUserConfig
-                if ReportAdminUserConfig.load_from_db().enabled or ReportAssistanceUserConfig.load_from_db().enabled:
+                if ReportAdminUserConfig.load_from_db().enabled:
                     context_mode = "enabled"
                     try:
                         leadership_context = read_context(rcon)
@@ -413,7 +406,7 @@ def handle_on_chat(rcon, log):
                             received_reporter_template,
                         )
 
-                        if not any(e.get("event_type") == "report_assistance" for e in incident.get("events", [])) and (template := received_reporter_template()):
+                        if template := received_reporter_template():
                             notify_incident_reporter(rcon, incident, message=player_status_text(
                                 incident, "received", template, current_players
                             ))
