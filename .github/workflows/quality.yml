@@ -311,7 +311,7 @@ jobs:
           --health-retries 12
     env:
       REACT_APP_API_URL: /api/
-      BARRICADE_BROWSER_TEST_DSN: postgresql+psycopg://barricade_test:barricade_test@127.0.0.1:5432/barricade_test
+      BARRICADE_BROWSER_TEST_DSN: postgresql+psycopg2://barricade_test:barricade_test@127.0.0.1:5432/barricade_test
       RCONWEB_API_SECRET: ci-only-barricade-browser-secret-not-for-production-0001
     steps:
       - uses: actions/checkout@v4
