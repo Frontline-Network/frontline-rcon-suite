@@ -43,7 +43,13 @@ const DETAIL_LINKS = [
 
 export default function PlayerProfilePage() {
   const { t } = useTranslation();
-  const { profile } = useLoaderData();
+  const { profile, evidenceCapabilities } = useLoaderData();
+  const modern = evidenceCapabilities?.enabled;
+  const detailLinks = modern ? [
+    { path: '', label: 'Übersicht' }, { path: 'cases', label: 'Vorfälle' },
+    { path: 'evidence', label: 'Beweise' }, { path: 'activity', label: 'Moderationsverlauf' },
+    { path: 'history', label: 'Spielhistorie' }, { path: 'identity', label: 'Identität' },
+  ] : DETAIL_LINKS;
   const [languageOpen, setLanguageOpen] = useState(false);
   const submit = useSubmit();
   const location = useLocation();
@@ -88,15 +94,16 @@ export default function PlayerProfilePage() {
 
   const getActiveTab = () => {
     const path = location.pathname.split("/").pop();
-    let activeTab = DETAIL_LINKS.findIndex((link) => link.path === path);
+    const aliases = modern ? { actions: 'activity', messages: 'activity', comments: 'activity', sessions: 'history', logs: 'history', names: 'identity' } : {};
+    let activeTab = detailLinks.findIndex((link) => link.path === (aliases[path] || path));
     if (path === profile.player_id) {
       activeTab = 0;
     }
-    return activeTab;
+    return activeTab < 0 ? 0 : activeTab;
   };
 
   const handleTabChange = (event, newValue) => {
-    navigate(DETAIL_LINKS[newValue].path, { replace: true });
+    navigate(detailLinks[newValue].path, { replace: true });
   };
 
   return (
@@ -131,12 +138,13 @@ export default function PlayerProfilePage() {
         </CardContent>
       </SummaryCard>
 
-      <MainContent className="wardogs-profile-grid">
+      <MainContent className={modern ? 'player-case-grid' : 'wardogs-profile-grid'}
+        sx={modern ? { display: 'block', width: '100%', minWidth: 0 } : {}}>
         <SummaryCard
           component="section"
           elevation={0}
           variant="outlined"
-          sx={{ order: { xs: 2, lg: 1 }, borderRadius: 0 }}
+          sx={{ order: { xs: 2, lg: 1 }, borderRadius: 0, ...(modern ? { display: 'none' } : {}) }}
         >
           <CardContent>
             <Typography component="h2" variant="h6" sx={{ mb: 1.5 }}>
@@ -174,23 +182,24 @@ export default function PlayerProfilePage() {
           component="section"
           elevation={0}
           variant="outlined"
-          sx={{ order: { xs: 1, lg: 2 }, borderRadius: 0 }}
+          sx={{ order: { xs: 1, lg: 2 }, borderRadius: modern ? 2 : 0,
+            ...(modern ? { width: '100%', minWidth: 0, gridColumn: '1 / -1' } : {}) }}
         >
-          <CardContent>
+          <CardContent sx={modern ? { p: { xs: 2, md: 3, xl: 4 }, '&:last-child': { pb: { xs: 2, md: 3, xl: 4 } } } : {}}>
             <Tabs
               value={getActiveTab()}
               onChange={handleTabChange}
-              variant={compact ? "scrollable" : "standard"}
-              scrollButtons={compact ? "auto" : false}
+              variant={compact || modern ? "scrollable" : "standard"}
+              scrollButtons={compact || modern ? "auto" : false}
               allowScrollButtonsMobile
               aria-label={t("records.playerDetails.sections")}
               sx={{ mb: { xs: 2, md: 3 } }}
             >
-              {DETAIL_LINKS.map((link) => (
-                <Tab key={link.path} label={t(link.label)} />
+              {detailLinks.map((link) => (
+                <Tab key={link.path} label={modern ? link.label : t(link.label)} />
               ))}
             </Tabs>
-            <Outlet context={{ profile, submit }} />
+            <Outlet context={{ profile, submit, evidenceCapabilities }} />
           </CardContent>
         </DetailCard>
       </MainContent>

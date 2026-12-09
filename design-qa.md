@@ -60,6 +60,7 @@ Nach dem Öffnen beider Trupps werden `FLN_Wolf` und `FLN_Falcon` in ihren tats�
 
 final result: passed
 
+
 ---
 
 # Design QA · Phase 5 – Systemdiagnose, Protokolle und Spielarchiv
@@ -1232,5 +1233,512 @@ The final comparison found no remaining actionable P0/P1/P2 issue in the inspect
 - [x] Preserve entered values while changing tabs/rules.
 - [x] Run browser tests and frontend build.
 - [x] Keep work local and commit the UI changes.
+
+final result: passed
+
+---
+
+# Spielerakte – Übersicht, Variante 2 (2026-12-08)
+
+## Prüfgrundlage und Umfang
+
+Gewählte Source Visual Truth: `C:/Users/chris/.codex/generated_images/01a256fe-46a2-7271-92d0-fd35944ced07/exec-82adc891-7127-49c3-9282-30d6c463e03e.png` (zweites Bild des zuletzt gezeigten Dreiersets, 1632 × 960 px; Entwurfsmaß 1088 × 640).
+
+Implementierung: `http://127.0.0.1:5176/records/players/f0a11e0d000000000000000000000001` und `http://127.0.0.1:5176/records/players/76561198000000001`, ausschließlich lokale Mirage-Demodaten. Nur der Inhalt des Tabs Übersicht wurde in diesem Schritt neu angeordnet; Profilkopf, Tabs, äußere Box und App-Theme bleiben bestehen.
+
+Evidenzverzeichnis: `C:/Users/chris/.codex/visualizations/2026/12/08/01a256fe-46a2-7271-92d0-fd35944ced07/`.
+
+- Gerenderte Desktop-Ansicht mit Vorfall: `player-overview-v2-verified.jpg`.
+- Gerenderte Desktop-Ansicht ohne Vorfall: `player-overview-v2-normal-final.jpg`.
+- Finale Aktenbox ohne App-Chrome: `player-overview-v2-panel-verified.png`.
+- Gemeinsamer vollständiger Vergleich: `player-overview-v2-comparison-verified.png`.
+- Gemeinsamer Fokusvergleich von Fakten und Sitzungen: `player-overview-v2-focus-verified.png`.
+- Mobile Belege: `player-overview-v2-mobile-top.jpg` und `player-overview-v2-mobile-content.jpg`.
+
+Desktop: 1440 × 1024 CSS- und Screenshot-Pixel, Dichte 1. Aktenbox 1082 CSS-px breit; normaler Zustand etwa 658,45 CSS-px hoch. Der gerundete Bildausschnitt ist 1082 × 659 px. Die Source wurde proportional auf 1082 × 636 px normalisiert; die Implementierung wurde nicht gestreckt. Beide Bilder liegen im selben 2164 × 699 px großen Vergleichseingang. Fokusvergleich: 1200 × 380 px, zwei unvergrößerte Ausschnitte bei gleicher normalisierter Breite.
+
+Zustand: Deutsch, bestehendes dunkles Frontline-Theme, Demo-Server 2. Source und finale Vergleichsansicht zeigen jeweils keinen dokumentierten Vorfall, aber unterschiedliche Demonstrationsprofile; Spielzeit, Besuchszahl, VIP und Datumswerte unterscheiden sich deshalb bewusst. Zusätzlich wurde der ursprüngliche Beispielspieler mit denselben Hauptwerten wie im Mock und einem vorhandenen Vorfall geprüft. Tatsächliche Einträge werden für den Bildvergleich nicht verborgen.
+
+## Vergleich und Pflichtflächen
+
+- **Typografie:** Bestehende Theme-Schriftfamilie beibehalten; lokal 22-px-Bereichsüberschriften, 26-px-Hauptwerte und 15-px-Fließtext/Datumswerte. Die erste Erfassung bleibt nachgeordnet, aber lesbar. Die ruhigere Schriftform des generierten Bilds wird wegen der ausdrücklichen Beibehaltung des aktuellen Designs nicht global übernommen.
+- **Abstände und Layout:** Linke Aktivitätsspalte mit 2×2-Fakten und Sitzungen, rechts schmalere Community-Spalte, vertikaler Trenner. Überschriften auf gemeinsamer Grundlinie; 24/32-px-Gruppierung statt zusätzlicher Karten. Administration bildet einen zusammenhängenden unteren Abschluss; ohne Einträge bleibt nur die sachliche Statuszeile. Der etwas höhere reale Rahmen ergibt sich aus dem beibehaltenen Card-/Tab-Padding und dynamischen Daten.
+- **Farben und Tokens:** Bestehende Hintergrund-, Text-, Divider- und Primärfarben. Keine neue globale Palette und kein Eingriff in Navigation oder Profilkopf. Fehlende Vorfälle erhalten kein grünes Gütesiegel.
+- **Bild- und Assetqualität:** Keine neuen Rasterassets in der Produktoberfläche. Bestehende Kontochips und MUI-Icons werden weiterverwendet; kein Logo oder Bild durch CSS-/SVG-Nachzeichnungen ersetzt. Die Kontoverknüpfung hat lokal nachgewiesen 28 px Höhe.
+- **Copy und Daten:** „Erste Erfassung“ beschreibt `profile.created` präziser als „Erstmals hier“. Kontosprache wird nicht als sicher ermittelte Kommunikationssprache behauptet. Zeitangaben mit Offset/Event-Mikrosekunden sind echte Instants; Legacy-Walltime bleibt unverändert und ausdrücklich ohne bekannte Zeitzone. Fehlendes Ende erzeugt keine Online- oder Dauerbehauptung. Backend-Sperrlistenstatus hat Vorrang; ein Fallback berücksichtigt den ausgewählten Server.
+
+## Findings und Vergleichshistorie
+
+1. **[P2, behoben] Falscher responsiver Bezug der Sitzungszeilen.** Die drei Sitzungsspalten orientierten sich zunächst an der gesamten Übersicht statt an der linken Spalte. Eigener benannter Container `overview-activity`; drei Spalten erst ab 520 px dieser Spalte. Codeprüfung und schmale Browseransichten anschließend ohne Überlauf.
+2. **[P2, behoben] Kontoinformationen wiederholen das aktuelle Konto.** Source zeigt nur die Verknüpfung. Optionales `showCurrent` am bestehenden Baustein ergänzt; Standard bleibt true, ausschließlich diese Übersicht nutzt false. Verknüpfungsnavigation in beide Richtungen im Browser bestätigt.
+3. **[P2, behoben] Datumswerte und Kontolink zu klein.** Im ersten gemeinsamen Vergleich waren Datumswerte 14 px und der Chip trotz nomineller Höhe durch das Theme auf 20 px begrenzt. Werte lokal auf 15 px, Chip inklusive Maximalhöhe auf 28 px gesetzt und nachgemessen. Finale gemeinsame Gesamt- und Fokusbilder erneut geöffnet und durch den visuellen Agent geprüft: keine offenen P1/P2.
+4. **[P1/P2, behoben] Uneindeutige Legacy-Zeitangaben und Datenbezeichnungen.** Keine pauschale UTC-Annahme für alte Sitzungen; separater getesteter Datenhelper. Erste Erfassung, Kontosprache sowie serverbezogene Sperrlistenbeurteilung korrigiert. Unabhängige abschließende Datenprüfung: keine offenen P1/P2.
+5. **Akzeptierte Unterschiede:** Demo-Datensätze unterscheiden sich; reale Fälle verlängern den Administrationsbereich. Bestehende Tab-Geometrie und Schriftfamilie bleiben absichtlich erhalten. Diese Unterschiede wurden nicht als pixelgenaue Clone-Fehler gewertet.
+
+## Interaktionen, Checks und Grenzen
+
+- Spielhistorie und Identität über die Übersicht geöffnet, korrekte Zielbereiche sichtbar, anschließend zur Übersicht zurück navigiert.
+- Kontoverknüpfungen in beide Richtungen geprüft.
+- Desktop-Zustände mit und ohne Vorfall geprüft.
+- Bei 320 und 390 CSS-px Breite kein horizontaler Dokumentüberlauf und keine überstehenden Elemente innerhalb der Übersicht; Mobilreihenfolge Fakten → Sitzungen → Community → Administration.
+- Browserkonsole im abschließenden Lauf: keine Fehler.
+- 28 relevante Node-Tests bestanden: Sitzungszeit-/Legacy-/DST-Verhalten, Identitäts- und Auswahlregressionen sowie vorhandene Evidence-Helfer.
+- Frontend-Build bestanden. Bestehende Warnung zu großen Chunks bleibt bestehen.
+- Git-Whitespace-Prüfung bestanden.
+- Keine neue Backend- oder Produktionsintegration, keine Live-Moderationsaktion oder Veröffentlichung in diesem Gestaltungsschritt.
+- Keine vollständige Barrierefreiheitszertifizierung und kein vollständiger Test aller Themes/Zoomstufen. Der bestehende Profilnormalisierer kann unbekannte Zähler bereits vor dieser Ansicht zu 0 machen; diese Prüfung behauptet deshalb keine generelle Unterscheidbarkeit fehlender und echter Nullwerte.
+
+## Implementation Checklist
+
+- [x] Gewählte Variante 2 innerhalb der bestehenden Box umgesetzt.
+- [x] Neutralen Spielerüberblick und bedingte Administration erhalten.
+- [x] Responsive Eigenbreite der Inhaltsgruppen und Lesbarkeit geprüft.
+- [x] Vorhandene Kontokomponente ohne Verhaltensänderung anderer Aufrufer ergänzt.
+- [x] Gesamt- und Fokusvergleich in gemeinsamen Bilddateien beurteilt.
+- [x] Gefundene P1/P2 behoben, danach erneut visuell und anhand der Datenlogik geprüft.
+- [x] Browsernavigation, relevante Tests und Build erfolgreich geprüft.
+
+final result: passed
+
+---
+
+# Spielerübersicht – Typografie- und Abstandsabgleich (2026-12-08)
+
+## Anlass und Umfang
+
+Nach Nutzerfeedback wurde der vorherige Größenabgleich korrigiert: Die Übersicht war gegenüber der gewählten Variante 2 weiterhin zu kleinteilig. In diesem Pass wurde ausschließlich `rcongui/src/features/player-evidence/PlayerOverview.jsx` gestalterisch angepasst. Datenlogik, äußere Profilbox, Navigation, Header, Tabs und globale Theme-Dateien wurden nicht geändert. Die bereits aktive Aurora-Darstellung wurde beibehalten.
+
+## Quelle und gemeinsame Vergleichseingänge
+
+Source Visual Truth bleibt `C:/Users/chris/.codex/generated_images/01a256fe-46a2-7271-92d0-fd35944ced07/exec-82adc891-7127-49c3-9282-30d6c463e03e.png` (1632 × 960 px).
+
+Evidenzverzeichnis: `C:/Users/chris/.codex/visualizations/2026/12/08/01a256fe-46a2-7271-92d0-fd35944ced07/`.
+
+- Vollständige gerenderte Implementierung: `player-overview-v2-type-after.jpg`, 1440 × 1200 px, Dichte 1, gleicher CSS-Viewport.
+- Source und Implementation gemeinsam: `player-overview-v2-type-source-comparison.png` (2004 × 787 px). Quelle proportional auf 1002 × 589 px normalisiert; aktueller 1002 × 747 px großer Card-Ausschnitt unvergrößert daneben. Die größere dynamische Höhe enthält den tatsächlich vorhandenen Vorfall; Quelle und aktives Theme unterscheiden sich absichtlich in Farben/Schriftfamilie.
+- Fokusvergleich vor/nach Anpassung: `player-overview-v2-type-before-after.png` (1836 × 470 px), zwei gleich große 918 × 430 px große, unvergrößerte Inhaltsausschnitte. Der Vorher-Viewport war 1440 × 1024, danach 1440 × 1200 für die vollständige Karte; die geprüfte Region besitzt in beiden Aufnahmen dieselbe absolute Position und Breite.
+- Aktueller Panel-Ausschnitt: `player-overview-v2-type-panel.png`.
+- Mobilnachweis: `player-overview-v2-type-mobile.jpg`, 390 × 844 CSS-/Screenshot-Pixel; zusätzlich 320 × 844 im Browser geprüft.
+
+## Änderungen und erneute Prüfung der Pflichtflächen
+
+- **Typografie:** Hauptzahlen 26 → 32 px, Datumswerte 15 → 20 px, Überschriften 22 → 24 px, Labels/Fließtext/Links 15 → 17 px. Hauptzahlen Gewicht 700; Datums- und zentrale Community-Werte 600. Die vorhandene Schriftfamilie bleibt erhalten. Bei schmalen Inhaltsflächen werden Hauptzahlen auf 28 px reduziert.
+- **Abstände:** Label–Wert 6 → 4 px, Faktenzeilen 24 → 20 px, Sitzungs-Innenabstände vertikal 12 → 10 px, Community-Zeilenabstände 16 → 12 px. Breite und Teilung der Desktop-Spalten bleiben erhalten. Die Dauer-Spalte nutzt den verfügbaren Raum besser, um unnötige Umbrüche zu vermeiden.
+- **Farben/Tokens:** Unverändert aus der aktiven Aurora-Darstellung; keine neuen Farbwerte oder globale Typografieregeln.
+- **Bild-/Assetqualität:** Keine neuen Assets. Vorhandener Kontochip lokal 32 px hoch, Beschriftung 16 px. Auf Mobil wird der Kontolink bei Bedarf unter dem Label über die volle Inhaltsbreite gezeigt, um künstliche Kürzungen zu vermeiden.
+- **Copy/Inhalt:** Keine inhaltlichen oder Datenänderungen in diesem Pass; vorhandene Demo-Einträge blieben bestehen.
+
+Außengeometrie bei gleicher Desktop-Navigationsstellung vor/nach: x = 382,078 px, y = 346,266 px, Breite = 1001,844 px, Radius = 12 px, Card-Padding = 18 px. Die natürliche Inhaltshöhe darf mit der Schriftgröße variieren. Die während des Mobiltests eingeklappte Navigation wurde für den Abschlussvergleich wieder in ihren ursprünglichen geöffneten Zustand versetzt.
+
+## Findings und Verlauf
+
+1. **[P2, behoben] Größenwirkung gegenüber der Vorlage zu schwach.** Werte, Beschriftungen, Links und Chiptext wie oben angehoben; danach Source-/Implementierungs- und Vorher-/Nachher-Bilder im selben Vergleichseingang geöffnet.
+2. **[P2, behoben] Größere Labels überlappen bei 320 px.** Der Browser zeigte „Gesamtspielzeit“ mit 122 px Text in einer 92-px-Zelle. Bei weniger als 260 px Inhaltsbreite fließen die Fakten jetzt einspaltig. Abschließend keine überbreiten DT-/DD-Inhalte und kein Dokumentüberlauf bei 320/390 px.
+3. **[P2, behoben] Schmale Sitzungsdauer zerlegt Wörter und Kontolink wird gekürzt.** Sehr schmale Sitzungen erhalten einen klaren vertikalen Aufbau; der Kontolink nutzt auf Mobil eine volle Zeile. Nachprüfung zeigt lesbare Wörter und vollständigen Beispielnamen.
+
+## Checks und Grenzen
+
+- Frontend-Build bestanden; bestehende Chunk-Größenwarnung unverändert.
+- Browserprüfung bei 1440 px Desktopbreite sowie 320/390 px Mobilbreite; kein horizontaler Überlauf, abschließende Browserkonsole ohne Fehler.
+- Keine neuen Tests für rein reversible Styleänderungen; die zuletzt bestandenen Daten- und Identitätstests bleiben unverändert.
+- Keine Aussage über pixelidentische Farben oder Schriftfamilie: Der Nutzer verlangt ausdrücklich, das übrige aktuelle Design zu erhalten. Keine vollständige Barrierefreiheitszertifizierung.
+
+final result: passed
+
+### Abschließender Post-Fix-Vergleich
+
+Ein letzter visueller P2-Befund betraf die umgebrochene Beschriftung „Verknüpftes Konto“. Auf breiten Inhaltsflächen bemisst sich die Community-Beschriftungsspalte jetzt mit `max-content`; mobile Umbrüche bleiben erhalten. Browser und aktualisierter gemeinsamer Source-Vergleich bestätigen die einzeilige Beschriftung und den vollständig sichtbaren Beispiel-Kontolink (`scrollWidth === clientWidth`, 141 px). Die unabhängige erneute Bildprüfung fand keine offenen P1/P2. Abschließender Build bestanden.
+
+final result: passed
+
+---
+
+# Übrige Spielerakten-Tabs – gestalterische Fortführung (2026-12-08)
+
+## Umfang und visuelle Referenz
+
+Nutzerauftrag: die fünf übrigen Tabs passend zur freigegebenen Übersicht überarbeiten. Referenz ist die zuletzt freigegebene Variante 2 einschließlich ihres Typografie-/Abstandsabgleichs. Die aktive Aurora-Darstellung, Profilkopf, Tabnavigation und äußere Box bleiben erhalten; `PlayerOverview.jsx` wurde in diesem Pass nicht bearbeitet. Es wurde kein neuer Entwurf für die gesamte Anwendung eingeführt.
+
+Die drei zuvor beauftragten Agents übernahmen getrennt Vorfälle, Identität sowie Spielhistorie/Moderationsverlauf. Anschließend erfolgten gegenseitige Codeprüfung, Browserprüfung und gemeinsamer Bildabgleich.
+
+Evidenzverzeichnis: `C:/Users/chris/.codex/visualizations/2026/12/08/01a256fe-46a2-7271-92d0-fd35944ced07/`.
+
+- Ausgangsansichten: `player-tabs-before-{overview,cases,evidence,activity,history,identity}.jpg`.
+- Aktuelle Desktopansichten: `player-tabs-after-{overview,cases,evidence,activity,history,identity}.jpg`, jeweils 1440 × 1200 px.
+- Gemeinsamer Source-/Kandidatenvergleich: `player-tabs-source-comparison.png`, 2040 × 1300 px. Er enthält die unveränderte freigegebene Übersicht sowie alle fünf neuen Tabs im gleichen Maßstab. Desktopkarten wurden aus den tatsächlich gerenderten Bildern ausgeschnitten und proportional auf 668 px Breite reduziert. Unterschiedliche Scrollpositionen wurden beim Ausschnitt berücksichtigt. Längere Tabs werden hier nur ausschnittsweise gezeigt; ihre Daten werden nicht im Produkt gekürzt.
+- Mobile Nachweise bei 320 × 900: `player-tabs-mobile-{cases,history,identity,activity,viewer}.jpg`. Zusätzlich `player-tabs-mobile-activity-390.jpg`, 390 × 900 px.
+- Belegdialog Desktop: `player-tabs-after-viewer.jpg`. Die mobile Belegdialogaufnahme entstand vor der abschließenden Reduktion des langen Dialogtitels auf 18 px.
+- Die vom Browser als „full“ angeforderten Aufnahmen blieben technisch 1440 × 1200 px und werden ausdrücklich nicht als vollständige Dokumentaufnahmen gewertet.
+
+## Implementierung und überprüfte Pflichtflächen
+
+- **Layout/Abstände:** gemeinsame lokale Inhaltsregeln, 24-px-Abschnittsabstände und klare Trennlinien; Filter, Fakten und Tabellen reagieren auf die tatsächliche Containerbreite. Übersicht und Shell erhalten diese Regeln nicht. Vorfälle zeigen einen klaren Fallkopf, getrennte Metadaten, Belege und vollständige Tageschronik. Die Fallauswahl bleibt bei schmaler Inhaltsbreite als Dropdown erreichbar.
+- **Typografie:** reguläre Inhalte 17 px, Abschnittstitel 24 px, Tabseitentitel 28 px, nachrangige Belegmetadaten 14 px, Controls 16 px. Soldat/Konto wurden anhand berechneter Browserstile auf 24 px und Listen auf 17 px geprüft. Schmale Inhaltsflächen reduzieren lange Seitentitel und ordnen Kennzahlen untereinander an.
+- **Farben/Tokens:** ausschließlich bestehendes Theme für Akzent, Hintergrund, Text, Rahmen und Zustandsfarben. Keine globale Typografie-, Shell- oder Themeänderung.
+- **Bilder/Assets:** vorhandene Medien bleiben erhalten. Screenshots behalten 16:9-Vorschauen; Protokolle zeigen einen tatsächlichen Textauszug. Zwei gut lesbare Belegspalten bei üblicher Desktopbreite; die Galerie fließt auf Mobil in eine Spalte. Externe YouTube-Inhalte laden weiterhin erst nach bewusstem Klick.
+- **Copy/Inhalt:** technische Ereignisnamen im Verlauf durch verständliche Bezeichnungen ersetzt; Aktionen, Nachrichten, Spielernotizen und Fallchronik bleiben erkennbar getrennte Quellen. Automatische Kampagnen-/VIP-Informationen sind keine Maßnahmen. Eine Maßnahmenverknüpfung erzeugt keine zweite Ausführung. Spielhistorie benennt den geladenen Teilbestand statt ihn als vollständige Sitzungsliste auszugeben.
+- **Identität:** Soldat/Konto, verbundene Spielkonten/Sprachprofil, VIP/Markierungen sowie Erfassung/Namen sind als zusammengehörige Bereiche angeordnet. Bestehende Bearbeitungsdialoge, Kopieren, Flag-, VIP- und Watchlist-Komponenten bleiben funktional erhalten.
+
+## Findings und Behebung
+
+1. **[P2, behoben] Lange Belegtitel zu schmal:** Titel und Typchip stehen getrennt; Galerie-Mindestbreite 320 px statt 280 px. Auf sehr schmalen Karten werden Titel auf 16 px reduziert und dürfen umbrechen.
+2. **[P2, behoben] Mobile Kennzahlen überlappen:** Browsernachweis bei 320 px zeigte „Gesamtspielzeit“ neben „Besuche“. Fakten fließen unter 340 px Inhaltsbreite einspaltig; erneute Prüfung: History-Container 208 px, `scrollWidth === clientWidth`, keine überbreiten Nachfahren.
+3. **[P2, behoben] Notizen nur im Demoprofil vorhanden:** Moderationsverlauf lädt jetzt die echte `GET_PLAYER_COMMENTS`-Quelle für Spieler und Server mit dem vorhandenen Leserecht. Lade-/Fehlerzustand und erneutes Laden bleiben sichtbar. Fehlendes Recht blendet auch eingebettete/gecachte Notizen aus. Im Browser erschien die Notiz nach Abschluss dieser Abfrage.
+4. **[P2, behoben] Datumsfilter wichen von angezeigten Kalendertagen ab:** lokale Mitternacht bis nächste lokale Kalendermitternacht; echte Tests für exakte Grenzen sowie 23-/25-Stunden-Tage bestanden.
+5. **[P2, behoben] Naive Namenszeit wurde als UTC interpretiert:** gespeicherte Wandzeiten werden unverändert mit „Zeitzone unbekannt“ dargestellt. Nur bekannte Offsets/UTC werden als Zeitpunkt umgerechnet. Tests decken mehrere Anzeigezeitzonen und DST-Lücken/-Mehrdeutigkeit ab.
+6. **[P2, behoben] Protokollauszug ohne zusätzliches Logrecht angeboten:** Menüpunkt erfordert zusätzlich `can_view_historical_logs` oder Superuser-Recht.
+7. **[P2, behoben] Dynamische Autorennamen könnten den Verlauf verbreitern:** Autor-/Titelzeilen besitzen lokale Umbruchregeln und `minWidth: 0`.
+
+## Prüfung und Grenzen
+
+- Frontend-Build nach allen Codeänderungen bestanden. Bekannte Chunk-Größenwarnung bleibt vorhanden.
+- 41 relevante Node-Tests bestanden: Aktivitätsquellen/Deduplizierung, Namenszeiten, Sitzungszeiten, Belegfilter, Plattformidentität und Spielerauswahl.
+- Git-Diffprüfung bestanden; nur bekannter LF-/CRLF-Hinweis für dieses Prüfprotokoll.
+- Browser: Desktop 1440 px; Mobil 320/390 px. Inhalte, Such-/Quellenfilter, leere Trefferliste, Belegvorschau, Fall-/Link-/Notizaktionen, bestehender Soldateneditor sowie auf-/zuklappbares Sprachprofil geprüft. Dialoge wurden ohne Datenänderung wieder geschlossen. Keine realen Dateien hochgeladen, YouTube geladen oder Originalbelege gelöscht.
+- Mobil nach Direktaufruf: Dokumentbreite 320 px; History, Identity und Activity ohne horizontalen Inhaltsüberlauf. Die vorhandene horizontal scrollbare Tabnavigation darf außerhalb ihres sichtbaren Ausschnitts liegen. Beim künstlichen Wechsel von Desktop nach Mobil blieb einmal die unsichtbare Shell-Drawer-Ebene aktiv; ein Direktaufruf der mobilen Seite beseitigte den bestehenden Shellzustand. Die Shell wurde entsprechend dem Auftrag nicht geändert.
+- Abschließend Desktop-Navigation wieder ausgeklappt und temporären Viewport zurückgesetzt; lokale Vorschau auf „Vorfälle“ bereitgestellt.
+- Während laufender paralleler Dateibearbeitung protokollierte Vite vorübergehend fehlende Imports; der finale Build und alle Ansichten laden erfolgreich. Bestehende Emotion-SSR-/`helperText`-Warnungen aus dem unveränderten Soldateneditor sind kein Nachweis einer fehlerfreien Gesamtkonsole.
+- Kein Live-Deployment und kein produktiver Drive-/Upload-End-to-End-Test in diesem UI-Pass. Die letzte Adminnotiz der unveränderten Übersicht wurde nicht auf die neue dedizierte Notizabfrage umgestellt. Keine vollständige Barrierefreiheitszertifizierung.
+
+## Implementation Checklist
+
+- [x] Alle fünf angefragten Tabs gestalterisch fortgeführt.
+- [x] Freigegebene Übersicht und äußere Gestaltung erhalten.
+- [x] Quelle und Kandidaten im selben Bildvergleich beurteilt.
+- [x] Layout, Typografie, Farben, Assets und Inhalte geprüft.
+- [x] Daten-/Rechtebefunde behoben und relevante Tests erneut ausgeführt.
+- [x] Desktop- und Mobilansichten sowie vorhandene Aktionen geprüft.
+
+Zwei unabhängige Agents haben den gemeinsamen Source-/Kandidatenvergleich und die genannten Mobilaufnahmen abschließend geprüft: keine neuen P1-/P2-Befunde in den gezeigten Zuständen. Die Einschränkungen der Ausschnitte und des älteren mobilen Viewer-Screenshots bleiben wie oben dokumentiert.
+
+final result: passed
+
+---
+
+# Kritische Nachprüfung „Vorfälle“ auf Nutzeransicht (2026-12-08)
+
+Auf ausdrückliche Nachfrage erneut die tatsächlich geöffnete VN-Spielerakte geprüft, ohne Daten oder Implementierung zu ändern. Aktueller Viewport 2326 × 1253 px, Aurora, ausgeklappte Navigation; ein offener Vorfall „Cheat“ ohne Belege. Diese breite Ansicht aktiviert die seitliche Fallliste und war im vorherigen 1440-px-Abgleich nicht abgedeckt. Das damalige gestalterische Gesamturteil war deshalb zu weitgehend.
+
+Frische und nach dem Speichern visuell geprüfte Evidenz im bisherigen Evidenzverzeichnis:
+
+1. `critique-cases-01.jpg`: Vorfälle, vollständig sichtbare Fallauswahl, Kopf, leerer Belegbereich und Chronik. Lesbar, aber räumlich schlecht gewichtet.
+2. `critique-cases-02-overview.jpg`: freigegebene Übersicht derselben Akte im selben Viewport. Klarere Inhaltsgruppen und erkennbare Spaltenaufgaben.
+3. `critique-cases-comparison.png`: beschriftete Originalausschnitte beider Ansichten für den direkten Vergleich, keine neue Designvariante.
+
+Befunde:
+
+- **P2:** Titel und zugehöriger Status liegen über 1300 px auseinander. Ereigniszeit, Zuständigkeit und Aktualisierung sind über fast die ganze Detailbreite verteilt; zusammengehörige Angaben lassen sich unnötig schwer erfassen.
+- **P2:** Die feste linke Fallliste beansprucht bei einem einzigen Vorfall dauerhaft eine Spalte mit großem leerem Bereich. Die Anordnung hängt stärker von der Bildschirmbreite als von der Zahl der Fälle ab.
+- **P2:** Leerer Belegbereich und minimale Chronik erzeugen lange volle Zeilen ohne entsprechende Informationsmenge. Schrift und Farben passen zur Übersicht, die räumliche Gewichtung der Inhalte noch nicht ausreichend.
+- **P3:** Allgemeines Speicherkontingent steht weit rechts auf Höhe der Belegüberschrift und erhält dort unnötig viel Aufmerksamkeit.
+
+Empfehlung: kompakter Kopf mit Status beim Titel; Fallauswahl bedarfsgerecht; bewusst begrenzte Inhaltsgruppen für Beschreibung/Belege sowie Zuständigkeit/Zeiten/Chronik innerhalb der bestehenden Box. Das verlangt eine strukturelle Anordnungskorrektur über reine Schrift-/Abstandsänderungen hinaus.
+
+Sichtbare Beschriftungen sind lesbar. Die großen räumlichen Distanzen sind ein Risiko für Vergrößerung und das Erfassen zusammengehöriger Informationen; aus diesen Screenshots folgt keine Aussage über Tastaturbedienung oder vollständige Barrierefreiheit. Dieser Pass prüft nur den gezeigten Zustand, nicht mehrere gefüllte Fälle oder Mobilansichten.
+
+final result: needs revision
+
+---
+
+# Vorfälle – korrigierte Inhaltsanordnung (2026-12-08)
+
+## Auftrag und Umfang
+
+Die kritisch bewertete Anordnung wurde entsprechend dem bestätigten Vorschlag korrigiert. Geändert wurden ausschließlich `CaseWorkspace.jsx` und die optionale kompakte Galerie-Konfiguration in `Workbench.jsx`. Die äußere Profilbox, ihre Navigation und die neue Übersicht wurden nicht bearbeitet. Die Standardgalerie des Beweise-Tabs bleibt unverändert.
+
+## Änderungen
+
+- Falltitel, Status und vorhandenes Aktionsmenü bilden einen kompakten Kopf. Beschreibung und Kategorie/Server bleiben beim Fall.
+- Links stehen Beschreibung und Belege; rechts sind Zuständigkeit, Ereigniszeit, Aktualisierung und vollständige Fallchronik gebündelt. Die Aufteilung folgt der freigegebenen Übersicht mit 1,6:1-Spalten und einer ruhigen Trennlinie, sobald mindestens 900 px Inhaltsbreite verfügbar sind. Darunter fließen die Bereiche in einer Spalte.
+- Die feste linke Fallliste entfällt. Bei genau einem Vorfall ist keine Auswahl nötig. Ab zwei Vorfällen erscheint eine durchsuchbare Auswahl; sie durchsucht Titel und Beschreibung und erhält Tastaturauswahl, eindeutige Fall-IDs und verständlichen Leerzustand.
+- „Beleg hinzufügen“ steht direkt bei den Belegen, „Notiz hinzufügen“ bei der Chronik. Bestehende Rechte, Logrecht, Bearbeitungs-/Statusaktionen und Exporte bleiben erhalten.
+- Speicherkontingent steht nachrangig unter den Belegen. Leere Belege erzeugen keinen zusätzlichen großen Platzhalterbereich.
+- Die Galerie nutzt nur im Vorfall die verfügbare Hauptspalte besser: zwei lesbare Karten bei 1440 px, eine Karte auf Mobil; ein einzelner Beleg wird maximal 440 px breit. Typografie, Farben und Assets stammen unverändert aus den vorhandenen Komponenten.
+
+## Visueller Source-/Kandidatenvergleich
+
+Evidenzverzeichnis weiterhin `C:/Users/chris/.codex/visualizations/2026/12/08/01a256fe-46a2-7271-92d0-fd35944ced07/`.
+
+- `cases-refined-source-comparison.png`: freigegebene Übersicht, kritisierter Vorfalltab und neue Anordnung gemeinsam. Gleiche breite Nutzeransicht 2326 × 1253 px, gleiche VN-Akte mit einem Vorfall ohne Belege. Die Bildausschnitte wurden proportional auf 888 px Breite reduziert. Keine neu generierten oder nachgebauten Screenshots.
+- `cases-refined-wide-empty.jpg`: neue breite Nutzeransicht, vollständiger sichtbarer Fallinhalt und Chronik.
+- `cases-refined-wide-filled.jpg`: 2326 px, zwei Vorfälle und vorhandene Screenshot-/Protokollbelege.
+- `cases-refined-desktop-filled.jpg`: 1440 × 1200 px, zwei Belegspalten im Hauptbereich. Gemessen: 916 px Inhaltsbreite, 543,9/340 px Spalten mit 32 px Zwischenraum, kein horizontaler Inhaltsüberlauf.
+- `cases-refined-mobile-320.jpg` und `cases-refined-mobile-context.jpg`: 320 × 900 px, kompakte Auswahl und untereinander angeordnete Fallinformationen/Chronik.
+- `cases-refined-mobile-390.jpg`: 390 × 900 px, Fallkopf und Beschreibung mit zwei auswählbaren Vorfällen. Gemessen: 278 px Inhalt, `scrollWidth === clientWidth`; Dokumentbreite 390 px.
+
+Alle genannten Aufnahmen wurden beim Erfassen visuell geprüft; der gemeinsame Vergleich wurde zusätzlich als gespeicherte Bilddatei geöffnet. Die vorherigen P2 zur weit entfernten Statusanzeige, unnötigen seitlichen Fallliste und gestreckten Metadaten sind in den geprüften Zuständen behoben. Layout, Typografie, Abstände, Themefarben, bestehende Medien und Inhalte wurden erneut gegeneinander geprüft. Keine offenen P1/P2 innerhalb der überarbeiteten Vorfallansicht festgestellt.
+
+## Nachweis unveränderter Übersicht und Box
+
+- `PlayerOverview.jsx` besitzt vor/nach unverändert SHA-256 `206A142930CFDB391EE93C29091404A1B8F4980AA32A4AFC892D0AE10759F789`.
+- Der decodierte Kartenausschnitt der Übersicht (1774 × 762 px, x480/y277) aus `critique-cases-02-overview.jpg` und `cases-refined-overview-unchanged.jpg` ist pixelidentisch. SHA-256 der jeweiligen RGB-Pixel: `8E0B099D1D2DEF8FB73FC2DAAB84BE21F0B019FB11C39529C6C410453F473843`.
+- Geometrie der Übersicht unverändert: äußere Karte x480/y276,89, 1774 px breit, 762,38 px hoch. Der kürzere Inhalt im Vorfall darf die natürliche Kartenhöhe ändern. Auftauchen/Entfallen der vorhandenen Seiten-Scrollbar kann dort die verfügbare Breite um 10 px ändern; es wurde keine globale Scrollbar- oder Boxregel geändert.
+
+## Interaktion und technische Prüfung
+
+- Frontend-Build bestanden, bestehende Chunk-Größenwarnung bleibt vorhanden.
+- 41 relevante bestehende Tests erneut bestanden. Keine spiegelnden Tests für CSS ergänzt.
+- Im getrennten Steam-Demotab einen zweiten ausdrücklich benannten Demo-Vorfall angelegt. Suche nach Titel, Wechsel zwischen beiden Fällen per Tastatur, korrekter `case`-URL-Parameter und Suchleerzustand geprüft. Die ursprüngliche VN-Akte wurde nicht verändert.
+- Notizdialog nach Verlagerung geöffnet und abgebrochen, bestehendes Fallaktionsmenü geprüft. Auf Mobil Fallwechsel und Notizdialog per Tastatur geprüft. Die im vorherigen Abschnitt dokumentierte bestehende Shell-Drawer-Ebene beim künstlichen Desktop-/Mobilwechsel blieb außerhalb dieses Änderungsumfangs.
+- Alle Audit-Einträge und Payload-Details bleiben vollständig verfügbar. Keine echten Uploads, Löschungen, Statusentscheidungen oder Exporte ausgeführt; keine produktive Drive-Prüfung und kein Deployment.
+- Temporäre Viewports zurückgesetzt und Desktopnavigation wieder geöffnet. Bestehende VN-Vorschau auf „Vorfälle“ belassen.
+- Git-Diffprüfung bestanden; nur bestehender LF-/CRLF-Hinweis des Prüfprotokolls. Keine Aussage über vollständige Barrierefreiheitskonformität.
+
+final result: passed
+
+---
+
+# Beweise – überarbeitete Sammlung passend zur Übersicht (2026-12-08)
+
+## Auftrag und Ausgangsbefund
+
+Der Tab „Beweise“ wurde kritisch geprüft und innerhalb der bestehenden Spielerakte überarbeitet. Vorher standen fünf Filter dauerhaft vor dem Inhalt, auch bei leerer Sammlung. Vorfallnamen wurden pro Karte wiederholt, während Screenshot und Protokoll unterschiedlich hohe und unterschiedlich strukturierte Karten bildeten. Diese P2-Befunde erschwerten das Erfassen zusammengehöriger Belege und passten räumlich nicht zur freigegebenen Übersicht.
+
+Geändert wurden die Sammlung in `Workbench.jsx` sowie die neuen Dateien `EvidenceCollection.jsx`, `collection-data.mjs` und `collection-data.test.mjs`. Kartenänderungen sind über die optionale `collection`-Konfiguration ausschließlich für diesen Tab aktiv. Die kompakte Vorfallgalerie bleibt unverändert. Keine globalen Theme-, Box- oder Navigationsregeln wurden geändert.
+
+## Umsetzung und Korrekturschleifen
+
+- Belege stehen nach exakter Vorfall-ID in Gruppen, mit Titel, Anzahl und direktem „Vorfall öffnen“. Innerhalb der Gruppen und zwischen Gruppen steht der neueste Eintrag zuerst. Gleiche Titel führen nicht zu einer Vermischung verschiedener Fälle; ausstehende und gelöschte Einträge bleiben erhalten.
+- Suche und Dateityp sind sofort sichtbar. Einreicher und Hinzugefügt-Zeitraum lassen sich unter „Weitere Filter“ öffnen. Aktive Zusatzfilter bleiben auch zugeklappt sichtbar und einzeln entfernbar. Widersprüchliche Datumsgrenzen zeigen eine verständliche Fehlermeldung. Ergebnisanzahl und Zurücksetzen unterscheiden leere Sammlung und leeres Suchergebnis.
+- Karten haben eine gemeinsame Vorschau-/Metadatenstruktur und gleiche Höhe innerhalb einer Zeile. Screenshots werden vollständig mit `contain` angezeigt, Protokolle mit echtem Textausschnitt, Links mit tatsächlicher URL. „Hinzugefügt von/am“ beschreibt den Datensatz korrekt, ohne Uploadabschluss oder Beweisqualität zu behaupten. Bestehende Detailansicht, Rechte, Zustände, Fortsetzen und Entfernen bleiben erhalten.
+- Die leere Sammlung zeigt eine kurze Erklärung und „Vorfälle öffnen“, ohne nutzlose Filter. Das Speicherkontingent steht nachrangig unter dem Inhalt.
+- In den visuellen Iterationen wurden zunächst übergroße Protokollvorschauen, anschließend ein durch intrinsische Bildmaße schrumpfender Vorschaubereich korrigiert. Der finale Bildinhalt liegt absolut im auf 200 px begrenzten Vorschaucontainer; gemessen bei 1440 px: Bild und Container jeweils 443,92 × 200 px, kein Beschnitt. Eine auf 320 px abgeschnittene Suchbeschriftung wurde auf „Belege suchen“ verkürzt. Ergebnisgrammatik und Datumsbeschriftungen wurden präzisiert.
+
+## Visueller Source-/Kandidatenvergleich
+
+Evidenzverzeichnis: `C:/Users/chris/.codex/visualizations/2026/12/08/01a256fe-46a2-7271-92d0-fd35944ced07/`.
+
+- `evidence-refine-source-comparison.png`: freigegebene Übersicht, alter und neuer Beweise-Tab gemeinsam; echte Browseraufnahmen bei 2326 × 1253 px, proportional auf 888 px breite Ausschnitte reduziert. Vorher/nachher zeigen dieselbe Steam-Demo mit zwei Belegen in einem Fall. Die Übersicht dient als Gestaltungsreferenz und zeigt die andere VN-Demoakte. Durch Neuladen generierte Demo-Zeitstempel und IDs sind verschieden; dies ist kein Pixelidentitätsnachweis.
+- `evidence-refine-filter-focus.png`: Filterbereiche vorher/nachher in Originalgröße; die Fallgruppe ist nach der Korrektur früher erreichbar.
+- `evidence-refine-after-wide.jpg`, `evidence-refine-after-desktop.jpg` und `evidence-refine-after-empty.jpg`: endgültige breite Sammlung, 1440-px-Sammlung und leerer Zustand. Der Bild-/Containerabgleich wurde nach der letzten CSS-Korrektur erneut geprüft.
+- `evidence-refine-mobile-320.jpg` und `evidence-refine-mobile-390-card.jpg`: mobile Filter-/Kartenansichten mit vorübergehendem Drei-Einträge-Testbestand. Sie stammen vor der abschließenden absoluten Bildpositionierung; auf diesen schmalen Breiten greift die 200-px-Begrenzung nicht. Der endgültige Desktopzustand wurde separat geprüft.
+- `evidence-refine-invalid-range.jpg`: tatsächlich eingegebener widersprüchlicher Zeitraum mit Warnung und sichtbaren aktiven Filtern.
+
+Aufnahmen wurden beim Erfassen visuell geprüft; der gemeinsame Vergleich und der Filtervergleich wurden zusätzlich als gespeicherte Bilder geöffnet. Alle fünf Fidelity-Flächen wurden geprüft: vorhandene Typografiehierarchie (24 px Gruppenüberschrift, 18 px Kartentitel, 17 px Text, 14 px Metadaten), ruhige Abstände und begrenzte Inhaltsgruppen, bestehende dunkle Themefarben/Akzentfarbe, unveränderte vorhandene Medien und Icons sowie konkrete deutsche Beschriftungen. Keine offenen P1/P2 innerhalb der geprüften Sammlung festgestellt.
+
+## Schutz bestehender Ansichten
+
+Vorher/nachher unveränderte SHA-256:
+
+- `PlayerOverview.jsx`: `206A142930CFDB391EE93C29091404A1B8F4980AA32A4AFC892D0AE10759F789`.
+- `CaseWorkspace.jsx`: `D04537BC19359081BC3320D612FE0FAF1854196A274AA4D492F4C0FADE21BD60`.
+- Äußere Profilseite `pages/records/players/[playerId]/index.jsx`: `DF72DFB000903AAD9B4536D4825EA278E2AD3EAFFC6721CE578AD9D9462B6185`.
+
+Die äußere Box und neue Übersicht wurden in diesem Pass nicht bearbeitet. Natürliche Inhaltshöhe und die vorhandene 10-px-Seiten-Scrollbar können je Zustand die Geometrie beeinflussen. Es wird keine Pixelidentität der neu geladenen Demodaten behauptet.
+
+## Funktionale und technische Prüfung
+
+- 44 relevante Node-Tests bestanden: drei neue Gruppierungsprüfungen und 41 bestehende Tests für Aktivität, Identität, Übersicht, Filter-/Zeit-Hilfen und Spielerauswahl. Geprüft sind unter anderem exakte Fall-IDs trotz identischem Titel, UTC-/Offset-/SQL-Zeiten, stabile Sortierung, fehlende/Null-ID versus ID 0, ungültige Zeiten, unveränderte Eingabedaten und Erhalt ausstehender/gelöschter Einträge.
+- Finaler Frontend-Build nach der letzten CSS-Korrektur bestanden. Bestehender Hinweis zur Bundle-Chunkgröße bleibt bestehen; keine Aussage über ein Performancebudget.
+- Browserprüfung bei 2326 × 1253, 1440 × 1200, 390 × 900 und 320 × 900 px. Bei 320 px ist die Sammlung 208 px breit und hat ebenfalls 208 px Scrollbreite, ohne überlaufende Nachfahren. Breite Sammlung: 1662 px Inhalt und Scrollbreite, zwei Karten je 536 × 537 px.
+- Suche einschließlich Vorfalltitel, Dateityp mit Anzahl, Suchleerzustand, Zurücksetzen, Einreicherfilter, zugeklappt sichtbare Filter und Entfernen per Rücktaste geprüft. Datumseingaben wurden über native Datumssegmente eingegeben; ein widersprüchlicher Zeitraum bleibt auch nach Zuklappen verständlich sichtbar.
+- Protokolldetail mit vollständigem Originaltext und Metadaten geöffnet/geschlossen. Ein ausdrücklich benannter Demo-Link in einem zweiten Fall prüfte mehrere Gruppen, korrekte Fall-IDs und vorhandenen Linkhinweis, ohne die externe Seite zu laden. Anschließend wurde dieser Testbestand durch Neuladen auf die ursprünglichen zwei Seed-Belege zurückgesetzt.
+- Keine echten Uploads, Löschungen, Statusentscheidungen, Exporte, produktiven Drive-Zugriffe oder Deployments. Zustände ausstehend/gelöscht sind durch Datentests abgedeckt, nicht durch reale Uploads. Keine vollständige Barrierefreiheitsprüfung. Die bereits dokumentierte Shell-Drawer-Ebene beim künstlichen Desktop-/Mobilwechsel blieb außerhalb dieses Änderungsumfangs.
+- Beim lokalen Demo-Neuladen wurde auch der VN-Demozustand zurückgesetzt. Der zuvor vorhandene Demo-Vorfall „Cheat“ wurde mit Kategorie „Cheating-Verdacht“, Beschreibung „Cheat“, Status Offen und ohne Zuständigkeit/Ereigniszeit wieder angelegt. Seine neue Demo-ID lautet `283d79dc-0dc0-470b-a805-28f66001c5d1`, Erstellzeit 08.12.2026 23:46 statt zuvor 21:39. Dies stellt den sichtbaren Inhalt wieder her, nicht die ursprüngliche unveränderliche ID/Zeit. Keine produktiven Daten betroffen.
+- Viewportüberschreibungen zurückgesetzt, Navigation wieder geöffnet. VN-Demo auf „Beweise“ mit leerer Sammlung belassen; gefüllte Steam-Demo als zweite Vorschau verfügbar.
+
+final result: passed
+
+---
+
+# Moderationsverlauf – Anordnung passend zur freigegebenen Übersicht (2026-12-08)
+
+## Audit: Umfang, Schritte und Befunde
+
+Auftrag: Moderationsverlauf kritisch prüfen und überarbeiten; äußere Box und Übersicht unverändert lassen. Product Design Audit und Design QA wurden angewendet. Die Python-Preflight konnte mangels installierter Python-Laufzeit nicht ausgeführt werden; die direkte Prüfung des vorgesehenen Kontextpfads ergab keine gespeicherte Product-Design-Kontextdatei. Referenz sind die freigegebene Übersicht und der bestehende lokale Projektstand.
+
+1. **Bestehenden Verlauf öffnen:** `activity-before.jpg`, 2326 × 1253 px, Steam-Demoakte mit drei gespeicherten Einträgen. Positiv: Quellen klar bezeichnet, chronologische Sortierung, unterscheidbare Vorgänge, genaue Fallverknüpfung. **P2:** Drei große Quellenzugriffe und eine über die ganze Box gestreckte Filterzeile beanspruchen viel Platz vor dem Verlauf. **P2:** Datum und Vorgang liegen bei dieser Breite etwa 420 px auseinander; der Falltitel wird als Inhalt und Link wiederholt. Dadurch sind zusammengehörige Angaben unnötig verteilt. **P3:** Allgemeine Quellen-/Neutralitätshinweise beanspruchen mehr Fläche als die konkrete Einordnung der Einträge.
+2. **Freigegebene Übersicht vergleichen:** `activity-overview-source.jpg`, dieselbe Akte, Breite, Navigation und Theme. Ihre 1,6:1-Aufteilung, 32-px-Abstände, schlichte Trennlinien und klare Schriftgewichtung bilden die Referenz. Es wird keine neue globale Designsprache eingeführt.
+3. **Überarbeiteten Verlauf bedienen und prüfen:** Suche einschließlich Falltitel, Quellenfilter, Filterleerzustand, Rücksetzen per Tastatur, Maßnahmenansicht und genauer Falllink geprüft. Desktop- und mobile Darstellung geprüft; Details unten. Die anfänglichen P2-Befunde sind im geprüften Zustand behoben.
+
+Die langen räumlichen Distanzen waren ein sichtbares Risiko für das Erfassen zusammengehöriger Informationen. Aus den Screenshots allein folgt keine vollständige Barrierefreiheitsbewertung; Tastaturprüfungen decken nur die genannten Bedienwege ab.
+
+## Umsetzung
+
+Nur `rcongui/src/features/player-evidence/PlayerActivity.jsx` wurde in diesem Pass als Produktcode geändert.
+
+- Links stehen Suche, Quellenfilter und chronologischer Verlauf. Rechts bündelt „Quellen“ die Zahl der geladenen Einträge und den Zugriff auf Maßnahmen, Nachrichten, berechtigte Spielernotizen und Fallchronik. Die Zahlen beziehen sich ausdrücklich auf alle geladenen Einträge, unabhängig vom Filter. Unvollständig geladene Quellen werden nicht als vollständig oder leer ausgegeben.
+- Ab 900 px Inhaltsbreite greift die vorhandene 1,6:1-Sprache der Übersicht mit 32 px Abstand und einer schlichten Trennlinie. Darunter folgt der Quellenbereich unter dem Verlauf. Innerhalb der Hauptspalte fließen Suchfeld und Auswahl bei weniger als 600 px untereinander.
+- Zeitpunkt und Quellenart stehen direkt über dem Vorgang; Inhalt, genauer Fallzugriff und Autor folgen im selben Block. Entspricht der Inhalt exakt dem verlinkten Falltitel, erscheint der Titel einmal als Link. Andere gespeicherte Texte bleiben vollständig und mit Zeilenumbrüchen sichtbar.
+- Automatische Informationsnachrichten bleiben als solche bezeichnet. Es wird keine Verstoßbewertung, Risikozahl oder abgeleitete Sanktion ergänzt. Der vorhandene neutrale Hinweis ist kürzer und nachrangig.
+- Aktive Suche/Quelle bieten eine eindeutige Trefferzahl und „Filter zurücksetzen“. Filterleerzustand, vollständig leerer Verlauf sowie fehlende/fehlerhafte Quellen bleiben unterscheidbar. Filter sind bei vollständig leerem geladenem Verlauf ausgeblendet. Fehlende Zeiten stehen weiterhin am Ende; ein entsprechender Hinweis erscheint nur bei tatsächlich fehlenden Zeitangaben.
+- Vorhandene Datenabfragen, Notizberechtigungen einschließlich Verlust bereits gecachter Berechtigungen, Fehler-/Ladehinweise, Retry und die Anzeige weiterer 25 Einträge bleiben erhalten. Datennormalisierung und Sortierung wurden nicht geändert.
+
+## Visueller Vergleich und Iteration
+
+Alle Artefakte liegen unter `C:/Users/chris/.codex/visualizations/2026/12/08/01a256fe-46a2-7271-92d0-fd35944ced07/`.
+
+- `activity-source-comparison.png`: freigegebene Übersicht, bisheriger Verlauf und endgültiger Verlauf gemeinsam. Die echten Aufnahmen haben jeweils 2326 × 1253 Pixel; CSS-Viewport 2326 × 1253, 1:1-Dichte. Gleiche Akte, drei Einträge, Such-/Quellenfilter leer und geschlossene Seitennavigation. Einheitliche Ausschnitte x136/y281, 2108 × 962 px sind proportional auf 888 × 405 px verkleinert. Die kürzere Übersicht füllt naturgemäß nicht die ganze Ausschnitthöhe. Der Demo-Notizendpoint erzeugt beim Abruf einen aktuellen Zeitstempel (vorher 23:52, nachher 23:58); keine Behauptung identischer dynamischer Inhalte des Verlaufs.
+- `activity-entry-focus.png`: Fallereignis vorher/nachher, zwei echte 1120 × 150-px-Ausschnitte ohne Skalierung. Zeigt die beseitigte Distanz zwischen Datum/Vorgang und den einmaligen Falltitel. Der gemeinsame Gesamtvergleich und dieser Fokusvergleich wurden als gespeicherte Bilddateien geöffnet und beurteilt.
+- `activity-first-pass.jpg`: erste neue Anordnung. In der anschließenden Bedienprüfung fiel die Grammatik „1 von 3 Einträge“ auf; korrigiert zu „1 von 3 Einträgen“ und im Browser erneut bestätigt. Die Überschrift bei unvollständig geladenem leerem Verlauf wurde außerdem auf „Noch keine Einträge verfügbar“ präzisiert. Kein weiterer struktureller P1/P2 aus dem visuellen Vergleich.
+- `activity-after-wide.jpg`: finale Sammlung, 2326 × 1253 px. Gemessene Inhalts- und Scrollbreite jeweils 2006 px, keine überlaufenden sichtbaren Nachfahren. Vorgangstitel 18 px, Quellenüberschrift 24 px.
+- `activity-desktop-1440-collapsed.jpg` und `activity-desktop-1440-expanded.jpg`: 1440 × 1200 px mit beiden Navigationsbreiten; 1188 bzw. 916 px Inhalts-/Scrollbreite. Suche und Auswahl fließen bei geöffneter Navigation innerhalb der Hauptspalte untereinander. Diese Aufnahmen stammen vor der abschließenden Grammatik-/Leerzustandskorrektur; ihr ungefilterter gefüllter Zustand ist davon nicht betroffen.
+- `activity-mobile-320-controls.jpg`, `activity-mobile-320-entries.jpg`, `activity-mobile-320-sources.jpg`: 320 × 900 px, übereinander angeordnete Filter, Vorgänge und Quellen. Inhaltsbreite und Scrollbreite jeweils 208 px. Der absichtlich eingeklappte MUI-Legendentext hat keine sichtbare Breite; die Sammlung selbst läuft nicht über. Sämtliche Quellenzugriffe sichtbar und ohne Überdeckung. Aufnahmen vor der finalen Copy-Korrektur, ohne Auswirkungen auf den gezeigten ungefilterten Zustand.
+
+Die fünf Fidelity-Flächen wurden explizit geprüft:
+
+- **Typografie:** vorhandene Schriftfamilie beibehalten, 24 px für Quellenüberschrift, 18 px/600 für Vorgänge, 17 px Fließtext, 14 px für Datum/Quelle/Autor. Kein Abschneiden in den geprüften Desktop-/Mobilzuständen.
+- **Abstände/Layout:** identische äußere Fläche, 1,6:1-Inhaltsaufteilung, 32 px zwischen Inhaltsgruppen, 20 px vertikale Eintragspolsterung und ruhige Trennlinien. Datum und Vorgang bilden nun einen lokalen Block.
+- **Farben/Tokens:** vorhandene Themefarben, Divider und Linkakzente. Keine neue Statusfarbe oder dekorative Kartenfläche.
+- **Assets:** keine zusätzlichen Rasterbilder/Illustrationen nötig; vorhandene Shell-Assets unverändert. Keine nachgebauten Logos oder Ersatzgrafiken.
+- **Copy/Inhalt:** konkrete deutsche Suche/Quellenbeschriftungen, korrekte Einzahl/Mehrzahl, erkennbare Autoren und Quellen. Originaltext bleibt verfügbar; gleiche Falltitel werden nicht redundant dargestellt.
+
+## Nachweis unveränderter Box, Übersicht und anderer Tabs
+
+Vorher/nachher unveränderte SHA-256:
+
+- `PlayerOverview.jsx`: `206A142930CFDB391EE93C29091404A1B8F4980AA32A4AFC892D0AE10759F789`.
+- Äußere Profilseite `pages/records/players/[playerId]/index.jsx`: `DF72DFB000903AAD9B4536D4825EA278E2AD3EAFFC6721CE578AD9D9462B6185`.
+- `Workbench.jsx`: `AD0AF630D09CAD946BB1608CFFEDFA004EBE4DED9434B3CA458D00D02B2348A8`.
+- `layout.js`: `62B74DC03CF19BBC5C2D0CF573543F7574A20F7C4621D0E260A19055448DB8D5`.
+- `CaseWorkspace.jsx`: `D04537BC19359081BC3320D612FE0FAF1854196A274AA4D492F4C0FADE21BD60`.
+
+Zusätzlich sind die decodierten Übersichts-Ausschnitte x136/y282, 2108 × 730 px aus `activity-overview-source.jpg` und `activity-overview-after.jpg` pixelidentisch. Die identischen PNG-Encodings dieser Ausschnitte haben SHA-256 `CD3B521EF74DAD335BD31576811440E49E38798CF2B3FBD456697ED7D462ED84`. Die Referenz-/Nachherbilder wurden im Browser visuell geprüft. Die natürliche Höhe der Box im geänderten Tab darf sich mit dessen Inhalt ändern.
+
+## Funktion, Technik und Grenzen
+
+- Vorhandene 44 relevante Tests für Aktivität, Beleggruppierung, Identität, Übersicht, Filter-/Zeitlogik und Spielerauswahl bestanden; keine spiegelnden CSS-Tests ergänzt.
+- Finaler Frontend-Build nach der letzten Codeänderung bestanden (2,62 s). Bestehende Chunk-Größenwarnung bleibt vorhanden; kein Performancebudget-Nachweis.
+- Suche nach „Auffälliger“ liefert genau den Fallvorgang, eine nicht vorhandene Zeichenfolge den Filterleerzustand. Quellenfilter „Nachrichten“ liefert im vorhandenen Datenbestand null Treffer, während die Quellenzahlen vollständig sichtbar bleiben. Zurücksetzen stellt alle drei Einträge wieder her, auch per Enter.
+- Maßnahmenlink öffnet die existierende Einzelansicht mit dem vorhandenen Teamkill-Eintrag. Der Falllink öffnet die richtige `cases?case=eab0408e-ea62-44fd-9538-28924f957913`-Ansicht. Der native AX-Zustand kann unmittelbar nach React-Navigation noch die vorige Route melden; das tatsächliche URL-/Screenshot-Ergebnis wurde in einem folgenden Aufruf geprüft. Keine Navigationsfehler in den abgefragten Browserlogs.
+- Keine neuen Fälle, Notizen, Nachrichten oder Maßnahmen erzeugt; keine Produktions- oder Providerdaten verändert. In diesem Pass kein erneutes Zurücksetzen der lokalen Demo vorgenommen. Der dynamisch beim Notizabruf erzeugte Demo-Zeitstempel erklärt die im Verlauf wechselnde Uhrzeit.
+- Getestet wurden der vorhandene kleine gefüllte Verlauf und gefilterte Leerzustände. Vollständig leere, fehlgeschlagene, berechtigungsreduzierte und mehr als 25 Einträge umfassende Browserfixtures wurden nicht zusätzlich erzeugt. Bestehende Lade-/Fehler-/Berechtigungslogik blieb erhalten; ihre Zustände sind nicht durch diese visuelle Prüfung vollständig abgedeckt. Keine vollständige Barrierefreiheits- oder Zoomprüfung.
+- Temporäre Viewportüberschreibungen aufgehoben; ursprüngliche geschlossene Seitennavigation wiederhergestellt. Vorschau auf dem überarbeiteten Moderationsverlauf belassen. Kein Deployment.
+
+final result: passed
+
+---
+
+# Spielhistorie – überarbeitete Sitzungsanordnung (2026-12-09)
+
+## Audit: Schritte und Befunde
+
+Auftrag: Spielhistorie kritisch prüfen und an die freigegebene Übersicht anpassen; äußere Box und Übersicht unverändert lassen. Product Design Audit und interne Design QA wurden angewendet. Die vorhandene Übersicht und der bestehende Projektstand bilden das visuelle Ziel; keine neue Designsprache oder zusätzliche globale Fläche.
+
+1. **Bestehende Spielhistorie:** `history-before.jpg`, 2326 × 1253 px, vorhandene Steam-Demoakte mit zwei geladenen Sitzungen, insgesamt vier Besuchen und acht Stunden Gesamtspielzeit. Positiv: bekannte und fehlende Zeitdaten sind unterscheidbar, keine abgeleitete Onlineanzeige. **P2:** Die drei Kennzahlen und die Sitzungszeilen strecken sich über die ganze Box; Datum, Zeitraum und Dauer liegen unnötig weit auseinander. **P2:** Fehlendes Sitzungsende steht räumlich bei der Dauer, weit vom aufgezeichneten Start entfernt. **P3:** Die Sitzungssuche steht unterhalb statt unmittelbar bei der Liste, während der allgemeine Datenhinweis vor allen Zeilen viel Raum einnimmt.
+2. **Übersicht als Gestaltungsreferenz:** `history-overview-source.jpg`, dieselbe Akte, Breite, Navigation und Theme. Ihre 1,6:1-Spalten, ruhigen Trennlinien, 24-px-Bereichsüberschriften und klaren Aktivitätswerte dienen als Referenz.
+3. **Neue Spielhistorie und Zugriffe:** endgültigen Sitzungsbereich auf Desktop/Mobil geprüft; vorhandene Sitzungssuche geöffnet und zurückgekehrt, Protokollansicht per Enter geöffnet und zurückgekehrt. Die ursprünglichen P2-Befunde sind im geprüften Zustand behoben. Die Prüfung umfasst diesen Tab und seine bestehenden Zugriffe, keine Neugestaltung der Such-/Protokollseiten.
+
+Die ursprünglichen räumlichen Distanzen waren ein sichtbares Risiko für das Zuordnen zusammengehöriger Daten. Screenshots allein erlauben keine Aussage über vollständige Barrierefreiheitskonformität.
+
+## Umsetzung
+
+Nur `rcongui/src/features/player-evidence/PlayerHistory.jsx` wurde in diesem Pass als Produktcode geändert.
+
+- Links stehen Sitzungen mit Profil-Aufzeichnungszahl, korrekter Reihenfolgeangabe und „Sitzungen durchsuchen“. Rechts bündelt „Spielaktivität“ Gesamtspielzeit, Besuche, letzte aufgezeichnete bzw. zuletzt erfasste Sitzung, Datenumfang und Protokollzugriff. Die Liste mit zwei Einträgen wird nicht mit den vier Besuchen gleichgesetzt.
+- Ab 900 px Inhaltsbreite gilt die 1,6:1-Spaltenaufteilung mit 32 px Abstand und einer schlichten Trennlinie. Darunter folgen die Gesamtwerte nach der Liste. Keine zusätzlichen Boxen, Farben oder dekorativen Elemente.
+- Innerhalb der Sitzungsliste erscheinen ab 680 px die Beschriftungen Datum, Zeitraum und Dauer. Unterhalb werden Datum/Zeitraum und Dauer zusammengehalten; unter 400 px fließt jede Sitzung vollständig untereinander. Die native geordnete Liste bleibt erhalten.
+- Ein fehlendes Ende steht beim Start als „Ende nicht aufgezeichnet“; die Dauer bleibt ausdrücklich nicht bestimmbar. Unbekannte Zeitzonen und die beibehaltene Erfassungsreihenfolge werden weiterhin benannt. Die gemeinsame Zeitnormalisierung, Sortierung, fehlenden Daten und Kalender-/DST-Logik wurden nicht geändert; Übersicht und andere Tabs benutzen unverändert dieselben Helfer.
+- Der Leerzustand bezeichnet fehlende lesbare Sitzungen im geladenen Profil und verweist zur vorhandenen Suche. Fehlende Gesamtwerte bleiben „Nicht aufgezeichnet“ und werden nachrangig statt als große Zahl dargestellt. Keine geschätzten Zeitwerte, zusätzliche Statistiken oder Onlineannahmen ergänzt.
+
+## Visueller Vergleich und Korrekturschleifen
+
+Artefaktverzeichnis: `C:/Users/chris/.codex/visualizations/2026/12/08/01a256fe-46a2-7271-92d0-fd35944ced07/`. Der bestehende Verzeichnisname vom 8. Dezember wurde weiterbenutzt; dieser Pass fand am 9. Dezember statt.
+
+- `history-source-comparison.png`: freigegebene Übersicht, bisherige und endgültige Spielhistorie gemeinsam. Echte Browserbilder mit 2326 × 1253 Pixeln bei entsprechendem CSS-Viewport und 1:1-Dichte; gleiche Akte, zwei Sitzungen, geschlossene Navigation, unveränderte Sitzungsdaten. Einheitliche Ausschnitte x136/y281, 2118 × 762 px, proportional auf 888 × 319 px reduziert. Unterschiedliche natürliche Kartenhöhen sind beabsichtigt und keine Änderung der äußeren Boxregeln.
+- `history-row-focus.png`: echte 1250 × 150-px-Ausschnitte von Datum und Zeitraum vorher/nachher, ohne Skalierung. Der neue Ausschnitt enthält auch die näher liegende Dauer vollständig; die alte Dauer liegt außerhalb desselben Ausschnitts. Der gemeinsame Gesamtvergleich und dieser Fokusvergleich wurden als gespeicherte Bilddateien geöffnet und beurteilt.
+- `history-first-pass.jpg`: erste neue Anordnung. **P2 Typografiedrift:** Links waren mit 14 px kleiner als die 17-px-Verweise der Übersicht. Mit `body2` korrigiert und im Browser gemessen: beide Links 17 px. Der ursprünglich richtungsabhängige Hinweis „Links stehen …“ wurde für mobile Anordnung zu „Die Liste zeigt …“ geändert.
+- `history-desktop-expanded-first-pass.jpg`: bei 1440 px und geöffneter Navigation standen die beiden Gesamtwerte zunächst unnötig untereinander. Der interne Kennzahlen-Breakpoint wurde auf 300 px gesenkt. `history-after-desktop-expanded.jpg` belegt die Korrektur: zwei lesbare, etwa 143,4 px breite Kennzahlspalten ohne Überlauf. Unterhalb dieses Platzangebots bleiben sie einspaltig.
+- `history-after-wide.jpg`: endgültige breite Ansicht. Inhalts-/Scrollbreite je 2016 px, keine überlaufenden sichtbaren Nachfahren. Nur der Inhalt der bestehenden Profilbox wurde angeordnet.
+- `history-after-desktop.jpg`: 1440 × 1200 px, geschlossene Navigation, 1198 px Inhalts-/Scrollbreite; vollständige Zeilen und zwei Gesamtwerte nebeneinander. Diese Aufnahme stammt vor der abschließenden Senkung des Kennzahlen-Breakpoints, die in diesem breiten Zustand nichts verändert.
+- `history-after-mobile-320.jpg` und `history-after-mobile-facts.jpg`: endgültige mobile Sitzungen und Gesamtwerte, 320 × 900 px, Inhalts-/Scrollbreite je 208 px, keine überlaufenden sichtbaren Nachfahren. Die bestehende horizontale Tabnavigation gehört zur unveränderten äußeren Box; ihre Scrollposition beim künstlichen Größenwechsel wurde nicht neu gestaltet.
+
+Die fünf Fidelity-Flächen wurden geprüft:
+
+- **Typografie:** vorhandene Schriftfamilie unverändert; Bereichsüberschriften 24 px, Aktivitätswerte 32 px, Sitzungsdaten und Links 17 px, ergänzende Hinweise 14 px. Kein Abschneiden in den geprüften Inhaltszuständen.
+- **Abstände/Layout:** 1,6:1-Aufteilung und 32-px-Zwischenraum passend zur Übersicht, 16 px vertikale Zeilenpolsterung, schlichte Divider; zugehörige Zeitangaben bilden einen gemeinsamen Sitzungsblock.
+- **Farben/Tokens:** vorhandenes dunkles Theme, primäre/sekundäre Textfarben und Linkakzent. Keine neue semantische Farbwertung von Spielern oder fehlenden Daten.
+- **Assets:** keine zusätzlichen Rasterbilder oder Illustrationen erforderlich; bestehende Shell-Assets unverändert, keine Ersatzgrafiken.
+- **Copy/Inhalt:** Profil-Aufzeichnungen und Gesamtwerte klar unterschieden, vorhandene Zeitangaben beibehalten, fehlendes Ende direkt benannt; unbekannte Dauer und Zeitzone bleiben ehrlich gekennzeichnet. Der Datenhinweis funktioniert bei beiden Anordnungen.
+
+## Schutz der Übersicht und äußeren Box
+
+Vorher/nachher unveränderte SHA-256:
+
+- `PlayerOverview.jsx`: `206A142930CFDB391EE93C29091404A1B8F4980AA32A4AFC892D0AE10759F789`.
+- Äußere Profilseite `pages/records/players/[playerId]/index.jsx`: `DF72DFB000903AAD9B4536D4825EA278E2AD3EAFFC6721CE578AD9D9462B6185`.
+- `Workbench.jsx`: `AD0AF630D09CAD946BB1608CFFEDFA004EBE4DED9434B3CA458D00D02B2348A8`.
+- `layout.js`: `62B74DC03CF19BBC5C2D0CF573543F7574A20F7C4621D0E260A19055448DB8D5`.
+
+Zusätzlich sind die decodierten Übersichts-Ausschnitte x136/y282, 2108 × 730 px aus `history-overview-source.jpg` und `history-overview-after.jpg` pixelidentisch. Identische PNG-Encodings dieser Ausschnitte: SHA-256 `CD3B521EF74DAD335BD31576811440E49E38798CF2B3FBD456697ED7D462ED84`. Beide Übersichtsaufnahmen wurden im Browser visuell geprüft.
+
+## Funktion, Technik und Grenzen
+
+- 44 bestehende relevante Tests bestanden. Darin neun direkte Prüfungen der Sitzungsnormalisierung: absolute/SQL-/Mikrosekundenzeiten, fehlende Enden, ungültige Daten, rückwärts laufende Zeiten, unbekannte Zeitzone, API-Reihenfolge bei gemischten Daten, Tageswechsel und DST. Keine spiegelnden CSS-Tests ergänzt.
+- Finaler Frontend-Build nach der letzten Codeänderung bestanden (2,10 s). Bestehende Chunk-Größenwarnung bleibt vorhanden; kein Performancebudget-Nachweis.
+- Bestehende Sitzungssuche öffnet die erwarteten Filter und die beiden Sitzungen. Protokollzugriff per Enter öffnet die vorhandene Tabelle zum selben Spieler. Keine Suchabfrage, Exporte, neuen Sitzungen, Maßnahmen oder sonstigen Datenänderungen ausgeführt. Lokale Demo nicht zurückgesetzt, keine produktiven Zugriffe und kein Deployment.
+- Browserlogs geprüft: beim Öffnen der unveränderten Protokollseite meldet React das bereits dort verwendete nichtboolesche `item`-Attribut an einem Grid (`PlayerLogs`). Diese Warnung liegt außerhalb des umgestalteten Tabs; keine diesbezügliche Änderung an der Protokollseite vorgenommen. Kein beobachteter Laufzeitabbruch der neuen Spielhistorie.
+- Visuell geprüft wurden die vorhandene beendete und die Sitzung ohne Ende. Leere Profile, unbekannte Zeitzonen, Tageswechsel und umfangreiche Listen wurden nicht zusätzlich als Browserfixtures erzeugt; ihre Zeitlogik ist durch bestehende Tests abgedeckt, ihr vollständiger visueller Zustand durch diesen Pass nicht. Keine vollständige Barrierefreiheits-/Zoomprüfung.
+- Temporäre Viewports aufgehoben, ursprüngliche geschlossene Seitennavigation wiederhergestellt. Vorschau auf der überarbeiteten Spielhistorie belassen.
+
+final result: passed
+
+---
+
+# Identität – gegliederte Konten- und Namensansicht (2026-12-09)
+
+## Audit: Schritte und Befunde
+
+Auftrag: Identität kritisch prüfen und passend zur freigegebenen Übersicht überarbeiten. Äußere Box und Übersicht unverändert lassen. Product Design Audit und interne Design QA wurden angewendet; bestehende Übersicht und vorhandene Komponenten sind die visuelle Referenz.
+
+1. **Bestehende Identität öffnen:** `identity-before-top.jpg` und `identity-before-bottom.jpg`, 2326 × 1253 px, vorhandene Steam-Demoakte. Positiv: Soldat und Verwaltungskonto sind getrennt, ursprüngliche Editorzugriffe und Kontoverknüpfungen vorhanden. **P2:** Vier gleich gewichtete Reihen verteilen verknüpfte Konten, Namen und Verwaltungsangaben über den gesamten Tab. **P2:** Beschriftung und Wert liegen sehr weit auseinander; Kopiersymbole vor den Namen versetzen diese zusätzlich. Die wichtige Namenshistorie steht ganz unten. **P2 Inhalt:** Fehlende Mitgliedschaft wird als rotes Kreuz dargestellt und ist damit nicht von gespeichertem `false` unterscheidbar. **P3:** Aktivitätsangaben wiederholen die Spielhistorie und beanspruchen dauerhaft Fläche.
+2. **Übersicht als Referenz:** `identity-overview-source.jpg`, dieselbe Akte, Breite, Navigation und Theme. Die 1,6:1-Spalten, ruhigen Trennlinien und 24-px-Bereichsüberschriften bilden das Gestaltungsziel.
+3. **Neue Anordnung bedienen:** Erfassungsdaten und Sprachprofil per Enter geöffnet/geschlossen; Konto- und Soldatendialog sowie Markierungsdialog geöffnet und ohne Speichern abgebrochen. Spieler-ID in Zwischenablage geprüft, vollständige Namensansicht geöffnet, responsive Darstellung geprüft. Die ursprünglichen P2-Befunde sind im geprüften Zustand behoben.
+
+Die ursprünglichen räumlichen Distanzen waren ein sichtbares Risiko für die Zuordnung von Label und Wert. Aus den Screenshots allein folgt keine vollständige Barrierefreiheitsbewertung.
+
+## Umsetzung und Umfang
+
+Produktcode: `PlayerIdentity.jsx` und die wiederverwendeten Karten in `pages/records/players/[playerId]/[detail]/profile-details.jsx`. Letztere sind jetzt einzeln exportiert; alle dortigen Darstellungsänderungen sind über `record = false` optional und nur im Identitätstab aktiviert. Die ursprüngliche Standardansicht behält ihre Zweikartenanordnung, Kopierposition und Mitgliedschaftsdarstellung.
+
+- Links stehen Soldatendaten, die exakte kopierbare Spieler-ID, weitere verbundene Spielkonten und Namenshistorie. Das aktuelle Konto wird in den Verknüpfungen nicht doppelt gezeigt; Warnungen zu verknüpften Konten bleiben erhalten. IDs und Ziele werden unverändert aus den vorhandenen Daten übernommen, keine Plattform oder zusätzliche Verbindung abgeleitet.
+- Rechts stehen Kontodaten, das bei Bedarf geladene Sprachprofil, VIP-Angaben, Markierungen und vorhandene Beobachtungsdaten. Konto-/Soldateneditoren, Rechte und Aktionskomponenten bleiben die bestehenden Implementierungen.
+- Die bisherigen vier Aktivitäts-/Erfassungswerte bleiben unter „Erfassungsdaten“ erreichbar. Die Beschriftungen „Profil angelegt“ und „Letzte Namenserfassung“ benennen die tatsächlich benutzten Felder genauer. Die Namenserfassung wird ausdrücklich nicht als Spielsitzung ausgegeben; ein direkter Link führt zur Spielhistorie.
+- Namen und ursprüngliche Beobachtungszeiten bleiben vollständig erhalten, einschließlich der vorhandenen Zeitzonenkennzeichnung. Namenseinträge sind kopierbar, ihre Gesamtansicht über „Alle Namen öffnen“ erreichbar. Kein neues Sortieren oder Zusammenführen historischer Datensätze.
+- Ab 900 px Inhaltsbreite gilt die 1,6:1-Aufteilung mit 32 px Abstand und schlichter Trennlinie. Mobil folgen die Bereiche untereinander. Labels nutzen zunächst 160 px, in schmaleren Karten proportionale Spalten und erst unter 300 px eine einspaltige Anordnung.
+- Fehlende Sprache/Clan-Angabe werden im Tab lesbar bezeichnet. Mitgliedschaft unterscheidet gespeichertes `true`, gespeichertes `false` und fehlende Werte ohne rotes Fehlersymbol für unbekannte Daten. Kein Profilwert wurde dafür geändert.
+
+## Visueller Vergleich und Iterationen
+
+Artefaktverzeichnis: `C:/Users/chris/.codex/visualizations/2026/12/08/01a256fe-46a2-7271-92d0-fd35944ced07/` (bestehendes Verzeichnis weiterbenutzt).
+
+- `identity-source-comparison.png`: freigegebene Übersicht, bisherige und endgültige Identität gemeinsam. Browseraufnahmen jeweils 2326 × 1253 Pixel, gleicher CSS-Viewport, 1:1-Dichte, identische Akte und Daten, geschlossene Seitennavigation und geschlossene Detailbereiche. Einheitliche Ausschnitte x136/y281, 2108 × 972 px, proportional auf 888 × 409 px reduziert. Der obere Ausschnitt zeigt nicht den gesamten alten Tab; `identity-before-bottom.jpg` dokumentiert zusätzlich dessen unteren Bereich. Unterschiedliche natürliche Inhaltshöhen sind beabsichtigt.
+- `identity-fields-focus.png`: echte 950 × 220-px-Ausschnitte ohne Skalierung von Name, Clan, Level und Plattform. Zeigt die kürzeren Label-/Wertdistanzen, ausgerichtete Namen und größeren Kopiersymbole. Die unten angeschnittene neue ID ist nur in der Gesamt-/Mobilaufnahme zu beurteilen. Gesamtvergleich und Fokusvergleich wurden als gespeicherte Bilddateien geöffnet und bewertet.
+- `identity-first-pass.jpg`: erste neue Anordnung. **P2:** Kopiersymbole vor den Namenswerten versetzten die Werte; nun optional rechts angeordnet. Symbole waren etwa 8,5 px klein; im Tab auf 18 px vergrößert, Bedienfläche weiterhin 44 × 44 px.
+- Die globalen Papierregeln setzten zunächst trotz lokaler Accordion-Stile wieder Rahmen und Hintergrund. Im Tab begrenzte Overrides entfernen diese Flächen; im Browser abschließend `border: 0px` und transparenter Hintergrund gemessen. Keine Änderung der globalen Theme-Regeln.
+- `identity-mobile-first-pass.jpg`: die 17-stellige Spieler-ID passte mit Kopierbutton knapp nicht in eine Zeile. Die ID-Zeile nutzt nun 16 px und einen explizit umbrechbaren Textbereich neben dem festen Button. `identity-after-mobile-id.jpg` belegt die vollständige ID samt Button in einer Zeile bei 208 px Inhalt. Längere IDs bleiben vollständig umbrechbar; kein Abschneiden vorgesehen.
+- `identity-desktop-expanded-first-pass.jpg`: Kontofelder stapelten schon bei schmalen Desktopkarten und erzeugten unnötige Höhe. Breakpoint auf proportionale Label-/Wertspalten und erst unter 300 px vollständiges Stapeln korrigiert. `identity-after-desktop-expanded.jpg` belegt die Korrektur bei 1440 × 1200 px mit offener Navigation; Inhalts-/Scrollbreite je 916 px, keine sichtbaren Überläufe.
+- `identity-after-wide.jpg`: endgültiger breiter Zustand, Inhalts-/Scrollbreite je 2006 px, keine sichtbaren überlaufenden Nachfahren.
+- `identity-after-desktop.jpg`: 1440 × 1200 px, geschlossene Navigation, Inhalts-/Scrollbreite je 1188 px; diese Aufnahme ist vor der letzten Korrektur des Kontofeldumbruchs, daher für die endgültige Kontoanordnung die Expanded-/Wide-Aufnahme verwenden.
+- `identity-after-mobile-id.jpg`, `identity-after-mobile-names.jpg`, `identity-after-mobile-community.jpg`: 320 × 900 px, Inhalte jeweils 208 px breit und Scrollbreite ebenfalls 208 px. ID, Verknüpfung, Namen, aufklappbare Bereiche, Konto und Communityangaben ohne horizontalen Überlauf. Die abschließende Desktop-Breakpointkorrektur ändert den hier gezeigten Bereich unter 300 px nicht.
+
+Alle fünf Fidelity-Flächen wurden geprüft:
+
+- **Typografie:** vorhandene Schriftfamilie, 24-px-Bereichsüberschriften bzw. vorhandene 20-px-Anpassung auf schmalen Flächen, 17-px-Inhalte/Links, 16-px-ID und 14-px-Hinweise. Keine abgeschnittenen Inhalte in den geprüften Zuständen.
+- **Layout/Abstände:** dieselbe 1,6:1-Sprache wie Übersicht und andere überarbeitete Tabs, 32-px-Zwischenraum, inhaltliche Divider, begrenzte Labelspalten. Kein neuer äußerer Container.
+- **Farben/Tokens:** vorhandenes dunkles Theme und Linkakzent. Unbekannte Mitgliedschaft als neutraler Text. Detailbereiche transparent statt zusätzlicher Kartenflächen.
+- **Assets:** vorhandene Plattform-, Level-, Länder- und sonstige Bibliotheksicons wiederverwendet. Kopiericons bleiben bestehende MUI-Icons; keine Ersatzgrafiken oder nachgebauten Assets.
+- **Copy/Inhalt:** eindeutige Spieler-ID, Namenshistorie, Zuletzt-erfasst-Zeiten, vollständige Namenansicht, klar unterscheidbare fehlende Daten. Erfassungs- und Spielzeitangaben werden nicht miteinander verwechselt.
+
+## Schutz von Box und Übersicht
+
+Vorher/nachher unveränderte SHA-256:
+
+- `PlayerOverview.jsx`: `206A142930CFDB391EE93C29091404A1B8F4980AA32A4AFC892D0AE10759F789`.
+- Äußere Profilseite `pages/records/players/[playerId]/index.jsx`: `DF72DFB000903AAD9B4536D4825EA278E2AD3EAFFC6721CE578AD9D9462B6185`.
+- `Workbench.jsx`: `AD0AF630D09CAD946BB1608CFFEDFA004EBE4DED9434B3CA458D00D02B2348A8`.
+- `layout.js`: `62B74DC03CF19BBC5C2D0CF573543F7574A20F7C4621D0E260A19055448DB8D5`.
+
+Die decodierten Übersichts-Ausschnitte x136/y282, 2108 × 730 px aus `identity-overview-source.jpg` und `identity-overview-after.jpg` sind pixelidentisch. Identische PNG-Encodings der Ausschnitte: SHA-256 `CD3B521EF74DAD335BD31576811440E49E38798CF2B3FBD456697ED7D462ED84`. Beide Übersichtsaufnahmen wurden im Browser visuell geprüft. Natürliche Inhaltshöhen und die vorhandene Seiten-Scrollbar dürfen je Tabzustand variieren.
+
+## Funktion, Technik und Grenzen
+
+- 44 bestehende relevante Tests bestanden, darunter Plattform-/ID-Zuordnung und Beobachtungszeitformatierung einschließlich unbekannter Zeitzonen. Keine spiegelnden CSS-Tests ergänzt. Die letzten Anpassungen nach diesem Testlauf betrafen ausschließlich die ID-Zeilendarstellung und responsive CSS-Regeln.
+- Finaler Frontend-Build nach der letzten Codeänderung bestanden (2,30 s). Bestehende Chunk-Größenwarnung bleibt vorhanden; kein Performancebudget-Nachweis.
+- Kopierbutton schreibt exakt `76561198000000001` in die Zwischenablage; Bestätigung und Clipboardinhalt geprüft. Namenslink per Enter öffnet die vollständige Namenansicht desselben Spielers. Verknüpftes Kontoziel behält die exakte vorhandene HLLV-ID; keine plattformübergreifende Datenänderung durchgeführt.
+- Erfassungsdaten und Sprachprofil per Enter bedient; tatsächliches Sprachprofil geladen, ohne zu speichern. Konto-/Soldatendialoge sowie Markierungsdialog geöffnet und abgebrochen. Keine Kontodaten, Sprachen, Markierungen, VIPs, Beobachtungen oder sonstigen Daten geändert; keine produktiven Zugriffe, kein Deployment und kein Demo-Reset.
+- Browserlogs geprüft: beim unveränderten Soldateneditor erscheint eine React-Warnung zu `helperText` aus `ControlledSelect`. Der Formularkern wurde nicht verändert; kein beobachteter Laufzeitabbruch der neuen Identitätsansicht. Die Warnung ist nicht als behoben ausgegeben.
+- Visuell geprüft ist die vorhandene Steam-Demo mit einem weiteren Spielkonto, einem Namenseintrag, VIP und ohne Markierungen. Leere/umfangreiche Namenslisten, lange GUIDs als eigene Browserfixture, fehlende Soldat-/Kontobjekte, gesperrte verknüpfte Konten und Beobachtungszustände wurden nicht zusätzlich erzeugt. Bestehende Komponenten dafür weiterverwendet; keine vollständige Barrierefreiheits-/Zoomprüfung.
+- Temporäre Viewports aufgehoben und ursprüngliche geschlossene Seitennavigation wiederhergestellt. Vorschau auf „Identität“ mit geschlossenen Detailbereichen belassen. Keine offenen P1/P2 in den geprüften Inhaltszuständen.
 
 final result: passed

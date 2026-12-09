@@ -6,6 +6,8 @@ import { demoPlayerRecords, isFakeMode } from "@/mirage/demo-data";
 import { normalizePlayerProfile } from "@/utils/lib";
 import PlayerProfilePage from './index';
 import PlayerDetailView from './[detail]';
+import { evidenceCapabilities } from '@/features/player-evidence/api';
+import Workbench from '@/features/player-evidence/Workbench';
 
 const fetchResource = async (request, errorMessage) => {
     try {
@@ -41,9 +43,10 @@ const fetchResource = async (request, errorMessage) => {
     );
   
     // Run all promises concurrently
-    const [profile, messages] = await Promise.all([
+    const [profile, messages, capabilities] = await Promise.all([
       fetchPlayer,
       fetchMessages,
+      evidenceCapabilities(request.signal),
     ]);
   
     // If player is not found, throw an error
@@ -56,6 +59,7 @@ const fetchResource = async (request, errorMessage) => {
       profile,
       messages,
       numSessions,
+      evidenceCapabilities: capabilities,
     });
   };
   
@@ -87,10 +91,13 @@ export const route = {
   loader,
   action,
   children: [
+    ...['cases', 'evidence', 'activity', 'history', 'identity'].map(section => ({
+      path: section, element: <Workbench section={section} />,
+    })),
     {
       index: true,
       path: '',
-      element: <PlayerDetailView />,
+      element: <Workbench />,
     },
     {
       path: 'sessions',

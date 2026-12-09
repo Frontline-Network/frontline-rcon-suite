@@ -1034,6 +1034,7 @@ class PlayersAction(Base):
 
     def to_dict(self) -> PlayerActionType:
         return {
+            "id": self.id,
             "action_type": self.action_type,
             "reason": self.reason,
             "by": self.by,
@@ -1758,6 +1759,8 @@ class AdminIncident(Base):
     """A durable, cross-server admin report used by the mobile incident inbox."""
 
     __tablename__ = "admin_incident"
+    # Non-null only after explicit promotion into a permanent player case.
+    case_details: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     __table_args__ = (
         CheckConstraint(
             "source IN ('chat', 'manual', 'ai_chat', 'ai_player_name')",

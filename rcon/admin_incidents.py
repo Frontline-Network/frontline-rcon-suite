@@ -1625,6 +1625,9 @@ def purge_old_incidents(retention_days: int = 90) -> int:
     cutoff = _utcnow() - timedelta(days=max(retention_days, 1))
     with enter_session() as sess:
         result = sess.execute(
-            delete(AdminIncident).where(AdminIncident.updated_at < cutoff)
+            delete(AdminIncident).where(
+                AdminIncident.updated_at < cutoff,
+                AdminIncident.case_details.is_(None),
+            )
         )
         return result.rowcount or 0

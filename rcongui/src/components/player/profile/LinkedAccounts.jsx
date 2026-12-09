@@ -31,6 +31,7 @@ const LinkedAccounts = ({
   interactive = true,
   showLabel = true,
   showWarnings = true,
+  showCurrent = true,
 }) => {
   const { t } = useTranslation();
   const linkedAccounts = Array.isArray(identity?.linked_accounts)
@@ -42,7 +43,7 @@ const LinkedAccounts = ({
 
   if (!linkedAccounts.length) return null;
 
-  const currentAccount = player?.player_id
+  const currentAccount = showCurrent && player?.player_id
     ? {
         player_id: player.player_id,
         steam_id: player.steam_id,

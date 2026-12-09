@@ -39,7 +39,7 @@ const ProfileDetails = () => {
   );
 };
 
-const SoldierCard = ({ profile }) => {
+export const SoldierCard = ({ profile, record = false }) => {
   const { t } = useTranslation();
   const { soldier } = profile;
   const { openModal: editSoldier, modal: soldierEditForm } =
@@ -51,6 +51,7 @@ const SoldierCard = ({ profile }) => {
     <>
       <Card>
         <CardHeader
+          titleTypographyProps={record ? { component: 'h3' } : undefined}
           title={
             <Stack direction={"row"} gap={1} alignItems={"center"} fontSize={"1rem"}>
               <MilitaryTechIcon sx={{ width: "1rem", height: "1rem" }} />
@@ -78,7 +79,7 @@ const SoldierCard = ({ profile }) => {
                 <CopyableText
                   text={soldier["name"]}
                   label={soldier["name"]}
-                  position="start"
+                  position={record ? 'end' : 'start'}
                 />
               </Box>
             </ListItem>
@@ -86,7 +87,7 @@ const SoldierCard = ({ profile }) => {
               <Box sx={{ color: (theme) => theme.palette.text.secondary }}>
                 {t("records.playerDetails.clanTag")}:
               </Box>
-              <Box>{soldier["clan_tag"]}</Box>
+              <Box>{soldier["clan_tag"] || (record ? 'Nicht aufgezeichnet' : '')}</Box>
             </ListItem>
             <ListItem sx={{ display: "flex", justifyContent: "space-between" }}>
               <Box sx={{ color: (theme) => theme.palette.text.secondary }}>
@@ -108,7 +109,7 @@ const SoldierCard = ({ profile }) => {
   );
 };
 
-const AccountCard = ({ profile }) => {
+export const AccountCard = ({ profile, record = false }) => {
   const { t } = useTranslation();
   const { account } = profile;
   const { openModal: editSoldier, modal: accountEditForm } =
@@ -120,6 +121,7 @@ const AccountCard = ({ profile }) => {
     <>
       <Card>
         <CardHeader
+          titleTypographyProps={record ? { component: 'h3' } : undefined}
           title={
             <Stack direction={"row"} gap={1} alignItems={"center"} fontSize={"1rem"}>
               <AccountCircleIcon sx={{ width: "1rem", height: "1rem" }} />
@@ -147,7 +149,7 @@ const AccountCard = ({ profile }) => {
                 {account["name"] ? (<CopyableText
                   text={account["name"]}
                   label={account["name"]}
-                  position="start"
+                  position={record ? 'end' : 'start'}
                 />) : "-"}
               </Box>
             </ListItem>
@@ -164,7 +166,7 @@ const AccountCard = ({ profile }) => {
               <Box sx={{ color: (theme) => theme.palette.text.secondary }}>
                 {t("records.playerDetails.language")}:
               </Box>
-              <Box>{account["lang"]}</Box>
+              <Box>{account["lang"] || (record ? 'Nicht aufgezeichnet' : '')}</Box>
             </ListItem>
             <ListItem sx={{ display: "flex", justifyContent: "space-between" }}>
               <Box sx={{ color: (theme) => theme.palette.text.secondary }}>
@@ -174,7 +176,7 @@ const AccountCard = ({ profile }) => {
                 {account["discord_id"] ? (<CopyableText
                   text={account["discord_id"]}
                   label={account["discord_id"]}
-                  position="start"
+                  position={record ? 'end' : 'start'}
                 />) : "-"}
               </Box>
             </ListItem>
@@ -182,7 +184,8 @@ const AccountCard = ({ profile }) => {
               <Box sx={{ color: (theme) => theme.palette.text.secondary }}>
                 {t("records.playerDetails.membership")}:
               </Box>
-              <Box>{account["is_member"] ? <CheckCircleIcon style={{color: "green"}} /> : <CancelIcon style={{color: "red"}} />}</Box>
+              <Box>{record ? (account.is_member === true ? 'Mitglied' : account.is_member === false ? 'Kein Mitglied' : 'Nicht aufgezeichnet')
+                : account["is_member"] ? <CheckCircleIcon style={{color: "green"}} /> : <CancelIcon style={{color: "red"}} />}</Box>
             </ListItem>
           </List>
         </CardContent>
