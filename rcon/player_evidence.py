@@ -78,13 +78,24 @@ def create_case(player_id, name, server, actor, payload):
         return case_dict(session, case)
 
 
+def make_permanent(session, case, actor):
+    if case.case_details is None:
+        completed = {event.payload.get('idempotency_key') for event in case.events
+                     if event.event_type in {'action', 'action_failed'}}
+        if any(event.event_type == 'action_started' and event.idempotency_key not in completed for event in case.events):
+            raise ValueError('Wait for the in-flight player action before adopting this report')
+        from rcon.leadership_vote.storage import cancel_linked
+        cancel_linked(session, case, actor)
+        case.case_details = {'title': case.reason[:180], 'category': 'other', 'occurred_at': None}
+    case.dedupe_key = None
+
+
 def update_case(case_id, server, actor, payload):
     with enter_session() as session:
         case = load_case(session, case_id, server, lock=True)
         if type(payload.get("revision")) is not int or payload["revision"] != case.revision:
             raise RuntimeError("The case changed. Refresh before saving.")
-        if not case.case_details:
-            case.case_details = {"title": case.reason[:180], "category": "other", "occurred_at": None}
+        make_permanent(session, case, actor)
         operation = payload.get("operation")
         if operation == "note":
             event(case, actor, "case_note", {"text": text(payload.get("text"), 8000, True)})
@@ -135,7 +146,7 @@ def add_evidence(case_id, server, actor, payload, *, evidence_id=None, state="re
         raise ValueError("Unsupported evidence type")
     with enter_session() as session:
         case = load_case(session, case_id, server, lock=True)
-        case.case_details = case.case_details or {"title": case.reason[:180], "category": "other"}
+        make_permanent(session, case, actor)
         evidence = PlayerEvidence(id=evidence_id or str(uuid.uuid4()), incident_id=case_id, kind=kind,
             state=state, details=details, created_by=actor)
         session.add(evidence)
@@ -212,7 +223,7 @@ def snapshot_logs(case_id, server, actor, ids):
             or_(LogLine.player1_player_id == player.id, LogLine.player2_player_id == player.id))).all()
         if {r.id for r in rows} != set(ids):
             raise ValueError("A log line does not belong to this player/server")
-        case.case_details = case.case_details or {"title": case.reason[:180], "category": "other"}
+        make_permanent(session, case, actor)
         snapshot = [{k: ((v.replace(tzinfo=timezone.utc) if v.tzinfo is None else v).isoformat() if isinstance(v, datetime) else v) for k, v in r.to_dict().items()} for r in rows]
         evidence = PlayerEvidence(incident_id=case_id, kind="log", state="ready", created_by=actor,
             details={"title": "Protokollauszug", "lines": snapshot})

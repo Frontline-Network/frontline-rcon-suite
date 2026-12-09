@@ -142,7 +142,7 @@ def case(request, server, case_id):
             return JsonResponse({'error': 'Reassignment permission required'}, status=403)
         # Existing incident rules preserve ownership and revision conflict handling.
         mutate_incident(str(case_id), actor=request.user.username, expected_revision=int(payload['revision']),
-            operation=payload['operation'], payload=payload)
+            operation=payload['operation'], payload=payload, allow_player_case=True)
         with enter_session() as session:
             return store.case_dict(session, store.load_case(session, str(case_id), server))
     return store.update_case(str(case_id), server, request.user.username, payload)

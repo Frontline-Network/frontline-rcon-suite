@@ -35,6 +35,22 @@ The Alembic downgrade deliberately refuses to discard evidence references.
 Prepare an explicit archival/rollback procedure before releasing schema changes;
 disabling the feature flag keeps the stored records intact.
 
+## Private case boundary
+
+Permanent cases are excluded from the legacy Mobile incident list, delta/detail
+API, mutations and Discord/Mobile event outboxes. They require the dedicated
+player-evidence API and its profile/evidence rights. Adopting an existing report
+as a permanent case removes it from the legacy report queue and releases its
+deduplication key so a later report is still accepted. Notes and evidence are
+not mirrored into Discord.
+
+Keep the first evidence-aware release as the minimum code-rollback target after
+private cases have been collected. A pre-evidence image lacks this access
+boundary: its startup is tested for data preservation, but it must not serve
+legacy Mobile/Discord integrations with private cases present. The initial
+disabled rollout can return to the previous image because it creates no private
+cases. Disabling the feature later does not remove existing private records.
+
 ## Data-preserving code rollback
 
 Run the additive migrations even while the feature is disabled: the application
@@ -46,7 +62,7 @@ evidence deletion workflow rather than deleting its permanent case.
 
 Back up PostgreSQL and Redis and record the previous backend/frontend image
 digests before upgrading. For a code rollback, disable `PLAYER_EVIDENCE_ENABLED`,
-restore the recorded application images and start their web/worker services
+restore the eligible recorded application images described above and start their web/worker services
 against the upgraded database. Do not start the old maintenance service or run
 old migrations against that schema. Keep the upgraded database and broker data;
 never downgrade this migration or restore an older backup over newly collected

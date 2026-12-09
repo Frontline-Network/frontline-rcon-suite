@@ -79,3 +79,20 @@ def test_anonymous_and_csrf_requests_are_rejected(call, monkeypatch):
     monkeypatch.setenv('PLAYER_EVIDENCE_ENABLED', 'true')
     assert call(api.capabilities, authenticated=False).status_code == 401
     assert call(api.cases, 'POST', RIGHTS | {PROFILE}, csrf=True).status_code == 403
+
+
+def test_authorized_case_mutation_explicitly_crosses_the_private_case_boundary(call, monkeypatch):
+    from contextlib import contextmanager
+    monkeypatch.setenv('PLAYER_EVIDENCE_ENABLED', 'true')
+    @contextmanager
+    def session():
+        yield object()
+    monkeypatch.setattr(api, 'enter_session', session)
+    monkeypatch.setattr(api.store, 'load_case', Mock(return_value=object()))
+    monkeypatch.setattr(api.store, 'case_dict', Mock(return_value={'status': 'claimed'}))
+    mutation = Mock()
+    monkeypatch.setattr(api, 'mutate_incident', mutation)
+    response = call(api.case, 'POST', {PROFILE, 'api.can_view_player_evidence', 'api.can_manage_player_evidence'},
+        payload={'operation': 'claim', 'revision': 1}, case_id=uuid4())
+    assert response.status_code == 200 and json.loads(response.content)['status'] == 'claimed'
+    assert mutation.call_args.kwargs['allow_player_case'] is True

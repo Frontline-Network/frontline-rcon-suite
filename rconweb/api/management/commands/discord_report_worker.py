@@ -16,6 +16,7 @@ from api.discord_capabilities import decrypt_capability
 from api.models import DiscordReportIntegration
 from rcon.incident_settings import ai_moderation_enabled, discord_reports_enabled
 from rcon.models import (
+    AdminIncident,
     AdminIncidentDiscordDelivery,
     AdminIncidentEvent,
     ModerationAnalysisRecord,
@@ -158,6 +159,7 @@ class Command(BaseCommand):
             if deliver_events:
                 rows = session.execute(
                     select(AdminIncidentEvent, AdminIncidentDiscordDelivery)
+                    .join(AdminIncident, AdminIncident.id == AdminIncidentEvent.incident_id)
                     .outerjoin(
                         AdminIncidentDiscordDelivery,
                         AdminIncidentDiscordDelivery.event_id
@@ -166,6 +168,7 @@ class Command(BaseCommand):
                     .where(
                         AdminIncidentEvent.created_at >= delivery_started_at,
                         AdminIncidentEvent.event_type != "action_started",
+                        AdminIncident.case_details.is_(None),
                         or_(
                             AdminIncidentDiscordDelivery.id.is_(None),
                             and_(

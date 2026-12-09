@@ -926,7 +926,7 @@ def create_incident(
                 )
             ).scalar_one_or_none()
             if existing_event:
-                return existing_event.incident.to_dict(include_events=True), False
+                return _report_access(existing_event.incident).to_dict(include_events=True), False
         if dedupe_key:
             existing = sess.execute(
                 select(AdminIncident).where(
@@ -935,7 +935,7 @@ def create_incident(
                 ).order_by(AdminIncident.created_at.desc()).limit(1)
             ).scalar_one_or_none()
             if existing:
-                return existing.to_dict(include_events=True), False
+                return _report_access(existing).to_dict(include_events=True), False
 
         incident = AdminIncident(
             server_number=server_number,
@@ -1056,6 +1056,13 @@ def create_incident_from_chat(
     )
 
 
+def _report_access(incident, *, allow_player_case=False):
+    # Permanent player cases belong only to the independently authorized case API.
+    if incident is None or (incident.case_details is not None and not allow_player_case):
+        raise IncidentNotFound("Incident not found")
+    return incident
+
+
 def list_incidents(
     *,
     statuses: Iterable[str] | None = None,
@@ -1065,7 +1072,7 @@ def list_incidents(
     limit: int = 100,
 ) -> list[dict]:
     limit = min(max(limit, 1), 250)
-    stmt = select(AdminIncident).options(selectinload(AdminIncident.subjects))
+    stmt = select(AdminIncident).options(selectinload(AdminIncident.subjects)).where(AdminIncident.case_details.is_(None))
     if statuses:
         normalized = set(statuses)
         if not normalized.issubset(INCIDENT_STATUSES):
@@ -1117,7 +1124,7 @@ def list_incident_changes(
             for incident in sess.execute(
                 select(AdminIncident)
                 .options(selectinload(AdminIncident.subjects))
-                .where(AdminIncident.id.in_(incident_ids))
+                .where(AdminIncident.id.in_(incident_ids), AdminIncident.case_details.is_(None))
             )
             .scalars()
             .all()
@@ -1135,8 +1142,7 @@ def list_incident_changes(
 def get_incident(incident_id: str) -> dict:
     with enter_session() as sess:
         incident = sess.get(AdminIncident, incident_id)
-        if not incident:
-            raise IncidentNotFound("Incident not found")
+        _report_access(incident)
         return incident.to_dict(include_events=True)
 
 
@@ -1148,6 +1154,7 @@ def mutate_incident(
     operation: str,
     payload: dict | None = None,
     idempotency_key: str | None = None,
+    allow_player_case: bool = False,
 ) -> dict:
     payload = payload or {}
     if idempotency_key is not None and (
@@ -1169,14 +1176,13 @@ def mutate_incident(
                     raise IncidentConflict(
                         "Idempotency key belongs to another incident"
                     )
-                return existing_event.incident.to_dict(include_events=True)
+                return _report_access(existing_event.incident, allow_player_case=allow_player_case).to_dict(include_events=True)
         incident = sess.execute(
             select(AdminIncident)
             .where(AdminIncident.id == incident_id)
             .with_for_update()
         ).scalar_one_or_none()
-        if not incident:
-            raise IncidentNotFound("Incident not found")
+        _report_access(incident, allow_player_case=allow_player_case)
         if incident.revision != expected_revision:
             if operation == "claim" and incident.status == "claimed":
                 if incident.assigned_to == actor:
@@ -1322,15 +1328,14 @@ def mutate_incident_subject(
         if existing_event:
             if existing_event.incident_id != incident_id:
                 raise IncidentConflict("Idempotency key belongs to another incident")
-            return existing_event.incident.to_dict(include_events=True)
+            return _report_access(existing_event.incident).to_dict(include_events=True)
 
         incident = sess.execute(
             select(AdminIncident)
             .where(AdminIncident.id == incident_id)
             .with_for_update()
         ).scalar_one_or_none()
-        if not incident:
-            raise IncidentNotFound("Incident not found")
+        _report_access(incident)
         if incident.revision != expected_revision:
             raise IncidentConflict(
                 f"Incident revision changed from {expected_revision} to {incident.revision}"
@@ -1479,6 +1484,7 @@ def reserve_incident_action(
             )
         ).scalar_one_or_none()
         if existing:
+            _report_access(existing.incident)
             for event in existing.incident.events:
                 if (
                     event.event_type in {"action", "action_failed"}
@@ -1491,8 +1497,7 @@ def reserve_incident_action(
             .where(AdminIncident.id == incident_id)
             .with_for_update()
         ).scalar_one_or_none()
-        if not incident:
-            raise IncidentNotFound("Incident not found")
+        _report_access(incident)
         if incident.status not in {"new", "claimed"}:
             raise InvalidIncidentTransition(
                 "Only open incidents can receive player actions"
