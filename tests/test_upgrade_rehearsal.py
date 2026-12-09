@@ -154,6 +154,16 @@ class UpgradeRehearsalSafetyTests(unittest.TestCase):
                 self.assertIn("RuntimeError", process.stderr)
                 self.assertNotIn("ModuleNotFoundError", process.stderr)
 
+    def test_round_revision_head_still_requires_all_private_evidence_metadata(self):
+        before = self.preservation()
+        after = deepcopy(before)
+        after['schema_heads'] = ['p261209round01']
+        after['schema_additions'] = {key: key + '-hash' for key in rehearsal.EVIDENCE_METADATA_KEYS}
+        rehearsal.verify_preservation(before, after, ['p261209round01'])
+        del after['schema_additions']['content-type:api.playerevidenceaccess']
+        with self.assertRaises(RuntimeError):
+            rehearsal.verify_preservation(before, after, ['p261209round01'])
+
 
 if __name__ == "__main__":
     unittest.main()

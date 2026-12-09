@@ -4744,6 +4744,9 @@ const en = {
       goToPage: "Open page {{page}}",
     },
     gameDetails: {
+      refresh: 'Refresh',
+      processingTitle: 'Statistics are being processed',
+      processingBody: 'The round statistics are still being saved. This view refreshes automatically.',
       title: "Game details",
       completedGame: "Completed game",
       backToArchive: "Back to game archive",

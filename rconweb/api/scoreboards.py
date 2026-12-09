@@ -11,6 +11,7 @@ from rcon.map_history_payloads import build_map_history_summary
 from rcon.maps import parse_layer
 from rcon.models import Maps, enter_session
 from rcon.player_stats import LiveStats, get_cached_live_game_stats
+from rcon.round_stats_state import recording_complete
 from rcon.user_config.rcon_server_settings import RconServerSettingsUserConfig
 from rcon.utils import MapsHistory
 
@@ -26,10 +27,13 @@ HISTORICAL_SCOREBOARD_CACHE_SECONDS = max(
 )
 
 
-def _build_map_scoreboard(map_id: int):
+def _build_map_scoreboard(map_id: int, *, stats_revision: str | None = None):
     with enter_session() as sess:
-        stored_game = sess.query(Maps).filter(Maps.id == map_id).one_or_none()
+        # Keep result and lazily loaded player rows from crossing a re-recording.
+        stored_game = sess.query(Maps).filter(Maps.id == map_id).with_for_update(read=True).one_or_none()
         if not stored_game:
+            return None
+        if stats_revision is not None and stored_game.stats_revision != stats_revision:
             return None
         game = stored_game.to_dict(with_stats=True)
 
@@ -84,23 +88,27 @@ def _build_map_scoreboard(map_id: int):
     ttl=HISTORICAL_SCOREBOARD_CACHE_SECONDS,
     is_method=False,
     cache_falsy=False,
+    cache_version="recorded-v1",
 )
-def _get_historical_scoreboard(map_id: int):
+def _get_historical_scoreboard(map_id: int, stats_revision: str):
     """Build immutable match details once and share them across API workers."""
 
-    return _build_map_scoreboard(map_id)
+    return _build_map_scoreboard(map_id, stats_revision=stats_revision)
 
 
 def _get_map_scoreboard_data(map_id: int):
-    # A current map can already have a map_history row, but its player stats
-    # still change. Only completed maps are safe for the long-lived cache.
-    with enter_session() as sess:
-        stored = sess.query(Maps.end).filter(Maps.id == map_id).one_or_none()
-    if stored is None:
-        return None
-    if stored[0] is None:
-        return _build_map_scoreboard(map_id)
-    return _get_historical_scoreboard(map_id)
+    for _attempt in range(2):
+        with enter_session() as sess:
+            stored = sess.query(Maps.end, Maps.result, Maps.stats_revision).filter(Maps.id == map_id).one_or_none()
+        if stored is None:
+            return None
+        if not recording_complete(*stored[:2]) or not stored[2]:
+            return _build_map_scoreboard(map_id)
+        game = _get_historical_scoreboard(map_id, stored[2])
+        if game is not None:
+            return game
+        # A writer advanced the generation before the cache miss was built.
+    return _build_map_scoreboard(map_id)
 
 
 @csrf_exempt
@@ -157,6 +165,7 @@ def get_scoreboard_maps(request):
             maps.append(
                 dict(
                     map=parse_layer(r["map_name"]),
+                    recording_state=r["recording_state"],
                     id=r["id"],
                     creation_time=r["creation_time"],
                     start=r["start"],
@@ -199,13 +208,11 @@ def get_map_scoreboard(request):
         error = repr(e)
         failed = True
 
-    return api_response(
-        result=game,
-        arguments=data,
-        error=error,
-        failed=failed,
-        command="get_map_scoreboard",
+    response = api_response(
+        result=game, arguments=data, error=error, failed=failed, command="get_map_scoreboard",
     )
+    response["Cache-Control"] = "private, no-store"
+    return response
 
 
 @csrf_exempt

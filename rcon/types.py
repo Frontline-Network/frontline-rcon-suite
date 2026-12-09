@@ -679,6 +679,7 @@ class MapInfoISODates(TypedDict):
 
 
 class MapsType(TypedDict):
+    recording_state: str
     id: int
     creation_time: datetime.datetime
     start: datetime.datetime

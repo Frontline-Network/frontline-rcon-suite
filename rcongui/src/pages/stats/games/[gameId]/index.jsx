@@ -9,7 +9,9 @@ import {
   getSortedRowModel,
   useReactTable,
 } from "@tanstack/react-table";
-import { Box, Skeleton, Stack, Tab, Tabs, Typography } from "@mui/material";
+import { Alert, Button, Box, LinearProgress, Skeleton, Stack, Tab, Tabs, Typography } from "@mui/material";
+import RefreshIcon from "@mui/icons-material/Refresh";
+import { isRecordedGame } from "@/queries/game-recording-policy.mjs";
 import AccessTimeOutlinedIcon from "@mui/icons-material/AccessTimeOutlined";
 import ArrowBackIosNewIcon from "@mui/icons-material/ArrowBackIosNew";
 import CalendarTodayOutlinedIcon from "@mui/icons-material/CalendarTodayOutlined";
@@ -624,7 +626,7 @@ export const GameTable = ({ playerStats, columns }) => {
 const CompletedGamePage = () => {
   const { t } = useTranslation();
   const { gameId } = useParams();
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, isFetching, refetch } = useQuery({
     ...gameQueryOptions.detail(gameId),
   });
   const playerStats = Array.isArray(data?.player_stats)
@@ -649,16 +651,31 @@ const CompletedGamePage = () => {
     );
   }
 
-  if (error) {
+  const refresh = (
+    <Button startIcon={<RefreshIcon />} disabled={isFetching} onClick={() => refetch()}>
+      {t("stats.gameDetails.refresh")}
+    </Button>
+  );
+
+  if (data && !isRecordedGame(data)) {
+    return <Stack data-recording-state="processing" gap={2} sx={{ p: 3 }}>
+      <Typography variant="h5" component="h1">{t("stats.gameDetails.processingTitle")}</Typography>
+      <Alert severity="info" action={refresh}>{t("stats.gameDetails.processingBody")}</Alert>
+      {isFetching && <LinearProgress aria-label={t("stats.gameDetails.processingTitle")} />}
+    </Stack>;
+  }
+
+  if (error && !data) {
     return (
       <Box sx={{ p: 3 }}>
-        {t("stats.gameDetails.loadError", { message: error.message })}
+        <Alert severity="error" action={refresh}>{t("stats.gameDetails.loadError", { message: error.message })}</Alert>
       </Box>
     );
   }
 
   return (
     <Box
+      data-recording-state="complete"
       className="wardogs-completed-game"
       sx={{
         p: { xs: 1, sm: 1.5, md: 2 },
@@ -667,6 +684,8 @@ const CompletedGamePage = () => {
       }}
     >
       <Stack gap={1.5}>
+        <Stack direction="row" justifyContent="flex-end">{refresh}</Stack>
+        {error && <Alert severity="warning">{t("stats.gameDetails.loadError", { message: error.message })}</Alert>}
         <MatchDossier
           mapLayer={data.map}
           result={data.result}

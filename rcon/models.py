@@ -1145,6 +1145,8 @@ class Maps(Base):
     cap_flips: Mapped[list[MapScore]] = mapped_column(
         JSON, nullable=False, default=list
     )
+    # Changed in the same transaction as the final result and player rows.
+    stats_revision: Mapped[str | None] = mapped_column(String(36), nullable=True)
     match_time: Mapped[int] = mapped_column(default=0)
     game: Mapped[int] = mapped_column(
         default=GameIntEnum.HLL_WW2.value, server_default=str(GameIntEnum.HLL_WW2.value)
@@ -1153,11 +1155,14 @@ class Maps(Base):
     player_stats: Mapped[list["PlayerStats"]] = relationship(back_populates="map")
 
     def to_dict(self, with_stats=False) -> MapsType:
+        from rcon.round_stats_state import recording_complete
+
         return {
             "id": self.id,
             "creation_time": self.creation_time,
             "start": self.start.replace(tzinfo=timezone.utc),
-            "end": self.end.replace(tzinfo=timezone.utc),
+            "end": self.end.replace(tzinfo=timezone.utc) if self.end else None,
+            "recording_state": "complete" if recording_complete(self.end, self.result) else "processing",
             "server_number": self.server_number,
             "map_name": self.map_name,
             "result": (

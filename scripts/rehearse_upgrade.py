@@ -55,7 +55,7 @@ def verify_preservation(before, after, expected_heads):
     for key, value in old_metadata.items():
         if new_metadata.get(key) != value:
             raise RuntimeError("Preserved schema metadata changed: " + key)
-    if "p261208evidence01" in expected_heads and set(new_metadata) != EVIDENCE_METADATA_KEYS:
+    if set(expected_heads) & {"p261208evidence01", "p261209round01"} and set(new_metadata) != EVIDENCE_METADATA_KEYS:
         raise RuntimeError("Evidence migration and permission metadata are incomplete")
     if before["counts"] != after["counts"]:
         raise RuntimeError("Preserved customer row counts changed")
