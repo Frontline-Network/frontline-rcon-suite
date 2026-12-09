@@ -14,6 +14,7 @@ from sqlalchemy import and_, or_, select
 
 from api.discord_capabilities import decrypt_capability
 from api.models import DiscordReportIntegration
+from rcon.admin_incidents import _report_access, IncidentNotFound
 from rcon.incident_settings import ai_moderation_enabled, discord_reports_enabled
 from rcon.models import (
     AdminIncident,
@@ -187,7 +188,10 @@ class Command(BaseCommand):
                     )
                     session.add(delivery)
                     session.flush()
-                incident = event.incident
+                try:
+                    incident = _report_access(event.incident, session=session)
+                except IncidentNotFound:
+                    continue  # Promoted after the pending-event query.
                 incident_context = incident_context_by_id.get(incident.id)
                 if incident_context is None:
                     analysis_record = session.execute(

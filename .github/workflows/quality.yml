@@ -307,7 +307,7 @@ jobs:
           python - <<'PY'
           import xml.etree.ElementTree as ET
           report = ET.parse('test-results/player-evidence-postgres.xml').getroot()
-          assert len(report.findall('.//testcase')) == 4, 'Expected all four evidence migration regressions'
+          assert len(report.findall('.//testcase')) == 5, 'Expected all five evidence PostgreSQL regressions'
           assert not any(report.findall('.//' + tag) for tag in ('skipped', 'failure', 'error')), 'Evidence migration regressions must pass without skips'
           PY
       - name: Run previously skipped DST regression without skips

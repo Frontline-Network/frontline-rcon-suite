@@ -68,3 +68,74 @@ def test_destructive_downgrade_is_refused_without_losing_rows(migrated):
                 migration.downgrade()
         assert connection.scalar(text('SELECT count(*) FROM admin_incident')) == 1
         assert connection.scalar(text('SELECT count(*) FROM player_evidence')) == 0
+
+
+def test_legacy_serialization_blocks_concurrent_private_promotion(monkeypatch):
+    from contextlib import contextmanager
+    from threading import Thread
+    from sqlalchemy.exc import OperationalError
+    from sqlalchemy.orm import Session
+    from rcon import admin_incidents
+    from rcon.models import AdminIncident, AdminIncidentEvent, AdminIncidentSubject
+    dsn = os.getenv('TEST_POSTGRES_DSN')
+    if not dsn:
+        pytest.skip('requires disposable PostgreSQL')
+    schema = 'player_evidence_race_' + uuid4().hex
+    root = create_engine(dsn)
+    with root.begin() as connection:
+        connection.execute(text(f'CREATE SCHEMA "{schema}"'))
+    engine = create_engine(dsn, connect_args={'options': f'-csearch_path={schema}'})
+    case_id = str(uuid4())
+    @contextmanager
+    def sessions():
+        with Session(engine, expire_on_commit=False) as session:
+            try:
+                yield session
+                session.commit()
+            except BaseException:
+                session.rollback()
+                raise
+    def promote(connection):
+        connection.execute(text("UPDATE admin_incident SET case_details=CAST(:details AS json) WHERE id=:id"),
+            {'id': case_id, 'details': json.dumps({'title': 'Private fixture'})})
+        connection.execute(text("INSERT INTO admin_incident_event (incident_id, actor, event_type, payload, created_at) VALUES (:id, 'Admin', 'case_note', CAST(:payload AS json), now())"),
+            {'id': case_id, 'payload': json.dumps({'text': 'Private concurrent note'})})
+    try:
+        for model in (AdminIncident, AdminIncidentSubject, AdminIncidentEvent):
+            model.__table__.create(engine)
+        with sessions() as session:
+            session.add(AdminIncident(id=case_id, server_number=3, source='manual', reason='Public fixture'))
+        monkeypatch.setattr(admin_incidents, 'enter_session', sessions)
+        original = admin_incidents._report_access
+        outcomes = []
+        def guarded(incident, **kwargs):
+            result = original(incident, **kwargs)
+            def writer():
+                try:
+                    with engine.begin() as connection:
+                        connection.execute(text("SET LOCAL lock_timeout='500ms'"))
+                        promote(connection)
+                except OperationalError as error:
+                    outcomes.append(getattr(error.orig, 'pgcode', None))
+                else:
+                    outcomes.append('promoted-before-serialization')
+            thread = Thread(target=writer, daemon=True)
+            thread.start()
+            thread.join(10)
+            assert not thread.is_alive()
+            return result
+        monkeypatch.setattr(admin_incidents, '_report_access', guarded)
+        public = admin_incidents.get_incident(case_id)
+        assert outcomes == ['55P03'], 'The concurrent writer must time out on the read lock'
+        assert 'Private concurrent note' not in str(public)
+        # Promotion succeeds after serialization commits; future legacy reads fail.
+        monkeypatch.setattr(admin_incidents, '_report_access', original)
+        with engine.begin() as connection:
+            promote(connection)
+        with pytest.raises(admin_incidents.IncidentNotFound):
+            admin_incidents.get_incident(case_id)
+    finally:
+        engine.dispose()
+        with root.begin() as connection:
+            connection.execute(text(f'DROP SCHEMA "{schema}" CASCADE'))
+        root.dispose()
