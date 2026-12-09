@@ -1,8 +1,8 @@
 import { readFileSync } from "node:fs";
 import { test, expect } from "@playwright/test";
 
-const version = "v0.9.41";
-test.skip(process.env.RELEASE_VERSION !== version, "v0.9.41 final image pair");
+const version = process.env.RELEASE_VERSION;
+test.skip(!["v0.9.41", "v0.9.42"].includes(version), "final image pair release-notes contract");
 
 test("matching final images expose the complete reviewed release notes privately", async ({ page, context }) => {
   const endpoint = `/api/get_update_channel?frontend_version=${version}`;
@@ -17,7 +17,7 @@ test("matching final images expose the complete reviewed release notes privately
   expect(result.status).toBe("ready");
   expect(result.source).toBe("bundled");
   const current = result.releases.find(entry => entry.current);
-  const reviewed = readFileSync(new URL("../../docs/releases/v0.9.41.md", import.meta.url), "utf8").replace(/\r\n/g, "\n").trim();
+  const reviewed = readFileSync(new URL(`../../docs/releases/${version}.md`, import.meta.url), "utf8").replace(/\r\n/g, "\n").trim();
   expect(current.tag_name).toBe(version);
   expect(current.body.trim()).toBe(reviewed);
   expect(current.highlights).toBeNull();
@@ -34,5 +34,8 @@ test("matching final images expose the complete reviewed release notes privately
   }
   await expect(article).toContainText("PLAYER_EVIDENCE_ENABLED=false");
   await expect(article).toContainText("p261208evidence01");
+  if (version === "v0.9.42") {
+    await expect(article).toContainText("p261209round01");
+  }
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });
