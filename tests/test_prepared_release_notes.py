@@ -1,0 +1,92 @@
+"""Prepublication images carry reviewed notes without inventing publication."""
+import json
+from pathlib import Path
+from unittest.mock import patch
+
+import pytest
+from scripts import sync_release_notes as sync
+from scripts import verify_bundled_release as verifier
+from tests.test_release_channel import channel, release, highlight_body, highlights
+
+
+VERSION = "v0.9.41"
+NOW = "2026-12-01T00:00:00+00:00"
+
+
+def prepared_snapshot():
+    body = (Path(__file__).parents[1] / "docs/releases/v0.9.41.md").read_text(encoding="utf-8")
+    return {"checked_at": NOW, "releases": [release("v0.9.36")],
+            "prepared_release": {"tag_name": VERSION, "body": body, "prepared_at": NOW}}
+
+
+def test_exact_installed_pair_can_read_prepared_notes_without_a_publication_date(tmp_path):
+    snapshot = prepared_snapshot()
+    snapshot["prepared_release"]["body"] += highlight_body(highlights())
+    path = tmp_path / "snapshot.json"
+    path.write_text(json.dumps(snapshot), encoding="utf-8")
+    with patch.object(channel, "SNAPSHOT_PATH", path), patch.object(channel, "release_token", return_value=""):
+        result = channel.get_channel(VERSION, VERSION, None)
+        assert result["status"] == "ready"
+        current = result["releases"][0]
+        assert current["prepared"] is True
+        assert current["published_at"] is None
+        assert current["highlights"] is None
+        assert "crcon-highlights" not in current["body"]
+        assert [r["tag_name"] for r in result["releases"]] == [VERSION, "v0.9.36"]
+        assert channel.get_channel(VERSION, "v0.9.36", None)["status"] == "version_mismatch"
+        assert "prepared" not in json.dumps(channel.get_channel("v0.9.36", "v0.9.36", None)["releases"])
+        assert channel.select_bundled_releases(snapshot, "v0.9.42") == []
+        assert channel.select_releases(snapshot["releases"], VERSION) == []
+
+
+@pytest.mark.parametrize("field,value", [("tag_name", "../secret"), ("prepared_at", None),
+    ("prepared_at", "bad"), ("prepared_at", "2999-01-01T00:00:00+00:00"),
+    ("prepared_at", "2026-12-01"), ("body", ""), ("body", "x" * 100001)],
+    ids=["wrong-tag", "missing-time", "bad-time", "future-time", "naive-time", "empty-body", "oversized-body"])
+def test_invalid_or_future_prepared_notes_fail_closed(field, value):
+    snapshot = prepared_snapshot()
+    snapshot["prepared_release"][field] = value
+    assert channel.select_bundled_releases(snapshot, VERSION) == []
+
+
+def test_published_notes_take_priority_and_drafts_never_enter_history():
+    snapshot = prepared_snapshot()
+    snapshot["releases"] += [release(VERSION, body="Published"), release("v0.9.38", draft=True)]
+    current, old = channel.select_bundled_releases(snapshot, VERSION)
+    assert current["body"] == "Published" and "prepared" not in current
+    assert old["tag_name"] == "v0.9.36"
+
+
+def test_sync_keeps_prepared_notes_separate_and_never_uses_a_draft_body(tmp_path, monkeypatch):
+    target = tmp_path / "snapshot.json"
+    monkeypatch.setenv("CRCON_PREPARE_RELEASE_VERSION", VERSION)
+    with patch.object(sync.channel, "SNAPSHOT_PATH", target), patch.object(sync.channel, "release_token", return_value="private-secret"), patch.object(sync.channel, "github_json", return_value=[release("v0.9.36"), release(VERSION, draft=True, body="DRAFT MUST NOT SHIP")]):
+        sync.main()
+    raw = target.read_text(encoding="utf-8")
+    snapshot = json.loads(raw)
+    assert [r["tag_name"] for r in snapshot["releases"]] == ["v0.9.36"]
+    assert snapshot["prepared_release"]["tag_name"] == VERSION
+    assert "published_at" not in snapshot["prepared_release"]
+    assert "private-secret" not in raw and "DRAFT MUST NOT SHIP" not in raw
+    with patch.object(verifier.channel, "SNAPSHOT_PATH", target):
+        verifier.verify(VERSION)
+        with pytest.raises(AssertionError, match="no valid"):
+            verifier.verify(VERSION, require_highlights=True)
+
+
+@pytest.mark.parametrize("version", ["../secret", "v0.9.41/secret", "unknown", "0.9.41"])
+def test_prepare_rejects_noncanonical_versions_before_reading_files(version):
+    with pytest.raises(ValueError):
+        sync.prepare_reviewed_notes([], version, NOW)
+
+
+def test_published_body_must_equal_reviewed_file_and_failed_sync_preserves_snapshot(tmp_path, monkeypatch):
+    body = prepared_snapshot()["prepared_release"]["body"]
+    assert sync.prepare_reviewed_notes([release(VERSION, body=body.replace("\n", "\r\n"))], VERSION, NOW) is None
+    target = tmp_path / "snapshot.json"
+    target.write_text("previous", encoding="utf-8")
+    monkeypatch.setenv("CRCON_PREPARE_RELEASE_VERSION", VERSION)
+    with patch.object(sync.channel, "SNAPSHOT_PATH", target), patch.object(sync.channel, "release_token", return_value="private-secret"), patch.object(sync.channel, "github_json", return_value=[release(VERSION, body="Different")]):
+        with pytest.raises(SystemExit, match="prepare reviewed"):
+            sync.main()
+    assert target.read_text(encoding="utf-8") == "previous"

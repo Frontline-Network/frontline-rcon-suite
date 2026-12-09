@@ -119,7 +119,14 @@ def main():
                     "draft": False, "prerelease": False, "published_at": "2020-01-01T00:00:00Z",
                     "body": notes_file.read_text(encoding="utf-8"),
                 })
-            snapshot.write_text(json.dumps({"checked_at": "2020-01-01T00:00:00Z", "releases": catalog}), encoding="utf-8")
+            payload = {"checked_at": "2020-01-01T00:00:00Z", "releases": catalog}
+            if expected_version == "v0.9.41":
+                current = catalog.pop(0)
+                payload["prepared_release"] = {
+                    "tag_name": expected_version, "name": current["name"],
+                    "body": current["body"], "prepared_at": "2020-01-01T00:00:00Z",
+                }
+            snapshot.write_text(json.dumps(payload), encoding="utf-8")
             release_channel.SNAPSHOT_PATH = snapshot
         assert settings.TAG_VERSION == expected_version, settings.TAG_VERSION
         channel = release_channel.get_channel(settings.TAG_VERSION, expected_version, None)

@@ -120,3 +120,19 @@ The stable workflow verifies the images together before updating `latest`.
 Installations using bundled notes show the revision after pulling the rebuilt
 image and recreating the backend. Digest-pinned installations need the new
 backend digest. The authenticated reader is at `/updates`.
+
+### Verifying a new version before publication
+
+The image workflow sets `CRCON_PREPARE_RELEASE_VERSION` when synchronizing notes.
+For a version that is not yet published, the reviewed `docs/releases/<tag>.md`
+is stored separately as `prepared_release`, with its preparation time and no
+publication date. Draft GitHub releases are still excluded. If the version is
+already published, its body must match the reviewed file exactly.
+
+Only an exactly matching installed backend/frontend pair can read its prepared
+note. It is never offered to another version or used for automatic highlights;
+the UI leaves the unknown publication date blank. Published release history
+keeps its existing eligibility rules. No build credential enters the snapshot.
+This lets a tag build verify the final images without publishing a release or
+moving `latest`. Publishing a release still uses the normal verification gate
+before promoting stable images.

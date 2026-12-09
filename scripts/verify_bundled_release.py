@@ -12,10 +12,11 @@ spec.loader.exec_module(channel)
 
 def verify(version, require_highlights=False, image=False):
     snapshot = json.loads(channel.SNAPSHOT_PATH.read_text(encoding="utf-8"))
-    selected = channel.select_releases(snapshot["releases"], version)
+    selected = channel.select_bundled_releases(snapshot, version)
     current = next((entry for entry in selected if entry["current"]), None)
     assert current and current["tag_name"] == version, "Published release missing from image snapshot"
-    source = next(entry for entry in snapshot["releases"] if entry["tag_name"] == version)
+    source = (snapshot["prepared_release"] if current.get("prepared") else
+              next(entry for entry in snapshot["releases"] if entry["tag_name"] == version))
     reviewed = (ROOT / "docs/releases" / f"{version}.md").read_text(encoding="utf-8")
     assert source["body"].replace("\r\n", "\n").strip() == reviewed.strip(), "Image notes differ from reviewed release notes"
     if require_highlights:
@@ -25,11 +26,11 @@ def verify(version, require_highlights=False, image=False):
             assert current["highlights"]["action"]["id"] == "appearance"
         assert len(channel.HIGHLIGHT_BLOCK.findall(source["body"])) == 1
     # An old installation cannot announce this release, even with the new snapshot.
-    assert all(entry["tag_name"] != version for entry in channel.select_releases(snapshot["releases"], "v0.8.8"))
+    assert all(entry["tag_name"] != version for entry in channel.select_bundled_releases(snapshot, "v0.8.8"))
     if image:
         assert (ROOT / "release_version").read_text().strip() == version
     print(json.dumps({"version": version, "current": current["tag_name"],
-                      "highlights": bool(current["highlights"]), "source": "bundled"}))
+                      "highlights": bool(current["highlights"]), "prepared": bool(current.get("prepared")), "source": "bundled"}))
 
 
 if __name__ == "__main__":
