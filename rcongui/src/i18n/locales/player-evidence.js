@@ -346,7 +346,8 @@ export const playerEvidenceCopy = {
     "Keine aktiven Einschränkungen": "Keine aktiven Einschränkungen",
     "Offene Vorfälle": "Offene Vorfälle",
     "Spielernotizen öffnen": "Spielernotizen öffnen",
-    "Nachrichten öffnen": "Nachrichten öffnen"
+    "Nachrichten öffnen": "Nachrichten öffnen",
+    "Spielersprache ändern": "Spielersprache ändern"
   },
   "en": {
     "Die Anfrage konnte nicht abgeschlossen werden.": "The request could not be completed.",
@@ -694,7 +695,8 @@ export const playerEvidenceCopy = {
     "Keine aktiven Einschränkungen": "No active restrictions",
     "Offene Vorfälle": "Open incidents",
     "Spielernotizen öffnen": "Open player notes",
-    "Nachrichten öffnen": "Open messages"
+    "Nachrichten öffnen": "Open messages",
+    "Spielersprache ändern": "Change player language"
   },
   "fr": {
     "Die Anfrage konnte nicht abgeschlossen werden.": "La demande n’a pas pu être effectuée.",
@@ -1042,6 +1044,7 @@ export const playerEvidenceCopy = {
     "Keine aktiven Einschränkungen": "Aucune restriction active",
     "Offene Vorfälle": "Incidents ouverts",
     "Spielernotizen öffnen": "Ouvrir les notes du joueur",
-    "Nachrichten öffnen": "Ouvrir les messages"
+    "Nachrichten öffnen": "Ouvrir les messages",
+    "Spielersprache ändern": "Modifier la langue du joueur"
   }
 };

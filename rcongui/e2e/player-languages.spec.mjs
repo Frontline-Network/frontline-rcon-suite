@@ -52,7 +52,7 @@ test("translations save and a selected player language drives a message-free pre
   await page.getByRole("button", { name: "Sprachprofil öffnen", exact: true }).click();
   const profile = page.getByTestId("player-language-profile");
   await profile.getByRole("combobox", { name: /^Spielersprache/ }).click();
-  await page.getByRole("option", { name: "English", exact: true }).click();
+  await page.getByRole("option", { name: "Englisch", exact: true }).click();
   await profile.getByRole("button", { name: "Sprache speichern", exact: true }).click();
   await expect(profile.getByText("Ausdrücklich gewählt", { exact: true })).toBeVisible();
   await page.getByRole("tab", { name: "Vorlagen übersetzen", exact: true }).click();

@@ -85,3 +85,18 @@ export function lastSessionLabel(session, { translate = value => value } = {}) {
   const label = `${session.dateLabel}, ${session.startLabel}`;
   return !session.started && session.ambiguousTimezone ? `${label} · ${translate('Zeitzone unbekannt')}` : label;
 }
+
+/** Compare legacy wall times as recorded, without inventing their timezone. */
+export function filterRecordedSessions(records, { from = '', till = '' } = {}) {
+  const matches = (value, bound, upper) => {
+    if (!bound) return true;
+    if (typeof value !== 'string' || !value) return false;
+    if (/(?:Z|[+-]\d{2}:?\d{2})$/i.test(value)) {
+      const stamp = Date.parse(value), limit = Date.parse(bound) + (upper && bound.length === 16 ? 59999 : 0);
+      return Number.isFinite(stamp) && (upper ? stamp <= limit : stamp >= limit);
+    }
+    const calendar = value.replace(' ', 'T').slice(0, bound.length);
+    return upper ? calendar <= bound : calendar >= bound;
+  };
+  return (Array.isArray(records) ? records : []).filter(record => matches(record.start, from, false) && matches(record.end, till, true));
+}

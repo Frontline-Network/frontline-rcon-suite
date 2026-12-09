@@ -2596,14 +2596,27 @@ class RconAPI(Rcon):
         discord_id: str | None = None,
         is_member: bool = False,
         country: str | None = None,
-        lang: str = "en",
+        lang: str | None = None,
+        language: str | None = None,
     ):
         """
         Update PlayerAccount fields for the given player_id.
+
+        ``language`` explicitly updates the shared player-language preference.
+        Omitting it preserves that preference. ``lang`` remains a legacy alias;
+        an unchanged legacy value cannot reset a newer explicit preference.
+        Account metadata and language are committed in the same transaction.
         All fields can be updated, including setting them to null.
         Returns dict with account data and success message.
         """
         from rcon.models import enter_session, PlayerAccount
+        from rcon import player_language, voice_language
+        requested = language if language is not None else lang
+        locale = voice_language.normalize_language(requested) if requested is not None else None
+        if requested is not None and not locale:
+            raise ValueError("Expected a language code")
+        if language is not None and lang is not None and voice_language.normalize_language(lang) != locale:
+            raise ValueError("Conflicting language fields")
 
         with enter_session() as sess:
             account_db = PlayerAccount.update_account(
@@ -2613,13 +2626,19 @@ class RconAPI(Rcon):
                 discord_id=discord_id,
                 is_member=is_member,
                 country=country,
-                lang=lang,
+                lang=None,
             )
             if not account_db:
                 return HLLCommandFailedError(
                     f"Player {player_id} was not found. The account could not be updated."
                 )
 
+            # An omitted language is a metadata-only edit. Older clients submit
+            # the unchanged legacy field too; do not let that reset a newer
+            # explicit (possibly bilingual) preference.
+            if locale and (language is not None or locale != account_db.lang):
+                player_language.set_language_in_session(sess, player_id, locale)
+            sess.flush()
             return {
                 "account": account_db.to_dict(),
                 "msg": "Successfully updated account details.",

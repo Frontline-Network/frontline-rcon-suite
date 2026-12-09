@@ -1,3 +1,6 @@
+import PlayerLanguageProfile from '@/features/player-language/Profile';
+import { useAuth } from '@/hooks/useAuth';
+import { allowed } from '@/features/player-language/api';
 import {
   Box,
   Card,
@@ -42,6 +45,7 @@ const ProfileDetails = () => {
 export const SoldierCard = ({ profile, record = false }) => {
   const { t } = useTranslation();
   const { soldier } = profile;
+  const { permissions } = useAuth();
   const { openModal: editSoldier, modal: soldierEditForm } =
     useEditSoldierModal(profile.player_id, soldier);
 
@@ -59,7 +63,7 @@ export const SoldierCard = ({ profile, record = false }) => {
             </Stack>
           }
           subheader={t("records.playerDetails.soldierDescription")}
-          action={
+          action={allowed(permissions, "can_edit_player_soldier") &&
             <IconButton
               aria-label={t("playerEditor.soldier.title")}
               onClick={editSoldier}
@@ -112,6 +116,7 @@ export const SoldierCard = ({ profile, record = false }) => {
 export const AccountCard = ({ profile, record = false }) => {
   const { t } = useTranslation();
   const { account } = profile;
+  const { permissions } = useAuth();
   const { openModal: editSoldier, modal: accountEditForm } =
     useEditAccountModal(profile.player_id, account);
 
@@ -129,7 +134,7 @@ export const AccountCard = ({ profile, record = false }) => {
             </Stack>
           }
           subheader={t("records.playerDetails.accountDescription")}
-          action={
+          action={allowed(permissions, "can_edit_player_account") &&
             <IconButton
               aria-label={t("playerEditor.account.title")}
               onClick={editSoldier}
@@ -162,12 +167,7 @@ export const AccountCard = ({ profile, record = false }) => {
                 : "-"
               }</Box>
             </ListItem>
-            <ListItem sx={{ display: "flex", justifyContent: "space-between" }}>
-              <Box sx={{ color: (theme) => theme.palette.text.secondary }}>
-                {t("records.playerDetails.language")}:
-              </Box>
-              <Box>{account["lang"] || (record ? 'Nicht aufgezeichnet' : '')}</Box>
-            </ListItem>
+
             <ListItem sx={{ display: "flex", justifyContent: "space-between" }}>
               <Box sx={{ color: (theme) => theme.palette.text.secondary }}>
                 Discord ID:
@@ -190,6 +190,7 @@ export const AccountCard = ({ profile, record = false }) => {
           </List>
         </CardContent>
       </Card>
+      <PlayerLanguageProfile playerId={profile.player_id} />
       {accountEditForm}
     </>
   );

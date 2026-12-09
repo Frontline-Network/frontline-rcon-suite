@@ -47,7 +47,7 @@ export function buildPlayerActivity(profile, cases = [], translate = (value, var
       source: translate(informational ? 'Automatische Information' : message ? 'Spielernachricht' : 'Maßnahmenprotokoll'),
       title: translate(informational ? 'Informationsnachricht' : actionLabels[action.action_type] || text(action.action_type) || 'Gespeicherte Aktion'),
       content: text(action.reason), author: text(action.by), at: action.time,
-      timestamp: utcTime(action.time), informational,
+      timestamp: utcTime(action.time), informational, actionType: action.action_type,
     });
   });
   array(profile?.comments).forEach((note, index) => {
@@ -78,8 +78,13 @@ export function buildPlayerActivity(profile, cases = [], translate = (value, var
   });
 }
 
-export function filterPlayerActivity(rows, { kind = '', search = '' } = {}) {
+export function filterPlayerActivity(rows, { kind = '', search = '', author = '', actionType = '', from = '', till = '' } = {}) {
   const term = String(search).trim().toLocaleLowerCase('de-DE');
-  return rows.filter(row => (!kind || row.kind === kind) && (!term ||
-    [row.title, row.content, row.author, row.source, row.caseTitle].filter(Boolean).join(' ').toLocaleLowerCase('de-DE').includes(term)));
+  const actor = String(author).trim().toLocaleLowerCase('de-DE');
+  const lower = from ? Date.parse(from) : -Infinity;
+  const upper = till ? Date.parse(till) + (till.length === 16 ? 59999 : 0) : Infinity;
+  return rows.filter(row => (!kind || row.kind === kind) && (!actionType || row.actionType === actionType)
+    && (!actor || row.author?.toLocaleLowerCase('de-DE').includes(actor))
+    && ((!from && !till) || (Number.isFinite(row.timestamp) && row.timestamp >= lower && row.timestamp <= upper))
+    && (!term || [row.title, row.content, row.author, row.source, row.caseTitle].filter(Boolean).join(' ').toLocaleLowerCase('de-DE').includes(term)));
 }

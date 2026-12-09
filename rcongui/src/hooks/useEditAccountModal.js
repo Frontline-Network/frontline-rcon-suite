@@ -1,7 +1,9 @@
+import LanguageSelect from '@/features/player-language/LanguageSelect';
+import { usePlayerLanguage, playerLanguageKey } from '@/features/player-language/usePlayerLanguage';
 import React, { useState } from "react";
 import { useRevalidator } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import { cmd } from "@/utils/fetchUtils";
 import Dialog from "@mui/material/Dialog";
 import DialogActions from "@mui/material/DialogActions";
@@ -16,7 +18,6 @@ import { ControlledTextInput } from "@/components/form/core/ControlledTextInput"
 import { Autocomplete } from "@mui/material";
 import countries from "country-list";
 import { CountryFlag } from "@/components/shared/CountryFlag";
-import ISO6391 from 'iso-639-1';
 import { useTranslation } from "react-i18next";
 import { accountCopy } from "./edit-account-copy";
 
@@ -26,36 +27,26 @@ const countryOptions = countries.getCodes().map((code) => ({
   name: countries.getName(code),
 }));
 
-// Get all languages for autocomplete
-const languageOptions = ISO6391.getLanguages(ISO6391.getAllCodes()).map((lang) => ({
-  code: lang.code,
-  name: lang.name,
-  nativeName: lang.nativeName,
-}));
-
 export function useEditAccountModal(playerId, currentAccountData) {
   const { i18n } = useTranslation();
   const revalidator = useRevalidator();
   const language = i18n.resolvedLanguage || "en";
   const c = accountCopy(language);
   const regions = new Intl.DisplayNames([language], { type: "region" });
-  const languages = new Intl.DisplayNames([language], { type: "language" });
   const [open, setOpen] = useState(false);
   const [submitStatus, setSubmitStatus] = useState(null); // null, 'success', 'error'
   const [errorMessage, setErrorMessage] = useState("");
   const [selectedCountry, setSelectedCountry] = useState(
     currentAccountData?.country || ""
   );
-  const [selectedLanguage, setSelectedLanguage] = useState(
-    currentAccountData?.lang || "en"
-  );
   const queryClient = useQueryClient();
 
   const {
     control,
     handleSubmit,
-    formState: { errors },
+    formState: { errors, dirtyFields },
     reset,
+    getValues,
     setValue,
     watch,
     ...formProps
@@ -69,17 +60,17 @@ export function useEditAccountModal(playerId, currentAccountData) {
     },
   });
 
+  const playerLanguage = usePlayerLanguage(playerId, open);
+  React.useEffect(() => {
+    if (open && playerLanguage.data && !dirtyFields.lang) reset({ ...getValues(), lang: playerLanguage.data.language }, { keepDirtyValues: true });
+  }, [open, playerLanguage.data, dirtyFields.lang, getValues, reset]);
+
   // Watch the country and language fields to sync with local state
   const watchedCountry = watch("country");
-  const watchedLanguage = watch("lang");
 
   React.useEffect(() => {
     setSelectedCountry(watchedCountry || "");
   }, [watchedCountry]);
-
-  React.useEffect(() => {
-    setSelectedLanguage(watchedLanguage || "en");
-  }, [watchedLanguage]);
 
   const { mutate: editPlayerAccount, isPending } = useMutation({
     mutationFn: async (data) => {
@@ -90,7 +81,7 @@ export function useEditAccountModal(playerId, currentAccountData) {
         discord_id: data.discord_id || null,
         is_member: Boolean(data.is_member),
         country: data.country || null,
-        lang: data.lang || "en",
+        ...(dirtyFields.lang ? { language: data.lang } : {}),
       };
 
       return cmd.EDIT_PLAYER_ACCOUNT({
@@ -102,6 +93,7 @@ export function useEditAccountModal(playerId, currentAccountData) {
       setSubmitStatus('success');
       // Invalidate and refetch player profile data
       queryClient.invalidateQueries({ queryKey: ['player-profile', playerId] });
+      queryClient.invalidateQueries({ queryKey: playerLanguageKey(playerId) });
       revalidator.revalidate();
       // Close dialog after a short delay
       setTimeout(() => {
@@ -126,11 +118,10 @@ export function useEditAccountModal(playerId, currentAccountData) {
       discord_id: currentAccountData?.discord_id || "",
       is_member: currentAccountData?.is_member || false,
       country: currentAccountData?.country || "",
-      lang: currentAccountData?.lang || "en",
+      lang: playerLanguage.data?.language || currentAccountData?.lang || "en",
     };
     reset(currentValues);
     setSelectedCountry(currentValues.country);
-    setSelectedLanguage(currentValues.lang);
   };
 
   const closeModal = () => {
@@ -249,44 +240,11 @@ export function useEditAccountModal(playerId, currentAccountData) {
             )}
           />
 
-          <Autocomplete
-            options={languageOptions}
-            getOptionLabel={(option) => `${languages.of(option.code) || option.name} (${option.nativeName})`}
-            value={
-              languageOptions.find((l) => l.code === selectedLanguage) ||
-              languageOptions.find((l) => l.code === "en") || null
-            }
-            onChange={(event, newValue) => {
-              const languageCode = newValue?.code || "en";
-              setSelectedLanguage(languageCode);
-              setValue("lang", languageCode, { shouldValidate: true });
-            }}
-            disabled={isPending}
-            renderOption={({ key, ...props }, option) => (
-              <li key={key} {...props}>
-                <Stack direction="row" spacing={1} alignItems="center">
-                  <span>{languages.of(option.code) || option.name}</span>
-                  <span style={{ opacity: 0.7 }}>({option.nativeName})</span>
-                </Stack>
-              </li>
-            )}
-            renderInput={(params) => (
-              <ControlledTextInput
-                {...params}
-                control={control}
-                name="lang"
-                label={c.language}
-                rules={{
-                  pattern: {
-                    value: /^[a-z]{2}$/,
-                    message: c.languageRule
-                  }
-                }}
-                helperText={c.languageHelp}
-                fullWidth
-              />
-            )}
-          />
+          <Controller name="lang" control={control} render={({ field }) => (
+            <LanguageSelect value={field.value} disabled={isPending || !playerLanguage.data}
+              onChange={field.onChange} helperText={c.languageHelp} />
+          )} />
+          {playerLanguage.error && <Alert severity="error">{playerLanguage.error.message}</Alert>}
         </Stack>
       </DialogContent>
       <DialogActions>

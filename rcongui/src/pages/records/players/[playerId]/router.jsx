@@ -28,7 +28,8 @@ const fetchResource = async (request, errorMessage) => {
     // Use the fetchResource function for each API call
   const fetchPlayer = isFakeMode()
     ? Promise.resolve(normalizePlayerProfile(
-        demoPlayerRecords.find((player) => player.player_id === playerId)
+        (() => { const player = demoPlayerRecords.find(p => p.player_id === playerId);
+          return player ? { ...player, sessions: (player.sessions || []).slice(0, Number(numSessions)) } : null; })()
       ))
     : fetchResource(
         () => cmd.GET_PLAYER({

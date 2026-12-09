@@ -1,6 +1,6 @@
 import { copy, evidenceLocale } from './copy';
-import { lazy, Suspense, useState } from 'react';
-import { Accordion, AccordionDetails, AccordionSummary, Box, CircularProgress, Divider, Link, Stack, Typography } from '@mui/material';
+import { useState } from 'react';
+import { Accordion, AccordionDetails, AccordionSummary, Box, Divider, Link, Stack, TextField, Typography } from '@mui/material';
 import ExpandMore from '@mui/icons-material/ExpandMore';
 import { Link as RouterLink } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -15,7 +15,6 @@ import { useGlobalStore } from '@/stores/global-state';
 import { utcTime } from './utils.mjs';
 import { formatRecordedNameDate } from './identity-data.mjs';
 
-const PlayerLanguageProfile = lazy(() => import('@/features/player-language/Profile'));
 const accordionSx = { '&&': { bgcolor: 'transparent !important', border: '0 !important', borderRadius: 0, boxShadow: 'none' }, '&:before': { display: 'none' } };
 const summarySx = { px: 0, minHeight: 44, '&.Mui-expanded': { minHeight: 44 }, '& .MuiAccordionSummary-content, & .MuiAccordionSummary-content.Mui-expanded': { my: 0, minWidth: 0 } };
 
@@ -32,8 +31,9 @@ function IdentitySection({ title, children, action }) {
 export default function PlayerIdentity({ profile }) {
   const { t } = useTranslation();
   const serverNumber = useGlobalStore(state => state.serverState?.server_number);
-  const [languageOpen, setLanguageOpen] = useState(false);
   const names = Array.isArray(profile.names) ? profile.names : [];
+  const [nameSearch, setNameSearch] = useState('');
+  const shownNames = names.filter(entry => entry.name?.toLocaleLowerCase().includes(nameSearch.trim().toLocaleLowerCase()));
   const vips = Array.isArray(profile.vips) ? profile.vips : [];
   const currentServer = serverNumber ?? profile.server_number;
   const vip = vips.find(entry => String(entry.server_number) === String(currentServer));
@@ -93,15 +93,16 @@ export default function PlayerIdentity({ profile }) {
             : <Typography color="text.secondary">{copy("Keine weiteren Spielkonten verknüpft.")}</Typography>}
         </IdentitySection>
         <Divider />
-        <IdentitySection title={copy("Namenshistorie")} action={<Link component={RouterLink} to="../names" variant="body2" underline="hover">{copy("Alle Namen öffnen")}</Link>}>
+        <IdentitySection title={copy("Namenshistorie")}>
           <Typography variant="caption" color="text.secondary">{names.length.toLocaleString(evidenceLocale())} {names.length === 1 ? copy("Namenseintrag im Profil") : copy("Namenseinträge im Profil")}</Typography>
-          {names.length ? <Stack component="ul" divider={<Divider />} sx={{ listStyle: 'none', m: 0, p: 0 }}>
-            {names.map((entry, index) => <Stack component="li" key={entry.id ?? `${entry.name}-${index}`} gap={0.5} sx={{ py: 1.5, minWidth: 0 }}>
+          <TextField label={t('records.playerDetails.searchNames')} value={nameSearch} onChange={e => setNameSearch(e.target.value)} size="small" />
+          {shownNames.length ? <Stack component="ul" divider={<Divider />} sx={{ listStyle: 'none', m: 0, p: 0 }}>
+            {shownNames.map((entry, index) => <Stack component="li" key={entry.id ?? `${entry.name}-${index}`} gap={0.5} sx={{ py: 1.5, minWidth: 0 }}>
               <Box sx={{ minWidth: 0, overflowWrap: 'anywhere' }}><CopyableText text={entry.name} label={entry.name} position="end"
                 sx={{ minWidth: 0, maxWidth: '100%', flexWrap: 'wrap', overflowWrap: 'anywhere', fontWeight: 600 }} /></Box>
               <Typography variant="caption" color="text.secondary">{copy("Zuletzt erfasst:")}{' '}{formatRecordedNameDate(entry.last_seen, { locale: evidenceLocale(), translate: copy })}</Typography>
             </Stack>)}
-          </Stack> : <Typography color="text.secondary">{copy("Keine Namenseinträge im geladenen Profil.")}</Typography>}
+          </Stack> : <Typography color="text.secondary">{nameSearch ? copy("Keine passenden Einträge") : copy("Keine Namenseinträge im geladenen Profil.")}</Typography>}
         </IdentitySection>
         <Divider />
         <Accordion disableGutters sx={accordionSx}>
@@ -127,15 +128,6 @@ export default function PlayerIdentity({ profile }) {
         {profile.account ? <AccountCard profile={profile} record /> : <IdentitySection title={t('records.playerDetails.account')}>
           <Typography color="text.secondary">{copy("Keine Kontodaten aufgezeichnet.")}</Typography>
         </IdentitySection>}
-        <Divider />
-        <Accordion expanded={languageOpen} onChange={(_, open) => setLanguageOpen(open)} disableGutters sx={accordionSx}>
-          <AccordionSummary expandIcon={<ExpandMore />} id={`identity-language-${profile.player_id}`} aria-controls={`identity-language-content-${profile.player_id}`} sx={summarySx}>
-            <Typography component="h3" variant="h6">{t('playerLanguages.playerProfile')}</Typography>
-          </AccordionSummary>
-          <AccordionDetails sx={{ px: 0, pt: 2, pb: 0 }}>
-            {languageOpen && <Suspense fallback={<CircularProgress size={24} aria-label={t('playerLanguages.playerProfile')} />}><PlayerLanguageProfile playerId={profile.player_id} /></Suspense>}
-          </AccordionDetails>
-        </Accordion>
         <Divider />
         <IdentitySection title={t('playerDrawer.summary.vipStatus')}>
           <Box sx={{ minWidth: 0, overflowWrap: 'anywhere', '& .MuiStack-root': { minWidth: 0, flexWrap: 'wrap', rowGap: 1 } }}><VipList vip={vip} otherVips={otherVips} /></Box>

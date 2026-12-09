@@ -1,4 +1,4 @@
-export function registerPlayerLanguages(server, ok) {
+export function registerPlayerLanguages(server, ok, players = []) {
   let enabled = false;
   const profiles = new Map();
   const templates = [
@@ -6,7 +6,15 @@ export function registerPlayerLanguages(server, ok) {
     { key: "automod.no_leader.warning", group: "automod", action: "warning", source: "Warning {player_name}: no squad leader.", defaults: {}, translations: { de: "Achtung {player_name}: kein Squadleader.", en: "Warning {player_name}: no squad leader.", fr: "Attention {player_name} : aucun chef d’escouade." }, placeholders: ["player_name"] },
     { key: "autobalancer.disabled", group: "autobalancer", action: "message", source: "Der Autobalancer ist ausgeschaltet.", defaults: {}, translations: { de: "Der Autobalancer ist ausgeschaltet.", en: "Autobalancing is disabled.", fr: "L’équilibrage automatique est désactivé." }, placeholders: [] },
   ].map(item => ({ ...item, saved_translations: {}, revision: "1", needs_review: false, source_hash: "demo" }));
-  const profile = id => profiles.get(id) || { language: "en", explicit: false, source: "fallback", updated: null, recent_messages: [] };
+  const profile = id => profiles.get(id) || { language: players.find(p => p.player_id === id)?.account?.lang || 'en', explicit: false,
+    source: players.find(p => p.player_id === id)?.account?.lang && players.find(p => p.player_id === id)?.account?.lang !== 'en' ? 'account' : 'fallback', updated: null, recent_messages: [] };
+  const setLanguage = (id, language) => {
+    const value = { ...profile(id), language, source: 'selected', explicit: true, updated: Date.now() / 1000 };
+    profiles.set(id, value);
+    const player = players.find(p => p.player_id === id);
+    if (player && language.length === 2) player.account = { ...player.account, lang: language };
+    return value;
+  };
   const body = request => JSON.parse(request.requestBody || "{}");
   server.get("/get_player_message_catalog", () => ok({ enabled, templates: structuredClone(templates) }));
   server.post("/add_message_template", (_, request) => {
@@ -35,9 +43,7 @@ export function registerPlayerLanguages(server, ok) {
   server.get("/get_player_language", (_, request) => ok(structuredClone(profile(request.queryParams.player_id))));
   server.post("/set_player_language", (_, request) => {
     const { player_id: id, language } = body(request);
-    const value = { ...profile(id), language, source: "selected", explicit: true, updated: Date.now() / 1000 };
-    profiles.set(id, value);
-    return ok(value);
+    return ok(setLanguage(id, language));
   });
   server.post("/preview_player_message", (_, request) => {
     const payload = body(request), p = profile(payload.player_id);
@@ -50,4 +56,5 @@ export function registerPlayerLanguages(server, ok) {
     const fallbackLanguage = bilingual && variants.de && variants.en ? 'de+en' : variants.en ? 'en' : bilingual && variants.de ? 'de' : 'legacy';
     return ok({ ...p, text, original: template?.source || payload.text, template_key: active ? template?.key : null, delivered_language: active && template ? variants[p.language] ? p.language : fallbackLanguage : 'legacy' });
   });
+  return { setLanguage };
 }

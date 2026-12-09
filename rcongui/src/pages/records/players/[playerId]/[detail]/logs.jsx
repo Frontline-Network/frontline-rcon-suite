@@ -1,3 +1,4 @@
+import { selectDemoPlayerLogs } from '@/mirage/profile-parity-fixture';
 import { useState, useEffect, useMemo } from "react";
 import {
   Autocomplete,
@@ -63,7 +64,7 @@ export const loader = async ({ request, params }) => {
   };
 
   const response = isFakeMode()
-    ? { result: demoHistoricalLogs.filter((log) => log.player1_id === params.playerId) }
+    ? { result: selectDemoPlayerLogs(demoHistoricalLogs, params.playerId, fields) }
     : await cmd.GET_HISTORICAL_LOGS({ payload: fields });
   return { logs: response.result };
 };
@@ -134,7 +135,7 @@ export default function PlayerLogs() {
   const handleActionChange = (event, newValue) => {
     setFormFields((prev) => ({
       ...prev,
-      action: newValue?.name || "",
+      action: typeof newValue === "string" ? newValue : newValue?.name || "",
     }));
   };
 

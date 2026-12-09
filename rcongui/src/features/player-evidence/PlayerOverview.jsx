@@ -1,3 +1,9 @@
+import { usePlayerLanguage } from '@/features/player-language/usePlayerLanguage';
+import { usePlayerNotes } from './usePlayerNotes';
+import VipList from '@/components/player/profile/VipList';
+import WatchlistList from '@/components/player/profile/WatchlistList';
+import { formatRecordedNameDate } from './identity-data.mjs';
+import { useTranslation } from 'react-i18next';
 import { copy, evidenceLocale } from './copy';
 import { Alert, Box, Button, Chip, Divider, Link, Stack, Typography } from '@mui/material';
 import { Link as RouterLink } from 'react-router-dom';
@@ -11,8 +17,6 @@ import { useEditAccountModal } from '@/hooks/useEditAccountModal';
 import { getActiveBanStatus } from '@/pages/views/live/active-ban';
 
 const numberFormat = ({ format: value => new Intl.NumberFormat(evidenceLocale()).format(value) });
-
-// Database timestamps without an offset are UTC, just like their offset-bearing counterparts.
 
 // Database timestamps without an offset are UTC, just like their offset-bearing counterparts.
 function recordedDate(value) {
@@ -72,31 +76,26 @@ function countryName(value) {
   catch { return value; }
 }
 
-function vipDescription(vip) {
-  if (!vip) return copy("Kein VIP-Eintrag");
-  if (vip.not_created_by_crcon) return copy("VIP · Ablauf nicht aufgezeichnet");
-  if (vip.expiration === null) return copy("VIP · unbefristet");
-  const expiration = recordedDate(vip.expiration);
-  if (!expiration) return copy("VIP · Ablauf nicht aufgezeichnet");
-  return `${expiration.getTime() > Date.now() ? copy("Bis") : copy("Abgelaufen am")} ${expiration.toLocaleDateString(evidenceLocale(), { dateStyle: 'medium' })}`;
-}
 
 export default function PlayerOverview({ profile, cases = [], caseLoading = false, caseError = null }) {
   const { permissions } = useAuth();
   const canEditAccount = !!permissions?.is_superuser || !!permissions?.permissions?.some(p => p.permission === 'can_edit_player_account');
   const canReadLogs = !!permissions?.is_superuser || !!permissions?.permissions?.some(p => p.permission === 'can_view_historical_logs');
   const { openModal: editAccount, modal: accountDialog } = useEditAccountModal(profile.player_id, profile.account);
+  const playerNotes = usePlayerNotes(profile.player_id);
+  const { t } = useTranslation();
   const currentServer = useGlobalStore(state => state.serverState?.server_number);
   const serverNumber = currentServer ?? profile.server_number;
   const sessions = overviewSessions(profile, { locale: evidenceLocale() });
   const visits = recordedNumber(profile.sessions_count);
   const vip = serverNumber === undefined || serverNumber === null ? null
     : (profile.vips || []).find(entry => String(entry.server_number) === String(serverNumber));
-  const language = languageName(profile.account?.lang || profile.language || profile.lang);
+  const playerLanguage = usePlayerLanguage(profile.player_id);
+  const language = playerLanguage.data?.language === 'de+en' ? t('playerLanguages.bilingual') : languageName(playerLanguage.data?.language);
   const country = countryName(profile.country || profile.account?.country || profile.steaminfo?.country);
   const linkedAccounts = profile.identity?.linked_accounts;
   const flags = Array.isArray(profile.flags) ? profile.flags : [];
-  const notes = (Array.isArray(profile.comments) ? profile.comments : [])
+  const notes = playerNotes.data.slice()
     .filter(note => typeof note.content === 'string' && note.content.trim())
     .sort((a, b) => (recordedDate(b.creation_time)?.getTime() || 0) - (recordedDate(a.creation_time)?.getTime() || 0));
   const latestNote = notes[0];
@@ -114,7 +113,7 @@ export default function PlayerOverview({ profile, cases = [], caseLoading = fals
     [copy("Gesamtspielzeit"), playtime(profile.total_playtime_seconds), true],
     [copy("Besuche"), visits === null ? copy('Nicht aufgezeichnet') : numberFormat.format(visits), true],
     [sessions.some(session => !session.started) ? copy("Zuletzt erfasste Sitzung") : copy("Letzte Sitzung"), lastSessionLabel(sessions[0], { translate: copy })],
-    [copy("Erste Erfassung"), recordedDate(profile.created)?.toLocaleDateString(evidenceLocale(), { dateStyle: 'medium' }) || copy('Nicht aufgezeichnet'), false, true],
+    [copy("Erste Erfassung"), dateTime(profile.created), false, true],
   ];
   const openCases = recordedCases.filter(c => ['new', 'claimed'].includes(c.status));
   const priorityCases = [...openCases, ...recordedCases.filter(c => !['new', 'claimed'].includes(c.status))];
@@ -130,13 +129,17 @@ export default function PlayerOverview({ profile, cases = [], caseLoading = fals
           <CommunityRow label={copy("Spielname")}>{profile.soldier?.name || profile.names?.[0]?.name || copy('Nicht aufgezeichnet')}</CommunityRow>
           <CommunityRow label={copy("Kontoname")}>{profile.account?.name || copy('Nicht aufgezeichnet')}</CommunityRow>
           {profile.soldier?.clan_tag && <CommunityRow label={copy("Clan-Tag")}>{profile.soldier.clan_tag}</CommunityRow>}
-          <CommunityRow label={copy("Kontosprache")}>{language || copy('Nicht aufgezeichnet')}</CommunityRow>
+          <CommunityRow label={t('playerLanguages.language')}>{language || copy('Nicht aufgezeichnet')}</CommunityRow>
           {country && <CommunityRow label={copy("Land")}>{country}</CommunityRow>}
           <CommunityRow label={copy("Mitgliedschaft")}>{profile.account?.is_member === true ? copy("Mitglied") : profile.account?.is_member === false ? copy("Keine Mitgliedschaft erfasst") : copy('Nicht aufgezeichnet')}</CommunityRow>
-          <CommunityRow label={serverNumber == null ? 'VIP' : copy("VIP · Server {{value0}}", {value0: serverNumber})}>{serverNumber == null ? copy("Server nicht aufgezeichnet") : vipDescription(vip)}</CommunityRow>
+
+        </Box>
+        <Box component="section" aria-label={t('playerDrawer.summary.vipStatus')} sx={{ minWidth: 0, '& .MuiStack-root': { flexWrap: 'wrap', rowGap: 1 } }}>
+          <Typography component="h3" variant="subtitle2" sx={{ mb: 1 }}>{t('playerDrawer.summary.vipStatus')}</Typography>
+          <VipList vip={vip} otherVips={(profile.vips || []).filter(entry => entry !== vip)} />
         </Box>
         <Stack direction="row" flexWrap="wrap" gap={1}>
-          {canEditAccount && <Button variant="outlined" onClick={editAccount} sx={{ minHeight: 44 }}>{copy("Kontosprache ändern")}</Button>}
+          {canEditAccount && <Button variant="outlined" onClick={editAccount} sx={{ minHeight: 44 }}>{copy('Spielersprache ändern')}</Button>}
           {canReadLogs && <Button component={RouterLink} to="logs" sx={{ minHeight: 44 }}>{copy("Protokolle öffnen")}</Button>}
         </Stack>
         {Array.isArray(linkedAccounts) && linkedAccounts.length > 0 && <Box sx={{ minWidth: 0, '& .MuiStack-root': { flexWrap: 'wrap' } }}>
@@ -153,10 +156,16 @@ export default function PlayerOverview({ profile, cases = [], caseLoading = fals
           {watched && <Chip size="small" color="warning" variant="outlined" label={copy("Auf der Beobachtungsliste")} />}
           {!isBanned && !isBlacklisted && !watched && <Typography variant="body2" color="text.secondary">{copy("Keine aktiven Einschränkungen")}</Typography>}
         </Stack>
-        {watched && profile.watchlist.reason && <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{profile.watchlist.reason}</Typography>}
-        {flags.length > 0 && <Box><FlagList player={profile} flags={flags} showAdd={false} />
-          {flags.filter(flag => flag.comment).map((flag, index) => <Typography key={index} variant="body2" sx={{ overflowWrap: 'anywhere' }}>{flag.comment}</Typography>)}
+        {profile.watchlist && <Box component="section" aria-label={t('playerDrawer.summary.watchlist')} sx={{ overflowWrap: 'anywhere' }}>
+          <Typography component="h3" variant="subtitle2" sx={{ mb: 1 }}>{t('playerDrawer.summary.watchlist')}</Typography>
+          <WatchlistList watchlist={profile.watchlist} />
         </Box>}
+        <Box component="section" aria-label={t('playerDrawer.summary.flags')}>
+          <Typography component="h3" variant="subtitle2" sx={{ mb: 1 }}>{t('playerDrawer.summary.flags')}</Typography>
+          <Box sx={{ '& .MuiStack-root': { flexWrap: 'wrap', rowGap: 1 } }}><FlagList player={profile} flags={flags} /></Box>
+          {flags.filter(flag => flag.comment).map((flag, index) => <Typography key={index} variant="body2" sx={{ overflowWrap: 'anywhere' }}>{flag.comment}</Typography>)}
+        </Box>
+        {playerNotes.error && <Alert severity="warning">{copy('Die Spielernotizen sind derzeit nicht verfügbar.')}</Alert>}
         {latestNote && <Box><Typography component="h3" variant="subtitle2">{copy("Adminnotiz")}</Typography>
           <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{latestNote.content}</Typography>
           <Typography variant="caption" color="text.secondary">{latestNote.by || copy("Autor nicht aufgezeichnet")} · {dateTime(latestNote.creation_time)}</Typography>
@@ -176,8 +185,8 @@ export default function PlayerOverview({ profile, cases = [], caseLoading = fals
               </>}
         </Box>
         <Stack direction="row" flexWrap="wrap" gap={2}>
-          <Link component={RouterLink} to="comments" sx={{ minHeight: 44, display: 'inline-flex', alignItems: 'center' }}>{copy("Spielernotizen öffnen")}</Link>
-          <Link component={RouterLink} to="messages" sx={{ minHeight: 44, display: 'inline-flex', alignItems: 'center' }}>{copy("Nachrichten öffnen")}</Link>
+          <Link component={RouterLink} to="activity?source=notes" sx={{ minHeight: 44, display: 'inline-flex', alignItems: 'center' }}>{copy("Spielernotizen öffnen")}</Link>
+          <Link component={RouterLink} to="activity?source=messages" sx={{ minHeight: 44, display: 'inline-flex', alignItems: 'center' }}>{copy("Nachrichten öffnen")}</Link>
         </Stack>
       </Stack>
     </Box>
@@ -197,6 +206,10 @@ export default function PlayerOverview({ profile, cases = [], caseLoading = fals
           <Typography variant="body2" color="text.secondary">{session.durationSeconds !== null ? playtime(session.durationSeconds) : session.endLabel ? copy("Dauer nicht eindeutig") : copy("Ende nicht aufgezeichnet")}</Typography>
         </Stack>)}
       </Stack> : <Typography variant="body2" color="text.secondary">{copy("Keine Spielsitzungen aufgezeichnet.")}</Typography>}
+      <Typography variant="body2" color="text.secondary" sx={{ mt: 2 }}>
+        {copy('Letzte Namenserfassung')}: {formatRecordedNameDate(profile.names?.[0]?.last_seen, { locale: evidenceLocale(), translate: copy })}
+      </Typography>
+      <Typography variant="caption" color="text.secondary">{copy('Eine Namenserfassung ist kein Nachweis einer Spielsitzung.')}</Typography>
     </Box>
     {accountDialog}
   </Stack>;
