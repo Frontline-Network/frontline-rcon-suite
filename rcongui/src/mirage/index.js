@@ -817,6 +817,15 @@ export function makeServer({ environment = "development" } = {}) {
               headers: { "Content-Type": "application/json" },
             });
       });
+      this.post("/edit_player_account", (schema, request) => {
+        if (getDemoRole() === "viewer") return new Response(403, {}, { failed: true, error: "Permission required" });
+        const payload = JSON.parse(request.requestBody || "{}");
+        const player = demoPlayerRecords.find(entry => entry.player_id === payload.player_id);
+        if (!player) return new Response(404, {}, { failed: true, error: "Player not found" });
+        player.account = { ...player.account, ...Object.fromEntries(
+          ['name', 'discord_id', 'is_member', 'country', 'lang'].filter(key => key in payload).map(key => [key, payload[key]])) };
+        return ok(true);
+      });
       this.get("/get_player_messages", () => ok([]));
       this.get("/get_player_comments", (schema, request) => {
         const playerId = request.queryParams.player_id;

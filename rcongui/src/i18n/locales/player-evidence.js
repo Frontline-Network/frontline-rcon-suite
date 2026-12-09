@@ -335,7 +335,18 @@ export const playerEvidenceCopy = {
     "Notiz zum Spieler": "Notiz zum Spieler",
     "Fallereignis": "Fallereignis",
     "Verknüpft: {{value0}}{{value1}}": "Verknüpft: {{value0}}{{value1}}",
-    "Beweise": "Beweise"
+    "Beweise": "Beweise",
+    "Spieler & Konto": "Spieler & Konto",
+    "Alle Kontodaten": "Alle Kontodaten",
+    "Spielname": "Spielname",
+    "Kontoname": "Kontoname",
+    "Clan-Tag": "Clan-Tag",
+    "Kontosprache ändern": "Kontosprache ändern",
+    "Moderationsstatus": "Moderationsstatus",
+    "Keine aktiven Einschränkungen": "Keine aktiven Einschränkungen",
+    "Offene Vorfälle": "Offene Vorfälle",
+    "Spielernotizen öffnen": "Spielernotizen öffnen",
+    "Nachrichten öffnen": "Nachrichten öffnen"
   },
   "en": {
     "Die Anfrage konnte nicht abgeschlossen werden.": "The request could not be completed.",
@@ -672,7 +683,18 @@ export const playerEvidenceCopy = {
     "Notiz zum Spieler": "Note about player",
     "Fallereignis": "Case event",
     "Verknüpft: {{value0}}{{value1}}": "Linked: {{value0}}{{value1}}",
-    "Beweise": "Evidence"
+    "Beweise": "Evidence",
+    "Spieler & Konto": "Player & account",
+    "Alle Kontodaten": "All account details",
+    "Spielname": "In-game name",
+    "Kontoname": "Account name",
+    "Clan-Tag": "Clan tag",
+    "Kontosprache ändern": "Change account language",
+    "Moderationsstatus": "Moderation status",
+    "Keine aktiven Einschränkungen": "No active restrictions",
+    "Offene Vorfälle": "Open incidents",
+    "Spielernotizen öffnen": "Open player notes",
+    "Nachrichten öffnen": "Open messages"
   },
   "fr": {
     "Die Anfrage konnte nicht abgeschlossen werden.": "La demande n’a pas pu être effectuée.",
@@ -1009,6 +1031,17 @@ export const playerEvidenceCopy = {
     "Notiz zum Spieler": "Note sur le joueur",
     "Fallereignis": "Événement du dossier",
     "Verknüpft: {{value0}}{{value1}}": "Associé : {{value0}}{{value1}}",
-    "Beweise": "Preuves"
+    "Beweise": "Preuves",
+    "Spieler & Konto": "Joueur et compte",
+    "Alle Kontodaten": "Toutes les informations du compte",
+    "Spielname": "Nom en jeu",
+    "Kontoname": "Nom du compte",
+    "Clan-Tag": "Tag de clan",
+    "Kontosprache ändern": "Modifier la langue du compte",
+    "Moderationsstatus": "État de modération",
+    "Keine aktiven Einschränkungen": "Aucune restriction active",
+    "Offene Vorfälle": "Incidents ouverts",
+    "Spielernotizen öffnen": "Ouvrir les notes du joueur",
+    "Nachrichten öffnen": "Ouvrir les messages"
   }
 };

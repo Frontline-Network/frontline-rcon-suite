@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { useRevalidator } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { cmd } from "@/utils/fetchUtils";
@@ -34,6 +35,7 @@ const languageOptions = ISO6391.getLanguages(ISO6391.getAllCodes()).map((lang) =
 
 export function useEditAccountModal(playerId, currentAccountData) {
   const { i18n } = useTranslation();
+  const revalidator = useRevalidator();
   const language = i18n.resolvedLanguage || "en";
   const c = accountCopy(language);
   const regions = new Intl.DisplayNames([language], { type: "region" });
@@ -100,6 +102,7 @@ export function useEditAccountModal(playerId, currentAccountData) {
       setSubmitStatus('success');
       // Invalidate and refetch player profile data
       queryClient.invalidateQueries({ queryKey: ['player-profile', playerId] });
+      revalidator.revalidate();
       // Close dialog after a short delay
       setTimeout(() => {
         setOpen(false);
