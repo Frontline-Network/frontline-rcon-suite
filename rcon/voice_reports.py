@@ -501,18 +501,6 @@ def _send(api, pid, body):
 def _pc_slot(sess, event, now):
     """A simple reply must belong to just one question in this witness session."""
     voice = event.payload["voice"]
-    assistance = sess.scalars(select(AdminIncidentEvent).join(AdminIncident).where(
-        AdminIncident.server_number == event.incident.server_number,
-        AdminIncident.reporter_id == voice["witness_id"],
-        AdminIncidentEvent.event_type == "report_assistance",
-        AdminIncidentEvent.payload["reporter_session"].as_integer() == voice["witness_session"],
-        AdminIncidentEvent.payload["round_id"].as_string() == event.payload["round_id"],
-    )).all()
-    for other in assistance:
-        p = other.payload
-        if p.get("status") in {"awaiting_delivery", "awaiting_answer"} or (
-            p.get("question_sent_at") and (p.get("messages") or [{}])[-1].get("role") == "assistant"):
-            return None  # Never overlap an unnumbered player-support question.
     v = AdminIncidentEvent.payload["voice"]
     previous = sess.scalars(
         select(AdminIncidentEvent)
@@ -684,10 +672,6 @@ def advance(api, server, event_id, context):
     with admin.enter_session() as sess:
         admin.votes.lock(sess, server)
         event = sess.get(AdminIncidentEvent, event_id)
-        if event and not discord_question:
-            event.incident.events.append(AdminIncidentEvent(actor=admin.ACTOR, event_type="voice_delivery",
-                payload={"text": body, "status": "sent" if sent else "unknown", "purpose": key,
-                         "template_version": "voice-runtime-1", "route": "game"}, created_at=admin.utc(time.time())))
         if not event or event.payload["status"] != "voice":
             return
         v = event.payload["voice"]
@@ -762,7 +746,7 @@ def _announced(voice, word):
 
 
 def _answer(
-    server, case, player_id, working, context, at, *, by_event=False, bare_word=None, reply_text=None
+    server, case, player_id, working, context, at, *, by_event=False, bare_word=None
 ):
     if not enabled(server) or type(working) is not bool or not player_id:
         return False
@@ -812,9 +796,6 @@ def _answer(
 
             keep_or_simulate(sess, event, now)
         _replace(event, answer_at=now, answer="working" if working else "still_silent")
-        event.incident.events.append(AdminIncidentEvent(actor="player:" + str(player_id), event_type="voice_reply",
-            payload={"text": reply_text or bare_word or ("yes" if working else "no"), "working": working,
-                     "status": "accepted", "observed_at": stamp}, created_at=admin.utc(now)))
         if working:
             _final(
                 sess,
@@ -950,7 +931,6 @@ def handle_chat(api, log, server):
                 admin.read_context(api),
                 stamp,
                 bare_word=word,
-                reply_text=text,
             )
         except Exception:
             admin.logger.exception(
@@ -972,7 +952,6 @@ def handle_chat(api, log, server):
                 short[1].lower() in {"ja", "yes", "oui", "tak"},
                 admin.read_context(api),
                 stamp,
-                reply_text=text,
             )
         return True
     clarification = re.fullmatch(
@@ -1007,7 +986,6 @@ def handle_chat(api, log, server):
             admin.read_context(api),
             stamp,
             by_event=True,
-            reply_text=text,
         )
     else:
         _command_hint(server, log)
@@ -1094,7 +1072,7 @@ def flush_messages(api, server):
         if p["key"] == "clarify":
             msg += "\n" + render(sess, "pc_clarify", p["locale"], case=str(case.id))
         job_id, recipient = job.id, p["recipient"]
-        job.payload = {**p, "status": "sending", "text": msg, "template_version": "voice-runtime-1"}
+        job.payload = {**p, "status": "sending"}
 
     sent = _send(api, recipient, msg)
     with admin.enter_session() as sess:
@@ -1102,6 +1080,3 @@ def flush_messages(api, server):
         job = sess.get(AdminIncidentEvent, job_id)
         if job and job.payload["status"] == "sending":
             job.payload = {**job.payload, "status": "sent" if sent else "unknown"}
-            job.incident.events.append(AdminIncidentEvent(actor=admin.ACTOR, event_type="voice_delivery",
-                payload={"text": msg, "status": job.payload["status"], "purpose": job.payload["key"],
-                         "template_version": "voice-runtime-1", "route": "game"}, created_at=admin.utc(time.time())))

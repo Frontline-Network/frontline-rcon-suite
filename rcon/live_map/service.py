@@ -229,10 +229,8 @@ def run(stop_event=None):
                 first_seen.setdefault(player["player_id"], now)
             if frame["round_start"] is not None:
                 for raw in LogsHistory().iter_range(stop=5000, page_size=250):
-                    if float(raw.get("timestamp_ms") or 0) / 1000 < now - 900:
-                        continue
                     event = normalize_event(raw, frame["round_id"], frame["round_start"], now)
-                    if event and event["id"] not in events:
+                    if event and event["time"] >= now - 900 and event["id"] not in events:
                         attach_event_position(event, recent)
                         events[event["id"]] = event
                         frame["events"].append(event)
@@ -244,7 +242,7 @@ def run(stop_event=None):
             if settings["detection_enabled"] and frame["quality"]["round_confirmed"]:
                 frame["detections"] = evaluate_gameplay_patterns(
                     events.values(), recent, now, frame["round_id"], first_seen,
-                    settings["detection_profile"], bool(frame.get("calibration", {}).get("verified")),
+                    settings["detection_profile"], (frame.get("calibration") or {}).get("verified") is True,
                 )
                 storage.upsert_detections(server, frame["detections"], now)
             duration = time.monotonic() - started

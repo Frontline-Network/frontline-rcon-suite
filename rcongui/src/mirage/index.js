@@ -1,6 +1,7 @@
 import vipRewardDefaults from "./state/vip-rewards.json";
 import { createServer, Response } from "miragejs";
 import { registerPlayerLanguages } from "./routes/player-languages";
+import { registerPlayerEvidence } from './routes/player-evidence';
 // Snapshot of get_api_documentation from this source tree (2026-10-03).
 // Used only by the fake preview; production always requests its own backend.
 import apiDocumentation from "./data/api-documentation.json";
@@ -287,6 +288,7 @@ export function makeServer({ environment = "development" } = {}) {
 
     routes() {
       this.urlPrefix = process.env.REACT_APP_API_URL;
+      registerPlayerEvidence(this, demoPlayerRecords);
 
       // A complete, deterministic shell for visual development and demos.
       this.get("/is_logged_in", () => {
@@ -535,27 +537,6 @@ export function makeServer({ environment = "development" } = {}) {
         templates: [],
       });
       this.get("/report-admin/v1/config", reportAdminResponse);
-      let assistanceConfig = {
-        enabled: false, mode: "shadow", forum_enabled: false, forum_id: "", forum_tags: {},
-        profile: null, approved_digest: "", approved_by: "", approved_at: null,
-        max_questions: 2, response_seconds: 120, reminder_seconds: 60,
-        admin_update_seconds: 300, max_model_calls: 6, new_actions_enabled: false,
-      };
-      const assistanceResponse = () => ok({ config: assistanceConfig, can_enable_actions: getDemoRole() !== "viewer", open_states: {} });
-      this.get("/discord/v1/assistance/config", assistanceResponse);
-      this.put("/discord/v1/assistance/config", (_schema, request) => {
-        assistanceConfig = JSON.parse(request.requestBody);
-        return assistanceResponse();
-      });
-      this.post("/discord/v1/assistance/profile-draft", (_schema, request) => ok({ profile: {
-        version: 1, public_knowledge: [{ id: "help", question: "Wo stehen die Regeln?", answer: "Die Regeln stehen auf unserer Website.", source: JSON.parse(request.requestBody).source }], internal_rules: [],
-      }, approved: false }));
-      this.post("/discord/v1/assistance/approve", (_schema, request) => {
-        const profile = JSON.parse(request.requestBody).profile;
-        profile.version = (assistanceConfig.profile?.version || 0) + 1;
-        assistanceConfig = { ...assistanceConfig, profile, approved_digest: `demo-approved-${profile.version}`, approved_by: "Demo Admin", approved_at: Date.now() / 1000 };
-        return assistanceResponse();
-      });
       this.put("/report-admin/v1/config", (_schema, request) => {
         demoReportAdmin = JSON.parse(request.requestBody);
         return reportAdminResponse();

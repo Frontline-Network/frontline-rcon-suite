@@ -126,3 +126,17 @@ test("number fields keep an operator draft while typing", async ({ page }) => {
   await shell.getByRole("button", { name: "Zurücksetzen" }).click();
   await expect(interval).toHaveValue("20");
 });
+
+test("history shows all six cards and their votes", async ({ page }) => {
+  const main = await openDemoPage(page, "/settings/maps/votemap", {
+    query: { demo_six_map_votes: "1" },
+  });
+  const history = main.locator(
+    'section[aria-labelledby="vote-history-heading"]'
+  );
+  const rows = history.getByTestId("votemap-history-row");
+
+  await expect(rows).toHaveCount(6);
+  await expect(rows.nth(4)).toHaveText("5. Cam Ranh Port3");
+  await expect(rows.nth(5)).toHaveText("6. Thanh Hòa Bridge1");
+});

@@ -19,7 +19,7 @@ from rcon.maps import Environment, Faction, GameMode, Layer, Map, Orientation, T
 logger = getLogger(__name__)
 
 # Bump this whenever a new game build changes or removes an HLLV identifier.
-HLLV_LEGACY_CATALOG_VERSION = "2026.12.06.1"
+HLLV_LEGACY_CATALOG_VERSION = "2026.12.08.1"
 
 
 @dataclass(frozen=True)
@@ -33,9 +33,8 @@ class _MapDefinition:
 
 
 _MAP_DEFINITIONS = (
-    # Pre-release support follows the launch maps' day-layer conventions.
-    # Verify Khe Sanh's sector orientation against the released map.
-    _MapDefinition("wdevg", "WDEV_G", "Khe Sanh", "KHE", "Khe Sanh", Orientation.VERTICAL),
+    # KHE_L_LayoutMeta: five X columns, two Y rows; US HQs west, NVA east.
+    _MapDefinition("wdevg", "WDEV_G", "Khe Sanh", "KHE", "Khe Sanh", Orientation.HORIZONTAL),
     _MapDefinition("wdeve", "WDEV_E", "Cam Ranh Port", "CAM", "Cam Ranh", Orientation.HORIZONTAL),
     _MapDefinition("wdevd", "WDEV_D", "Đăk Tô Airfield", "DAK", "Đăk Tô", Orientation.HORIZONTAL),
     _MapDefinition("wdevc", "WDEV_C", "Huế Outskirts", "HUE", "Huế", Orientation.VERTICAL),

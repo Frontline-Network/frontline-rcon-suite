@@ -249,3 +249,11 @@ class ReleaseHighlightSelectionTests(TestCase):
             with self.subTest(installed=installed):
                 self.assertIsNone(self.select(installed, *history))
         self.assertIsNone(current_highlight_release({"status": "ready", "releases": []}))
+
+    def test_prepared_note_cannot_announce_current_or_inherited_highlights(self):
+        for highlights in (None, {"schema_version": 1}):
+            channel = {"status": "ready", "releases": [
+                {"tag_name": "v0.9.41", "current": True, "prepared": True, "highlights": highlights},
+                {"tag_name": "v0.9.36", "highlights": {"schema_version": 1}},
+            ]}
+            self.assertIsNone(current_highlight_release(channel))

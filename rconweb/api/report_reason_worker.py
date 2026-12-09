@@ -92,7 +92,7 @@ def process_one(http):
                 else event.incident_id
             ),
             server_number=server,
-            message=event.payload.get("analysis_message") or event.incident.raw_message,
+            message=event.incident.raw_message,
             roster=[
                 {
                     "name": str(p.get("name") or p.get("player_name") or ""),
@@ -201,9 +201,6 @@ def run():
             try:
                 close_old_connections()
                 busy = process_one(http)
-                if not busy:
-                    from api.report_assistance_worker import process_one as assist
-                    busy = assist(http)
             except Exception as exc:
                 logger.warning("Report reason worker failed: %s", type(exc).__name__)
                 busy = False

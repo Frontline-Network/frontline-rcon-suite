@@ -14,8 +14,10 @@ from sqlalchemy import and_, or_, select
 
 from api.discord_capabilities import decrypt_capability
 from api.models import DiscordReportIntegration
+from rcon.admin_incidents import _report_access, IncidentNotFound
 from rcon.incident_settings import ai_moderation_enabled, discord_reports_enabled
 from rcon.models import (
+    AdminIncident,
     AdminIncidentDiscordDelivery,
     AdminIncidentEvent,
     ModerationAnalysisRecord,
@@ -96,12 +98,12 @@ class Command(BaseCommand):
             from api.report_reason_worker import run as reason_loop
 
             Thread(target=reason_loop, name="report-reason", daemon=True).start()
-            from api.voice_player_worker import run as player_loop
-            Thread(target=player_loop, name="voice-player-delivery", daemon=True).start()
             if os.getenv("FRONTLINE_VOICE_REPORT_SERVERS", "").strip():
                 from api.voice_translation_worker import run as translation_loop
+                from api.voice_player_worker import run as player_loop
 
                 Thread(target=translation_loop, name="voice-translation", daemon=True).start()
+                Thread(target=player_loop, name="voice-player-delivery", daemon=True).start()
         active_sleep, maximum_idle_sleep = self._poll_intervals(
             moderation_only=moderation_only
         )
@@ -158,6 +160,7 @@ class Command(BaseCommand):
             if deliver_events:
                 rows = session.execute(
                     select(AdminIncidentEvent, AdminIncidentDiscordDelivery)
+                    .join(AdminIncident, AdminIncident.id == AdminIncidentEvent.incident_id)
                     .outerjoin(
                         AdminIncidentDiscordDelivery,
                         AdminIncidentDiscordDelivery.event_id
@@ -166,6 +169,7 @@ class Command(BaseCommand):
                     .where(
                         AdminIncidentEvent.created_at >= delivery_started_at,
                         AdminIncidentEvent.event_type != "action_started",
+                        AdminIncident.case_details.is_(None),
                         or_(
                             AdminIncidentDiscordDelivery.id.is_(None),
                             and_(
@@ -184,7 +188,10 @@ class Command(BaseCommand):
                     )
                     session.add(delivery)
                     session.flush()
-                incident = event.incident
+                try:
+                    incident = _report_access(event.incident, session=session)
+                except IncidentNotFound:
+                    continue  # Promoted after the pending-event query.
                 incident_context = incident_context_by_id.get(incident.id)
                 if incident_context is None:
                     analysis_record = session.execute(
@@ -200,21 +207,6 @@ class Command(BaseCommand):
                             analysis_record.analysis
                         )
                     incident_payload = incident.to_dict(include_events=True)
-                    from rcon.report_assistance import config as assistance_config, summary as assistance_summary
-                    assistance_cfg = assistance_config(session, incident.server_number)
-                    assistance = assistance_summary(incident)
-                    if assistance:
-                        incident_payload["assistance"] = assistance
-                        assistance_event = next(e for e in incident.events if e.event_type == "report_assistance")
-                        incident_payload["case_evidence"] = assistance_event.payload.get("evidence", [])
-                    if assistance_cfg.forum_enabled:
-                        incident_payload["case_forum"] = {"enabled": True,
-                            "forum_id": assistance_cfg.forum_id, "tags": assistance_cfg.forum_tags}
-                    if not incident_payload.get("case_evidence"):
-                        assessment = (incident_payload.get("report_admin") or {}).get("assessment") or {}
-                        incident_payload["case_evidence"] = [{"id": f.get("log_id") or "live", "observed_at": f.get("at"),
-                            "text": f.get("body") or f"{f.get('type')}: {f.get('name')} → {f.get('victim_name')} ({f.get('weapon') or ''})"}
-                            for f in assessment.get("timeline", [])[:30]]
                     incident_payload["moderation_policy"] = integration.policy or {}
                     ai_config = dict(integration.ai_config or {})
                     if not ai_moderation_enabled():
@@ -242,20 +234,6 @@ class Command(BaseCommand):
                     )
                     incident_context_by_id[incident.id] = incident_context
                 server_name, game, analysis, incident_payload = incident_context
-                assistance = incident_payload.get("assistance") or {}
-                if assistance.get("duplicate_of"):
-                    delivery.delivered_at = now
-                    delivery.updated_at = now
-                    continue
-                if assistance.get("intent") == "pending" and assistance.get("status") not in {"waiting_admin", "cancelled"}:
-                    # Preserve the event until classification: routine help must
-                    # not create a moderation case merely by racing the model.
-                    delivery.next_attempt_at = now + timedelta(seconds=2)
-                    continue
-                if assistance.get("intent") == "help" and assistance.get("status") not in {"waiting_admin", "cancelled"} and incident.status != "claimed":
-                    delivery.delivered_at = now
-                    delivery.updated_at = now
-                    continue
                 envelope = IncidentEventEnvelope(
                     installation_id=str(integration.installation_id),
                     event_id=event.id,
@@ -280,7 +258,7 @@ class Command(BaseCommand):
                             ),
                         },
                         json=envelope.model_dump(mode="json"),
-                        timeout=30 if incident_payload.get("case_forum") else 10,
+                        timeout=10,
                     )
                     response.raise_for_status()
                 except requests.RequestException as exc:

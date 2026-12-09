@@ -1,0 +1,32 @@
+services:
+  evidence-db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: evidence
+      POSTGRES_USER: evidence
+      POSTGRES_PASSWORD: ${EVIDENCE_DB_PASSWORD:?Set a database password}
+    volumes: [evidence-db:/var/lib/postgresql/data]
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U evidence -d evidence']
+      interval: 5s
+      retries: 20
+  evidence:
+    build:
+      context: ..
+      dockerfile: evidence_service/Dockerfile
+    restart: unless-stopped
+    read_only: true
+    ports: ['127.0.0.1:8098:8080']
+    depends_on:
+      evidence-db: {condition: service_healthy}
+    environment:
+      EVIDENCE_DATABASE_URL: postgresql+psycopg2://evidence:${EVIDENCE_DB_PASSWORD}@evidence-db/evidence
+      EVIDENCE_OPERATOR_TOKEN: ${EVIDENCE_OPERATOR_TOKEN:?Set a random operator token}
+      EVIDENCE_ENCRYPTION_KEY: ${EVIDENCE_ENCRYPTION_KEY:?Set a Fernet key}
+      EVIDENCE_GOOGLE_CLIENT_ID: ${EVIDENCE_GOOGLE_CLIENT_ID:?Set the operator OAuth client}
+      EVIDENCE_GOOGLE_CLIENT_SECRET: ${EVIDENCE_GOOGLE_CLIENT_SECRET:?Set the operator OAuth secret}
+      EVIDENCE_GOOGLE_REDIRECT_URI: ${EVIDENCE_GOOGLE_REDIRECT_URI:?Set the central HTTPS callback}
+      EVIDENCE_DRIVE_ROOT_FOLDER: ${EVIDENCE_DRIVE_ROOT_FOLDER:-}
+volumes:
+  evidence-db:

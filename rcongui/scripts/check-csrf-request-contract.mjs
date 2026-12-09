@@ -13,10 +13,12 @@ function sourceFiles(path) {
   });
 }
 
-// Raw fetch is deliberately limited to audited, read-only external requests
+// Raw fetch is deliberately limited to audited external requests
 // plus the implementation of fetchWithCsrf itself. All CRCON API calls must go
 // through fetchWithCsrf so future features cannot silently omit the token.
 const allowedRawFetchFiles = new Set([
+  // Google upload capabilities use PUT without CRCON credentials; policy is tested separately.
+  "src/features/player-evidence/google-upload.mjs",
   "src/utils/fetchUtils.js",
   "src/serviceWorker.js",
   // Reads only the same-origin static language chunk manifest; no API write.

@@ -160,6 +160,41 @@ def select_releases(catalog, installed):
     return result[:30]
 
 
+def select_bundled_releases(snapshot, installed):
+    """A prepared note is readable only on its exact installed image version.
+
+    It is not a published release and cannot supply an automatic spotlight.
+    Never pass prepared metadata through the remote/cached release path.
+    """
+    releases = select_releases(snapshot["releases"], installed)
+    if releases:
+        return releases
+    prepared = snapshot.get("prepared_release")
+    if not isinstance(prepared, dict) or prepared.get("tag_name") != installed:
+        return []
+    version = parse_version(installed)
+    if not version:
+        return []
+    try:
+        prepared_at = datetime.fromisoformat(prepared["prepared_at"].replace("Z", "+00:00"))
+        if prepared_at > datetime.now(timezone.utc) or prepared_at.tzinfo is None:
+            return []
+    except (KeyError, AttributeError, TypeError, ValueError):
+        return []
+    body = prepared.get("body")
+    if not isinstance(body, str) or not body.strip() or len(body) > 100_000:
+        return []
+    # Use the preparation time only to bound published history. Do not invent a
+    # publication date or treat the prepared note's editorial block as approved
+    # for automatic announcement.
+    anchor = {"tag_name": installed, "body": body, "name": prepared.get("name"),
+              "draft": False, "published_at": prepared["prepared_at"],
+              "prerelease": bool(version[1])}
+    entries = select_releases([anchor, *snapshot["releases"]], installed)
+    entries[0].update(published_at=None, highlights=None, prepared=True)
+    return entries
+
+
 def get_channel(installed, frontend_version, cache):
     result = {"installed_version": installed, "frontend_version": frontend_version,
               "status": "unverified", "releases": [], "checked_at": None, "stale": False}
@@ -177,7 +212,7 @@ def get_channel(installed, frontend_version, cache):
         # CI. GitHub's build credential is never copied into the image.
         try:
             snapshot = json.loads(SNAPSHOT_PATH.read_text(encoding="utf-8"))
-            releases = select_releases(snapshot["releases"], installed)
+            releases = select_bundled_releases(snapshot, installed)
             return {**result, "releases": releases, "checked_at": snapshot["checked_at"],
                     "status": "ready" if releases else "no_release", "source": "bundled"}
         except (OSError, ValueError, TypeError, KeyError):

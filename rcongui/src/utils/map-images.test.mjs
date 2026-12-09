@@ -19,6 +19,7 @@ test("resolves every HLLV map from current and legacy map identifiers", () => {
     ["d", "WDEV_D"],
     ["e", "WDEV_E"],
     ["f", "WDEV_F"],
+    ["g", "WDEV_G"],
   ]) {
     assert.equal(
       resolveMapImageName({ id: `wdev${suffix}_warfare_day` }),
@@ -37,7 +38,11 @@ test("each shipped map resolves to the matching live-map artwork", () => {
   for (const name of names.filter((file) => file.endsWith(".webp"))) {
     const id = name.slice(0, -5);
     const { image, headquarters, grid } = getLiveMapArtwork({ map: { id } });
-    if (id.startsWith("wdev_")) {
+    if (id === "wdev_g") {
+      assert.equal(image, "/tac-maps/wdev_g.webp");
+      assert.equal(headquarters, null); // HQs are part of the prepared image.
+      assert.equal(grid, false);
+    } else if (id.startsWith("wdev_")) {
       assert.equal(image, `/tac-maps/${name}`);
       assert.equal(headquarters, `/live-maps/${id}-hq.svg`);
       assert.ok(files.has(`${id}-hq.svg`));
@@ -87,6 +92,7 @@ test("resolves dedicated tactical artwork for every HLLV map", () => {
     ["d", "Đăk Tô Airfield"],
     ["e", "Cam Ranh Port"],
     ["f", "Thanh Hòa Bridge"],
+    ["g", "Khe Sanh"],
   ]) {
     assert.equal(
       resolveTacticalMapImageName({
@@ -106,4 +112,25 @@ test("preserves the existing tactical-map naming for non-HLLV maps", () => {
 
   assert.equal(resolveTacticalMapImageName(layer), "carentan.webp");
   assert.equal(getTacticalMapImageSrc(layer), "/tac-maps/carentan.webp");
+});
+
+test("Khe Sanh artwork matches warfare, offensive, legacy and name-only responses", () => {
+  for (const layer of [
+    ...["warfare", "domination", "conquest", "offensiveus", "offensivenva"].map(
+      (mode) => ({ id: `wdevg_${mode}_day` })
+    ),
+    { id: "wdevg_offensive_us_day" },
+    { id: "wdevg_offensive_nva_day" },
+    { name: "WDEV_G" },
+    { map: { id: "WDEV_G" } },
+    { pretty_name: "Khe Sanh Warfare" },
+    { image_name: "unknown-day.webp", map: { name: "KHE SANH" } },
+  ]) {
+    assert.equal(getMapImageSrc(layer), "/maps/wdev_g-day.webp");
+    assert.equal(getMapIconSrc(layer), "/maps/icons/wdev_g-day.webp");
+    assert.equal(getTacticalMapImageSrc(layer), "/tac-maps/wdev_g.webp");
+    assert.deepEqual(getLiveMapArtwork(layer), {
+      image: "/tac-maps/wdev_g.webp", headquarters: null, grid: false,
+    });
+  }
 });

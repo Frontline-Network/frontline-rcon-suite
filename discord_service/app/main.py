@@ -21,7 +21,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from nacl.exceptions import BadSignatureError
 from nacl.signing import VerifyKey
 from pydantic import BaseModel, ConfigDict, Field, HttpUrl
-from sqlalchemy import delete, func, select, and_, or_
+from sqlalchemy import delete, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -43,13 +43,12 @@ from .contracts import (
     ModerationSource,
     PlayerNameAnalysisBatchEnvelope,
 )
-from .db import Base, engine, session_dependency, migrate_incident_language, initialize_schema
+from .db import Base, engine, session_dependency, migrate_incident_language
 from .discord_client import DiscordClient, render_message
 from .discord_http import DiscordHTTPPoolMiddleware, discord_http_lifespan
 from .voice_translation import build_translation_router
 from . import player_panel
 from .models import (
-    ForumCase,
     EventReceipt,
     IncidentMessage,
     InstallationGuildBinding,
@@ -62,7 +61,7 @@ from .security import decrypt, derive_capability, digest, encrypt, matches
 from .report_reason import analyze_report_reason, PROMPT_VERSION as REPORT_REASON_VERSION
 from .report_reason_contract import ReportReasonRequest
 
-initialize_schema(engine)
+Base.metadata.create_all(engine)
 migrate_incident_language(engine)
 app = FastAPI(
     title="Frontline CRCON Discord Service", version="1.0.0",
@@ -1047,10 +1046,7 @@ def receive_event(
             IncidentMessage.incident_id == envelope.incident_id,
         ).with_for_update()
     ).scalar_one_or_none()
-    forum_case = session.scalar(select(ForumCase).where(
-        ForumCase.installation_id == integration.installation_id,
-        ForumCase.incident_id == envelope.incident_id))
-    if (mapping and envelope.incident_revision < mapping.last_revision) or (forum_case and envelope.event_id < forum_case.last_event_id):
+    if mapping and envelope.incident_revision < mapping.last_revision:
         session.add(
             EventReceipt(
                 idempotency_key=idempotency_key,
@@ -1098,26 +1094,18 @@ def receive_event(
         ai_unavailable=unavailable,
         selected_subject_id=selected_subject_id,
     )
-    delivery_channel = mapping.channel_id if mapping else integration.channel_id
-    forum_config = envelope.incident.get("case_forum") or {}
-    use_forum = bool(forum_config.get("enabled") and (forum_case or mapping is None))
     try:
-        if use_forum:
-            from .case_dossier import project
-            delivery_channel, message_id = project(session, integration, envelope, message_payload, DiscordClient())
-        elif forum_case and not forum_config.get("enabled"):
-            from .case_dossier import fallback
-            delivery_channel = integration.channel_id
-            message_id = fallback(session, integration, forum_case, message_payload, DiscordClient(), envelope)
-        else:
-            message_id = DiscordClient().upsert(
-                delivery_channel, message_payload, mapping.message_id if mapping else None)
+        message_id = DiscordClient().upsert(
+            integration.channel_id,
+            message_payload,
+            mapping.message_id if mapping else None,
+        )
         # Ballots only edit the central case. A terminal failure/dry run needs a
         # new admin alert (editing a Discord card does not notify subscribers).
         report_admin_attention = (
             envelope.event_type in {"report_admin_manual", "report_admin_unknown", "report_admin_dry_run"}
         )
-        if not use_forum and (report_admin_attention or envelope.event_type in {
+        if (report_admin_attention or envelope.event_type in {
             "leadership_vote_cancelled", "leadership_vote_rejected",
             "leadership_vote_unknown", "leadership_vote_dry_run",
         }) and envelope.incident.get("status") not in {"resolved", "dismissed"}:
@@ -1147,7 +1135,7 @@ def receive_event(
             installation_id=envelope.installation_id,
             incident_id=envelope.incident_id,
             message_id=message_id,
-            channel_id=delivery_channel,
+            channel_id=integration.channel_id,
             last_revision=envelope.incident_revision,
             discord_language=(envelope.incident.get("discord_language") if _supported_language(envelope.incident.get("discord_language")) else "de"),
             analysis_id=str(envelope.incident.get("analysis_id") or "") or None,
@@ -1168,7 +1156,6 @@ def receive_event(
         session.add(mapping)
     else:
         mapping.message_id = message_id
-        mapping.channel_id = delivery_channel
         mapping.last_revision = max(mapping.last_revision, envelope.incident_revision)
         if _supported_language(envelope.incident.get("discord_language")):
             mapping.discord_language = envelope.incident["discord_language"]
@@ -1676,23 +1663,6 @@ async def discord_interaction(
             return await player_response
         return player_response
     custom_id = str((payload.get("data") or {}).get("custom_id") or "")
-    if payload.get("type") == 3 and custom_id.startswith("open-cases:"):
-        from .case_dossier import open_cases
-        from .case_interactions import handle as handle_case
-        _, installation_id, page_text = custom_id.split(":", 2)
-        integration = session.get(Integration, installation_id)
-        if not integration or not integration.enabled or integration.guild_id != str(payload.get("guild_id")) or integration.channel_id != str(payload.get("channel_id")):
-            return {"type": 4, "data": {"content": "Integration nicht gefunden.", "flags": 64}}
-        try:
-            content, cases = open_cases(session, integration, int(page_text))
-            if cases:
-                member = payload.get("member") or {}
-                user = member.get("user") or {}
-                actor = {"discord_id": str(user.get("id", "")), "display_name": str(user.get("username", "Admin")), "role_ids": member.get("roles", [])}
-                handle_case("history", payload, integration, cases[0].incident_id, 1, actor, _crcon_post)
-            return {"type": 4, "data": {**content, "flags": 64}}
-        except (ValueError, httpx.HTTPError):
-            return {"type": 4, "data": {"content": "Fallübersicht nicht verfügbar.", "flags": 64}}
     if payload.get("type") == 3 and custom_id.startswith("confirm:"):
         handle = custom_id.split(":", 1)[1]
         relay = session.get(PreparedActionRelay, handle)
@@ -1709,7 +1679,6 @@ async def discord_interaction(
             or expires_at is None
             or expires_at <= now
             or relay.actor_id != actor_id
-            or str(payload.get("guild_id") or "") != relay.guild_id
         ):
             return {
                 "type": 4,
@@ -1725,8 +1694,6 @@ async def discord_interaction(
             )
         ).scalar_one_or_none()
         confirm_language = confirm_mapping.discord_language if confirm_mapping else fallback_language
-        if str(payload.get("channel_id") or "") != (confirm_mapping.channel_id if confirm_mapping else relay.channel_id):
-            return {"type": 4, "data": {"content": "Fall-Zuordnung stimmt nicht überein.", "flags": 64}}
         integration = session.get(Integration, relay.installation_id)
         if integration is None or not integration.enabled:
             return {
@@ -1800,7 +1767,6 @@ async def discord_interaction(
     input_error: str | None = None
     selected_template_id: str | None = None
     selected_subject_id: str | None = None
-    recommended_action: str | None = None
     if payload.get("type") == 3 and subject_match:
         operation = "select_subject"
         incident_id, revision = subject_match.groups()
@@ -1847,20 +1813,9 @@ async def discord_interaction(
             # moderators should not need to know or type an internal DB ID.
             modal_values["blacklist_id"] = 0
         match = True
-    elif re.fullmatch(r"(?:note-modal|history|close-modal:(?:finish|trash)):[0-9a-f-]{36}:\d+(?::\d+)?", custom_id):
-        parts = custom_id.split(":")
-        if parts[0] == "close-modal":
-            operation, incident_id, revision = parts[1:4]
-        else:
-            operation = "note_save" if parts[0] == "note-modal" else "history"
-            incident_id, revision = parts[1:3]
-        rows = (payload.get("data") or {}).get("components") or []
-        modal_values = {str(c.get("custom_id")): str(c.get("value") or "").strip()
-                        for row in rows for c in row.get("components", [])}
-        match = payload.get("type") == (3 if operation == "history" else 5)
     else:
         match = re.fullmatch(
-            r"(action|dismiss|trash|manual|finish|logs|note|history|cancel_leadership_vote):"
+            r"(action|dismiss|trash|manual|finish|logs|cancel_leadership_vote):"
             r"([0-9a-f-]{36}):(\d+)(?::([a-z_]+))?",
             custom_id,
         )
@@ -1871,9 +1826,9 @@ async def discord_interaction(
     guild_id = str(payload.get("guild_id") or "")
     channel_id = str(payload.get("channel_id") or "")
     integration = session.execute(
-        select(Integration).outerjoin(IncidentMessage, and_(IncidentMessage.installation_id == Integration.installation_id, IncidentMessage.incident_id == incident_id)).where(
+        select(Integration).where(
             Integration.guild_id == guild_id,
-            or_(and_(Integration.channel_id == channel_id, IncidentMessage.id.is_(None)), IncidentMessage.channel_id == channel_id),
+            Integration.channel_id == channel_id,
             Integration.enabled.is_(True),
         )
     ).scalar_one_or_none()
@@ -1889,9 +1844,6 @@ async def discord_interaction(
         )
     ).scalar_one_or_none()
     interaction_language = mapping.discord_language if mapping else fallback_language
-    # Actual signed thread/guild/case binding was checked above. CRCON retains
-    # its original strict paired-channel capability boundary for rollback.
-    channel_id = integration.channel_id
     if input_error:
         errors = {
             "text": ("Un texte ou un motif est requis.", "Ein Text oder Grund ist erforderlich."),
@@ -1910,14 +1862,6 @@ async def discord_interaction(
         ),
         "role_ids": [str(value) for value in member.get("roles") or []],
     }
-    if operation in {"note", "note_save", "history"} or (operation in {"finish", "trash"} and payload.get("type") == 3 and forum_case_for_mapping(session, mapping)):
-        from .case_interactions import handle as handle_case
-        try:
-            return handle_case(operation, payload, integration, incident_id, revision, actor, _crcon_post,
-                page=int(custom_id.rsplit(":", 1)[1]) if operation == "history" and custom_id.count(":") == 3 else 0,
-                values=modal_values)
-        except httpx.HTTPError as exc:
-            return {"type": 4, "data": {"content": _crcon_interaction_error(exc, interaction_language), "flags": 64}}
     message = payload.get("message") or {}
     has_subject_selector = any(
         str(component.get("custom_id") or "").startswith(f"subject:{incident_id}:")
@@ -2012,6 +1956,25 @@ async def discord_interaction(
                 "flags": 64,
             },
         }
+    if operation == "action" and custom_id.startswith("action:"):
+        try:
+            claimed = _claim_from_first_button(
+                integration,
+                interaction_id=str(payload.get("id")),
+                guild_id=guild_id,
+                channel_id=channel_id,
+                incident_id=incident_id,
+                revision=int(revision),
+                actor=actor,
+                payload={"via": "first_button", "button": recommended_action},
+            )
+            revision = str(claimed["revision"])
+        except (httpx.HTTPError, KeyError, TypeError, ValueError) as exc:
+            if isinstance(exc, httpx.HTTPError):
+                message = _crcon_interaction_error(exc, interaction_language)
+            else:
+                message = "CRCON n’a pas confirmé la prise en charge." if interaction_language == "fr" else "CRCON hat die Übernahme nicht bestätigt."
+            return {"type": 4, "data": {"content": message, "flags": 64}}
     if operation == "action" and payload.get("type") != 5:
         # Prefill only; the admin must enter a reason and submit the action.
         # No model/report-assessment result ever executes a cheat ban.
@@ -2072,6 +2035,16 @@ async def discord_interaction(
         return _action_modal(incident_id, revision, recommended_action, duration_hours=duration_hours, language=interaction_language)
     if operation == "logs":
         try:
+            claimed = _claim_from_first_button(
+                integration,
+                interaction_id=str(payload.get("id")),
+                guild_id=guild_id,
+                channel_id=channel_id,
+                incident_id=incident_id,
+                revision=int(revision),
+                actor=actor,
+                payload={"via": "first_button", "button": "logs"},
+            )
             log_response = _crcon_post(
                 f"{integration.crcon_base_url}/api/discord/v1/incidents/logs",
                 headers={
@@ -2121,10 +2094,7 @@ async def discord_interaction(
         "message" if recommended_action == "message_reporter" else recommended_action
     )
     transition_payload = {}
-    if custom_id.startswith("close-modal:"):
-        feedback = modal_values.get("text", "")[:500]
-        transition_payload = {"feedback": feedback, "notify_reporter": bool(feedback)}
-    elif operation == "manual":
+    if operation == "manual":
         transition_payload = {"mode": "manual", "via": "first_button"}
     elif operation == "trash":
         transition_payload = {"reason": "wrong_player", "notify_reporter": False}
@@ -2312,11 +2282,3 @@ def player_notification(
 
 
 app.include_router(build_translation_router(_integration_for_capability, _check_rate_limit, session_dependency))
-from .report_assistance import build_router as build_assistance_router
-app.include_router(build_assistance_router(_integration_for_capability, _check_rate_limit))
-
-
-def forum_case_for_mapping(session, mapping):
-    return mapping is not None and session.scalar(select(ForumCase.id).where(
-        ForumCase.installation_id == mapping.installation_id,
-        ForumCase.incident_id == mapping.incident_id)) is not None

@@ -24,7 +24,7 @@ def current_highlight_release(channel):
     releases = channel.get("releases", [])
     current = next((release for release in releases if release.get("current")), None)
     installed = parse_version(current.get("tag_name")) if current else None
-    if not installed:
+    if not installed or current.get("prepared"):
         return None
     if current.get("highlights"):
         return current

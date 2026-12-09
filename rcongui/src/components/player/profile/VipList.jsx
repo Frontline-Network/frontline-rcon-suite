@@ -27,8 +27,9 @@ const VipList = ({ vip, otherVips }) => {
 const VipEntry = ({ vip }) => {
   const { t } = useTranslation();
   // vip.expiration is null if the VIP expiration is set indefinitely
-  const expiration = dayjs(vip.expiration);
-  const isActive = expiration === null ? true : expiration.isAfter(dayjs());
+  const indefinite = vip.expiration === null;
+  const expiration = indefinite ? null : dayjs(vip.expiration);
+  const isActive = indefinite || expiration.isAfter(dayjs());
   // When the VIP is not created by CRCON, there is player.vip = true but no vip record entry exists
   const isNotCreatedByCrcon = vip.not_created_by_crcon;
 
@@ -46,7 +47,7 @@ const VipEntry = ({ vip }) => {
         />
       </div>
       <Typography variant="body2" component="span">
-        {isActive ? t("playerDrawer.summary.validUntil") : t("playerDrawer.summary.expiredSince")} {dayjs(vip.expiration).format("LLL")}
+        {indefinite ? t("records.vips.indefinite") : <>{isActive ? t("playerDrawer.summary.validUntil") : t("playerDrawer.summary.expiredSince")} {expiration.format("LLL")}</>}
       </Typography>
     </Stack>
   );

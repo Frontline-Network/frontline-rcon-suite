@@ -224,10 +224,20 @@ const router = createBrowserRouter([
               {
                 path: "",
                 lazy: lazyPage(() =>
-                  import("./pages/records/players/[playerId]/[detail]")
+                  import("./features/player-evidence/Workbench")
                 ),
                 errorElement: <RouteError />,
               },
+              ...['cases', 'evidence', 'activity', 'history', 'identity'].map(section => ({
+                path: section,
+                lazy: lazyPage(() => import('./features/player-evidence/Workbench'), {
+                  mapComponent: module => function PlayerCaseRoute() {
+                    const Component = module.default;
+                    return <Component section={section} />;
+                  },
+                }),
+                errorElement: <RouteError />,
+              })),
               {
                 path: ":detail",
                 lazy: lazyPage(() =>

@@ -1,6 +1,9 @@
 # Compose files are templated now
 compose.yaml
 !discord_service/compose.yaml
+!evidence_service/compose.yaml
+evidence_service/*.sqlite
+evidence.sqlite
 db_data/
 .env
 dev.env

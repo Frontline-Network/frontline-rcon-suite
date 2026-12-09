@@ -9,7 +9,7 @@ import pytest
 from rcon.commands import HLLVServerCtl
 from rcon.game.hll.profile import HLL_PROFILE
 from rcon.game.hllv.profile import HLLV_PROFILE
-from rcon.maps import GameMode, Team
+from rcon.maps import GameMode, Orientation, Team
 from rcon.types import GameEnum, ServerInfo
 from tests.test_game_profiles import _response, _session
 
@@ -64,3 +64,18 @@ def test_vietnam_labels_remain_scoped_to_vietnam(label):
 def test_unknown_game_mode_is_not_silently_treated_as_offensive():
     with pytest.raises(ValueError):
         HLLV_PROFILE.parse_game_mode("Future unknown mode")
+
+
+@pytest.mark.parametrize("mode", ["warfare", "domination", "conquest", "offensiveus", "offensivenva"])
+def test_khe_sanh_uses_the_horizontal_sector_axis_from_game_assets(mode):
+    # KHE_L_LayoutMeta has five X columns and two Y rows; US HQs are west,
+    # NVA HQs east. Vertical would block the HQ edges in the objective preview.
+    layer_id = f"wdevg_{mode}_day"
+    controller = HLLVServerCtl(ServerInfo(game=GameEnum.HLL_VIETNAM), Mock())
+    controller.exchange = Mock(side_effect=[
+        _response(_session(layer_id, MODE_LABELS[mode][0])),
+        _response({"mAPS": [{"iD": layer_id}], "currentIndex": 0}),
+    ])
+    state = controller.get_gamestate()
+    for field in ("current_map", "next_map"):
+        assert state[field]["map"]["orientation"] is Orientation.HORIZONTAL

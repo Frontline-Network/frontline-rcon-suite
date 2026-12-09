@@ -112,6 +112,7 @@ export default function Updates() {
     document.getElementById("main-content")?.scrollTo({ top: 0 });
   };
   const date = (value) => {
+    if (!value) return "—";
     const parsed = new Date(value);
     return Number.isNaN(parsed.getTime())
       ? "—"

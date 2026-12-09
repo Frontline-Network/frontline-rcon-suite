@@ -9,6 +9,7 @@ from sqlalchemy import exists, select
 from api.models import MobileDevice
 from api.mobile_settings import mobile_installation_id, mobile_integration_enabled
 from rcon.models import (
+    AdminIncident,
     AdminIncidentEvent,
     AdminIncidentPushDelivery,
     enter_session,
@@ -139,9 +140,11 @@ class Command(BaseCommand):
                 events = (
                     session.execute(
                         select(AdminIncidentEvent)
+                        .join(AdminIncident, AdminIncident.id == AdminIncidentEvent.incident_id)
                         .where(
                             AdminIncidentEvent.created_at >= device.created_at,
                             AdminIncidentEvent.event_type != "action_started",
+                            AdminIncident.case_details.is_(None),
                             ~pending_delivery,
                         )
                         .order_by(AdminIncidentEvent.id.asc())

@@ -21,6 +21,9 @@ class Command(BaseCommand):
 
     def _worker_specs(self):
         specs = []
+        if os.getenv('PLAYER_EVIDENCE_ENABLED', '').lower() == 'true':
+            from api.management.commands.player_evidence_worker import Command as EvidenceCommand
+            specs.append(('player-evidence', EvidenceCommand(), {}))
         if mobile_integration_enabled() and os.getenv("MOBILE_PUSH_RELAY_URL", ""):
             specs.append(("mobile-push", MobileCommand(), {}))
         if discord_reports_enabled():

@@ -21,7 +21,7 @@ class LeadershipMigrationTests(TestCase):
     def test_single_head_and_safe_defaults(self):
         self.assertEqual(
             MigrationLoader(connection).graph.leaf_nodes("api"),
-            [("api", "0041_user_appearance_default")],
+            [("api", "0042_player_evidence_access")],
         )
         self.assertFalse(LeadershipVoteUserConfig().enabled)
         self.assertEqual(LeadershipVoteUserConfig().mode, "dry_run")

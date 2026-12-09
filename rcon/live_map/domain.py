@@ -134,6 +134,8 @@ def segment_break(previous, current, previous_time, current_time, units_per_mete
 
 
 def normalize_event(log, round_id, round_start, now):
+    if not isinstance(log, dict):
+        return None
     action = str(log.get("action", "")).upper()
     if action not in {"KILL", "TEAM KILL"}:
         return None

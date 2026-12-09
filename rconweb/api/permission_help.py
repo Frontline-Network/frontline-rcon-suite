@@ -32,6 +32,7 @@ CATEGORIES_FR = {
 
 # resource: readable title, the concrete object being read/changed, category
 RESOURCES = {
+    "player_evidence": ("Spielerakten und Belege", "die permanenten Spielerfälle, Belege und ihre Chronik", "players"),
     "auto_broadcast_config": ("Automatische Broadcasts", "die Zeitpläne und Regeln automatischer Servernachrichten", "messages"),
     "auto_settings": ("Automatische Serverprofile", "die Bedingungen und Werte automatisch angewendeter Serverprofile", "automation"),
     "autobalance_enabled": ("Automatischer Teamausgleich", "den Aktivierungszustand des spielinternen Teamausgleichs", "maps"),
@@ -139,6 +140,10 @@ RESOURCES = {
 
 # action: title, concrete effect, category. These override generic resource verbs.
 ACTIONS = {
+    "manage_player_evidence": ("Spielerfälle bearbeiten", "Legt permanente Spielerfälle an und bearbeitet Zuordnung, Notizen und Entscheidungen. Erlaubt allein weder Upload noch Export oder Beleglöschung.", "players"),
+    "upload_player_evidence": ("Belege hinzufügen", "Fügt Dateien, Links und Protokollauszüge zu Spielerfällen hinzu. Protokollauszüge benötigen zusätzlich das Recht zum Lesen der Protokolle.", "players"),
+    "export_player_evidence": ("Spielerfälle exportieren", "Exportiert Fallinformationen und Belegverweise. Originaldateien bleiben über den geschützten Originalabruf erreichbar.", "players"),
+    "delete_player_evidence": ("Originalbelege entfernen", "Macht Originalbelege unzugänglich und veranlasst ihre Entfernung aus dem Speicher. Begründung und Chronik bleiben erhalten.", "players"),
     "edit_player_soldier": ("Soldatenprofil bearbeiten", "Ändert die Soldatendetails eines Spielers.", "players"),
     "edit_player_account": ("Spielkonto bearbeiten", "Ändert die in CRCON gespeicherten Spielkontodetails.", "players"),
     "disband_squad": ("Trupp auflösen", "Löst einen bestehenden Trupp auf dem Spielserver auf.", "players"),
@@ -218,7 +223,7 @@ ACTIONS = {
     "control_eventador_events": ("Eventador-Partie steuern", "Bereitet Schritte der Eventador-Spielsteuerung vor und führt sie aus.", "integrations"),
 }
 
-SENSITIVE = {"run_raw_commands", "perma_ban_players", "remove_all_vips", "add_admin_roles", "manage_all_mobile_devices", "change_current_map", "toggle_services", "restart_webserver"}
+SENSITIVE = {"export_player_evidence", "delete_player_evidence", "run_raw_commands", "perma_ban_players", "remove_all_vips", "add_admin_roles", "manage_all_mobile_devices", "change_current_map", "toggle_services", "restart_webserver"}
 SENSITIVE_RESOURCES = {"steam_config", "server_name_change_config", "discord_webhooks", "rcon_connection_settings_config"}
 MODELS = {"user": "Benutzerkonten", "group": "Benutzergruppen", "permission": "Berechtigungsdatensätze", "logentry": "Django-Verwaltungsprotokolle", "contenttype": "Django-Modelltypen", "session": "Anmeldesitzungen", "djangoapikey": "API-Schlüssel", "steamplayer": "Spielkonto-Verknüpfungen", "mobiledevice": "Mobile Geräte"}
 
@@ -330,6 +335,20 @@ def permission_help(permission, german=True, language=None):
             description += " Autorisation système interne ; inutile pour l'assistance ou la modération des joueurs. Vérifiez les attributions existantes avant toute modification."
             if permission.content_type.model == "contenttype":
                 description += " Django gère automatiquement ces références de modèles. Les modifier peut endommager les associations d'autorisations."
+    if code.endswith("_player_evidence"):
+        if language == "fr":
+            description += " Nécessite aussi l’accès au profil, la consultation des preuves et l’activation de la fonction par l’opérateur."
+        elif german:
+            description += " Benötigt zusätzlich Profilzugriff, Beleganzeige und die Freischaltung der Funktion durch den Betreiber."
+        else:
+            descriptions = {
+                "can_view_player_evidence": "Read permanent player cases, evidence and their audit timeline. This permission alone does not allow changes.",
+                "can_manage_player_evidence": "Create and edit permanent player cases, assignment, notes and decisions. Does not grant upload, export or evidence removal.",
+                "can_upload_player_evidence": "Add files, links and log excerpts to player cases. Log excerpts also require log-reading permission.",
+                "can_export_player_evidence": "Export case details and evidence references. Original files remain available through authenticated original retrieval.",
+                "can_delete_player_evidence": "Make original evidence inaccessible and request its removal from storage. The reason and audit timeline are retained.",
+            }
+            description = descriptions.get(code, description) + " Also requires profile access, evidence-view permission and operator activation of the feature."
     return {"id": str(permission.pk), "code": f"{permission.content_type.app_label}.{code}", "title": title,
             "description": description, "category": CATEGORIES_FR[category] if language == "fr" else CATEGORIES[category][0 if german else 1], "kind": kind,
             "sensitive": sensitive, "documented": known, "internal": internal, "aliases": aliases}

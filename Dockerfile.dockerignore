@@ -33,3 +33,4 @@
 **/*.dump
 **/*.tar
 **/*.gz
+!evidence_policy.py
