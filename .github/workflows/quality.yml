@@ -268,6 +268,17 @@ jobs:
         run: docker compose -f docker-compose.dev.yml up -d postgres redis
       - name: Exercise stable promotion in a disposable registry
         run: TEST_LOCAL_RELEASE_REGISTRY=1 PYTHONPATH=. python -m unittest tests.test_release_registry
+      - name: Verify evidence migration and old-code retention without skips
+        env:
+          TEST_POSTGRES_DSN: postgresql+psycopg2://rcon:rcon_dev@localhost:5432/rcon
+        run: |
+          PYTHONPATH=. pytest -v --junitxml=test-results/player-evidence-postgres.xml tests/test_player_evidence_migration_postgres.py
+          python - <<'PY'
+          import xml.etree.ElementTree as ET
+          report = ET.parse('test-results/player-evidence-postgres.xml').getroot()
+          assert len(report.findall('.//testcase')) == 5, 'Expected all five evidence PostgreSQL regressions'
+          assert not any(report.findall('.//' + tag) for tag in ('skipped', 'failure', 'error')), 'Evidence migration regressions must pass without skips'
+          PY
       - name: perform database migrations
         run: |
           export HLL_DB_URL=postgresql://${HLL_DB_USER}:${HLL_DB_PASSWORD}@${HLL_DB_HOST}:${HLL_DB_HOST_PORT}/${HLL_DB_NAME}
@@ -299,17 +310,6 @@ jobs:
           PYTHONPATH=. python -m django test api.test_live_view --settings=rconweb.rconweb.test_settings --verbosity=1
           PYTHONPATH=. python -m django test api.test_leadership_vote --settings=rconweb.rconweb.test_settings --verbosity=1
           PYTHONPATH=. python ./rconweb/manage.py test api.test_eventador_control --settings=rconweb.eventador_test_settings --verbosity=1
-      - name: Verify evidence migration and old-code retention without skips
-        env:
-          TEST_POSTGRES_DSN: postgresql+psycopg2://rcon:rcon_dev@localhost:5432/rcon
-        run: |
-          PYTHONPATH=. pytest -v --junitxml=test-results/player-evidence-postgres.xml tests/test_player_evidence_migration_postgres.py
-          python - <<'PY'
-          import xml.etree.ElementTree as ET
-          report = ET.parse('test-results/player-evidence-postgres.xml').getroot()
-          assert len(report.findall('.//testcase')) == 5, 'Expected all five evidence PostgreSQL regressions'
-          assert not any(report.findall('.//' + tag) for tag in ('skipped', 'failure', 'error')), 'Evidence migration regressions must pass without skips'
-          PY
       - name: Run previously skipped DST regression without skips
         run: |
           export HLL_DB_URL=postgresql://${HLL_DB_USER}:${HLL_DB_PASSWORD}@${HLL_DB_HOST}:${HLL_DB_HOST_PORT}/${HLL_DB_NAME}

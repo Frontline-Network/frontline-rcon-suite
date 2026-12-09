@@ -75,11 +75,12 @@ def test_legacy_serialization_blocks_concurrent_private_promotion(monkeypatch):
     from threading import Thread
     from sqlalchemy.exc import OperationalError
     from sqlalchemy.orm import Session
-    from rcon import admin_incidents
-    from rcon.models import AdminIncident, AdminIncidentEvent, AdminIncidentSubject
     dsn = os.getenv('TEST_POSTGRES_DSN')
     if not dsn:
         pytest.skip('requires disposable PostgreSQL')
+    monkeypatch.setenv('HLL_MAINTENANCE_CONTAINER', '1')
+    from rcon import admin_incidents
+    from rcon.models import AdminIncident, AdminIncidentEvent, AdminIncidentSubject
     schema = 'player_evidence_race_' + uuid4().hex
     root = create_engine(dsn)
     with root.begin() as connection:
