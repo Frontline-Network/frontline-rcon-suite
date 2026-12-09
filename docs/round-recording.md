@@ -57,3 +57,8 @@ preservation, a pre-existing poisoned cache and a legitimately empty round.
 Each case owns an isolated database schema and cache namespace, uses synthetic
 data and never connects to a gameserver. API unit tests and browser tests cover
 processing-to-ready in DE/EN/FR, empty finished rounds and explicit refresh.
+
+Rebuild defaults copy only stored score/level/unit-history fields. Historical
+ORM rows have no transient `p_unit`, `p_coord`, `status` or `names` fields.
+Stored kills-and-assists and deaths-and-redeploys are preserved separately from
+raw kills/deaths. Regression tests cover absent live fields and null defaults.

@@ -186,8 +186,8 @@ try:
             c.execute(text("ALTER TABLE map_history DROP COLUMN stats_revision"))
             for i,(end,score) in enumerate([(True,'{"Allied":0,"Axis":0}'),(True,None),(False,'{"Allied":5,"Axis":0}'),(True,'null')],start=1):
                 c.execute(text("""INSERT INTO map_history(id,creation_time,start,"end",server_number,map_name,result,game_layout,cap_flips,match_time,game)
-                    VALUES (:id,'2026-12-01','2026-12-01',:end,1,'fixture',CAST(:result AS json),'{}','[]',0,1)"""),
-                    {"id":i,"end":datetime(2026,12,2) if end else None,"result":score})
+                    VALUES (:id,'2026-12-01','2026-12-01',:end,1,:map_name,CAST(:result AS json),'{}','[]',0,1)"""),
+                    {"id":i,"map_name":f"fixture-{i}","end":datetime(2026,12,2) if end else None,"result":score})
             before=c.execute(text('SELECT id,result FROM map_history ORDER BY id')).all()
         p=Path(__file__).parents[1]/"alembic/versions/p261209round01_round_stats_revision.py"
         spec=importlib.util.spec_from_file_location("round_migration",p);m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
