@@ -22,7 +22,7 @@ COPY rconweb/ rconweb/
 COPY alembic/ alembic/
 COPY scripts/ scripts/
 COPY docs/releases/ docs/releases/
-COPY alembic.ini entrypoint.sh manage.py LICENSE requirements.lock requirements-vcs.txt ./
+COPY alembic.ini entrypoint.sh manage.py evidence_policy.py LICENSE requirements.lock requirements-vcs.txt ./
 ARG CRCON_VERSION=unknown
 # Immutable image metadata wins over stale compose environment variables.
 RUN printf '%s\n' "$CRCON_VERSION" > /code/release_version

@@ -227,7 +227,7 @@ def http_checks():
             and response.headers.get("Content-Type", "").startswith("application/json")
             else None
         )
-        if expected == 200 and path.startswith("/api/"):
+        if expected == 200 and path.startswith("/api/") and not path.startswith("/api/player-evidence/"):
             assert result is not None and result.get("failed") is False, path
         return result
 
@@ -244,6 +244,10 @@ def http_checks():
     assert login["result"] is True
     assert request("/api/is_logged_in")["result"]["authenticated"] is True
     request("/admin/")
+    if Path("/code/evidence_policy.py").is_file():
+        capabilities = request("/api/player-evidence/v1/capabilities")
+        assert capabilities["enabled"] is False, "Evidence must remain disabled by default"
+        request("/api/player-evidence/v1/cases?player_id=fixture", expected=404)
     preferences = request("/api/get_own_user_appearance")["result"]
     assert (
         preferences["preset"] == "wardogs" and preferences["customAccent"] == "#123456"

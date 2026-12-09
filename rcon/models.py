@@ -1760,7 +1760,7 @@ class AdminIncident(Base):
 
     __tablename__ = "admin_incident"
     # Non-null only after explicit promotion into a permanent player case.
-    case_details: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    case_details: Mapped[dict | None] = mapped_column(JSON(none_as_null=True), nullable=True)
     __table_args__ = (
         CheckConstraint(
             "source IN ('chat', 'manual', 'ai_chat', 'ai_player_name')",

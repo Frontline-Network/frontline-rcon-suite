@@ -20,6 +20,7 @@ from pathlib import Path
 
 LABEL = "frontline.upgrade-rehearsal"
 PROBE = Path(__file__).with_name("upgrade_probe.py")
+EVIDENCE_PROBE = Path(__file__).with_name("player_evidence_upgrade_probe.py")
 
 
 def digest(path):
@@ -198,7 +199,7 @@ class Rehearsal:
         )
         raise RuntimeError(kind + " did not become ready")
 
-    def probe(self, kind, mode):
+    def probe(self, kind, mode, script=PROBE):
         content = self.command(
             [
                 "docker",
@@ -211,7 +212,7 @@ class Rehearsal:
                 "-",
                 mode,
             ],
-            data=PROBE.read_text(),
+            data=script.read_text(),
             timeout=600,
             log=mode + "-probe.private.log",
         )
@@ -414,11 +415,29 @@ class Rehearsal:
             verify_preservation(baseline, result["preservation"], result["preservation"]["image_schema_heads"])
             if stage == "candidate_repeat" and result["preservation"] != self.state["stages"]["candidate"]["preservation"]:
                 raise RuntimeError("Repeated upgrade changed preserved customer data")
+        # Seed new-schema records after the ordinary customer-data preservation
+        # checks. Verify those records survive a real old-image web startup too.
+        self.start("fixture", candidate, env=True, entrypoint="sleep", arguments=["infinity"])
+        evidence = self.probe("fixture", "seed", EVIDENCE_PROBE)
+        enriched_baseline = self.probe("fixture", "snapshot")
+        self.remove("fixture")
         # Code rollback only. Never run old migrations against a new schema.
         self.emit("rollback_started")
         rollback = self.web(self.state["images"]["source"], "rollback")
-        verify_preservation(baseline, rollback["preservation"], self.state["stages"]["candidate"]["preservation"]["image_schema_heads"])
+        verify_preservation(enriched_baseline, rollback["preservation"], self.state["stages"]["candidate"]["preservation"]["image_schema_heads"])
         self.state["stages"]["rollback"] = rollback
+        self.start("fixture", self.state["images"]["source"], env=True, entrypoint="sleep", arguments=["infinity"])
+        old_evidence = self.probe("fixture", "snapshot", EVIDENCE_PROBE)
+        self.remove("fixture")
+        restored = self.web(candidate, "candidate_after_rollback")
+        verify_preservation(enriched_baseline, restored["preservation"], self.state["stages"]["candidate"]["preservation"]["image_schema_heads"])
+        self.start("fixture", candidate, env=True, entrypoint="sleep", arguments=["infinity"])
+        restored_evidence = self.probe("fixture", "snapshot", EVIDENCE_PROBE)
+        self.remove("fixture")
+        if evidence != old_evidence or evidence != restored_evidence:
+            raise RuntimeError("Permanent cases, evidence or audit changed during code rollback")
+        self.state["stages"]["candidate_after_rollback"] = restored
+        self.state["stages"]["player_evidence"] = {"seeded": evidence, "old_image": old_evidence, "restored": restored_evidence}
         self.state["verified_at"] = now()
         self.save()
         receipt = {

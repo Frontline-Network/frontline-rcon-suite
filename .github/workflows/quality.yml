@@ -61,6 +61,24 @@ jobs:
           name: release-integration-results-${{ matrix.version }}
           path: rcongui/release-tests/release-test-results
 
+  test-evidence-broker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: pip install --require-hashes --no-deps -r evidence_service/requirements-test.lock
+      - run: python -m pip check
+      - name: Test broker with isolated fake Drive
+        run: python -m pytest -v evidence_service/tests
+      - name: Build and verify broker runtime without provider access
+        run: |
+          docker build -f evidence_service/Dockerfile -t player-evidence-broker:ci .
+          docker run --rm --network none player-evidence-broker:ci python -m pip check
+          docker run --rm --network none player-evidence-broker:ci python -c "import os; from evidence_service.main import app; from evidence_policy import upload_policy; assert os.getuid() == 10001; assert app"
+
   test-discord-service:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -135,6 +153,7 @@ jobs:
       - run: npm run check:live-view
       - run: npm run check:player-warnings
       - run: npm run check:player-identities
+      - run: node --test src/features/player-evidence/*.test.mjs
       - run: node scripts/check-wardogs-colors.mjs
       - run: node --test src/components/layout/navigation/wardogs-shortcuts.test.mjs src/pages/account/password-client.test.mjs src/pages/documentation/api-reference.test.mjs src/features/updates/highlight-release.test.mjs
       - run: npm run check:live-balance
@@ -280,6 +299,17 @@ jobs:
           PYTHONPATH=. python -m django test api.test_live_view --settings=rconweb.rconweb.test_settings --verbosity=1
           PYTHONPATH=. python -m django test api.test_leadership_vote --settings=rconweb.rconweb.test_settings --verbosity=1
           PYTHONPATH=. python ./rconweb/manage.py test api.test_eventador_control --settings=rconweb.eventador_test_settings --verbosity=1
+      - name: Verify evidence migration and old-code retention without skips
+        env:
+          TEST_POSTGRES_DSN: postgresql+psycopg2://rcon:rcon_dev@localhost:5432/rcon
+        run: |
+          PYTHONPATH=. pytest -v --junitxml=test-results/player-evidence-postgres.xml tests/test_player_evidence_migration_postgres.py
+          python - <<'PY'
+          import xml.etree.ElementTree as ET
+          report = ET.parse('test-results/player-evidence-postgres.xml').getroot()
+          assert len(report.findall('.//testcase')) == 4, 'Expected all four evidence migration regressions'
+          assert not any(report.findall('.//' + tag) for tag in ('skipped', 'failure', 'error')), 'Evidence migration regressions must pass without skips'
+          PY
       - name: Run previously skipped DST regression without skips
         run: |
           export HLL_DB_URL=postgresql://${HLL_DB_USER}:${HLL_DB_PASSWORD}@${HLL_DB_HOST}:${HLL_DB_HOST_PORT}/${HLL_DB_NAME}

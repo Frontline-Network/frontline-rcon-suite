@@ -128,12 +128,12 @@ def cases(request, server):
 
 @endpoint(['GET', 'POST'])
 def case(request, server, case_id):
+    if request.method == 'POST' and not permission(request.user, 'manage'):
+        return JsonResponse({'error': 'Permission required'}, status=403)
     with enter_session() as session:
         current = store.load_case(session, str(case_id), server)
         if request.method == 'GET':
             return store.case_dict(session, current)
-    if not permission(request.user, 'manage'):
-        return JsonResponse({'error': 'Permission required'}, status=403)
     payload = body(request)
     if payload.get('operation') in {'claim', 'unclaim', 'resolved', 'dismissed', 'reopen', 'reassign'}:
         if payload['operation'] in {'resolved', 'dismissed'}:

@@ -35,6 +35,29 @@ The Alembic downgrade deliberately refuses to discard evidence references.
 Prepare an explicit archival/rollback procedure before releasing schema changes;
 disabling the feature flag keeps the stored records intact.
 
+## Data-preserving code rollback
+
+Run the additive migrations even while the feature is disabled: the application
+maps the new nullable column. Revision `p261208evidence01` also installs a
+database delete guard for permanent cases, including empty cases. This protects
+them from the old report-retention worker after a code rollback. Ordinary report
+retention continues to work; deleting an evidence original uses the audited
+evidence deletion workflow rather than deleting its permanent case.
+
+Back up PostgreSQL and Redis and record the previous backend/frontend image
+digests before upgrading. For a code rollback, disable `PLAYER_EVIDENCE_ENABLED`,
+restore the recorded application images and start their web/worker services
+against the upgraded database. Do not start the old maintenance service or run
+old migrations against that schema. Keep the upgraded database and broker data;
+never downgrade this migration or restore an older backup over newly collected
+evidence. Rehearse any full backup restoration on an isolated copy first.
+
+The image upgrade rehearsal seeds synthetic permanent cases, audit entries and
+evidence references after migration, exercises the old retention predicate, then
+checks their exact hashes after starting the previous image and the candidate
+again. It also checks the candidate's authenticated HTTP API with the feature
+disabled. No real Drive connection is used in this rehearsal.
+
 ## Operator-owned Drive service
 
 The central service is in `evidence_service/compose.yaml`. Configure its secrets
