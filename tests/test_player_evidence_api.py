@@ -27,7 +27,7 @@ def call(monkeypatch):
         request = factory.get('/api/player-evidence/v1/cases', {'player_id': 'player-A'}) if method == 'GET' else factory.post(
             '/api/player-evidence/v1/cases', json.dumps(payload or {}), content_type='application/json')
         request._dont_enforce_csrf_checks = not csrf
-        request.user = SimpleNamespace(username='Operator', is_authenticated=authenticated,
+        request.user = SimpleNamespace(username='Operator', is_authenticated=authenticated, is_active=True,
             has_perm=lambda right: right in permissions, has_perms=lambda needed: set(needed).issubset(permissions))
         return view(request, **kwargs)
     return invoke
@@ -96,3 +96,67 @@ def test_authorized_case_mutation_explicitly_crosses_the_private_case_boundary(c
         payload={'operation': 'claim', 'revision': 1}, case_id=uuid4())
     assert response.status_code == 200 and json.loads(response.content)['status'] == 'claimed'
     assert mutation.call_args.kwargs['allow_player_case'] is True
+
+
+@pytest.mark.parametrize('download', [False, True])
+def test_authorized_original_stream_does_not_require_live_map(call, monkeypatch, download):
+    from api.tactical_privacy import TacticalPrivacyMiddleware
+    monkeypatch.setenv('PLAYER_EVIDENCE_ENABLED', 'true')
+    record = {'id': str(uuid4()), 'state': 'ready', 'kind': 'image', 'details': {'mime': 'image/png'}}
+    monkeypatch.setattr(api.store, 'get_evidence', Mock(return_value=record))
+    upstream = Mock(status_code=200, headers={'Content-Type': 'image/png'})
+    upstream.iter_content.return_value = iter([b'original'])
+    monkeypatch.setattr(api, 'broker', Mock(return_value=upstream))
+    permissions = {PROFILE, 'api.can_view_player_evidence'}
+    if download:
+        permissions.add('api.can_export_player_evidence')
+    # Exercise the actual API guard and middleware together, not a forged opt-in flag.
+    def view(request):
+        if download:
+            request.GET = request.GET.copy(); request.GET['download'] = '1'
+        return api.media(request, evidence_id=record['id'])
+    response = call(TacticalPrivacyMiddleware(view), permissions=permissions)
+    assert response.status_code == 200 and b''.join(response.streaming_content) == b'original'
+    assert response['Cache-Control'] == 'private, no-store'
+    assert 'api.can_view_live_map' not in permissions
+    upstream.close.assert_called_once()
+
+
+def test_export_stream_uses_evidence_permissions_through_privacy_middleware(call, monkeypatch):
+    import io, zipfile
+    from contextlib import contextmanager
+    from api.tactical_privacy import TacticalPrivacyMiddleware
+    monkeypatch.setenv('PLAYER_EVIDENCE_ENABLED', 'true')
+    record = {'id': str(uuid4()), 'reason': 'System test', 'case_details': {'title': 'System test'}, 'evidence': []}
+    @contextmanager
+    def session():
+        yield object()
+    monkeypatch.setattr(api, 'enter_session', session)
+    monkeypatch.setattr(api.store, 'load_case', Mock(return_value=object()))
+    monkeypatch.setattr(api.store, 'case_dict', Mock(return_value=record))
+    monkeypatch.setattr(api.store, 'event', Mock())
+    response = call(TacticalPrivacyMiddleware(lambda request: api.export(request, case_id=record['id'])),
+        permissions={PROFILE, 'api.can_export_player_evidence'})
+    assert response.status_code == 200
+    with zipfile.ZipFile(io.BytesIO(b''.join(response.streaming_content))) as zipped:
+        assert json.loads(zipped.read('manifest.json'))['id'] == record['id']
+    assert response['Cache-Control'] == 'private, no-store'
+
+
+def test_unknown_streams_stay_blocked_and_close_upstream(call):
+    from django.http import StreamingHttpResponse
+    from api.tactical_privacy import TacticalPrivacyMiddleware
+    stream = StreamingHttpResponse(iter([b'positions must not leak']))
+    response = call(TacticalPrivacyMiddleware(lambda request: stream), permissions=RIGHTS | {PROFILE})
+    assert response.status_code == 403 and stream.closed
+
+
+def test_missing_view_right_cannot_mark_original_as_authorized(call, monkeypatch):
+    from api.tactical_privacy import TacticalPrivacyMiddleware
+    monkeypatch.setenv('PLAYER_EVIDENCE_ENABLED', 'true')
+    upstream = Mock(side_effect=AssertionError('Unauthorized request must not reach storage'))
+    monkeypatch.setattr(api, 'broker', upstream)
+    response = call(TacticalPrivacyMiddleware(lambda request: api.media(request, evidence_id=uuid4())), permissions={PROFILE})
+    assert response.status_code == 403
+    assert not getattr(response, '_authorized_player_evidence_stream', False)
+    upstream.assert_not_called()

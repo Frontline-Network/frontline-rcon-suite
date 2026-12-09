@@ -84,6 +84,15 @@ on the operator infrastructure, never in the browser or repository:
 - `EVIDENCE_GOOGLE_CLIENT_ID`, `EVIDENCE_GOOGLE_CLIENT_SECRET` and
   `EVIDENCE_GOOGLE_REDIRECT_URI`, matching the central HTTPS callback at
   `/operator/oauth/callback`.
+- `EVIDENCE_UPLOAD_ORIGINS`: JSON mapping each installation UUID to its exact
+  public HTTPS origin, for example `{"<installation-uuid>":"https://rcon3.fln.gg"}`.
+  Configure it before enabling browser uploads and restart the broker after changes.
+  Google binds the CORS headers of final upload/status responses to the origin of
+  the server-side session initialization. Without this setting an upload can arrive
+  in Drive while the browser reports "Failed to fetch"; retrying completion verifies
+  and recovers that original. Existing sessions keep their original binding.
+  The map is controlled by the operator, not customer request headers; origins are
+  installation-specific. Empty configuration preserves non-browser API clients.
 - Optionally `EVIDENCE_DRIVE_ROOT_FOLDER` for the operator's root folder.
 
 Initialize the broker database before starting its HTTP service. With the

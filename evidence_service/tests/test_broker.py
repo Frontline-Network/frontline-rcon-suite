@@ -15,7 +15,7 @@ PNG = b'\x89PNG\r\n\x1a\n' + b'original screenshot'
 
 class FakeDrive:
     def __init__(self):
-        self.files, self.fail_delete = {}, False
+        self.files, self.fail_delete, self.origins = {}, False, []
     def allocate(self):
         return str(uuid.uuid4())
     def folder(self, tenant_id):
@@ -24,7 +24,8 @@ class FakeDrive:
         return 10**12
     def create(self, file_id, folder, object_id, mime):
         self.files[file_id] = {'data': b'', 'mime': mime, 'folder': folder}
-    def resume(self, file_id, mime, size):
+    def resume(self, file_id, mime, size, origin=None):
+        self.origins.append(origin)
         return 'https://www.googleapis.com/upload/test/' + file_id
     def metadata(self, file_id):
         f = self.files[file_id]
@@ -47,6 +48,7 @@ class FakeDrive:
 
 @pytest.fixture
 def broker(tmp_path, monkeypatch):
+    monkeypatch.delenv('EVIDENCE_UPLOAD_ORIGINS', raising=False)
     monkeypatch.setenv('EVIDENCE_OPERATOR_TOKEN', 'o'*48)
     monkeypatch.setenv('EVIDENCE_ENCRYPTION_KEY', Fernet.generate_key().decode())
     drive = FakeDrive()
@@ -170,3 +172,37 @@ def test_format_and_size_limits(broker, mime, size):
     client, _, _, _, provision = broker
     headers, _, _ = provision()
     assert client.post('/v1/uploads', headers=headers, json={'id':str(uuid.uuid4()),'size':size,'mime':mime}).status_code == 400
+
+
+def test_upload_origin_is_operator_configured_and_installation_scoped(tmp_path, monkeypatch):
+    import json
+    from evidence_service.main import upload_origins
+    instance = str(uuid.uuid4())
+    monkeypatch.setenv('EVIDENCE_UPLOAD_ORIGINS', json.dumps({instance: 'https://rcon3.fln.gg'}))
+    assert upload_origins() == {instance: 'https://rcon3.fln.gg'}
+
+
+@pytest.mark.parametrize('origin', ['http://rcon3.fln.gg', 'https://rcon3.fln.gg/',
+    'https://user:secret@rcon3.fln.gg', 'https://*.fln.gg', 'https://rcon3.fln.gg?x=1',
+    'https://rcon3.fln.gg#x', 'https://rcon3.fln.gg\n'])
+def test_upload_origin_rejects_noncanonical_configuration(monkeypatch, origin):
+    import json
+    from evidence_service.main import upload_origins
+    monkeypatch.setenv('EVIDENCE_UPLOAD_ORIGINS', json.dumps({str(uuid.uuid4()): origin}))
+    with pytest.raises(ValueError):
+        upload_origins()
+
+
+def test_resumable_session_binds_origin_without_leaking_to_other_installations(broker, monkeypatch):
+    import json
+    client, app, drive, _, provision = broker
+    first, instance, _ = provision()
+    second, _, _ = provision()
+    monkeypatch.setenv('EVIDENCE_UPLOAD_ORIGINS', json.dumps({instance: 'https://rcon3.fln.gg'}))
+    # Restart application against the same DB, as for a changed operator configuration.
+    restarted = TestClient(create_app(str(app.state.engine.url), drive))
+    for headers in (first, second):
+        response = restarted.post('/v1/uploads', headers={**headers, 'Origin': 'https://untrusted.invalid'},
+            json={'id': str(uuid.uuid4()), 'mime': 'image/png', 'size': len(PNG)})
+        assert response.status_code == 200
+    assert drive.origins == ['https://rcon3.fln.gg', None]
