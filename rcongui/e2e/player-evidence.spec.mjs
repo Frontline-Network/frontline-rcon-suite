@@ -45,6 +45,8 @@ test('enabled player evidence can create a permanent case and retain its note', 
   await expect(page.getByText('Geprüft im kombinierten Kandidaten', { exact: true })).toBeVisible();
   await page.getByRole('tab', { name: 'Beweise', exact: true }).click();
   await expect(page.getByRole('tab', { name: 'Beweise', exact: true })).toHaveAttribute('aria-selected', 'true');
+  expect((await api(page, 'cases?player_id=76561198000000001')).status).toBe(200);
+  await expect(page.getByRole('button', { name: 'Beleg öffnen: Demo: Referenzaufnahme', exact: true })).toBeVisible();
   expect(errors).toEqual([]);
 });
 

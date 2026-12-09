@@ -35,6 +35,12 @@ def now():
     return datetime.now(timezone.utc).isoformat()
 
 
+EVIDENCE_METADATA_KEYS = {
+    'django:api.0042_player_evidence_access', 'content-type:api.playerevidenceaccess',
+    *('permission:api.can_' + right + '_player_evidence' for right in ('view', 'manage', 'upload', 'export', 'delete')),
+}
+
+
 def verify_preservation(before, after, expected_heads):
     """Allow additive schema/defaults while protecting every existing customer row."""
     for table in set(before["hashes"]) | set(after["hashes"]):
@@ -42,6 +48,15 @@ def verify_preservation(before, after, expected_heads):
             continue
         if before["hashes"].get(table) != after["hashes"].get(table):
             raise RuntimeError("Preserved customer table changed: " + table)
+    old_metadata = before.get("schema_additions", {})
+    new_metadata = after.get("schema_additions", {})
+    if set(new_metadata) - set(old_metadata) - EVIDENCE_METADATA_KEYS:
+        raise RuntimeError("Unexpected schema metadata addition")
+    for key, value in old_metadata.items():
+        if new_metadata.get(key) != value:
+            raise RuntimeError("Preserved schema metadata changed: " + key)
+    if "p261208evidence01" in expected_heads and set(new_metadata) != EVIDENCE_METADATA_KEYS:
+        raise RuntimeError("Evidence migration and permission metadata are incomplete")
     if before["counts"] != after["counts"]:
         raise RuntimeError("Preserved customer row counts changed")
     for key, value in before["configuration"].items():

@@ -3,7 +3,9 @@ import { getDemoServerConnection } from '../demo-data';
 
 export function registerPlayerEvidence(server, players) {
   // Match production's disabled default. Opt in only for dedicated UI fixtures.
-  const mode = () => new URLSearchParams(window.location.search).get('demo_player_evidence');
+  // Keep the selected fixture stable when profile tabs drop their query string.
+  const fixtureMode = new URLSearchParams(window.location.search).get('demo_player_evidence');
+  const mode = () => fixtureMode;
   const enabled = () => ['1', 'read', 'denied'].includes(mode());
   const canView = () => enabled() && mode() !== 'denied';
   const protect = (handler, write) => (schema, request) => {

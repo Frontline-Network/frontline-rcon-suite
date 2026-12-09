@@ -66,6 +66,34 @@ class UpgradeRehearsalSafetyTests(unittest.TestCase):
             with self.subTest(after=after), self.assertRaises(RuntimeError):
                 rehearsal.verify_preservation(before, after, ["old"])
 
+    def test_only_reviewed_evidence_metadata_can_be_added_and_existing_rows_remain_exact(self):
+        before = self.preservation()
+        after = deepcopy(before)
+        after['schema_heads'] = ['p261208evidence01']
+        after['schema_additions'] = {key: key + '-hash' for key in rehearsal.EVIDENCE_METADATA_KEYS}
+        rehearsal.verify_preservation(before, after, ['p261208evidence01'])
+        rehearsal.verify_preservation(after, deepcopy(after), ['p261208evidence01'])
+        for key in rehearsal.EVIDENCE_METADATA_KEYS:
+            changed = deepcopy(after)
+            del changed['schema_additions'][key]
+            with self.subTest(missing=key), self.assertRaises(RuntimeError):
+                rehearsal.verify_preservation(before, changed, ['p261208evidence01'])
+            changed = deepcopy(after)
+            changed['schema_additions'][key] = 'changed'
+            with self.subTest(changed=key), self.assertRaises(RuntimeError):
+                rehearsal.verify_preservation(after, changed, ['p261208evidence01'])
+        changed = deepcopy(after)
+        changed['schema_additions']['permission:api.unreviewed'] = 'unexpected'
+        with self.assertRaises(RuntimeError):
+            rehearsal.verify_preservation(before, changed, ['p261208evidence01'])
+        for table in ('auth_permission', 'django_migrations', 'django_content_type', 'auth_group_permissions', 'auth_user_user_permissions'):
+            old = deepcopy(after)
+            old['hashes'][table] = 'original-existing-rows'
+            changed = deepcopy(old)
+            changed['hashes'][table] = 'mutated-existing-rows'
+            with self.subTest(table=table), self.assertRaises(RuntimeError):
+                rehearsal.verify_preservation(old, changed, ['p261208evidence01'])
+
     def test_existing_directory_is_never_used_as_a_new_rehearsal(self):
         with tempfile.TemporaryDirectory() as folder:
             runner = rehearsal.Rehearsal(Path(folder))

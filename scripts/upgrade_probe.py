@@ -88,6 +88,7 @@ def snapshot():
         "message_template",
         "alembic_version",
         "django_migrations",
+        "django_content_type",
     }
     count_tables = {
         "log_lines",
@@ -105,6 +106,16 @@ def snapshot():
     }
     result = {"hashes": {}, "counts": {}, "configuration": {}, "safe_new_configs": []}
 
+    evidence_permissions = {
+        'can_view_player_evidence': 'View private player case files and evidence',
+        'can_manage_player_evidence': 'Create and edit permanent player case files',
+        'can_upload_player_evidence': 'Attach evidence to player case files',
+        'can_export_player_evidence': 'Export player case files and original evidence',
+        'can_delete_player_evidence': 'Remove original evidence with an audited reason',
+    }
+    # Keep every pre-existing row in the ordinary full-table hash. Only these
+    # reviewed additive schema/permission definitions are compared separately.
+    result['schema_additions'] = {}
     class Sink:
         def __init__(self):
             self.digest = hashlib.sha256()
@@ -138,6 +149,21 @@ def snapshot():
                 result["safe_new_configs"].append(key)
         cursor.execute("SELECT version_num FROM alembic_version ORDER BY version_num")
         result["schema_heads"] = [row[0] for row in cursor.fetchall()]
+        for table, query, parameters in (
+            ('django', "SELECT row_to_json(t)::text FROM django_migrations t WHERE app='api' AND name='0042_player_evidence_access'", ()),
+            ('content-type', "SELECT row_to_json(t)::text FROM django_content_type t WHERE app_label='api' AND model='playerevidenceaccess'", ()),
+            ('permission', "SELECT p.codename, p.name, row_to_json(p)::text FROM auth_permission p JOIN django_content_type c ON c.id=p.content_type_id WHERE c.app_label='api' AND c.model='playerevidenceaccess' AND p.codename=ANY(%s) ORDER BY p.codename", (list(evidence_permissions),)),
+        ):
+            cursor.execute(query, parameters)
+            for row in cursor.fetchall():
+                if table == 'permission':
+                    code, name, serialized = row
+                    assert name == evidence_permissions[code], 'Unexpected evidence permission definition'
+                    identity = 'permission:api.' + code
+                else:
+                    serialized = row[0]
+                    identity = 'django:api.0042_player_evidence_access' if table == 'django' else 'content-type:api.playerevidenceaccess'
+                result['schema_additions'][identity] = hashlib.sha256(serialized.encode()).hexdigest()
         for table in sorted(full_tables & tables):
             sink = Sink()
             # Login changes last_login only for our synthetic account. Customer
@@ -147,6 +173,12 @@ def snapshot():
                 where = sql.SQL(" WHERE username <> {} ").format(
                     sql.Literal(os.environ["REHEARSAL_USERNAME"])
                 )
+            if table == 'django_migrations':
+                where = sql.SQL(" WHERE NOT (app='api' AND name='0042_player_evidence_access') ")
+            elif table == 'django_content_type':
+                where = sql.SQL(" WHERE NOT (app_label='api' AND model='playerevidenceaccess') ")
+            elif table == 'auth_permission':
+                where = sql.SQL(" WHERE NOT EXISTS (SELECT 1 FROM django_content_type c WHERE c.id=t.content_type_id AND c.app_label='api' AND c.model='playerevidenceaccess' AND t.codename=ANY({})) ").format(sql.Literal(list(evidence_permissions)))
             query = sql.SQL(
                 "COPY (SELECT row_to_json(t)::text FROM {} t {} "
                 "ORDER BY row_to_json(t)::text) TO STDOUT"
