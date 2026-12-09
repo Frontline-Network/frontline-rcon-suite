@@ -145,6 +145,8 @@ jobs:
       - run: npm run check:admin-actions
       - run: npm run check:permissions
       - run: node --test ../rconweb/static/api/js/formset_handlers.test.cjs
+      - run: node --test src/queries/game-recording-policy.test.mjs
+        working-directory: rcongui
       - run: npm run check:csrf
       - run: npm run check:game-capabilities
       - run: npm run check:polling
@@ -279,6 +281,18 @@ jobs:
           assert len(report.findall('.//testcase')) == 5, 'Expected all five evidence PostgreSQL regressions'
           assert not any(report.findall('.//' + tag) for tag in ('skipped', 'failure', 'error')), 'Evidence migration regressions must pass without skips'
           PY
+      - name: Verify round recording and cache races without skips
+        env:
+          TEST_POSTGRES_DSN: postgresql+psycopg2://rcon:rcon_dev@localhost:5432/rcon
+          TEST_REDIS_URL: redis://localhost:6379/15
+        run: |
+          PYTHONPATH=. pytest -v --junitxml=test-results/round-recording.xml tests/test_round_recording_postgres.py
+          python - <<'PY'
+          import xml.etree.ElementTree as ET
+          report = ET.parse('test-results/round-recording.xml').getroot()
+          assert len(report.findall('.//testcase')) == 8
+          assert not any(report.findall('.//' + tag) for tag in ('skipped', 'failure', 'error')), 'Round recording regressions must pass without skips'
+          PY
       - name: perform database migrations
         run: |
           export HLL_DB_URL=postgresql://${HLL_DB_USER}:${HLL_DB_PASSWORD}@${HLL_DB_HOST}:${HLL_DB_HOST_PORT}/${HLL_DB_NAME}
@@ -303,6 +317,7 @@ jobs:
               tests/test_blacklist_record_reconciliation_postgres.py tests/test_record_profile_projection.py \
               tests/test_cache_background_refresh.py tests/test_webhook_outbox.py \
               tests/test_webhook_legacy.py tests/test_webhook_durable_delivery.py
+          PYTHONPATH=. python -m django test api.test_round_recording --settings=rconweb.rconweb.test_settings --verbosity=1
           PYTHONPATH=. python -m django test api.test_release_updates --settings=rconweb.rconweb.test_settings --verbosity=1
           PYTHONPATH=. python -m django test api.test_release_migrations --settings=rconweb.rconweb.test_settings --verbosity=1
           PYTHONPATH=. python -m django test api.test_account_password api.test_admin_theme api.test_permission_help_fr api.test_permission_workflows api.test_api_descriptions api.test_appearance --settings=rconweb.rconweb.test_settings --verbosity=1

@@ -19,6 +19,17 @@ const fr = {
   ...draft,
   ...frenchCore,
   ...accountInterfaceFr,
+  stats: {
+    ...draft.stats,
+    ...frenchCore.stats,
+    gameDetails: {
+      ...draft.stats.gameDetails,
+      ...frenchCore.stats?.gameDetails,
+      refresh: "Actualiser",
+      processingTitle: "Statistiques en cours de traitement",
+      processingBody: "Les statistiques de la manche sont en cours d’enregistrement. Cette page s’actualise automatiquement.",
+    },
+  },
   common: commonFr,
   navigation: navigationFr,
   sidebar: sidebarFr,

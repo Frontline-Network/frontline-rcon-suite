@@ -1,5 +1,6 @@
 import { cmd } from "@/utils/fetchUtils";
 import { queryOptions, useQuery } from "@tanstack/react-query";
+import { gameDetailStaleTime, gameDetailRefetchInterval } from "./game-recording-policy.mjs";
 
 export const gameQueryOptions = {
   list: (page, pageSize) =>
@@ -14,7 +15,9 @@ export const gameQueryOptions = {
     queryOptions({
       queryKey: [{ queryIdentifier: "map-scoreboard", gameId }],
       queryFn: () => cmd.GET_COMPLETED_GAME_DETAIL({ params: { map_id: gameId } }),
-      staleTime: Infinity,
+      staleTime: gameDetailStaleTime,
+      refetchInterval: gameDetailRefetchInterval,
+      refetchIntervalInBackground: false,
     }),
   live: () =>
     queryOptions({

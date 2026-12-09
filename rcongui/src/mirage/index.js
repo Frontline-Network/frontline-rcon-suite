@@ -760,7 +760,17 @@ export function makeServer({ environment = "development" } = {}) {
       this.get("/get_scoreboard_maps", () => ok({ maps: completedGames, total: completedGames.length }));
       this.get("/get_map_scoreboard", (schema, request) => {
         const game = completedGames.find((item) => item.id === request.queryParams.map_id) || completedGames[0];
-        return ok({ ...game, player_stats: scorePlayers() });
+        const scenario = new URLSearchParams(window.location.search).get("demo_scoreboard_recording");
+        if (scenario) {
+          window.__CRCON_DEMO_SCOREBOARD_READS__ = (window.__CRCON_DEMO_SCOREBOARD_READS__ || 0) + 1;
+          if (scenario === "processing" && window.__CRCON_DEMO_SCOREBOARD_READS__ === 1) {
+            return ok({ ...game, recording_state: "processing", result: null, player_stats: [] });
+          }
+          if (scenario === "empty") {
+            return ok({ ...game, recording_state: "complete", result: { allied: 2, axis: 2 }, player_stats: [] });
+          }
+        }
+        return ok({ ...game, recording_state: "complete", player_stats: scorePlayers() });
       });
       this.get("/get_live_game_stats", () => ok({
         stats: liveScorePlayers(),

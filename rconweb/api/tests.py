@@ -2743,7 +2743,7 @@ class HistoricalScoreboardCacheTests(TestCase):
     @staticmethod
     def _session_with_end(end):
         session = MagicMock()
-        session.query.return_value.filter.return_value.one_or_none.return_value = (end,)
+        session.query.return_value.filter.return_value.one_or_none.return_value = (end, {"Allied": 5, "Axis": 0}, "recorded-1")
         context = MagicMock()
         context.__enter__.return_value = session
         context.__exit__.return_value = False
@@ -2759,7 +2759,7 @@ class HistoricalScoreboardCacheTests(TestCase):
         cached.return_value = {"id": 7}
 
         self.assertEqual(_get_map_scoreboard_data(7), {"id": 7})
-        cached.assert_called_once_with(7)
+        cached.assert_called_once_with(7, "recorded-1")
         build.assert_not_called()
 
     @patch("api.scoreboards._get_historical_scoreboard")

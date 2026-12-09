@@ -4790,6 +4790,9 @@ const de = {
       goToPage: "Seite {{page}} öffnen",
     },
     gameDetails: {
+      refresh: 'Aktualisieren',
+      processingTitle: 'Statistik wird verarbeitet',
+      processingBody: 'Die Rundendaten werden noch gespeichert. Diese Ansicht aktualisiert sich automatisch.',
       title: "Spieldetails",
       completedGame: "Abgeschlossenes Spiel",
       backToArchive: "Zurück zum Spielearchiv",

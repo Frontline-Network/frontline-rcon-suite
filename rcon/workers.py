@@ -5,6 +5,7 @@ import os
 from datetime import UTC, timedelta
 from typing import Any, Optional, Set
 from typing_extensions import TypeIs
+from uuid import uuid4
 
 from rq import Queue
 from rq.job import Dependency, Job, Retry
@@ -15,7 +16,7 @@ from rcon.cache_utils import get_redis_client
 from rcon.game.registry import GAME_ID
 from rcon.game_logs import get_historical_logs_records
 from rcon.logs.recorder import LogRecorder
-from rcon.models import Maps, PlayerStats, enter_session
+from rcon.models import Maps, PlayerStats, enter_session, get_session_maker
 from rcon.player_history import get_player
 from rcon.player_stats import TimeWindowStats
 from rcon.rcon import get_rcon
@@ -112,6 +113,7 @@ def get_or_create_map(sess: Session, start: datetime.datetime, end: datetime.dat
                 Maps.map_name == map_name,
             )
         )
+        .with_for_update()
         .one_or_none()
     )
     if map_:
@@ -128,7 +130,8 @@ def get_or_create_map(sess: Session, start: datetime.datetime, end: datetime.dat
         game=GAME_ID,
     )
     sess.add(map_)
-    sess.commit()
+    # Allocate the ID without making an empty completed round visible.
+    sess.flush()
     return map_
 
 def save_missing_match_logs_worker(map_info: MapInfo) -> Job:
@@ -266,7 +269,9 @@ def _record_stats(map_info: MapInfo):
 
     start = datetime.datetime.fromtimestamp(raw_start, datetime.timezone.utc)
     end = datetime.datetime.fromtimestamp(raw_end, datetime.timezone.utc)
-    with enter_session() as sess:
+    # Session.close rolls back failures; unlike the legacy enter_session
+    # helper it must not swallow a failed commit and mark an RQ job successful.
+    with get_session_maker()() as sess:
         map_ = get_or_create_map(
             sess=sess,
             start=start,
@@ -278,8 +283,9 @@ def _record_stats(map_info: MapInfo):
             match_time=map_info["match_time"],
         )
         record_stats_from_map(sess, map_, map_info)
-        clear_stats_cache(map_, map_info)
         sess.commit()
+        # Never discard the retry input until all permanent data is committed.
+        clear_stats_cache(map_, map_info)
 
 def _compute_temporary_stats(temp_stats: dict[str, Any]) -> dict[str, int]:
     """Add any p_* [shortly for prev] contributions to produce final values."""
@@ -428,6 +434,9 @@ def record_stats_from_map(
         logger.debug("Saving stats for player %s on map %s", player_id, map_.id)
         player_stat_record = PlayerStats(**combined_player_stats)
         sess.add(player_stat_record)
+
+    # Commit the revision together with the final result and all player rows.
+    map_.stats_revision = str(uuid4())
 
 def get_job_results(job_key):
     job = Job.fetch(job_key, connection=get_redis_client())
