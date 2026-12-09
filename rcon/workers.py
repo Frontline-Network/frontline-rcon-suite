@@ -19,6 +19,7 @@ from rcon.logs.recorder import LogRecorder
 from rcon.models import Maps, PlayerStats, enter_session, get_session_maker
 from rcon.player_history import get_player
 from rcon.player_stats import TimeWindowStats
+from rcon.round_stats_state import recording_complete
 from rcon.rcon import get_rcon
 from rcon.types import MapInfo, MapScore, MapsType, PlayerStat, GameLayout
 from rcon.utils import GAME_LOG_STAT_FIELDS, TEMP_FIELDS, LogsHistory, MapsHistory, get_server_number, get_temp_default_stats
@@ -435,6 +436,10 @@ def record_stats_from_map(
         player_stat_record = PlayerStats(**combined_player_stats)
         sess.add(player_stat_record)
 
+    # A legacy log-reader context can suppress a database read error and return
+    # no result. Never commit that intermediate state as a successful recording.
+    if not recording_complete(map_.end, map_.result):
+        raise ValueError("Round result is unavailable; recording must be retried")
     # Commit the revision together with the final result and all player rows.
     map_.stats_revision = str(uuid4())
 

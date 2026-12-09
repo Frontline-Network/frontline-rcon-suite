@@ -130,6 +130,14 @@ try:
         record()
         assert_final(latest().id)
         assert len(clears)==1
+        committed_revision=latest().stats_revision
+        with patch.object(workers,"TimeWindowStats",return_value=SimpleNamespace(map_result=lambda **kw:None)):
+            try:
+                record()
+                raise AssertionError("Missing result was committed as a finished recording")
+            except ValueError:pass
+        assert latest().stats_revision==committed_revision and len(clears)==1
+        assert_final(latest().id)
 
     elif scenario == "re_record":
         record(); row=latest(); old=row.stats_revision

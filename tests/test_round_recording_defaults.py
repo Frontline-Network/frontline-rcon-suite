@@ -27,3 +27,14 @@ def test_missing_or_null_historical_scores_keep_safe_independent_defaults():
     first["units"].append({"ts":1})
     first["p_coord"]["x"] = 1
     assert second["units"] == [] and second["p_coord"]["x"] == 0
+
+
+def test_failed_result_read_does_not_finish_or_clear_recording():
+    from unittest.mock import patch, MagicMock
+    from rcon import workers
+    import pytest
+    row = SimpleNamespace(server_number=1, start=1, end=2, result=None, cap_flips=[])
+    with patch.object(workers,"_are_match_logs_available",return_value=True), patch.object(workers,"_save_match_result"), patch.object(workers,"_get_game_logs_stats",return_value={}):
+        with pytest.raises(ValueError,match="must be retried"):
+            workers.record_stats_from_map(MagicMock(),row,{})
+    assert not hasattr(row,"stats_revision")

@@ -10,7 +10,8 @@ empty scoreboard for six hours.
 `get_or_create_map()` flushes to allocate an ID; the recording worker owns the
 transaction. The result, all player rows and `map_history.stats_revision` commit
 together. Database errors propagate to the queue retry instead of being
-swallowed by the legacy session helper. Redis live-stat input is cleared only
+swallowed by the legacy session helper. An unavailable final result also raises
+and retries instead of committing an incomplete recording. Redis live-stat input is cleared only
 after the successful commit. Re-recording an existing round locks its header;
 forced rebuilds also advance its revision in the same transaction.
 
