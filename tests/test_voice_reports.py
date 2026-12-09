@@ -6,7 +6,7 @@ from sqlalchemy import select
 from tests.test_report_admin import db, setup, report, service, transport
 
 from rcon import voice_language, voice_reports
-from rcon.models import AdminIncidentEvent
+from rcon.models import AdminIncidentEvent, PlayerAccount
 from rcon.voice_player_store import VoicePlayerDelivery
 
 
@@ -19,6 +19,7 @@ def pilot(setup, monkeypatch):
     monkeypatch.setenv("FRONTLINE_VOICE_LIVE_KICK_SERVERS", "1")
     with database() as sess:
         for model in (
+            PlayerAccount,
             voice_language.VoiceLanguagePreference,
             voice_language.VoiceVerifiedIdentity,
             voice_language.VoiceTranslationCache,
