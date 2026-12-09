@@ -917,33 +917,7 @@ TEMP_FIELDS: dict[str, Optional[str]] = {
 
 def get_temp_default_stats(existing: Optional[PlayerStatsType]) -> PlayerStat:
     """Return temp stat defaults (p_* [shortly for prev] fields reset to 0)."""
-    if existing is not None:
-        return {
-            "combat": existing.combat,
-            "p_combat": 0,
-            "offense": existing.offense,
-            "p_offense": 0,
-            "defense": existing.defense,
-            "p_defense": 0,
-            "support": existing.support,
-            "p_support": 0,
-            "vehicle_kills": existing.vehicle_kills,
-            "p_vehicle_kills": 0,
-            "vehicles_destroyed": existing.vehicles_destroyed,
-            "p_vehicles_destroyed": 0,
-            "kills_and_assists": existing.kills,
-            "p_kills_and_assists": 0,
-            "deaths_and_redeploys": existing.deaths,
-            "p_deaths_and_redeploys": 0,
-            "units": existing.units,
-            "p_unit": existing.p_unit,
-            "level": existing.level,
-            "p_coord": existing.p_coord,
-            "has_spawned": existing.has_spawned,
-            "names": existing.names,
-            "status": existing.status
-        }
-    return {
+    defaults = {
         "combat": 0,
         "p_combat": 0,
         "offense": 0,
@@ -968,6 +942,15 @@ def get_temp_default_stats(existing: Optional[PlayerStatsType]) -> PlayerStat:
         "names": [],
         "status": "offline"
     }
+    if existing is not None:
+        # Only these fields are persisted on PlayerStats. Transient live fields
+        # such as p_unit/p_coord/status do not exist on a historical ORM row.
+        for field in TEMP_FIELDS:
+            value = getattr(existing, field, None)
+            if value is not None:
+                defaults[field] = value
+    return defaults
+
 
 def get_default_player_stats() -> PlayerStatsType:
     return {
