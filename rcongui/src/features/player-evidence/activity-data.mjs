@@ -23,19 +23,19 @@ const text = value => typeof value === 'string' ? value.trim() : '';
 const identity = (source, record, fallback) => record?.id !== null && record?.id !== undefined && String(record.id) !== ''
   ? `${source}:${record.id}` : `${source}:unidentified:${fallback}`;
 
-function eventContent(event) {
+function eventContent(event, translate) {
   const payload = event.payload || {};
   if (event.event_type === 'case_action_linked') {
     const receipt = payload.action || {};
-    const title = actionLabels[receipt.action_type] || text(receipt.action_type) || 'Maßnahme';
-    return `Verknüpft: ${title}${text(receipt.reason) ? ` · ${text(receipt.reason)}` : ''}`;
+    const title = translate(actionLabels[receipt.action_type] || text(receipt.action_type) || 'Maßnahme');
+    return translate('Verknüpft: {{value0}}{{value1}}', { value0: title, value1: text(receipt.reason) ? ` · ${text(receipt.reason)}` : '' });
   }
   return [payload.text, payload.note, payload.reason, payload.description, payload.title,
     payload.arguments?.reason, payload.error].map(text).find(Boolean) || '';
 }
 
 /** Merge stored records without treating a case reference as a second execution. */
-export function buildPlayerActivity(profile, cases = []) {
+export function buildPlayerActivity(profile, cases = [], translate = (value, variables = {}) => value.replace(/\{\{(\w+)\}\}/g, (_, key) => variables[key] ?? '')) {
   const rows = [];
   array(profile?.received_actions).forEach((action, index) => {
     if (!action || typeof action !== 'object') return;
@@ -44,8 +44,8 @@ export function buildPlayerActivity(profile, cases = []) {
     rows.push({
       key: identity('action', action, index),
       kind: message ? 'messages' : 'actions',
-      source: informational ? 'Automatische Information' : message ? 'Spielernachricht' : 'Maßnahmenprotokoll',
-      title: informational ? 'Informationsnachricht' : actionLabels[action.action_type] || text(action.action_type) || 'Gespeicherte Aktion',
+      source: translate(informational ? 'Automatische Information' : message ? 'Spielernachricht' : 'Maßnahmenprotokoll'),
+      title: translate(informational ? 'Informationsnachricht' : actionLabels[action.action_type] || text(action.action_type) || 'Gespeicherte Aktion'),
       content: text(action.reason), author: text(action.by), at: action.time,
       timestamp: utcTime(action.time), informational,
     });
@@ -53,7 +53,7 @@ export function buildPlayerActivity(profile, cases = []) {
   array(profile?.comments).forEach((note, index) => {
     if (!note || typeof note !== 'object') return;
     rows.push({
-      key: identity('comment', note, index), kind: 'notes', source: 'Spielernotiz', title: 'Notiz zum Spieler',
+      key: identity('comment', note, index), kind: 'notes', source: translate('Spielernotiz'), title: translate('Notiz zum Spieler'),
       content: text(note.content), author: text(note.by), at: note.creation_time,
       timestamp: utcTime(note.creation_time), informational: false,
     });
@@ -63,8 +63,8 @@ export function buildPlayerActivity(profile, cases = []) {
     array(incident.events).forEach((event, index) => {
       if (!event || typeof event !== 'object') return;
       rows.push({
-        key: identity('event', event, `${incident.id ?? caseIndex}:${index}`), kind: 'cases', source: 'Fallchronik',
-        title: caseEventLabels[event.event_type] || 'Fallereignis', content: eventContent(event),
+        key: identity('event', event, `${incident.id ?? caseIndex}:${index}`), kind: 'cases', source: translate('Fallchronik'),
+        title: translate(caseEventLabels[event.event_type] || 'Fallereignis'), content: eventContent(event, translate),
         author: text(event.actor), at: event.created_at, timestamp: utcTime(event.created_at), informational: false,
         caseId: incident.id, caseTitle: text(incident.case_details?.title) || text(incident.reason) || 'Dokumentierter Vorfall',
       });

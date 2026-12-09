@@ -1,3 +1,4 @@
+import { copy, evidenceLocale } from './copy';
 import { Alert, Box, Chip, Divider, Link, Stack, Typography } from '@mui/material';
 import { Link as RouterLink } from 'react-router-dom';
 import LinkedAccounts from '@/components/player/profile/LinkedAccounts';
@@ -7,8 +8,9 @@ import { statuses } from './utils.mjs';
 import { overviewSessions, lastSessionLabel } from './overview-data.mjs';
 import { getActiveBanStatus } from '@/pages/views/live/active-ban';
 
-const missing = 'Nicht aufgezeichnet';
-const numberFormat = new Intl.NumberFormat('de-DE');
+const numberFormat = ({ format: value => new Intl.NumberFormat(evidenceLocale()).format(value) });
+
+// Database timestamps without an offset are UTC, just like their offset-bearing counterparts.
 
 // Database timestamps without an offset are UTC, just like their offset-bearing counterparts.
 function recordedDate(value) {
@@ -24,7 +26,7 @@ function recordedDate(value) {
 
 function dateTime(value) {
   const date = value instanceof Date ? value : recordedDate(value);
-  return date ? date.toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' }) : missing;
+  return date ? date.toLocaleString(evidenceLocale(), { dateStyle: 'medium', timeStyle: 'short' }) : copy('Nicht aufgezeichnet');
 }
 
 function recordedNumber(value) {
@@ -35,11 +37,11 @@ function recordedNumber(value) {
 
 function playtime(value) {
   const seconds = recordedNumber(value);
-  if (seconds === null) return missing;
-  if (seconds > 0 && seconds < 60) return 'Unter 1 Min.';
+  if (seconds === null) return copy('Nicht aufgezeichnet');
+  if (seconds > 0 && seconds < 60) return copy("Unter 1 Min.");
   const minutes = Math.floor(seconds / 60);
   const hours = Math.floor(minutes / 60);
-  return hours ? `${numberFormat.format(hours)} Std.${minutes % 60 ? ` ${minutes % 60} Min.` : ''}` : `${minutes} Min.`;
+  return hours ? copy("{{value0}} Std.{{value1}}", {value0: numberFormat.format(hours), value1: minutes % 60 ? copy(" {{value0}} Min.", {value0: minutes % 60}) : ''}) : copy("{{value0}} Min.", {value0: minutes});
 }
 
 function SectionHeading({ title, to, linkLabel, component = 'h2' }) {
@@ -58,29 +60,29 @@ function CommunityRow({ label, children }) {
 
 function languageName(value) {
   if (typeof value !== 'string' || !value.trim()) return null;
-  try { return new Intl.DisplayNames(['de'], { type: 'language' }).of(value) || value; }
+  try { return new Intl.DisplayNames([evidenceLocale()], { type: 'language' }).of(value) || value; }
   catch { return value; }
 }
 
 function countryName(value) {
   if (typeof value !== 'string' || !value.trim()) return null;
-  try { return new Intl.DisplayNames(['de'], { type: 'region' }).of(value.toUpperCase()) || value; }
+  try { return new Intl.DisplayNames([evidenceLocale()], { type: 'region' }).of(value.toUpperCase()) || value; }
   catch { return value; }
 }
 
 function vipDescription(vip) {
-  if (!vip) return 'Kein VIP-Eintrag';
-  if (vip.not_created_by_crcon) return 'VIP · Ablauf nicht aufgezeichnet';
-  if (vip.expiration === null) return 'VIP · unbefristet';
+  if (!vip) return copy("Kein VIP-Eintrag");
+  if (vip.not_created_by_crcon) return copy("VIP · Ablauf nicht aufgezeichnet");
+  if (vip.expiration === null) return copy("VIP · unbefristet");
   const expiration = recordedDate(vip.expiration);
-  if (!expiration) return 'VIP · Ablauf nicht aufgezeichnet';
-  return `${expiration.getTime() > Date.now() ? 'Bis' : 'Abgelaufen am'} ${expiration.toLocaleDateString('de-DE', { dateStyle: 'medium' })}`;
+  if (!expiration) return copy("VIP · Ablauf nicht aufgezeichnet");
+  return `${expiration.getTime() > Date.now() ? copy("Bis") : copy("Abgelaufen am")} ${expiration.toLocaleDateString(evidenceLocale(), { dateStyle: 'medium' })}`;
 }
 
 export default function PlayerOverview({ profile, cases = [], caseLoading = false, caseError = null }) {
   const currentServer = useGlobalStore(state => state.serverState?.server_number);
   const serverNumber = currentServer ?? profile.server_number;
-  const sessions = overviewSessions(profile);
+  const sessions = overviewSessions(profile, { locale: evidenceLocale() });
   const visits = recordedNumber(profile.sessions_count);
   const vip = serverNumber === undefined || serverNumber === null ? null
     : (profile.vips || []).find(entry => String(entry.server_number) === String(serverNumber));
@@ -104,10 +106,10 @@ export default function PlayerOverview({ profile, cases = [], caseLoading = fals
   const recordedCases = (Array.isArray(cases) ? cases : []).slice()
     .sort((a, b) => (recordedDate(b.updated_at)?.getTime() || 0) - (recordedDate(a.updated_at)?.getTime() || 0));
   const facts = [
-    ['Gesamtspielzeit', playtime(profile.total_playtime_seconds), true],
-    ['Besuche', visits === null ? missing : numberFormat.format(visits), true],
-    [sessions.some(session => !session.started) ? 'Zuletzt erfasste Sitzung' : 'Letzte Sitzung', lastSessionLabel(sessions[0])],
-    ['Erste Erfassung', recordedDate(profile.created)?.toLocaleDateString('de-DE', { dateStyle: 'medium' }) || missing, false, true],
+    [copy("Gesamtspielzeit"), playtime(profile.total_playtime_seconds), true],
+    [copy("Besuche"), visits === null ? copy('Nicht aufgezeichnet') : numberFormat.format(visits), true],
+    [sessions.some(session => !session.started) ? copy("Zuletzt erfasste Sitzung") : copy("Letzte Sitzung"), lastSessionLabel(sessions[0], { translate: copy })],
+    [copy("Erste Erfassung"), recordedDate(profile.created)?.toLocaleDateString(evidenceLocale(), { dateStyle: 'medium' }) || copy('Nicht aufgezeichnet'), false, true],
   ];
   const hasAdministration = hasAdminDetails || recordedCases.length > 0;
 
@@ -117,8 +119,8 @@ export default function PlayerOverview({ profile, cases = [], caseLoading = fals
     <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 3, alignItems: 'start',
       '@container player-overview (min-width: 820px)': { gridTemplateColumns: 'minmax(0, 1.45fr) minmax(0, 1fr)', columnGap: 4 } }}>
       <Box component="section" sx={{ minWidth: 0, containerType: 'inline-size', containerName: 'overview-activity' }}>
-        <SectionHeading title="Spielaktivität" />
-        <Box component="dl" aria-label="Spielaktivität im Überblick" sx={{ m: 0, display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', columnGap: 3, rowGap: 2.5,
+        <SectionHeading title={copy("Spielaktivität")} />
+        <Box component="dl" aria-label={copy("Spielaktivität im Überblick")} sx={{ m: 0, display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', columnGap: 3, rowGap: 2.5,
           '@container player-overview (max-width: 260px)': { gridTemplateColumns: 'minmax(0,1fr)' } }}>
           {facts.map(([label, value, prominent, quiet]) => <Box key={label} sx={{ minWidth: 0,
             ...(!prominent ? { '@container player-overview (max-width: 260px)': { gridColumn: '1 / -1' } } : {}) }}>
@@ -129,7 +131,7 @@ export default function PlayerOverview({ profile, cases = [], caseLoading = fals
           </Box>)}
         </Box>
         <Divider sx={{ my: 3 }} />
-        <SectionHeading title={sessions.some(session => !session.started) ? 'Erfasste Sitzungen' : 'Letzte Sitzungen'} to="history" linkLabel="Spielhistorie" component="h3" />
+        <SectionHeading title={sessions.some(session => !session.started) ? copy("Erfasste Sitzungen") : copy("Letzte Sitzungen")} to="history" linkLabel={copy("Spielhistorie")} component="h3" />
         {sessions.length ? <Stack divider={<Divider />}>
           {sessions.slice(0, 3).map((session, index) => {
             const duration = session.durationSeconds === null ? null : playtime(session.durationSeconds);
@@ -140,83 +142,83 @@ export default function PlayerOverview({ profile, cases = [], caseLoading = fals
               <Typography variant="body2" fontWeight={600} sx={{ minWidth: 0 }}>{session.dateLabel}</Typography>
               <Typography variant="body2" color="text.secondary" sx={{ minWidth: 0, overflowWrap: 'anywhere', gridColumn: 1,
                 '@container overview-activity (min-width: 520px)': { gridColumn: 'auto' } }}>{session.startLabel}{session.endLabel ? ` – ${session.endLabel}` : ''}
-                {session.ambiguousTimezone && <Typography component="span" variant="caption" display="block">Zeitzone unbekannt</Typography>}</Typography>
+                {session.ambiguousTimezone && <Typography component="span" variant="caption" display="block">{copy("Zeitzone unbekannt")}</Typography>}</Typography>
               <Typography variant="body2" fontWeight={duration ? 600 : 400} color={duration ? 'text.primary' : 'text.secondary'} sx={{ minWidth: 0, overflowWrap: 'anywhere', textAlign: 'right', gridColumn: 2, gridRow: '1 / span 2',
                 '@container overview-activity (min-width: 520px)': { gridColumn: 'auto', gridRow: 'auto' },
-                '@container overview-activity (max-width: 260px)': { gridColumn: 1, gridRow: 'auto', textAlign: 'left' } }}>{duration || (session.endLabel ? 'Dauer nicht eindeutig' : 'Ende nicht aufgezeichnet')}</Typography>
+                '@container overview-activity (max-width: 260px)': { gridColumn: 1, gridRow: 'auto', textAlign: 'left' } }}>{duration || (session.endLabel ? copy("Dauer nicht eindeutig") : copy("Ende nicht aufgezeichnet"))}</Typography>
             </Box>;
           })}
-        </Stack> : <Typography variant="body2" color="text.secondary">Keine Spielsitzungen aufgezeichnet.</Typography>}
+        </Stack> : <Typography variant="body2" color="text.secondary">{copy("Keine Spielsitzungen aufgezeichnet.")}</Typography>}
       </Box>
       <Box component="section" sx={{ minWidth: 0,
         '@container player-overview (min-width: 820px)': { borderLeft: '1px solid', borderColor: 'divider', pl: 4, alignSelf: 'stretch' } }}>
-        <SectionHeading title="Community & Konten" />
+        <SectionHeading title={copy("Community & Konten")} />
         <Box component="dl" sx={{ m: 0, display: 'grid', gridTemplateColumns: 'minmax(0,.8fr) minmax(0,1.2fr)', columnGap: 2, rowGap: 1.5,
           '@container player-overview (min-width: 820px)': { gridTemplateColumns: 'max-content minmax(0,1fr)' },
           '@container player-overview (max-width: 260px)': { gridTemplateColumns: 'minmax(0,1fr)', rowGap: .5, '& dd': { mb: 1.5 } } }}>
-          <CommunityRow label={serverNumber === undefined || serverNumber === null ? 'VIP' : `VIP · Server ${serverNumber}`}>
-            {serverNumber === undefined || serverNumber === null ? 'Server nicht aufgezeichnet' : vipDescription(vip)}
+          <CommunityRow label={serverNumber === undefined || serverNumber === null ? 'VIP' : copy("VIP · Server {{value0}}", {value0: serverNumber})}>
+            {serverNumber === undefined || serverNumber === null ? copy("Server nicht aufgezeichnet") : vipDescription(vip)}
           </CommunityRow>
-          {typeof profile.account?.is_member === 'boolean' && <CommunityRow label="Mitgliedschaft">{profile.account.is_member ? 'Mitglied' : 'Keine Mitgliedschaft erfasst'}</CommunityRow>}
-          {language && <CommunityRow label="Kontosprache">{language}</CommunityRow>}
-          {country && <CommunityRow label="Land">{country}</CommunityRow>}
+          {typeof profile.account?.is_member === 'boolean' && <CommunityRow label={copy("Mitgliedschaft")}>{profile.account.is_member ? copy("Mitglied") : copy("Keine Mitgliedschaft erfasst")}</CommunityRow>}
+          {language && <CommunityRow label={copy("Kontosprache")}>{language}</CommunityRow>}
+          {country && <CommunityRow label={copy("Land")}>{country}</CommunityRow>}
           <Typography component="dt" variant="body2" color="text.secondary" sx={{ overflowWrap: 'anywhere',
-            '@container player-overview (max-width: 340px)': { gridColumn: '1 / -1' } }}>{linkedAccounts?.length === 1 ? 'Verknüpftes Konto' : 'Verknüpfte Konten'}</Typography>
+            '@container player-overview (max-width: 340px)': { gridColumn: '1 / -1' } }}>{linkedAccounts?.length === 1 ? copy("Verknüpftes Konto") : copy("Verknüpfte Konten")}</Typography>
           <Box component="dd" sx={{ m: 0, minWidth: 0, '& > .MuiStack-root': { py: 0 },
             '@container player-overview (max-width: 340px)': { gridColumn: '1 / -1' },
             '@container player-overview (min-width: 261px) and (max-width: 340px)': { mt: -1 },
             '& .MuiChip-root': { height: 32, maxHeight: '32px !important', '& .MuiChip-label': { fontSize: '1rem', px: 1.25 } } }}>
             {Array.isArray(linkedAccounts) && linkedAccounts.length
               ? <LinkedAccounts player={profile} showLabel={false} showCurrent={false} />
-              : <Typography variant="body2" color="text.secondary">Nicht verknüpft</Typography>}
+              : <Typography variant="body2" color="text.secondary">{copy("Nicht verknüpft")}</Typography>}
           </Box>
         </Box>
-        <Link component={RouterLink} to="identity" variant="body2" underline="hover" sx={{ display: 'inline-flex', alignItems: 'center', minHeight: 44, mt: 2 }}>Identität</Link>
+        <Link component={RouterLink} to="identity" variant="body2" underline="hover" sx={{ display: 'inline-flex', alignItems: 'center', minHeight: 44, mt: 2 }}>{copy("Identität")}</Link>
       </Box>
     </Box>
     <Divider />
     <Box component="section">
-      {hasAdministration && <SectionHeading title={latestNote && !flags.length && !watched && !isBanned && !isBlacklisted ? 'Adminnotiz' : 'Administrative Hinweise'} />}
+      {hasAdministration && <SectionHeading title={latestNote && !flags.length && !watched && !isBanned && !isBlacklisted ? copy("Adminnotiz") : copy("Administrative Hinweise")} />}
       <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr)', gap: 3,
         ...(hasAdminDetails ? { '@container player-overview (min-width: 800px)': { gridTemplateColumns: 'minmax(0,1.25fr) minmax(0,1fr)', columnGap: 4 } } : {}) }}>
       {hasAdminDetails && <Box sx={{ minWidth: 0 }}>
         <Stack gap={2}>
           {(isBanned || isBlacklisted || watched) && <Stack gap={1}>
             <Stack direction="row" gap={1} flexWrap="wrap">
-              {isBanned && <Chip size="small" color="error" variant="outlined" label="Gesperrt" />}
-              {isBlacklisted && <Chip size="small" color="warning" variant="outlined" label="Sperrlisteneintrag" />}
-              {watched && <Chip size="small" color="warning" variant="outlined" label="Auf der Beobachtungsliste" />}
+              {isBanned && <Chip size="small" color="error" variant="outlined" label={copy("Gesperrt")} />}
+              {isBlacklisted && <Chip size="small" color="warning" variant="outlined" label={copy("Sperrlisteneintrag")} />}
+              {watched && <Chip size="small" color="warning" variant="outlined" label={copy("Auf der Beobachtungsliste")} />}
             </Stack>
             {watched && profile.watchlist.reason && <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{profile.watchlist.reason}</Typography>}
           </Stack>}
           {flags.length > 0 && <Box>
-            <Typography variant="body2" color="text.secondary" sx={{ mb: 0.75 }}>Markierungen</Typography>
+            <Typography variant="body2" color="text.secondary" sx={{ mb: 0.75 }}>{copy("Markierungen")}</Typography>
             <FlagList player={profile} flags={flags} showAdd={false} />
             {flags.filter(flag => flag.comment).map((flag, index) => <Typography key={`${flag.flag}-${index}`} variant="body2" sx={{ mt: 0.5, overflowWrap: 'anywhere' }}>{flag.comment}</Typography>)}
           </Box>}
           {latestNote && <Box>
             <Typography variant="body2" fontWeight={600} sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', maxWidth: '70ch' }}>{latestNote.content}</Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ mt: 0.75 }}>{latestNote.by || 'Autor nicht aufgezeichnet'} · {dateTime(latestNote.creation_time)}</Typography>
+            <Typography variant="body2" color="text.secondary" sx={{ mt: 0.75 }}>{latestNote.by || copy("Autor nicht aufgezeichnet")} · {dateTime(latestNote.creation_time)}</Typography>
           </Box>}
         </Stack>
       </Box>}
-    <Box aria-label="Dokumentierte Vorfälle" sx={{ minWidth: 0, ...(!recordedCases.length && !caseError && !caseLoading ? { display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', flexWrap: 'wrap', gap: 1.5 } : {}) }}>
-      {caseError ? <Alert severity="warning">Die dokumentierten Vorfälle konnten nicht geladen werden.</Alert>
-        : caseLoading ? <Typography role="status" variant="body2" color="text.secondary">Vorfälle werden geladen …</Typography>
+    <Box aria-label={copy("Dokumentierte Vorfälle")} sx={{ minWidth: 0, ...(!recordedCases.length && !caseError && !caseLoading ? { display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', flexWrap: 'wrap', gap: 1.5 } : {}) }}>
+      {caseError ? <Alert severity="warning">{copy("Die dokumentierten Vorfälle konnten nicht geladen werden.")}</Alert>
+        : caseLoading ? <Typography role="status" variant="body2" color="text.secondary">{copy("Vorfälle werden geladen …")}</Typography>
           : recordedCases.length ? <>
-            <Stack direction="row" justifyContent="space-between" flexWrap="wrap" gap={1} sx={{ mb: 1 }}><Typography variant="body2" color="text.secondary">Dokumentierte Vorfälle</Typography>
-              <Link component={RouterLink} to="cases" variant="body2" underline="hover">Alle Vorfälle</Link></Stack>
+            <Stack direction="row" justifyContent="space-between" flexWrap="wrap" gap={1} sx={{ mb: 1 }}><Typography variant="body2" color="text.secondary">{copy("Dokumentierte Vorfälle")}</Typography>
+              <Link component={RouterLink} to="cases" variant="body2" underline="hover">{copy("Alle Vorfälle")}</Link></Stack>
             <Stack divider={<Divider />}>
               {recordedCases.slice(0, 2).map(incident => <Stack key={incident.id} direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" gap={1} sx={{ py: 1.5, '&:first-of-type': { pt: 0 } }}>
                 <Box sx={{ minWidth: 0 }}>
-                  <Link component={RouterLink} to={`cases?case=${encodeURIComponent(incident.id)}`} variant="body2" underline="hover" sx={{ fontWeight: 600, overflowWrap: 'anywhere' }}>{incident.case_details?.title || incident.reason || 'Dokumentierter Vorfall'}</Link>
-                  <Typography variant="body2" color="text.secondary">Aktualisiert {dateTime(incident.updated_at)}</Typography>
+                  <Link component={RouterLink} to={`cases?case=${encodeURIComponent(incident.id)}`} variant="body2" underline="hover" sx={{ fontWeight: 600, overflowWrap: 'anywhere' }}>{incident.case_details?.title || incident.reason || copy("Dokumentierter Vorfall")}</Link>
+                  <Typography variant="body2" color="text.secondary">{copy("Aktualisiert")}{' '}{dateTime(incident.updated_at)}</Typography>
                 </Box>
-                <Typography variant="body2" color="text.secondary" sx={{ flexShrink: 0 }}>{statuses[incident.status] || 'Status nicht aufgezeichnet'}</Typography>
+                <Typography variant="body2" color="text.secondary" sx={{ flexShrink: 0 }}>{copy(statuses[incident.status]) || copy("Status nicht aufgezeichnet")}</Typography>
               </Stack>)}
             </Stack>
-          </> : <Typography variant="body2" color="text.secondary">Keine Vorfälle dokumentiert.</Typography>}
-      <Link component={RouterLink} to="activity" variant="body2" underline="hover" sx={{ display: 'inline-flex', alignItems: 'center', minHeight: 44, mt: hasAdministration ? 1 : 0 }}>Moderationsverlauf</Link>
+          </> : <Typography variant="body2" color="text.secondary">{copy("Keine Vorfälle dokumentiert.")}</Typography>}
+      <Link component={RouterLink} to="activity" variant="body2" underline="hover" sx={{ display: 'inline-flex', alignItems: 'center', minHeight: 44, mt: hasAdministration ? 1 : 0 }}>{copy("Moderationsverlauf")}</Link>
     </Box>
       </Box>
     </Box>

@@ -1,6 +1,7 @@
 """French permission scopes: presentation only; never changes authorization."""
 
 RESOURCES_FR = {
+    "player_evidence": "les dossiers permanents des joueurs, leurs preuves et leur chronologie",
     "auto_broadcast_config": "les horaires et règles des messages automatiques du serveur",
     "auto_settings": "les conditions et valeurs des profils de serveur appliqués automatiquement",
     "autobalance_enabled": "l'état d'activation de l'équilibrage intégré au jeu",
@@ -63,6 +64,10 @@ RESOURCES_FR = {
 }
 
 ACTIONS_FR = {
+    "manage_player_evidence": ("Gérer les dossiers des joueurs", "Crée et modifie les dossiers permanents, les attributions, les notes et les décisions. N’accorde ni envoi, ni export, ni suppression de preuves."),
+    "upload_player_evidence": ("Ajouter des preuves", "Ajoute des fichiers, liens et extraits de journal aux dossiers. Les extraits nécessitent aussi l’autorisation de consulter les journaux."),
+    "export_player_evidence": ("Exporter les dossiers des joueurs", "Exporte les informations des dossiers et les références des preuves. Les originaux restent accessibles par leur téléchargement authentifié."),
+    "delete_player_evidence": ("Supprimer les preuves originales", "Rend les originaux inaccessibles et demande leur suppression du stockage. Le motif et la chronologie sont conservés."),
     "edit_player_soldier": ("Modifier le profil de soldat", "Modifie les informations de soldat d'un joueur."),
     "edit_player_account": ("Modifier le compte de jeu", "Modifie les détails du compte de jeu enregistrés dans CRCON."),
     "disband_squad": ("Dissoudre une escouade", "Dissout une escouade existante sur le serveur de jeu."),

@@ -27,6 +27,7 @@ import { generatePlayerActions } from "@/features/player-action/actions";
 import PlayerProfileStatusTags from "@/components/player/profile/StatusTags";
 import { useGlobalStore } from "@/stores/global-state";
 import ProfileActions from "@/components/player/profile/Actions";
+import { copy } from '@/features/player-evidence/copy';
 import { useTranslation } from "react-i18next";
 import LinkedAccounts from "@/components/player/profile/LinkedAccounts";
 const PlayerLanguageProfile = lazy(() => import("@/features/player-language/Profile"));
@@ -196,7 +197,7 @@ export default function PlayerProfilePage() {
               sx={{ mb: { xs: 2, md: 3 } }}
             >
               {detailLinks.map((link) => (
-                <Tab key={link.path} label={modern ? link.label : t(link.label)} />
+                <Tab key={link.path} label={modern ? copy(link.label) : t(link.label)} />
               ))}
             </Tabs>
             <Outlet context={{ profile, submit, evidenceCapabilities }} />

@@ -1,3 +1,4 @@
+import { copy, evidenceLocale } from './copy';
 import { lazy, Suspense, useState } from 'react';
 import { Accordion, AccordionDetails, AccordionSummary, Box, CircularProgress, Divider, Link, Stack, Typography } from '@mui/material';
 import ExpandMore from '@mui/icons-material/ExpandMore';
@@ -39,13 +40,13 @@ export default function PlayerIdentity({ profile }) {
   const otherVips = vips.filter(entry => entry !== vip);
   const linkedAccounts = Array.isArray(profile.identity?.linked_accounts) ? profile.identity.linked_accounts : [];
   const flags = Array.isArray(profile.flags) ? profile.flags : [];
-  const formatDate = value => Number.isFinite(utcTime(value)) ? dayjs(utcTime(value)).format('LLL') : 'Nicht aufgezeichnet';
+  const formatDate = value => Number.isFinite(utcTime(value)) ? dayjs(utcTime(value)).format('LLL') : copy("Nicht aufgezeichnet");
   const activity = [
-    ['Profil angelegt', formatDate(profile.created)],
-    ['Letzte Namenserfassung', formatRecordedNameDate(names[0]?.last_seen)],
-    [t('playerDrawer.summary.visits'), profile.sessions_count ?? 'Nicht aufgezeichnet'],
+    [copy("Profil angelegt"), formatDate(profile.created)],
+    [copy("Letzte Namenserfassung"), formatRecordedNameDate(names[0]?.last_seen, { locale: evidenceLocale(), translate: copy })],
+    [t('playerDrawer.summary.visits'), profile.sessions_count ?? copy("Nicht aufgezeichnet")],
     [t('playerDrawer.summary.playtime'), Number.isFinite(profile.total_playtime_seconds)
-      ? `${Math.floor(profile.total_playtime_seconds / 3600)} ${t('playerDrawer.summary.hours')}` : 'Nicht aufgezeichnet'],
+      ? `${Math.floor(profile.total_playtime_seconds / 3600)} ${t('playerDrawer.summary.hours')}` : copy("Nicht aufgezeichnet")],
   ];
 
   return <Stack data-testid="player-identity" gap={3} sx={{ minWidth: 0, fontSize: '1.0625rem', containerType: 'inline-size', containerName: 'player-identity',
@@ -72,15 +73,15 @@ export default function PlayerIdentity({ profile }) {
       '@container player-identity (min-width: 900px)': { gridTemplateColumns: 'minmax(0,1.6fr) minmax(0,1fr)' } }}>
       <Stack gap={3} sx={{ minWidth: 0, containerType: 'inline-size', containerName: 'identity-main' }}>
         {profile.soldier ? <SoldierCard profile={profile} record /> : <IdentitySection title={t('records.playerDetails.soldier')}>
-          <Typography color="text.secondary">Keine Soldatendaten aufgezeichnet.</Typography>
+          <Typography color="text.secondary">{copy("Keine Soldatendaten aufgezeichnet.")}</Typography>
         </IdentitySection>}
         <Box component="dl" sx={{ m: 0, display: 'grid', gridTemplateColumns: '160px minmax(0,1fr)', gap: 2, alignItems: 'center',
           '@container identity-main (max-width: 420px)': { gridTemplateColumns: 'minmax(0,1fr)', gap: 0.5 } }}>
-          <Typography component="dt" color="text.secondary">Spieler-ID</Typography>
+          <Typography component="dt" color="text.secondary">{copy("Spieler-ID")}</Typography>
           <Box component="dd" sx={{ m: 0, minWidth: 0, overflowWrap: 'anywhere' }}>
             {profile.player_id ? <CopyableText text={profile.player_id} size="1rem"
               label={<Box component="span" sx={{ minWidth: 0, flex: '1 1 auto', overflowWrap: 'anywhere' }}>{profile.player_id}</Box>}
-              sx={{ minWidth: 0, maxWidth: '100%', width: 'fit-content', overflowWrap: 'anywhere' }} /> : 'Nicht aufgezeichnet'}
+              sx={{ minWidth: 0, maxWidth: '100%', width: 'fit-content', overflowWrap: 'anywhere' }} /> : copy("Nicht aufgezeichnet")}
           </Box>
         </Box>
         <Divider />
@@ -89,23 +90,23 @@ export default function PlayerIdentity({ profile }) {
             '&& .MuiChip-root': { height: 'auto', minHeight: 32 },
             '&& .MuiChip-label': { whiteSpace: 'normal', overflowWrap: 'anywhere', py: 0.5, fontSize: '1rem' },
           }}><LinkedAccounts player={profile} showLabel={false} showCurrent={false} /></Box>
-            : <Typography color="text.secondary">Keine weiteren Spielkonten verknüpft.</Typography>}
+            : <Typography color="text.secondary">{copy("Keine weiteren Spielkonten verknüpft.")}</Typography>}
         </IdentitySection>
         <Divider />
-        <IdentitySection title="Namenshistorie" action={<Link component={RouterLink} to="../names" variant="body2" underline="hover">Alle Namen öffnen</Link>}>
-          <Typography variant="caption" color="text.secondary">{names.length.toLocaleString('de-DE')} {names.length === 1 ? 'Namenseintrag im Profil' : 'Namenseinträge im Profil'}</Typography>
+        <IdentitySection title={copy("Namenshistorie")} action={<Link component={RouterLink} to="../names" variant="body2" underline="hover">{copy("Alle Namen öffnen")}</Link>}>
+          <Typography variant="caption" color="text.secondary">{names.length.toLocaleString(evidenceLocale())} {names.length === 1 ? copy("Namenseintrag im Profil") : copy("Namenseinträge im Profil")}</Typography>
           {names.length ? <Stack component="ul" divider={<Divider />} sx={{ listStyle: 'none', m: 0, p: 0 }}>
             {names.map((entry, index) => <Stack component="li" key={entry.id ?? `${entry.name}-${index}`} gap={0.5} sx={{ py: 1.5, minWidth: 0 }}>
               <Box sx={{ minWidth: 0, overflowWrap: 'anywhere' }}><CopyableText text={entry.name} label={entry.name} position="end"
                 sx={{ minWidth: 0, maxWidth: '100%', flexWrap: 'wrap', overflowWrap: 'anywhere', fontWeight: 600 }} /></Box>
-              <Typography variant="caption" color="text.secondary">Zuletzt erfasst: {formatRecordedNameDate(entry.last_seen)}</Typography>
+              <Typography variant="caption" color="text.secondary">{copy("Zuletzt erfasst:")}{' '}{formatRecordedNameDate(entry.last_seen, { locale: evidenceLocale(), translate: copy })}</Typography>
             </Stack>)}
-          </Stack> : <Typography color="text.secondary">Keine Namenseinträge im geladenen Profil.</Typography>}
+          </Stack> : <Typography color="text.secondary">{copy("Keine Namenseinträge im geladenen Profil.")}</Typography>}
         </IdentitySection>
         <Divider />
         <Accordion disableGutters sx={accordionSx}>
           <AccordionSummary expandIcon={<ExpandMore />} id={`identity-records-${profile.player_id}`} aria-controls={`identity-records-content-${profile.player_id}`} sx={summarySx}>
-            <Typography component="h3" variant="h6">Erfassungsdaten</Typography>
+            <Typography component="h3" variant="h6">{copy("Erfassungsdaten")}</Typography>
           </AccordionSummary>
           <AccordionDetails sx={{ px: 0, pt: 2, pb: 0 }}>
             <Stack gap={2}>
@@ -115,16 +116,16 @@ export default function PlayerIdentity({ profile }) {
                   <Typography component="dt" color="text.secondary">{label}</Typography><Typography component="dd" sx={{ m: 0 }}>{value}</Typography>
                 </Box>)}
               </Box>
-              <Typography variant="caption" color="text.secondary">Eine Namenserfassung ist kein Nachweis einer Spielsitzung.</Typography>
-              <Link component={RouterLink} to="../history" variant="body2" underline="hover" sx={{ alignSelf: 'flex-start', minHeight: 44, display: 'inline-flex', alignItems: 'center' }}>Spielhistorie öffnen</Link>
+              <Typography variant="caption" color="text.secondary">{copy("Eine Namenserfassung ist kein Nachweis einer Spielsitzung.")}</Typography>
+              <Link component={RouterLink} to="../history" variant="body2" underline="hover" sx={{ alignSelf: 'flex-start', minHeight: 44, display: 'inline-flex', alignItems: 'center' }}>{copy("Spielhistorie öffnen")}</Link>
             </Stack>
           </AccordionDetails>
         </Accordion>
       </Stack>
-      <Stack component="aside" aria-label="Konto und Community" gap={3} sx={{ minWidth: 0, borderTop: '1px solid', borderColor: 'divider', pt: 3,
+      <Stack component="aside" aria-label={copy("Konto und Community")} gap={3} sx={{ minWidth: 0, borderTop: '1px solid', borderColor: 'divider', pt: 3,
         '@container player-identity (min-width: 900px)': { borderTop: 0, pt: 0, borderLeft: '1px solid', borderColor: 'divider', pl: 4 } }}>
         {profile.account ? <AccountCard profile={profile} record /> : <IdentitySection title={t('records.playerDetails.account')}>
-          <Typography color="text.secondary">Keine Kontodaten aufgezeichnet.</Typography>
+          <Typography color="text.secondary">{copy("Keine Kontodaten aufgezeichnet.")}</Typography>
         </IdentitySection>}
         <Divider />
         <Accordion expanded={languageOpen} onChange={(_, open) => setLanguageOpen(open)} disableGutters sx={accordionSx}>

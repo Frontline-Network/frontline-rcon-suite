@@ -39,11 +39,11 @@ function recordedTimestamp(value, microseconds) {
   return validDate(instant) ? { instant, display: instant, legacy: false } : null;
 }
 
-function formatted(timestamp) {
+function formatted(timestamp, locale) {
   const zone = timestamp.legacy ? { timeZone: 'UTC' } : {};
   return {
-    date: timestamp.display.toLocaleDateString('de-DE', { ...dateOptions, ...zone }),
-    time: timestamp.display.toLocaleTimeString('de-DE', { ...timeOptions, ...zone }),
+    date: timestamp.display.toLocaleDateString(locale, { ...dateOptions, ...zone }),
+    time: timestamp.display.toLocaleTimeString(locale, { ...timeOptions, ...zone }),
   };
 }
 
@@ -53,14 +53,14 @@ function formatted(timestamp) {
  * absolute instants and server wall times cannot safely be compared.
  * Invalid starts are omitted. Legacy values have labels but no inferred Date.
  */
-export function overviewSessions(profile) {
+export function overviewSessions(profile, { locale = 'de-DE' } = {}) {
   const sessions = (Array.isArray(profile?.sessions) ? profile.sessions : []).flatMap(session => {
     if (!session || typeof session !== 'object') return [];
     const start = recordedTimestamp(session.start, session.start_event_us);
     if (!start) return [];
     const end = recordedTimestamp(session.end, session.end_event_us);
-    const startDisplay = formatted(start);
-    const endDisplay = end && formatted(end);
+    const startDisplay = formatted(start, locale);
+    const endDisplay = end && formatted(end, locale);
     const elapsed = start.instant && end?.instant ? (end.instant.getTime() - start.instant.getTime()) / 1000 : null;
     const sameCalendarDay = end && start.legacy === end.legacy && startDisplay.date === endDisplay.date;
     return [{
@@ -80,8 +80,8 @@ export function overviewSessions(profile) {
 }
 
 /** A label for an overviewSessions entry, explicitly qualifying legacy wall time. */
-export function lastSessionLabel(session) {
-  if (!session?.dateLabel || !session?.startLabel) return missing;
+export function lastSessionLabel(session, { translate = value => value } = {}) {
+  if (!session?.dateLabel || !session?.startLabel) return translate(missing);
   const label = `${session.dateLabel}, ${session.startLabel}`;
-  return !session.started && session.ambiguousTimezone ? `${label} · Zeitzone unbekannt` : label;
+  return !session.started && session.ambiguousTimezone ? `${label} · ${translate('Zeitzone unbekannt')}` : label;
 }

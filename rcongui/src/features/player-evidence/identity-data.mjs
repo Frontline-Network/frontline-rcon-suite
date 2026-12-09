@@ -6,9 +6,9 @@ const validDate = value => value instanceof Date && Number.isFinite(value.getTim
  * Preserve that calendar value; only explicit offsets represent known instants.
  * timeZone is optional so normal display follows the user's browser timezone.
  */
-export function formatRecordedNameDate(value, { timeZone } = {}) {
+export function formatRecordedNameDate(value, { timeZone, locale = 'de-DE', translate = value => value } = {}) {
   const options = { dateStyle: 'medium', timeStyle: 'short', ...(timeZone ? { timeZone } : {}) };
-  if (value instanceof Date) return validDate(value) ? value.toLocaleString('de-DE', options) : '–';
+  if (value instanceof Date) return validDate(value) ? value.toLocaleString(locale, options) : '–';
   if (typeof value !== 'string') return '–';
   const match = timestampPattern.exec(value.trim());
   if (!match) return '–';
@@ -23,9 +23,9 @@ export function formatRecordedNameDate(value, { timeZone } = {}) {
       calendar.getUTCMinutes() !== min || calendar.getUTCSeconds() !== s) return '–';
 
   if (!offset) {
-    return `${calendar.toLocaleString('de-DE', { ...options, timeZone: 'UTC' })} · Zeitzone unbekannt`;
+    return `${calendar.toLocaleString(locale, { ...options, timeZone: 'UTC' })} · ${translate('Zeitzone unbekannt')}`;
   }
   const normalized = `${year}-${month}-${day}T${hour}:${minute}:${second}.${String(milliseconds).padStart(3, '0')}${offset.toUpperCase()}`;
   const instant = new Date(normalized);
-  return validDate(instant) ? instant.toLocaleString('de-DE', options) : '–';
+  return validDate(instant) ? instant.toLocaleString(locale, options) : '–';
 }
