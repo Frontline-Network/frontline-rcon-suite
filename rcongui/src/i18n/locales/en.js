@@ -364,6 +364,8 @@ const en = {
       gameModes: {
         warfare: "Warfare",
         offensive: "Offensive",
+        conquest: "Conquest",
+        domination: "Domination",
         skirmish: "Skirmish",
         control: "Control",
       },
@@ -1272,6 +1274,7 @@ const en = {
     objectives: "Objectives",
     objectivesIntro: "Select objectives directly on the map. Confirming immediately restarts the current map; omitted rows are selected at random.",
     objectivesUnavailableTitle: "Objective controls unavailable",
+    objectivesMetadataUnavailable: "Map orientation and tactical artwork are not yet confirmed for this new map. Objective selection remains disabled until these are available.",
     clear: "Clear",
     selectByName: "Select by name",
     objectiveNumber: "Objective {{number}}",

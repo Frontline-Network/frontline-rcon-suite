@@ -364,6 +364,8 @@ const de = {
       gameModes: {
         warfare: "Kriegsführung",
         offensive: "Offensive",
+        conquest: "Eroberung (Conquest)",
+        domination: "Vorherrschaft",
         skirmish: "Geplänkel",
         control: "Kontrolle",
       },
@@ -1281,6 +1283,7 @@ const de = {
     objectives: "Sektoren",
     objectivesIntro: "Wähle Sektoren direkt auf der Karte aus. Nach der Bestätigung wird die aktuelle Karte sofort neu gestartet; ausgelassene Reihen werden zufällig gewählt.",
     objectivesUnavailableTitle: "Sektorsteuerung nicht verfügbar",
+    objectivesMetadataUnavailable: "Die Kartenausrichtung und Taktikkarte sind für diese neue Karte noch nicht bestätigt. Die Sektorauswahl bleibt deshalb vorerst deaktiviert.",
     clear: "Leeren",
     selectByName: "Nach Namen auswählen",
     objectiveNumber: "Sektor {{number}}",

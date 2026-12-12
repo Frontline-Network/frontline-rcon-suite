@@ -84,6 +84,15 @@ on the operator infrastructure, never in the browser or repository:
 - `EVIDENCE_GOOGLE_CLIENT_ID`, `EVIDENCE_GOOGLE_CLIENT_SECRET` and
   `EVIDENCE_GOOGLE_REDIRECT_URI`, matching the central HTTPS callback at
   `/operator/oauth/callback`.
+- `EVIDENCE_UPLOAD_ORIGINS`: JSON mapping each installation UUID to its exact
+  public HTTPS origin, for example `{"<installation-uuid>":"https://rcon3.fln.gg"}`.
+  Configure it before enabling browser uploads and restart the broker after changes.
+  Google binds the CORS headers of final upload/status responses to the origin of
+  the server-side session initialization. Without this setting an upload can arrive
+  in Drive while the browser reports "Failed to fetch"; retrying completion verifies
+  and recovers that original. Existing sessions keep their original binding.
+  The map is controlled by the operator, not customer request headers; origins are
+  installation-specific. Empty configuration preserves non-browser API clients.
 - Optionally `EVIDENCE_DRIVE_ROOT_FOLDER` for the operator's root folder.
 
 Initialize the broker database before starting its HTTP service. With the
@@ -122,9 +131,78 @@ Schedule `POST /operator/reconcile` every minute on the broker, or run
 start that scheduler automatically. The normal CRCON background worker starts
 the evidence deletion-outbox worker when `PLAYER_EVIDENCE_ENABLED=true`.
 
-Default tenant quota is 50 GB, image limit 20 MB and video limit 500 MB (decimal
+Default tenant quota is 1 GB, image limit 20 MB and video limit 500 MB (decimal
 bytes). Supported images: JPEG, PNG, WebP; videos: MP4, WebM, QuickTime. Review
 capacity, backup, token revocation and cleanup scheduling before customer rollout.
+
+### Included storage and prepaid purchases
+
+The 1 GB included allowance belongs to a **customer/tenant**, shared by all of
+their installations. Adding another installation without explicit limits keeps
+the existing tenant limits. `PATCH /operator/tenants/{tenant_id}` changes only
+supplied fields; `quota` is the included allowance, excluding purchased storage.
+
+Existing tenant rows are retained, including previously configured 50 GB limits.
+They cannot safely be inferred to be an unpurchased default. Before switching an
+existing customer to 1 GB, verify the customer mapping and agreed allowance,
+back up the broker database, then explicitly patch `quota` to `1000000000`.
+This never deletes evidence. The API reports zero available bytes when usage is
+above the allowance; existing originals, exports, deletion and reserved upload
+retries remain available. Links and text evidence do not consume file storage.
+
+Purchased storage is separate from the included allowance. Initialize the broker
+database before HTTP startup (`python -m evidence_service.serve` does this);
+this adds `evidence_storage_grant` without changing existing rows. Back up the
+database and verify this initialization before enabling the shop integration.
+
+Configure a separate, random `EVIDENCE_BILLING_TOKEN` (at least 32 characters).
+Unlike operator or installation tokens, it can only read quota and synchronize
+storage grants. It cannot provision installations, read original files, operate
+OAuth, or change the included allowance. Keep it server-side in the hosting
+integration; never put it in browser settings or use an operator token instead.
+
+- `GET /billing/tenants/{tenant_id}/quota`: included, additional, total, used,
+  available bytes and per-file limits.
+- `PUT /billing/tenants/{tenant_id}/grants/{grant_id}`: `{ "revision": 1,
+  "size": 5000000000, "expires_at": "2027-01-11T12:00:00Z", "active": true }`.
+  Tenant and grant IDs are UUIDs. The tenant must already exist. Persist one grant
+  ID per paid order line and increment its revision for updates. Repeating the
+  same revision and body is safe; older or conflicting revisions return 409.
+  A grant cannot be moved to another customer.
+
+Only active, unexpired grants add to the customer's allowance. Expiration uses
+UTC and is checked on every reservation; no scheduled quota reduction is needed.
+Refunds/cancellations set `active` to false or reduce the line's quantity/size.
+Neither expiration nor revocation deletes existing objects. Multiple prepaid
+purchases add capacity during their individual validity periods; they do not
+silently restart or extend another purchase's period.
+
+The RCON links to `https://fln.gg/mein-konto/game-hosting/`. Package sizes, prices,
+and prepaid terms are supplied by Frontline Game Hosting 0.19.0: +5 GB at €1.49
+or +20 GB at €2.99 for 30 days; 90/180/365 days use multipliers 3/6/10.
+Publishing source does not publish shop products or change live tenant limits.
+The isolated checkout uses a synthetic gateway, not a financial transaction.
+
+Managed provisioning uses a separate host-only `EVIDENCE_PROVISIONING_TOKEN`
+and `POST /provisioning/installations/{installation_id}` with `{tenant_id, origin}`.
+The origin must be an exact HTTPS origin. Registration is idempotent and returns
+the same encrypted installation credential on retry. It never resets an existing
+tenant's included allowance, reassigns an installation or reactivates a revoked
+one. Adopting an existing operator-created installation requires its existing
+installation token as proof. WordPress holds only the separate billing token;
+the root host injects installation credentials into the instance's private runtime.
+Do not expose provisioning credentials to WordPress or customers.
+
+While hosting continues, expiration or refunds never automatically delete ready
+evidence. Reading, exporting and deleting remain available over quota. After all
+hosting ends, its agreed retention policy applies through the operator's existing
+offboarding process; this release does not add automatic offboarding deletion.
+
+The purchase link and shop-specific hints are **disabled by default**. Release
+and validate the next RCON version before launching storage sales. Only after
+the hosting integration and checkout are verified, set the broker's
+`EVIDENCE_STORAGE_PURCHASE_ENABLED=true` and the hosting plugin's separate
+`FNGH_EVIDENCE_STORAGE_SALES_ENABLED=true`. Credentials alone never enable sales.
 
 ## Validation and release handoff
 

@@ -5,6 +5,7 @@ export function registerPlayerEvidence(server, players) {
   // Match production's disabled default. Opt in only for dedicated UI fixtures.
   // Keep the selected fixture stable when profile tabs drop their query string.
   const fixtureMode = new URLSearchParams(window.location.search).get('demo_player_evidence');
+  const quotaMode = new URLSearchParams(window.location.search).get('demo_evidence_quota');
   const mode = () => fixtureMode;
   const enabled = () => ['1', 'read', 'denied'].includes(mode());
   const canView = () => enabled() && mode() !== 'denied';
@@ -42,7 +43,12 @@ export function registerPlayerEvidence(server, players) {
     enabled: canView(), permissions: Object.fromEntries(['view','manage','upload','export','delete']
       .map(right => [right, canView() && (right === 'view' || mode() === '1')]))
   }));
-  get('/player-evidence/v1/quota', () => ({ used: 275_000_000, quota: 50_000_000_000, image_limit: 20_000_000, video_limit: 500_000_000 }));
+  get('/player-evidence/v1/quota', () => {
+    const additional = quotaMode === 'extra' || (quotaMode === 'after-purchase' && window.__demo_evidence_purchase_completed === true) ? 5_000_000_000 : 0;
+    const used = quotaMode === 'full' ? 1_200_000_000 : 275_000_000;
+    return { used, quota: 1_000_000_000 + additional, included: 1_000_000_000, additional, purchase_enabled: ['extra','after-purchase'].includes(quotaMode),
+      available: Math.max(0, 1_000_000_000 + additional - used), image_limit: 20_000_000, video_limit: 500_000_000 };
+  });
   get('/player-evidence/v1/cases', (_, req) => seed(req.queryParams.player_id));
   post('/player-evidence/v1/cases', (_, req) => {
     const data = JSON.parse(req.requestBody); const list = seed(req.queryParams.player_id);

@@ -25,6 +25,8 @@ def database(monkeypatch):
     with engine.begin() as connection:
         connection.execute(text('CREATE TABLE steam_id_64 (id INTEGER PRIMARY KEY, steam_id_64 TEXT, steam_id TEXT)'))
         connection.execute(text('CREATE TABLE steam_info (id INTEGER PRIMARY KEY, playersteamid_id INTEGER, profile JSON, country TEXT, updated TIMESTAMP)'))
+    from rcon.models import PlayerAccount
+    PlayerAccount.__table__.create(engine)
     @contextmanager
     def session():
         with Session(engine) as sess:

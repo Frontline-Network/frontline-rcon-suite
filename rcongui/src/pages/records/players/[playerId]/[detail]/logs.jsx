@@ -1,3 +1,4 @@
+import { selectDemoPlayerLogs } from '@/mirage/profile-parity-fixture';
 import { useState, useEffect, useMemo } from "react";
 import {
   Autocomplete,
@@ -63,7 +64,7 @@ export const loader = async ({ request, params }) => {
   };
 
   const response = isFakeMode()
-    ? { result: demoHistoricalLogs.filter((log) => log.player1_id === params.playerId) }
+    ? { result: selectDemoPlayerLogs(demoHistoricalLogs, params.playerId, fields) }
     : await cmd.GET_HISTORICAL_LOGS({ payload: fields });
   return { logs: response.result };
 };
@@ -134,7 +135,7 @@ export default function PlayerLogs() {
   const handleActionChange = (event, newValue) => {
     setFormFields((prev) => ({
       ...prev,
-      action: newValue?.name || "",
+      action: typeof newValue === "string" ? newValue : newValue?.name || "",
     }));
   };
 
@@ -195,7 +196,7 @@ export default function PlayerLogs() {
         <Form onSubmit={handleSubmit}>
           <Grid container spacing={2} sx={{ p: 2 }}>
             {/* Action and Exact Switch */}
-            <Grid item size={{ xs: 12, sm: 6 }}>
+            <Grid size={{ xs: 12, sm: 6 }}>
               <Stack direction="row" alignItems="center" spacing={1}>
                 <Autocomplete
                   openText={t("common.openOptions")}
@@ -239,7 +240,7 @@ export default function PlayerLogs() {
             </Grid>
 
             {/* Server Filter */}
-            <Grid item size={{ xs: 12, sm: 6 }}>
+            <Grid size={{ xs: 12, sm: 6 }}>
               <FormControl fullWidth>
                 <InputLabel id="server_filter_label">{t("records.gameLogs.server")}</InputLabel>
                 <Select
@@ -260,7 +261,7 @@ export default function PlayerLogs() {
             </Grid>
 
             {/* Limit */}
-            <Grid item size={{ xs: 12, sm: 6 }}>
+            <Grid size={{ xs: 12, sm: 6 }}>
               <TextField
                 fullWidth
                 label={t("records.gameLogs.limit")}
@@ -272,7 +273,7 @@ export default function PlayerLogs() {
             </Grid>
 
             {/* Time Sort */}
-            <Grid item size={{ xs: 12, sm: 6 }}>
+            <Grid size={{ xs: 12, sm: 6 }}>
               <FormControl fullWidth>
                 <InputLabel id="time_sort_label">{t("records.gameLogs.sort")}</InputLabel>
                 <Select
@@ -288,7 +289,7 @@ export default function PlayerLogs() {
             </Grid>
 
             {/* Date Time Pickers */}
-            <Grid item size={{ xs: 12, sm: 6 }}>
+            <Grid size={{ xs: 12, sm: 6 }}>
               <LocalizationProvider dateAdapter={AdapterDayjs}>
                 <DesktopDateTimePicker
                   localeText={{ openDatePickerDialogue: () => t("common.chooseDate") }}
@@ -302,7 +303,7 @@ export default function PlayerLogs() {
               </LocalizationProvider>
             </Grid>
 
-            <Grid item size={{ xs: 12, sm: 6 }}>
+            <Grid size={{ xs: 12, sm: 6 }}>
               <LocalizationProvider dateAdapter={AdapterDayjs}>
                 <DesktopDateTimePicker
                   localeText={{ openDatePickerDialogue: () => t("common.chooseDate") }}
@@ -317,7 +318,7 @@ export default function PlayerLogs() {
             </Grid>
 
             {/* Buttons */}
-            <Grid item size={{ xs: 12, sm: 6 }}>
+            <Grid size={{ xs: 12, sm: 6 }}>
               <Button
                 fullWidth
                 onClick={handleClear}
@@ -329,7 +330,7 @@ export default function PlayerLogs() {
               </Button>
             </Grid>
 
-            <Grid item size={{ xs: 12, sm: 6 }}>
+            <Grid size={{ xs: 12, sm: 6 }}>
               <Button
                 fullWidth
                 variant="contained"

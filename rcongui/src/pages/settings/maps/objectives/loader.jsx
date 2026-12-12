@@ -1,5 +1,5 @@
 import { cmd } from "@/utils/fetchUtils"
-import { demoMapLayers, isFakeMode } from "@/mirage/demo-data"
+import { getDemoGameState, isFakeMode } from "@/mirage/demo-data"
 import { unifiedGamemodeName } from "./helpers"
 import { gameStatusQueryOptions } from "@/queries/status-query"
 import { queryClient } from "@/queryClient"
@@ -15,7 +15,7 @@ export const loader = async () => {
           ["N30 Highway", "Train Line", "Foy Outskirts"],
           ["Cobru Approach", "Foy Road", "Forest Outskirts"],
         ],
-        gameState: { current_map: demoMapLayers[0], next_map: demoMapLayers[1] },
+        gameState: getDemoGameState(),
       }
     }
     const [gameState, status] = await Promise.all([
@@ -26,7 +26,7 @@ export const loader = async () => {
       throw new Error("skirmish")
     }
     const sectorLayout = resolveSectorLayoutCapabilities(status)
-    if (!sectorLayout.read) {
+    if (!sectorLayout.read || !['vertical', 'horizontal'].includes(gameState.current_map.map.orientation)) {
       return { objectives: null, gameState, sectorLayout }
     }
     const objectives = await cmd.GET_MAP_OBJECTIVES()

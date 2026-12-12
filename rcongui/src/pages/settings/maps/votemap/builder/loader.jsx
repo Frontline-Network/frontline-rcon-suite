@@ -1,11 +1,11 @@
 import { cmd } from "@/utils/fetchUtils";
-import { demoMapLayers, isFakeMode } from "@/mirage/demo-data";
+import { getDemoMapLayers, isFakeMode } from "@/mirage/demo-data";
 
 export const loader = async () => {
   if (isFakeMode()) {
     return {
-      maps: demoMapLayers,
-      whitelist: demoMapLayers.slice(0, 2).map((map) => map.id),
+      maps: getDemoMapLayers(),
+      whitelist: getDemoMapLayers().slice(0, 2).map((map) => map.id),
     };
   }
 

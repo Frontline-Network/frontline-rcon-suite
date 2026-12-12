@@ -14,6 +14,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
 from rcon import voice_language as lang
+from rcon.models import PlayerID, PlayerAccount
 from rcon.voice_language_text import BUILTIN, ENGLISH, TEXT, VERSION, valid_templates
 
 
@@ -21,6 +22,7 @@ from rcon.voice_language_text import BUILTIN, ENGLISH, TEXT, VERSION, valid_temp
 def db():
     engine = create_engine("sqlite://")
     for item in (
+        PlayerID, PlayerAccount,
         lang.VoiceVerifiedIdentity,
         lang.VoiceLanguagePreference,
         lang.VoiceTranslationCache,

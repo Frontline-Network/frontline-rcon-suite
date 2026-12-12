@@ -6,4 +6,4 @@ COPY evidence_service /app/evidence_service
 COPY evidence_policy.py /app/evidence_policy.py
 USER evidence
 EXPOSE 8080
-CMD ["uvicorn", "evidence_service.main:app", "--host", "0.0.0.0", "--port", "8080", "--no-access-log"]
+CMD ["python", "-m", "evidence_service.serve"]

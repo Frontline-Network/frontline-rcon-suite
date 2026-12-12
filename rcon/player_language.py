@@ -19,6 +19,24 @@ def game_identity(player_id):
     return value
 
 
+def account_in_session(sess, player_id):
+    from rcon.models import PlayerAccount, PlayerID
+    identity = game_identity(player_id)
+    spellings = [identity, identity.upper()] if re.fullmatch(r'[0-9a-f]{32}', identity) else [identity]
+    return sess.scalar(select(PlayerAccount).join(PlayerID, PlayerAccount.player_id_id == PlayerID.id)
+        .where(PlayerID.player_id.in_(spellings)).limit(1))
+
+
+def set_language_in_session(sess, player_id, language):
+    """The preference store is canonical; mirror only ISO codes that fit the legacy field."""
+    identity = game_identity(player_id)
+    locale = storage.set_language(sess, language, game_id=identity)
+    account = account_in_session(sess, identity)
+    if account is not None and len(locale) == 2:
+        account.lang = locale
+    return locale
+
+
 def profile_in_session(sess, *, player_id=None, discord_id=None):
     ids = storage._identities(sess, game_identity(player_id), discord_id)
     # Read old upper-case EOS preferences as well; never infer Steam/platform
@@ -31,6 +49,18 @@ def profile_in_session(sess, *, player_id=None, discord_id=None):
     ).order_by(storage.VoiceLanguagePreference.explicit.desc(),
                storage.VoiceLanguagePreference.updated.desc(),
                storage.VoiceLanguagePreference.identity).limit(1))
+    if not row or not row.explicit:
+        # Legacy English is also the schema default and cannot prove an explicit
+        # choice. Keep existing country/detection behavior for those defaults.
+        current = 'game:' + game_identity(player_id) if player_id else None
+        for identity in sorted(ids, key=lambda value: (value != current, value)):
+            if not identity.startswith('game:'):
+                continue
+            account = account_in_session(sess, identity[5:])
+            locale = storage.normalize_language(account.lang) if account else None
+            if locale and locale != storage.FALLBACK_LANGUAGE:
+                return {"language": locale, "explicit": False, "source": "account",
+                        "updated": account.updated.timestamp() if account.updated else None}
     if row is None:
         from rcon.user_config.player_language import PlayerLanguageUserConfig
         if PlayerLanguageUserConfig.load_from_db().enabled:
@@ -65,7 +95,7 @@ def set_language(player_id, language):
     if not player_id or len(player_id) > 100:
         raise ValueError("Invalid player identity")
     with enter_session() as sess:
-        storage.set_language(sess, language, game_id=player_id)
+        set_language_in_session(sess, player_id, language)
         return profile_in_session(sess, player_id=player_id)
 
 

@@ -49,7 +49,8 @@ export default function PlayerProfilePage() {
   const detailLinks = modern ? [
     { path: '', label: 'Übersicht' }, { path: 'cases', label: 'Vorfälle' },
     { path: 'evidence', label: 'Beweise' }, { path: 'activity', label: 'Moderationsverlauf' },
-    { path: 'history', label: 'Spielhistorie' }, { path: 'identity', label: 'Identität' },
+    { path: 'history', label: 'Spielhistorie' }, { path: 'logs', label: 'Protokolle' },
+    { path: 'identity', label: 'Identität' },
   ] : DETAIL_LINKS;
   const [languageOpen, setLanguageOpen] = useState(false);
   const submit = useSubmit();
@@ -95,7 +96,7 @@ export default function PlayerProfilePage() {
 
   const getActiveTab = () => {
     const path = location.pathname.split("/").pop();
-    const aliases = modern ? { actions: 'activity', messages: 'activity', comments: 'activity', sessions: 'history', logs: 'history', names: 'identity' } : {};
+    const aliases = modern ? { actions: 'activity', messages: 'activity', comments: 'activity', sessions: 'history', names: 'identity' } : {};
     let activeTab = detailLinks.findIndex((link) => link.path === (aliases[path] || path));
     if (path === profile.player_id) {
       activeTab = 0;

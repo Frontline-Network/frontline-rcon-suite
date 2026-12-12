@@ -1,7 +1,10 @@
+import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { copy, evidenceLocale } from './copy';
-import { Box, Divider, Link, Stack, Typography } from '@mui/material';
+import { Box, Button, Divider, Link, Stack, TextField, Typography } from '@mui/material';
 import { Link as RouterLink } from 'react-router-dom';
-import { overviewSessions, lastSessionLabel } from './overview-data.mjs';
+import { overviewSessions, lastSessionLabel, filterRecordedSessions } from './overview-data.mjs';
 
 const numbers = ({ format: value => new Intl.NumberFormat(evidenceLocale()).format(value) });
 
@@ -21,7 +24,12 @@ function durationLabel(value) {
 }
 
 export default function PlayerHistory({ profile }) {
-  const sessions = overviewSessions(profile, { locale: evidenceLocale() });
+  const { t } = useTranslation();
+  const [params, setParams] = useSearchParams();
+  const [from, setFrom] = useState('');
+  const [till, setTill] = useState('');
+  const allSessions = overviewSessions(profile, { locale: evidenceLocale() });
+  const sessions = overviewSessions({ ...profile, sessions: filterRecordedSessions(profile.sessions, { from, till }) }, { locale: evidenceLocale() });
   const visits = recordedNumber(profile.sessions_count);
   const ambiguousStarts = sessions.some(session => !session.started);
   const facts = [
@@ -35,12 +43,20 @@ export default function PlayerHistory({ profile }) {
       <Stack component="section" aria-labelledby="history-sessions-title" gap={2} sx={{ minWidth: 0, containerType: 'inline-size', containerName: 'history-sessions' }}>
         <Stack direction="row" justifyContent="space-between" alignItems="baseline" gap={1.5} flexWrap="wrap">
           <Typography id="history-sessions-title" component="h3" variant="h6">{copy("Sitzungen")}</Typography>
-          <Link component={RouterLink} to="../sessions" variant="body2" underline="hover" sx={{ minWidth: 0 }}>{copy("Sitzungen durchsuchen")}</Link>
+
         </Stack>
+        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0,1fr)', sm: 'repeat(2,minmax(0,1fr))' }, gap: 2 }}>
+          <TextField type="number" label={t('records.playerDetails.sessionCount')} value={params.get('num_sessions') || 10} inputProps={{ min: 1, max: 1000 }}
+            onChange={e => { const n = Number(e.target.value); if (Number.isInteger(n) && n >= 1 && n <= 1000) setParams(p => { p.set('num_sessions', String(n)); return p; }); }} />
+          <TextField type="datetime-local" label={t('records.playerDetails.startDate')} value={from} onChange={e => setFrom(e.target.value)} InputLabelProps={{ shrink: true }} />
+          <TextField type="datetime-local" label={t('records.playerDetails.endDate')} value={till} onChange={e => setTill(e.target.value)} InputLabelProps={{ shrink: true }} />
+        </Box>
+        {(from || till) && <Button onClick={() => { setFrom(''); setTill(''); }}>{copy('Filter zurücksetzen')}</Button>}
         <Stack direction="row" flexWrap="wrap" columnGap={2} rowGap={0.5}>
           <Typography variant="body2">{numbers.format(sessions.length)} {sessions.length === 1 ? copy("Aufzeichnung im Profil") : copy("Aufzeichnungen im Profil")}</Typography>
           {!!sessions.length && <Typography variant="caption" color="text.secondary">{ambiguousStarts ? copy("In Erfassungsreihenfolge") : copy("Neueste zuerst")}</Typography>}
         </Stack>
+        <Typography variant="body2" data-testid="filtered-session-duration">{t('records.playerDetails.totalPlaytime')}: {durationLabel(sessions.reduce((total, entry) => total + (entry.durationSeconds || 0), 0))}{sessions.some(entry => entry.durationSeconds === null) ? ` · ${copy('Dauer nicht eindeutig')}` : ''}</Typography>
         {ambiguousStarts && <Typography variant="caption" color="text.secondary">{copy("Sitzungen ohne Zeitzone behalten ihre aufgezeichnete Uhrzeit. Reihenfolge und Dauer lassen sich nicht für alle Sitzungen eindeutig bestimmen.")}</Typography>}
         {sessions.length ? <>
           <Box aria-hidden="true" sx={{ display: 'none', gridTemplateColumns: 'minmax(0,.9fr) minmax(0,1.25fr) minmax(0,1fr)', columnGap: 2,
@@ -87,7 +103,7 @@ export default function PlayerHistory({ profile }) {
           </Box>)}
           <Box sx={{ gridColumn: '1 / -1', minWidth: 0 }}>
             <Typography component="dt" color="text.secondary" sx={{ mb: 0.75 }}>{ambiguousStarts ? copy("Zuletzt erfasste Sitzung") : copy("Letzte aufgezeichnete Sitzung")}</Typography>
-            <Typography component="dd" fontWeight={600} sx={{ m: 0 }}>{lastSessionLabel(sessions[0], { translate: copy })}</Typography>
+            <Typography component="dd" fontWeight={600} sx={{ m: 0 }}>{lastSessionLabel(allSessions[0], { translate: copy })}</Typography>
           </Box>
         </Box>
         <Typography variant="caption" color="text.secondary">{copy("Gesamtspielzeit und Besuche umfassen alle erfassten Sitzungen. Die Liste zeigt die mit diesem Profil geladenen Aufzeichnungen.")}</Typography>

@@ -4,7 +4,7 @@ from urllib.parse import urlsplit
 
 IMAGE_TYPES = {"image/jpeg", "image/png", "image/webp"}
 VIDEO_TYPES = {"video/mp4", "video/webm", "video/quicktime"}
-DEFAULT_QUOTA = 50_000_000_000
+DEFAULT_QUOTA = 1_000_000_000
 IMAGE_LIMIT = 20_000_000
 VIDEO_LIMIT = 500_000_000
 CATEGORIES = {"name", "chat", "teamkill", "cheating", "conduct", "other"}

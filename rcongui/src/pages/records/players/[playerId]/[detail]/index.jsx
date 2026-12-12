@@ -1,4 +1,8 @@
-import { useState } from 'react';
+import { copy } from '@/features/player-evidence/copy';
+import { Alert } from '@mui/material';
+import { useQueryClient } from '@tanstack/react-query';
+import { usePlayerNotes } from '@/features/player-evidence/usePlayerNotes';
+import { useEffect, useState } from 'react';
 import {
   Typography,
   TextField,
@@ -11,7 +15,7 @@ import {
   Stack,
 } from '@mui/material';
 import { DateTimePicker } from '@mui/x-date-pickers/DateTimePicker';
-import { useParams, useOutletContext, Form, useSearchParams, useSubmit, useRevalidator } from 'react-router-dom';
+import { useParams, useOutletContext, Form, useSearchParams, useFetcher } from 'react-router-dom';
 import {
   DetailCard,
   ScrollableContent,
@@ -27,9 +31,11 @@ import { useTranslation } from "react-i18next";
 export default function PlayerDetailView() {
   const { t } = useTranslation();
   const { detail } = useParams();
-  const { profile, submit } = useOutletContext();
+  const { profile } = useOutletContext();
   const [searchParams, setSearchParams] = useSearchParams();
-  const revalidator = useRevalidator();
+  const notes = usePlayerNotes(profile.player_id, detail === 'comments');
+  const noteFetcher = useFetcher();
+  const queryClient = useQueryClient();
   const [newComment, setNewComment] = useState('');
   const [filters, setFilters] = useState({
     sessions: { 
@@ -66,21 +72,16 @@ export default function PlayerDetailView() {
     }
   };
 
-  const handleCommentSubmit = async (event) => {
-    event.preventDefault();
-    const formData = new FormData();
-    formData.append('player_id', profile.player_id);
-    formData.append('comment', newComment);
-    
-    const result = await submit(formData, { 
-      method: 'post',
-      replace: true,
-    });
-
-    if (result?.ok) {
+  useEffect(() => {
+    if (noteFetcher.state === 'idle' && noteFetcher.data?.ok) {
       setNewComment('');
-      revalidator.revalidate();
+      queryClient.invalidateQueries({ queryKey: notes.queryKey });
     }
+  }, [noteFetcher.state, noteFetcher.data, queryClient]);
+  const handleCommentSubmit = event => {
+    event.preventDefault();
+    noteFetcher.submit({ player_id: profile.player_id, comment: newComment }, {
+      method: 'post', action: `/records/players/${encodeURIComponent(profile.player_id)}` });
   };
 
   const filterData = (data, tab) => {
@@ -262,7 +263,7 @@ export default function PlayerDetailView() {
       case 'comments':
         return (
           <div>
-            <Form onSubmit={handleCommentSubmit}>
+            {notes.canWrite && <Form onSubmit={handleCommentSubmit}>
               <FilterSection className="wardogs-profile-filters">
                 <TextField
                   label={t("records.playerDetails.newComment")}
@@ -273,11 +274,14 @@ export default function PlayerDetailView() {
                   multiline
                   rows={2}
                 />
-                <Button type="submit" variant="contained" disabled={!newComment.trim()}>
+                <Button type="submit" variant="contained" disabled={!newComment.trim() || noteFetcher.state !== 'idle'}>
                   {t("records.playerDetails.addComment")}
                 </Button>
               </FilterSection>
-            </Form>
+            </Form>}
+            {noteFetcher.data?.ok === false && <Alert severity="error">{t('errors.commentSaveFailed')}</Alert>}
+            {!notes.canRead && <Alert severity="info">{copy('Spielernotizen sind mit deinen Berechtigungen nicht verfügbar.')}</Alert>}
+            {notes.error && <Alert severity="error">{notes.error.message}</Alert>}
             <FilterSection className="wardogs-profile-filters">
               <TextField
                 label={t("records.playerDetails.searchComments")}
@@ -307,7 +311,7 @@ export default function PlayerDetailView() {
               </Box>
             </FilterSection>
             <ScrollableContent className="wardogs-profile-scroll">
-              {filterData(profile.comments, 'comments').map((comment, index) => (
+              {filterData(notes.data, 'comments').map((comment, index) => (
                 <ListItem key={index}>
                   <Typography>{comment.content}</Typography>
                   <Typography>{t("records.playerDetails.by")}: {comment.by}</Typography>

@@ -1,3 +1,6 @@
+import { useRevalidator } from 'react-router-dom';
+import { useAuth } from '@/hooks/useAuth';
+import { allowed } from '@/features/player-language/api';
 import React from "react";
 import Button from "@mui/material/Button";
 import Dialog from "@mui/material/Dialog";
@@ -19,6 +22,8 @@ import { getPlatformOptions } from "@/constants/platforms";
 
 function EditSoldierButton({ Icon, playerId, currentSoldierData }) {
   const { t } = useTranslation();
+  const { permissions } = useAuth();
+  const revalidator = useRevalidator();
   const [open, setOpen] = React.useState(false);
   const [submitStatus, setSubmitStatus] = React.useState(null); // null, 'success', 'error'
   const [errorMessage, setErrorMessage] = React.useState("");
@@ -63,6 +68,7 @@ function EditSoldierButton({ Icon, playerId, currentSoldierData }) {
       setSubmitStatus('success');
       // Invalidate and refetch player profile data
       queryClient.invalidateQueries({ queryKey: ['player-profile', playerId] });
+      revalidator.revalidate();
       // Close dialog after a short delay
       setTimeout(() => {
         setOpen(false);
@@ -107,8 +113,9 @@ function EditSoldierButton({ Icon, playerId, currentSoldierData }) {
   const isNameDisabled = currentSoldierData?.name && currentSoldierData.name.trim() !== "";
   const isLevelDisabled = currentSoldierData?.level && currentSoldierData.level > 0;
   const isPlatformDisabled = currentSoldierData?.platform && currentSoldierData.platform.trim() !== "";
-  const isClanTagDisabled = currentSoldierData?.clan_tag !== null;
+  const isClanTagDisabled = currentSoldierData?.clan_tag != null;
   const isEosIdDisabled = currentSoldierData?.eos_id && currentSoldierData.eos_id.trim() !== "";
+  if (!allowed(permissions, 'can_edit_player_soldier')) return <Chip icon={<Icon />} label={t('common.unknown')} />;
   return (
     <React.Fragment>
       <Chip
@@ -250,7 +257,7 @@ function EditSoldierButton({ Icon, playerId, currentSoldierData }) {
           </Button>
           <Button 
             type="submit" 
-            disabled={isPending || (isNameDisabled && isLevelDisabled && isPlatformDisabled && isClanTagDisabled)}
+            disabled={isPending || (isNameDisabled && isLevelDisabled && isPlatformDisabled && isClanTagDisabled && isEosIdDisabled)}
             startIcon={isPending ? <CircularProgress size={16} /> : null}
           >
             {isPending ? t("playerEditor.updating") : t("common.save")}

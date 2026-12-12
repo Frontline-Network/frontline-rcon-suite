@@ -46,6 +46,7 @@ const getHllvImageSuffix = (layer) => {
 };
 
 export const resolveMapImageName = (layer, fallback = null) => {
+  if (getLayerIdentifiers(layer).some((value) => /lake[ _-]?balaton/i.test(String(value ?? '')))) return 'unknown.webp';
   const hllvSuffix = getHllvImageSuffix(layer);
   if (hllvSuffix) return `wdev_${hllvSuffix}-day.webp`;
 
@@ -61,6 +62,8 @@ export const getMapIconSrc = (layer, fallback = "unknown.webp") =>
   `/maps/icons/${resolveMapImageName(layer, fallback)}`;
 
 export const resolveTacticalMapImageName = (layer, fallback = null) => {
+  // Do not request missing artwork or project positions onto another map.
+  if (getLayerIdentifiers(layer).some((value) => /lake[ _-]?balaton/i.test(String(value ?? '')))) return null;
   const hllvSuffix = getHllvImageSuffix(layer);
   if (hllvSuffix) return `wdev_${hllvSuffix}.webp`;
 

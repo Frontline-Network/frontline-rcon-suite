@@ -14,8 +14,12 @@ def request_api(database,monkeypatch):
     import django
     django.setup()
     from django.test import RequestFactory
-    from api import views,auth,decorators
+    from api import views,auth,decorators,audit_log
+    from contextlib import nullcontext
+    monkeypatch.setattr(audit_log, "enter_session", lambda: nullcontext(Mock()))
     from rcon.api_commands import RconAPI
+    from rcon import api_commands
+    monkeypatch.setattr(api_commands, "enter_session", database)
     monkeypatch.setattr(auth,'check_api_key',lambda request:None)
     audit=Mock()
     monkeypatch.setattr(views,'audit',audit)

@@ -80,18 +80,18 @@ export function ActionMenu({
             </ListItemIcon>
             {t("actions.viewProfile")}
           </MenuItem>
-          <MenuItem onClick={openSoldierModal} dense>
+          {hasPermission(user)({ permission: ["can_edit_player_soldier"] }) && <MenuItem onClick={openSoldierModal} dense>
             <ListItemIcon>
               <MilitaryTechIcon />
             </ListItemIcon>
             {t("actions.editSoldier")}
-          </MenuItem>
-          <MenuItem onClick={openAccountModal} dense>
+          </MenuItem>}
+          {hasPermission(user)({ permission: ["can_edit_player_account"] }) && <MenuItem onClick={openAccountModal} dense>
             <ListItemIcon>
               <AssignmentIndIcon />
             </ListItemIcon>
             {t("actions.editAccount")}
-          </MenuItem>
+          </MenuItem>}
         </>
       )}
       {withProfile && !Array.isArray(recipients) && <Divider />}

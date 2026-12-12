@@ -11,6 +11,16 @@ import {
   resolveTacticalMapImageName,
 } from "./map-images.mjs";
 
+test('announced Lake Balaton layers use real placeholder files without inventing tactical artwork', () => {
+  for (const id of ['lakebalaton_warfare_day', 'lakebalaton_offensiverus_dawn', 'lakebalaton_conquest_day']) {
+    const layer = { id, image_name: 'lakebalaton-day.webp', map: { id: 'lakebalaton' } };
+    assert.equal(getMapImageSrc(layer), '/maps/unknown.webp');
+    assert.equal(getMapIconSrc(layer), '/maps/icons/unknown.webp');
+    assert.equal(getTacticalMapImageSrc(layer), null);
+    assert.deepEqual(getLiveMapArtwork(layer), { image: null, headquarters: null, grid: false });
+  }
+});
+
 test("resolves every HLLV map from current and legacy map identifiers", () => {
   for (const [suffix, mapId] of [
     ["a", "WDEV_A"],

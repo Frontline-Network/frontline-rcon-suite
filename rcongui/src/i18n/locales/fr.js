@@ -50,4 +50,6 @@ const fr = {
   },
 };
 
+fr.views.team.gameModes = { ...fr.views.team.gameModes, conquest: "Conquête", domination: "Domination" };
+
 export default fr;

@@ -623,7 +623,7 @@ class PlayerAccount(Base):
         discord_id: str | None = None,
         is_member: bool = False,
         country: str | None = None,
-        lang: str = "en",
+        lang: str | None = None,
     ) -> Optional["PlayerAccount"]:
         """
         Update all fields in PlayerAccount for the given player_id.
@@ -653,8 +653,10 @@ class PlayerAccount(Base):
         account_db.discord_id = discord_id
         account_db.is_member = is_member
         account_db.country = country.upper() if country else None
-        account_db.lang = lang.lower() if lang else "en"
-        sess.commit()
+        if lang is not None:
+            account_db.lang = lang.lower() if lang else "en"
+        # The API commits account metadata and canonical language together.
+        sess.flush()
 
         return account_db
 

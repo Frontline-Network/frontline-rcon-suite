@@ -1,5 +1,6 @@
 // Reviewed map management and voting copy; commands and placeholders are preserved.
 export const mapsFr = {
+  objectivesMetadataUnavailable: "L’orientation et la carte tactique de cette nouvelle carte ne sont pas encore confirmées. La sélection des objectifs reste donc désactivée pour le moment.",
   title: "Gestion des cartes", eyebrow: "Contrôle du jeu", subtitle: "Gérez les changements de carte, la rotation, les objectifs et les votes de carte.",
   current: "Carte actuelle", next: "Prochaine carte", restart: "Redémarrer la carte actuelle", setCurrent: "Définir comme carte actuelle : {{map}}", server: "Serveur : {{server}}",
   timerNotice: "Cette action lance un compte à rebours de 60 secondes et remplace la carte active.", changed: "Carte remplacée par {{map}}.", builder: "Éditeur", settings: "Paramètres", filter: "Rechercher des cartes…",

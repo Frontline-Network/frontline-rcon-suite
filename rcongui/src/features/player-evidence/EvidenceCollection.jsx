@@ -3,7 +3,8 @@ import { useId, useMemo, useState } from 'react';
 import { Alert, Box, Button, Chip, Collapse, Divider, MenuItem, Stack, TextField, Typography } from '@mui/material';
 import { ExpandMore, FilterList, FolderOpen } from '@mui/icons-material';
 import { Link as RouterLink } from 'react-router-dom';
-import { bytes, filterEvidence } from './utils.mjs';
+import { filterEvidence } from './utils.mjs';
+import StorageUsage from './StorageUsage';
 import { groupEvidenceByCase } from './collection-data.mjs';
 import { recordMenuListSx } from './layout';
 
@@ -85,6 +86,6 @@ export default function EvidenceCollection({ items, loading, error, quota, galle
               : <Button component={RouterLink} to="../cases" variant="outlined" startIcon={<FolderOpen />}>{copy("Vorfälle öffnen")}</Button>}
           </Stack>)}
         </>}
-    {quota && <Typography variant="caption" color="text.secondary">{copy("Beweisspeicher gesamt:")}{' '}{bytes(quota.used)} / {bytes(quota.quota)}</Typography>}
+    <StorageUsage quota={quota} />
   </Stack>;
 }

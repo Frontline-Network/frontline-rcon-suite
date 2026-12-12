@@ -1,3 +1,4 @@
+import { useRevalidator } from 'react-router-dom';
 import React, { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
@@ -16,6 +17,7 @@ import { ControlledSelect } from "@/components/form/core/ControlledSelect";
 import { getPlatformOptions } from "@/constants/platforms";
 
 export function useEditSoldierModal(playerId, currentSoldierData) {
+  const revalidator = useRevalidator();
   const platformOptions = getPlatformOptions(currentSoldierData?.platform);
   const [open, setOpen] = useState(false);
   const [submitStatus, setSubmitStatus] = useState(null); // null, 'success', 'error'
@@ -42,7 +44,7 @@ export function useEditSoldierModal(playerId, currentSoldierData) {
   const isNameDisabled = currentSoldierData?.name && currentSoldierData.name.trim() !== "";
   const isLevelDisabled = currentSoldierData?.level && currentSoldierData.level > 0;
   const isPlatformDisabled = currentSoldierData?.platform && currentSoldierData.platform.trim() !== "";
-  const isClanTagDisabled = currentSoldierData?.clan_tag !== null;
+  const isClanTagDisabled = currentSoldierData?.clan_tag != null;
   const isEosIdDisabled = currentSoldierData?.eos_id && currentSoldierData.eos_id.trim() !== "";
 
   const { mutate: editPlayerSoldier, isPending } = useMutation({
@@ -66,6 +68,7 @@ export function useEditSoldierModal(playerId, currentSoldierData) {
       setSubmitStatus('success');
       // Invalidate and refetch player profile data
       queryClient.invalidateQueries({ queryKey: ['player-profile', playerId] });
+      revalidator.revalidate();
       // Close dialog after a short delay
       setTimeout(() => {
         setOpen(false);
@@ -239,7 +242,7 @@ export function useEditSoldierModal(playerId, currentSoldierData) {
         </Button>
         <Button
           type="submit"
-          disabled={isPending || (isNameDisabled && isLevelDisabled && isPlatformDisabled && isClanTagDisabled)}
+          disabled={isPending || (isNameDisabled && isLevelDisabled && isPlatformDisabled && isClanTagDisabled && isEosIdDisabled)}
           startIcon={isPending ? <CircularProgress size={16} /> : null}
         >
           {isPending ? 'Updating...' : 'Update'}

@@ -1,3 +1,4 @@
+import { applyProfileParityFixture } from './profile-parity-fixture';
 import vipRewardDefaults from "./state/vip-rewards.json";
 import { createServer, Response } from "miragejs";
 import { registerPlayerLanguages } from "./routes/player-languages";
@@ -29,7 +30,9 @@ import {
   getDemoServerConnection,
   getDemoTeamView,
   getDemoGameState,
+  getDemoMapLayers,
   demoPlayerRecords,
+  demoHistoricalLogs,
   demoVietnamMapLayers,
   getDemoServerList,
   getDemoServerStatus,
@@ -181,8 +184,9 @@ export function makeServer({ environment = "development" } = {}) {
       map: { ...ww2CurrentLayer.map, pretty_name: "Mortain", orientation: "vertical" },
     },
   ];
-  const mapLayers = isVietnamDemo ? demoVietnamMapLayers : ww2MapLayers;
-  const currentLayer = isVietnamDemo ? demoVietnamMapLayers[4] : ww2CurrentLayer;
+  const update22 = !isVietnamDemo && new URLSearchParams(window.location.search).get('demo_hll_update22') === '1';
+  const mapLayers = update22 ? getDemoMapLayers() : isVietnamDemo ? demoVietnamMapLayers : ww2MapLayers;
+  const currentLayer = update22 ? getDemoGameState().current_map : isVietnamDemo ? demoVietnamMapLayers[4] : ww2CurrentLayer;
   const nextLayer = isVietnamDemo ? demoVietnamMapLayers[3] : ww2NextLayer;
   const collectPlayers = () => ["axis", "allies"].flatMap((team) => [
     ...(gameState[team].commander ? [gameState[team].commander] : []),
@@ -190,6 +194,9 @@ export function makeServer({ environment = "development" } = {}) {
   ]);
   const demoPlayerNames = ["FLN_Raven", "FLN_Wolf", "FLN_Valkyrie", "FLN_Hawkeye", "FLN_Falcon", "FLN_Bravo"];
   const playerComments = new Map();
+  applyProfileParityFixture(demoPlayerRecords, playerComments, demoHistoricalLogs);
+  const parityMode = new URLSearchParams(window.location.search).get('demo_profile_parity') === '1';
+  const profileRights = new URLSearchParams(window.location.search).get('demo_profile_permissions');
   const playerRecords = () => demoPlayerNames.map((name, index) => ({
     id: index + 1,
     player_id: `7656119800000000${index + 1}`,
@@ -305,9 +312,9 @@ export function makeServer({ environment = "development" } = {}) {
           const isViewer = getDemoRole() === "viewer";
           return ok({
             user_name: isViewer ? "Frontline Viewer" : "Frontline Admin",
-            is_superuser: !isViewer,
-            is_staff: !isViewer,
-            permissions: [],
+            is_superuser: !isViewer && profileRights === null,
+            is_staff: !isViewer && profileRights === null,
+            permissions: profileRights === null ? [] : profileRights.split(',').filter(Boolean).map(permission => ({ permission })),
           });
         })
       );
@@ -804,7 +811,7 @@ export function makeServer({ environment = "development" } = {}) {
       this.get("/get_player_profile", (schema, request) => {
         protectedRequestLog.push("/api/get_player_profile");
         const demoQuery = new URLSearchParams(window.location.search);
-        const records = demoQuery.get("demo_warning_sources") === "1" || demoQuery.get("demo_platform_identities") === "1" || demoQuery.get("demo_records_projection") === "1"
+        const records = parityMode || demoQuery.get("demo_warning_sources") === "1" || demoQuery.get("demo_platform_identities") === "1" || demoQuery.get("demo_records_projection") === "1"
           ? demoPlayerRecords
           : playerRecords();
         const player = records.find(
@@ -817,6 +824,26 @@ export function makeServer({ environment = "development" } = {}) {
               headers: { "Content-Type": "application/json" },
             });
       });
+      this.post("/edit_player_account", (schema, request) => {
+        if (getDemoRole() === "viewer") return new Response(403, {}, { failed: true, error: "Permission required" });
+        const payload = JSON.parse(request.requestBody || "{}");
+        const player = demoPlayerRecords.find(entry => entry.player_id === payload.player_id);
+        if (!player) return new Response(404, {}, { failed: true, error: "Player not found" });
+        player.account = { ...player.account, ...Object.fromEntries(
+          ['name', 'discord_id', 'is_member', 'country'].filter(key => key in payload).map(key => [key, payload[key]])) };
+        if (payload.language !== undefined || (payload.lang !== undefined && payload.lang !== player.account.lang)) {
+          languageStore.setLanguage(payload.player_id, payload.language ?? payload.lang);
+        }
+        return ok(true);
+      });
+      this.post("/edit_player_soldier", (schema, request) => {
+        if (getDemoRole() === "viewer") return new Response(403, {}, { failed: true, error: "Permission required" });
+        const payload = JSON.parse(request.requestBody || "{}");
+        const player = demoPlayerRecords.find(entry => entry.player_id === payload.player_id);
+        if (!player) return new Response(404, {}, { failed: true, error: "Player not found" });
+        player.soldier = { ...player.soldier, ...Object.fromEntries(['name','level','clan_tag','platform','eos_id'].filter(key => key in payload).map(key => [key, payload[key]])) };
+        return ok(true);
+      });
       this.get("/get_player_messages", () => ok([]));
       this.get("/get_player_comments", (schema, request) => {
         const playerId = request.queryParams.player_id;
@@ -826,7 +853,7 @@ export function makeServer({ environment = "development" } = {}) {
           ?? []);
       });
       this.get("/get_ban", () => ok([]));
-      registerPlayerLanguages(this, ok);
+      const languageStore = registerPlayerLanguages(this, ok, demoPlayerRecords);
       this.get("/get_message_templates", () => ok([
         {
           id: 1,
