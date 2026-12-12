@@ -1,4 +1,4 @@
-# HLL Update 22 preparation – unpublished
+# HLL Update 22 preparation for v0.9.43
 
 Prepared on 2026-12-12 for Monday, **2026-12-14**. The official
 [Lake Balaton developer deep dive](https://www.youtube.com/watch?v=wNEzXRUqpi0)
@@ -71,10 +71,10 @@ map with verified HQ placement. Replace the explicit placeholder rules in
 
 ## Validation and release boundary
 
-Preparation is on `codex/hll-update22-maps`, based on the tested player-record
-candidate `0a74ba7f`. It is independent of the unpublished storage-selling work.
-This preparation is committed locally. No push, PR, release, container deployment
-or live configuration change has been performed for it.
+Preparation commit `3fecedc8` was based on the tested player-record candidate
+`0a74ba7f` and is integrated into the combined v0.9.43 candidate, alongside the
+evidence transport fixes and prepaid storage integration. Production deployment
+and live map-configuration changes are separate from publishing this release.
 
 Regression coverage includes all IDs, environments, Offensive sides, JSON output,
 canonical metadata, vote messages, exact insertion command IDs, rejection on an
@@ -90,7 +90,8 @@ Completed local checks on the final source:
 - 9 Node tests passed (artwork resolution and French map workbench parity).
 - 27 Chromium browser tests passed (new layers and existing rotation/vote UI).
 - Production frontend build and initial bundle budget passed: 494.03 KB gzip.
-- `git diff --check` passed. No GitHub CI was started for this unpublished branch.
+- `git diff --check` passed. Combined release CI is required in addition to these
+  original preparation checks.
 
 Before final release readiness, after Update 22 is available: read the actual
 offered layers and current-map responses from an updated WW2 server, compare all

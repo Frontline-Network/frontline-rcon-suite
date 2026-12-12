@@ -347,7 +347,18 @@ export const playerEvidenceCopy = {
     "Offene Vorfälle": "Offene Vorfälle",
     "Spielernotizen öffnen": "Spielernotizen öffnen",
     "Nachrichten öffnen": "Nachrichten öffnen",
-    "Spielersprache ändern": "Spielersprache ändern"
+    "Spielersprache ändern": "Spielersprache ändern",
+    "Beweisspeicher": "Beweisspeicher",
+    "Speicherverbrauch": "Speicherverbrauch",
+    "Inklusive: {{included}} · Zugekauft: {{additional}}": "Inklusive: {{included}} · Zugekauft: {{additional}}",
+    "Das Speicherkontingent ist ausgeschöpft. Vorhandene Belege bleiben abrufbar. Neue Uploads sind nach einer Speichererweiterung oder dem Entfernen von Belegen wieder möglich.": "Das Speicherkontingent ist ausgeschöpft. Vorhandene Belege bleiben abrufbar. Neue Uploads sind nach einer Speichererweiterung oder dem Entfernen von Belegen wieder möglich.",
+    "Das Kontingent gilt gemeinsam für alle RCONs deines Kundenkontos. Zusatzspeicher buchst du mit Prepaid-Laufzeit auf fln.gg.": "Das Kontingent gilt gemeinsam für alle RCONs deines Kundenkontos. Zusatzspeicher buchst du mit Prepaid-Laufzeit auf fln.gg.",
+    "Speicher auf fln.gg erweitern": "Speicher auf fln.gg erweitern",
+    "Die Datei überschreitet den freien Beweisspeicher. Erweitere dein Kontingent auf fln.gg oder entferne nicht mehr benötigte Belege.": "Die Datei überschreitet den freien Beweisspeicher. Erweitere dein Kontingent auf fln.gg oder entferne nicht mehr benötigte Belege.",
+    "Das Kontingent gilt gemeinsam für alle RCONs deines Kundenkontos.": "Das Kontingent gilt gemeinsam für alle RCONs deines Kundenkontos.",
+    "Zusatzspeicher buchst du mit Prepaid-Laufzeit auf fln.gg.": "Zusatzspeicher buchst du mit Prepaid-Laufzeit auf fln.gg.",
+    "Die Datei überschreitet den freien Beweisspeicher. Entferne nicht mehr benötigte Belege oder wende dich an den Betreiber.": "Die Datei überschreitet den freien Beweisspeicher. Entferne nicht mehr benötigte Belege oder wende dich an den Betreiber.",
+    "Speicherstand aktualisieren": "Speicherstand aktualisieren"
   },
   "en": {
     "Die Anfrage konnte nicht abgeschlossen werden.": "The request could not be completed.",
@@ -696,7 +707,18 @@ export const playerEvidenceCopy = {
     "Offene Vorfälle": "Open incidents",
     "Spielernotizen öffnen": "Open player notes",
     "Nachrichten öffnen": "Open messages",
-    "Spielersprache ändern": "Change player language"
+    "Spielersprache ändern": "Change player language",
+    "Beweisspeicher": "Evidence storage",
+    "Speicherverbrauch": "Storage usage",
+    "Inklusive: {{included}} · Zugekauft: {{additional}}": "Included: {{included}} · Purchased: {{additional}}",
+    "Das Speicherkontingent ist ausgeschöpft. Vorhandene Belege bleiben abrufbar. Neue Uploads sind nach einer Speichererweiterung oder dem Entfernen von Belegen wieder möglich.": "The storage allowance is exhausted. Existing evidence remains accessible. New uploads become available after adding storage or removing evidence.",
+    "Das Kontingent gilt gemeinsam für alle RCONs deines Kundenkontos. Zusatzspeicher buchst du mit Prepaid-Laufzeit auf fln.gg.": "The allowance is shared across all RCONs in your customer account. Purchase additional prepaid storage on fln.gg.",
+    "Speicher auf fln.gg erweitern": "Add storage on fln.gg",
+    "Die Datei überschreitet den freien Beweisspeicher. Erweitere dein Kontingent auf fln.gg oder entferne nicht mehr benötigte Belege.": "The file exceeds the available evidence storage. Add storage on fln.gg or remove evidence you no longer need.",
+    "Das Kontingent gilt gemeinsam für alle RCONs deines Kundenkontos.": "The allowance is shared across all RCONs in your customer account.",
+    "Zusatzspeicher buchst du mit Prepaid-Laufzeit auf fln.gg.": "Purchase additional prepaid storage on fln.gg.",
+    "Die Datei überschreitet den freien Beweisspeicher. Entferne nicht mehr benötigte Belege oder wende dich an den Betreiber.": "The file exceeds the available evidence storage. Remove evidence you no longer need or contact the operator.",
+    "Speicherstand aktualisieren": "Refresh storage usage"
   },
   "fr": {
     "Die Anfrage konnte nicht abgeschlossen werden.": "La demande n’a pas pu être effectuée.",
@@ -1045,6 +1067,17 @@ export const playerEvidenceCopy = {
     "Offene Vorfälle": "Incidents ouverts",
     "Spielernotizen öffnen": "Ouvrir les notes du joueur",
     "Nachrichten öffnen": "Ouvrir les messages",
-    "Spielersprache ändern": "Modifier la langue du joueur"
+    "Spielersprache ändern": "Modifier la langue du joueur",
+    "Beweisspeicher": "Stockage des preuves",
+    "Speicherverbrauch": "Utilisation du stockage",
+    "Inklusive: {{included}} · Zugekauft: {{additional}}": "Inclus : {{included}} · Acheté : {{additional}}",
+    "Das Speicherkontingent ist ausgeschöpft. Vorhandene Belege bleiben abrufbar. Neue Uploads sind nach einer Speichererweiterung oder dem Entfernen von Belegen wieder möglich.": "Le quota de stockage est épuisé. Les preuves existantes restent accessibles. Les nouveaux téléversements seront possibles après un ajout de stockage ou la suppression de preuves.",
+    "Das Kontingent gilt gemeinsam für alle RCONs deines Kundenkontos. Zusatzspeicher buchst du mit Prepaid-Laufzeit auf fln.gg.": "Le quota est partagé entre tous les RCON de votre compte client. Achetez du stockage prépayé supplémentaire sur fln.gg.",
+    "Speicher auf fln.gg erweitern": "Ajouter du stockage sur fln.gg",
+    "Die Datei überschreitet den freien Beweisspeicher. Erweitere dein Kontingent auf fln.gg oder entferne nicht mehr benötigte Belege.": "Le fichier dépasse le stockage de preuves disponible. Ajoutez du stockage sur fln.gg ou supprimez les preuves devenues inutiles.",
+    "Das Kontingent gilt gemeinsam für alle RCONs deines Kundenkontos.": "Le quota est partagé entre tous les RCON de votre compte client.",
+    "Zusatzspeicher buchst du mit Prepaid-Laufzeit auf fln.gg.": "Achetez du stockage prépayé supplémentaire sur fln.gg.",
+    "Die Datei überschreitet den freien Beweisspeicher. Entferne nicht mehr benötigte Belege oder wende dich an den Betreiber.": "Le fichier dépasse le stockage de preuves disponible. Supprimez les preuves devenues inutiles ou contactez l’exploitant.",
+    "Speicherstand aktualisieren": "Actualiser le stockage"
   }
 };

@@ -142,7 +142,7 @@ function MediaDialog({ item, onClose, rights }) {
   </Dialog>;
 }
 
-function UploadDialog({ caseId, pending, onSaved, onClose }) {
+function UploadDialog({ caseId, pending, quota, onSaved, onClose }) {
   const [file, setFile] = useState(null);
   const [title, setTitle] = useState(pending?.details.title || '');
   const [description, setDescription] = useState('');
@@ -154,6 +154,8 @@ function UploadDialog({ caseId, pending, onSaved, onClose }) {
   useEffect(() => () => controller.current?.abort(), []);
   const choose = chosen => { if (chosen) { setFile(chosen); if (!title) setTitle(chosen.name); } };
   const busy = progress !== null;
+  const available = quota ? Math.max(0, quota.quota - quota.used) : null;
+  const exceedsQuota = !record && file && available !== null && file.size > available;
   const start = async () => {
     setError(''); setProgress(0); controller.current = new AbortController();
     try {
@@ -178,6 +180,9 @@ function UploadDialog({ caseId, pending, onSaved, onClose }) {
   return <Dialog open onClose={busy ? undefined : onClose} fullWidth maxWidth="sm" PaperProps={{ sx: recordDialogSx }}>
     <DialogTitle>{pending ? copy("Upload fortsetzen") : copy("Screenshot oder Clip sichern")}</DialogTitle><DialogContent><Stack gap={2} sx={{ pt: 1 }}>
       {error && <Alert severity="error">{error}</Alert>}
+      {exceedsQuota && <Alert severity="warning">{quota?.purchase_enabled === true
+        ? copy('Die Datei überschreitet den freien Beweisspeicher. Erweitere dein Kontingent auf fln.gg oder entferne nicht mehr benötigte Belege.')
+        : copy('Die Datei überschreitet den freien Beweisspeicher. Entferne nicht mehr benötigte Belege oder wende dich an den Betreiber.')}</Alert>}
       <Box onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); if (!busy) choose(e.dataTransfer.files[0]); }}
         onPaste={e => { const image = [...e.clipboardData.items].find(i => i.type.startsWith('image/')); if (image && !busy) choose(image.getAsFile()); }}
         tabIndex={0} role="group" aria-label={copy("Datei ablegen oder Screenshot einfügen")}
@@ -193,7 +198,7 @@ function UploadDialog({ caseId, pending, onSaved, onClose }) {
       {busy && <><LinearProgress variant="determinate" value={progress} /><Typography role="status">{progress}{copy("% hochgeladen")}</Typography></>}
     </Stack></DialogContent><DialogActions>
       {busy ? <Button onClick={() => controller.current?.abort()}>{copy("Pausieren")}</Button> : <Button onClick={onClose}>{copy("Schließen")}</Button>}
-      <Button variant="contained" disabled={busy || !file || !title.trim()} onClick={start}>{copy("Beleg sichern")}</Button>
+      <Button variant="contained" disabled={busy || !file || !title.trim() || !!exceedsQuota} onClick={start}>{copy("Beleg sichern")}</Button>
     </DialogActions>
   </Dialog>;
 }
@@ -234,7 +239,7 @@ export default function Workbench({ section = 'overview' }) {
   const query = useQuery({ queryKey: caseKey, enabled: !!capabilities?.enabled && !['history', 'identity'].includes(section),
     queryFn: () => api(`cases?player_id=${encodeURIComponent(profile.player_id)}`) });
   const quota = useQuery({ queryKey: ['evidence-quota', server], enabled: !!capabilities?.enabled && rights.upload && ['cases', 'evidence'].includes(section),
-    queryFn: () => api('quota'), retry: false, staleTime: 60000 });
+    queryFn: () => api('quota'), retry: false, staleTime: 60000, refetchOnWindowFocus: 'always' });
   const refresh = () => { client.invalidateQueries({ queryKey: caseKey }); client.invalidateQueries({ queryKey: ['evidence-quota'] }); };
   if (!capabilities?.enabled) return <PlayerDetailView />;
   const cases = query.data || [];
@@ -289,7 +294,7 @@ export default function Workbench({ section = 'overview' }) {
       onSave={v => operate('action_reference', { action_id: Number(v.action_id) })}>
       <Alert severity="info">{copy("Neue Maßnahmen lassen sich über die Spieleraktionen ausführen. Hier wird ausschließlich der gespeicherte Ausführungsbeleg zugeordnet.")}</Alert>
     </FormDialog>}
-    {(dialog === 'upload' || dialog?.resume) && <UploadDialog caseId={selected?.id} pending={dialog?.resume} onClose={() => setDialog(null)} onSaved={refresh} />}
+    {(dialog === 'upload' || dialog?.resume) && <UploadDialog caseId={selected?.id} pending={dialog?.resume} quota={quota.data} onClose={() => setDialog(null)} onSaved={refresh} />}
     {dialog === 'logs' && <LogCaptureDialog caseId={selected.id} playerId={profile.player_id} onClose={() => setDialog(null)} onSaved={refresh} />}
     {dialog?.remove && <FormDialog title={copy("Originalbeleg entfernen")} fields={[{ name: 'reason', label: copy("Grund für die Entfernung"), multiline: true, required: true, max: 2000 }]}
       onClose={() => setDialog(null)} saveLabel={copy("Beleg entfernen")} onSave={async v => { await api(`evidence/${dialog.remove.id}/remove`, v); refresh(); }}><Alert severity="warning">{copy("Der Beleg wird unzugänglich und aus dem Speicher entfernt. Eintrag und Begründung bleiben in der Fallchronik erhalten.")}</Alert></FormDialog>}

@@ -3,7 +3,8 @@ import { useId, useState } from 'react';
 import { Add, MoreVert, AttachFile, LinkOutlined, DescriptionOutlined, Download } from '@mui/icons-material';
 import { Autocomplete, Box, Button, Chip, Divider, IconButton, ListItemIcon, ListItemText, Menu, MenuItem, Stack, TextField, Typography } from '@mui/material';
 import { evidenceUrl } from './api';
-import { bytes, categories, statuses, utcTime } from './utils.mjs';
+import { categories, statuses, utcTime } from './utils.mjs';
+import StorageUsage from './StorageUsage';
 import { recordMenuListSx } from './layout';
 import { useAuth } from '@/hooks/useAuth';
 
@@ -158,7 +159,7 @@ export default function CaseWorkspace({ cases, selected, selectCase, rights, set
             <Typography variant="body2">{copy("Noch keine Belege hinterlegt.")}</Typography>
             <Typography variant="body2" color="text.secondary">{copy("Screenshots, Videos, Links und gesicherte Protokollauszüge zu diesem Vorfall erscheinen hier.")}</Typography>
           </Stack>}
-          {quota && <Typography variant="caption" color="text.secondary">{copy("Beweisspeicher gesamt:")}{' '}{bytes(quota.used)} / {bytes(quota.quota)}</Typography>}
+          <StorageUsage quota={quota} />
         </Stack>
       </Stack>
       <Stack component="aside" aria-label={copy("Fallinformationen und Chronik")} spacing={3} sx={{ minWidth: 0, borderTop: '1px solid', borderColor: 'divider', pt: 3,

@@ -56,10 +56,12 @@ def broker(tmp_path, monkeypatch):
     initialize(app)
     client = TestClient(app)
     operator = {'Authorization': 'Bearer ' + 'o'*48}
-    def provision(tenant=None, quota=50_000_000_000):
+    def provision(tenant=None, quota=None):
         instance = str(uuid.uuid4())
-        result = client.post('/operator/provision', headers=operator, json={
-            'tenant_id': tenant or str(uuid.uuid4()), 'installation_id': instance, 'quota': quota})
+        data = {'tenant_id': tenant or str(uuid.uuid4()), 'installation_id': instance}
+        if quota is not None:
+            data['quota'] = quota
+        result = client.post('/operator/provision', headers=operator, json=data)
         assert result.status_code == 200
         return {'Authorization': 'Bearer ' + result.json()['installation_token']}, instance, result.json()['tenant_id']
     return client, app, drive, operator, provision
