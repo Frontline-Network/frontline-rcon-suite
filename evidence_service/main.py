@@ -1,11 +1,12 @@
 import hashlib
 import hmac
+import json
 import os
 import re
 import secrets
 import uuid
 from datetime import datetime, timedelta, timezone
-from urllib.parse import urlencode
+from urllib.parse import urlencode, urlsplit
 import httpx
 from cryptography.fernet import Fernet
 from fastapi import FastAPI, Depends, Header, HTTPException, Request
@@ -80,10 +81,27 @@ class Reserve(Input):
     mime: str
 
 
+def upload_origins():
+    """Operator-owned, installation-scoped browser origins; never trust request headers."""
+    origins = json.loads(os.getenv('EVIDENCE_UPLOAD_ORIGINS') or '{}')
+    if not isinstance(origins, dict):
+        raise ValueError('EVIDENCE_UPLOAD_ORIGINS must map installation UUIDs to HTTPS origins')
+    for installation, origin in origins.items():
+        if str(uuid.UUID(installation)) != installation or not isinstance(origin, str):
+            raise ValueError('Invalid upload origin installation')
+        parsed = urlsplit(origin)
+        if (parsed.scheme != 'https' or not parsed.hostname or parsed.username or parsed.password
+                or parsed.path or parsed.query or parsed.fragment or origin != 'https://' + parsed.netloc
+                or any(c.isspace() for c in origin) or '*' in origin):
+            raise ValueError('Upload origin must be an exact HTTPS origin')
+    return origins
+
+
 def create_app(database_url=None, drive=None):
     url = database_url or os.environ.get('EVIDENCE_DATABASE_URL', 'sqlite:///evidence.sqlite')
     engine = create_engine(url, **({'connect_args': {'check_same_thread': False}} if url.startswith('sqlite') else {}))
     sessions = sessionmaker(engine, expire_on_commit=False)
+    origins = upload_origins()
     app = FastAPI(title='CRCON Evidence', docs_url=None, redoc_url=None)
     app.state.sessions, app.state.engine = sessions, engine
 
@@ -250,7 +268,7 @@ def create_app(database_url=None, drive=None):
         # Persist the remote ID/reservation before any file is created; a crash is reconcilable.
         try:
             provider.create(obj.file_id, tenant.folder, obj.id, obj.mime)
-            location = provider.resume(obj.file_id, obj.mime, obj.size)
+            location = provider.resume(obj.file_id, obj.mime, obj.size, origin=origins.get(identity.id))
             with sessions.begin() as session:
                 record = session.get(Object, obj.id, with_for_update=True)
                 if record.state != 'pending':

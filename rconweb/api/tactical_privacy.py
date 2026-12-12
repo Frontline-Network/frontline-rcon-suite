@@ -25,8 +25,13 @@ class TacticalPrivacyMiddleware:
             response["Cache-Control"] = "private, no-store"
             return response
         if getattr(response, "streaming", False):
-            # There is no HTTP streaming API contract today. A future generic
-            # stream must explicitly enforce tactical redaction before opting in.
+            # Evidence has its own authenticated, operation-specific access contract;
+            # reviewing an authorized original must not require live tactical access.
+            if getattr(response, "_authorized_player_evidence_stream", False):
+                response["Cache-Control"] = "private, no-store"
+                return response
+            # Unknown streams remain fail-closed and release any opened upstream.
+            response.close()
             return HttpResponse(status=403)
         content_type = response.get("Content-Type", "")
         if "application/json" in content_type:

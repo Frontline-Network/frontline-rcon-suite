@@ -46,6 +46,9 @@ def endpoint(methods, right='view'):
                 return JsonResponse({'error': 'Permission required'}, status=403)
             try:
                 result = fn(request, int(get_server_number()), **kwargs)
+                if isinstance(result, StreamingHttpResponse):
+                    # This endpoint has enforced profile and operation-specific evidence rights.
+                    result._authorized_player_evidence_stream = True
                 if isinstance(result, (HttpResponse, StreamingHttpResponse)):
                     result['Cache-Control'] = 'private, no-store'
                     return result

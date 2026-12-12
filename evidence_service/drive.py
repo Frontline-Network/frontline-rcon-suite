@@ -51,11 +51,15 @@ class Drive:
         self.request('POST', 'files', params={'supportsAllDrives': 'true'}, json={
             'id': file_id, 'name': object_id, 'parents': [folder], 'mimeType': mime})
 
-    def resume(self, file_id, mime, size):
+    def resume(self, file_id, mime, size, origin=None):
+        headers = {'Authorization': 'Bearer ' + self.token(), 'Content-Type': 'application/json',
+            'X-Upload-Content-Type': mime, 'X-Upload-Content-Length': str(size)}
+        # Google binds CORS on subsequent PUT responses to the initiating request.
+        if origin:
+            headers['Origin'] = origin
         result = httpx.patch('https://www.googleapis.com/upload/drive/v3/files/' + file_id,
             params={'uploadType': 'resumable', 'supportsAllDrives': 'true'}, json={},
-            headers={'Authorization': 'Bearer ' + self.token(), 'Content-Type': 'application/json',
-                'X-Upload-Content-Type': mime, 'X-Upload-Content-Length': str(size)}, timeout=30)
+            headers=headers, timeout=30)
         location = result.headers.get('Location', '')
         if result.status_code != 200 or not location.startswith('https://www.googleapis.com/'):
             raise DriveError('Cannot initialize upload')
