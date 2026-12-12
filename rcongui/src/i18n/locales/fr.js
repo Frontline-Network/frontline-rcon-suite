@@ -50,4 +50,7 @@ const fr = {
   },
 };
 
+fr.views.team.gameModes = { ...fr.views.team.gameModes, conquest: "Conquête", domination: "Domination" };
+fr.maps.objectivesMetadataUnavailable = "L’orientation et la carte tactique de cette nouvelle carte ne sont pas encore confirmées. La sélection des objectifs reste donc désactivée pour le moment.";
+
 export default fr;

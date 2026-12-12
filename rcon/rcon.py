@@ -1252,7 +1252,9 @@ class Rcon(ServerCtl):
             },
         }
 
-    @ttl_cache(ttl=60 * 60 * 24)
+    # Server updates can add layers while RCON stays running. Also bypass old
+    # serialized catalogues so their inferred map metadata does not survive an upgrade.
+    @ttl_cache(ttl=60 * 5, cache_version="map-catalogue-v2")
     def get_maps(self) -> list[Layer]:
         return [self.game_profile.parse_layer(m) for m in super().get_maps()]
 

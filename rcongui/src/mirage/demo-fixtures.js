@@ -1,4 +1,5 @@
 // Loaded exclusively by demo-data.js in Vite's fake mode.
+import hllUpdate22Layers from './fixtures/hll-update22-layers.json';
 const now = Date.now();
 
 export const demoMapLayers = [
@@ -785,6 +786,7 @@ export const getDemoServerConnection = () => ({
 export const getDemoMapLayers = () =>
   getDemoServerConnection().game === "hll_vietnam"
     ? demoVietnamMapLayers
+    : readDemoParameter('demo_hll_update22') === '1' ? hllUpdate22Layers
     : demoMapLayers;
 
 export const getDemoGameState = () => {
@@ -795,7 +797,11 @@ export const getDemoGameState = () => {
         num_allied_players: balanceMode === "incomplete" ? 3 : teams.allies.count,
         num_axis_players: balanceMode === "incomplete" ? 4 : teams.axis.count }
     : demoGameState;
-  if (getDemoServerConnection().game !== "hll_vietnam") return gameState;
+  if (getDemoServerConnection().game !== "hll_vietnam") {
+    if (readDemoParameter('demo_hll_update22') !== '1') return gameState;
+    const layers = getDemoMapLayers();
+    return { ...gameState, current_map: layers.find(layer => layer.id === readDemoParameter('demo_map')) || layers[0], next_map: layers[1] };
+  }
 
   return {
     ...gameState,

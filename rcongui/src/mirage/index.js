@@ -30,6 +30,7 @@ import {
   getDemoServerConnection,
   getDemoTeamView,
   getDemoGameState,
+  getDemoMapLayers,
   demoPlayerRecords,
   demoHistoricalLogs,
   demoVietnamMapLayers,
@@ -183,8 +184,9 @@ export function makeServer({ environment = "development" } = {}) {
       map: { ...ww2CurrentLayer.map, pretty_name: "Mortain", orientation: "vertical" },
     },
   ];
-  const mapLayers = isVietnamDemo ? demoVietnamMapLayers : ww2MapLayers;
-  const currentLayer = isVietnamDemo ? demoVietnamMapLayers[4] : ww2CurrentLayer;
+  const update22 = !isVietnamDemo && new URLSearchParams(window.location.search).get('demo_hll_update22') === '1';
+  const mapLayers = update22 ? getDemoMapLayers() : isVietnamDemo ? demoVietnamMapLayers : ww2MapLayers;
+  const currentLayer = update22 ? getDemoGameState().current_map : isVietnamDemo ? demoVietnamMapLayers[4] : ww2CurrentLayer;
   const nextLayer = isVietnamDemo ? demoVietnamMapLayers[3] : ww2NextLayer;
   const collectPlayers = () => ["axis", "allies"].flatMap((team) => [
     ...(gameState[team].commander ? [gameState[team].commander] : []),

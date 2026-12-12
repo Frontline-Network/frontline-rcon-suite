@@ -1,5 +1,5 @@
 import { cmd } from "@/utils/fetchUtils";
-import { demoMapLayers, isFakeMode } from "@/mirage/demo-data";
+import { getDemoMapLayers, isFakeMode } from "@/mirage/demo-data";
 
 export const loader = async ({ request }) => {
   const pathname = new URL(request.url).pathname.replace(/\/+$/, "");
@@ -9,6 +9,6 @@ export const loader = async ({ request }) => {
 
   if (votemapRouteWithoutCatalog) return { maps: [] };
 
-  const maps = isFakeMode() ? demoMapLayers : await cmd.GET_MAPS();
+  const maps = isFakeMode() ? getDemoMapLayers() : await cmd.GET_MAPS();
   return { maps };
 };

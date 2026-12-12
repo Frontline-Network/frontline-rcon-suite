@@ -119,7 +119,7 @@ function MapObjectivesPage() {
   const { data: objectiveNames, refetch: refetchObjectiveNames } = useQuery({
     ...mapsManagerQueryOptions.objectives(),
     initialData: initialData.objectives,
-    enabled: sectorLayout.read,
+    enabled: sectorLayout.read && ['vertical', 'horizontal'].includes(currentMap.map.orientation),
   });
   const mapOrientation = currentMap.map.orientation;
   const selectedObjectives = objectiveNames
@@ -239,7 +239,8 @@ function MapObjectivesPage() {
     throw new Error("skirmish");
   }
 
-  if (!sectorLayout.read) {
+  const orientationKnown = ['vertical', 'horizontal'].includes(mapOrientation);
+  if (!sectorLayout.read || !orientationKnown) {
     return (
       <>
         <PageHeader
@@ -250,7 +251,7 @@ function MapObjectivesPage() {
         <PageState
           kind="offline"
           title={t("maps.objectivesUnavailableTitle")}
-          description={t("maps.objectivesUnavailable")}
+          description={t(orientationKnown ? "maps.objectivesUnavailable" : "maps.objectivesMetadataUnavailable")}
         />
       </>
     );

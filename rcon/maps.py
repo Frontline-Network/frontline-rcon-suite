@@ -64,6 +64,7 @@ class FactionType(typing_extensions.TypedDict):
 class Orientation(str, Enum):
     HORIZONTAL = "horizontal"
     VERTICAL = "vertical"
+    UNKNOWN = "unknown"
 
     @classmethod
     def from_hllrcon(cls, orientation_: hllrcon.Orientation) -> "Orientation":
@@ -362,6 +363,9 @@ class Layer(pydantic.BaseModel):
     @pydantic.computed_field
     @property
     def image_name(self) -> str:
+        # Update 22 IDs are announced before the official artwork is available.
+        if self.map.id == "lakebalaton":
+            return "unknown.webp"
         return f"{self.map.id}-{self.environment.value}.webp".lower()
 
 
@@ -577,6 +581,16 @@ MAPS = {
             allies=Faction(name=FactionName.CAN.value, team=Team.ALLIES),
             axis=Faction(name=FactionName.GER.value, team=Team.AXIS),
             orientation=Orientation.VERTICAL,
+        ),
+        Map(
+            id="lakebalaton",
+            name="LAKE BALATON",
+            tag="",  # No official RCON map tag has been supplied yet.
+            pretty_name="Lake Balaton",
+            shortname="Balaton",
+            allies=Faction(name=FactionName.RUS.value, team=Team.ALLIES),
+            axis=Faction(name=FactionName.GER.value, team=Team.AXIS),
+            orientation=Orientation.UNKNOWN,
         ),
     )
 }
@@ -1645,6 +1659,34 @@ LAYERS = {
             map=MAPS["stmereeglise"],
             game_mode=GameMode.CONQUEST,
             environment=Environment.DAY,
+        ),
+        # Announced HLL Update 22 layers; retain the exact server identifiers.
+        *(
+            Layer(
+                id=f"lakebalaton_{mode}_{environment.value}",
+                map=MAPS["lakebalaton"],
+                game_mode=game_mode,
+                attackers=attackers,
+                environment=environment,
+            )
+            for mode, game_mode, attackers in (
+                ("warfare", GameMode.WARFARE, None),
+                ("offensiverus", GameMode.OFFENSIVE, Team.ALLIES),
+                ("offensiveger", GameMode.OFFENSIVE, Team.AXIS),
+                ("skirmish", GameMode.SKIRMISH, None),
+            )
+            for environment in (Environment.DAY, Environment.DUSK, Environment.DAWN)
+        ),
+        *(
+            Layer(id=layer_id, map=MAPS[map_id], game_mode=GameMode.CONQUEST)
+            for layer_id, map_id in (
+                ("HIL_L_1944_Conquest_Day", "hill400"),
+                ("UTA_L_1944_Conquest_Day", "utahbeach"),
+                ("smolensk_conquest_day", "smolensk"),
+                ("tobruk_conquest_day", "tobruk"),
+                ("KHA_L_1943_Conquest_Day", "kharkov"),
+                ("lakebalaton_conquest_day", "lakebalaton"),
+            )
         ),
     )
 }
