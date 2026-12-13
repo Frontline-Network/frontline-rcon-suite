@@ -3,6 +3,9 @@ import threading
 import time
 import multiprocessing
 import os
+from contextvars import ContextVar
+import weakref
+import gc
 from unittest import mock
 
 import pytest
@@ -268,10 +271,71 @@ def test_fork_reset_discards_parent_state_without_releasing_parent_tokens(coordi
     old_mutex = coordinator._mutex
     release = mock.Mock()
     coordinator._active["parent-only"] = mock.Mock(release=release)
+    coordinator._pending.append(coordinator._active["parent-only"])
+    coordinator._workers.append(mock.Mock())
     coordinator.after_fork()
     assert coordinator._mutex is not old_mutex
     assert not coordinator._active and coordinator._keeper is None
+    assert not coordinator._workers and not coordinator._pending
     release.assert_not_called()
+
+
+def test_reused_workers_drop_job_references_and_context(coordinator):
+    seen = []
+    marker = ContextVar("job_marker", default=None)
+
+    class Read:
+        def __call__(self):
+            seen.append((threading.current_thread(), marker.get()))
+            marker.set(self)
+
+    for i in range(3):
+        read = Read()
+        reference = weakref.ref(read)
+        assert coordinator.submit(i, read, renew=lambda: True, release=lambda: None,
+                                  name="cache-refresh-read")
+        del read
+        until(lambda: not coordinator._active)
+        gc.collect()
+        until(lambda: reference() is None)
+    assert seen == [(coordinator._workers[0], None)] * 3
+    coordinator.close()
+    until(lambda: not coordinator._workers[0].is_alive())
+
+
+def test_parallel_refreshes_reuse_only_their_own_rcon_connections():
+    from rcon.commands import ServerCtl
+    from rcon.types import ServerInfo
+    from tests.test_commands_connection_cleanup import FakeConnection
+
+    stats = mock.Mock()
+    ctrl = ServerCtl(ServerInfo(host="localhost", port=1, password="unused"), stats)
+    pool = BackgroundRefreshCoordinator(max_workers=4)
+    owners = {}
+    reads = []
+    try:
+        with mock.patch("rcon.commands.HLLConnection", side_effect=lambda: FakeConnection("fake")):
+            for wave in range(25):
+                barrier = threading.Barrier(4, timeout=3)
+
+                def read():
+                    barrier.wait()
+                    with ctrl.with_connection() as conn:
+                        owner = owners.setdefault(conn, threading.current_thread())
+                        reads.append(owner is threading.current_thread() and not conn.closed)
+
+                for slot in range(4):
+                    assert pool.submit((wave, slot), read, renew=lambda: True,
+                                       release=lambda: None, name="cache-refresh-roster")
+                until(lambda: not pool._active)
+        assert reads == [True] * 100
+        assert len(owners) == len(set(owners.values())) == 4
+        calls = stats.increment.call_args_list
+        assert calls.count(mock.call("connection_established.cache-refresh-roster")) == 4
+        assert calls.count(mock.call("connection_from_pool.cache-refresh-roster")) == 96
+    finally:
+        pool.close()
+        until(lambda: not any(worker.is_alive() for worker in pool._workers))
 
 
 def test_renewed_refresh_lease_is_shared_across_processes(coordinator):

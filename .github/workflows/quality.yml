@@ -318,7 +318,8 @@ jobs:
               tests/test_barricade_auto_activation_postgres.py tests/test_barricade_full_pipeline_postgres.py \
               tests/test_blacklist_sync_journal_postgres.py tests/test_blacklist_list_reconciliation_postgres.py \
               tests/test_blacklist_record_reconciliation_postgres.py tests/test_record_profile_projection.py \
-              tests/test_cache_background_refresh.py tests/test_webhook_outbox.py \
+              tests/test_cache_background_refresh.py tests/test_cache_refresh_generation.py \
+              tests/test_webhook_outbox.py \
               tests/test_webhook_legacy.py tests/test_webhook_durable_delivery.py
           PYTHONPATH=. python -m django test api.test_round_recording api.tests.HistoricalScoreboardCacheTests --settings=rconweb.rconweb.test_settings --verbosity=1
           PYTHONPATH=. python -m django test api.test_release_updates --settings=rconweb.rconweb.test_settings --verbosity=1

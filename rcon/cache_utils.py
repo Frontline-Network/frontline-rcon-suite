@@ -7,7 +7,9 @@ import pickle
 import threading
 import time
 import uuid
+from collections import deque
 from contextlib import contextmanager, nullcontext
+from contextvars import Context, ContextVar
 from typing import Callable
 
 import redis
@@ -28,6 +30,7 @@ STALE_CACHE_MAX_GRACE_SECONDS = 300
 BACKGROUND_REFRESH_WORKERS = 4
 CACHE_REFRESH_LEASE_SECONDS = 30
 CACHE_REFRESH_RENEW_SECONDS = 5
+current_refresh_name: ContextVar[str | None] = ContextVar("current_refresh_name", default=None)
 
 
 class _BackgroundRefreshJob:
@@ -58,6 +61,9 @@ class BackgroundRefreshCoordinator:
 
     def _reset(self):
         self._mutex = threading.Lock()
+        self._available = threading.Condition(self._mutex)
+        self._workers = []
+        self._pending = deque()
         self._wake = threading.Event()
         self._active = {}
         self._keeper = None
@@ -83,8 +89,16 @@ class BackgroundRefreshCoordinator:
                     self._keeper = threading.Thread(target=self._keep_leases,
                         name="cache-refresh-leases", daemon=True)
                     self._keeper.start()
-                worker = threading.Thread(target=self._execute, args=(job,), name=name, daemon=True)
-                worker.start()
+                # Each accepted job reserves a worker, even during handoff.
+                # Excess work is rejected above and never accumulates here.
+                if len(self._workers) < len(self._active):
+                    worker = threading.Thread(
+                        target=self._work, name="cache-refresh-idle", daemon=True
+                    )
+                    worker.start()
+                    self._workers.append(worker)
+                self._pending.append(job)
+                self._available.notify()
             except (RuntimeError, OSError, MemoryError):
                 # No worker owns the lease until submit succeeds. The caller
                 # releases it on rejection, including interpreter shutdown.
@@ -97,11 +111,31 @@ class BackgroundRefreshCoordinator:
             self._wake.set()
             return True
 
+    def _work(self):
+        worker = threading.current_thread()
+        while True:
+            with self._available:
+                self._available.wait_for(lambda: self._pending or self._closed)
+                if not self._pending:
+                    return
+                job = self._pending.popleft()
+            try:
+                worker.name = job.name
+                # Reuse the thread's RCON socket, never a request's ContextVars.
+                Context().run(self._execute, job)
+            except BaseException:
+                # A callback raising SystemExit must not strand a reserved slot.
+                logger.exception("Cache refresh worker interrupted")
+            finally:
+                worker.name = "cache-refresh-idle"
+                del job
+
     def _execute(self, job):
         try:
             with self._mutex:
                 run = not self._closed
             if run:
+                current_refresh_name.set(job.name)
                 job.function()
         except Exception:
             logger.exception("Unable to refresh stale cache value")
@@ -159,6 +193,7 @@ class BackgroundRefreshCoordinator:
     def close(self):
         with self._mutex:
             self._closed = True
+            self._available.notify_all()
             self._wake.set()
 
 
