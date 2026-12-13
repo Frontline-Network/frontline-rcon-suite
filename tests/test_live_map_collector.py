@@ -10,6 +10,37 @@ import pytest
 from rcon.live_map import service, storage
 
 
+@pytest.mark.parametrize("start,now", [(9650, 10000), (1000, 10550)])
+def test_window_includes_boundary_and_does_not_fetch_older_pages(start, now):
+    from rcon.utils import LogsHistory
+
+    history = object.__new__(LogsHistory)
+    history.key = "logs_history"
+    history.red = Mock()
+    history.deserializer = lambda value: value
+    rows = [{"timestamp_ms": (10000 - index) * 1000} for index in range(5000)]
+    history.red.lrange.side_effect = lambda key, a, b: rows[a:b + 1]
+    assert list(service._window_logs(history, start, now)) == rows[:351]
+    assert history.red.lrange.call_count == 2
+    history.red.lrange.assert_called_with("logs_history", 250, 499)
+
+
+@pytest.mark.parametrize("bad", [None, {}, {"timestamp_ms": "bad"}, {"timestamp_ms": 10001000}])
+def test_window_keeps_searching_after_invalid_or_unordered_history(bad):
+    rows = [{"timestamp_ms": (10000 - index) * 1000} for index in range(501)]
+    rows[50] = bad
+    rows[-1] = {"timestamp_ms": 9999999}
+    history = SimpleNamespace(iter_range=lambda **_: iter(rows))
+    result = list(service._window_logs(history, 1000, 10800))
+    assert result[-1] == rows[-1]
+
+
+def test_window_keeps_equal_timestamps_across_pages():
+    rows = [{"timestamp_ms": 9100000}] * 251 + [{"timestamp_ms": 9099999}] * 249
+    history = SimpleNamespace(iter_range=lambda **_: iter(rows))
+    assert list(service._window_logs(history, 9000, 10000)) == rows[:251]
+
+
 class TwoSamples:
     def __init__(self):
         self.samples = 0

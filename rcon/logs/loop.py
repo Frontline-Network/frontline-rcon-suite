@@ -5,6 +5,7 @@ import re
 import sys
 import time
 from collections import defaultdict
+from collections.abc import Iterator
 from functools import partial
 from pathlib import Path
 from typing import Callable, Dict, Iterable, DefaultDict
@@ -12,6 +13,7 @@ from typing import Callable, Dict, Iterable, DefaultDict
 import discord_webhook
 from discord.utils import escape_markdown
 from hllrcon.data import HLLRole, HLLVRole
+from redis.exceptions import ResponseError
 
 from rcon.cache_utils import get_redis_client, ttl_cache
 from rcon.connection import HLLServerError
@@ -23,10 +25,11 @@ from rcon.types import AllLogTypes, GameEnum, GameStateType, GetDetailedPlayers,
 from rcon.user_config.log_line_webhooks import LogLineWebhookUserConfig
 from rcon.user_config.rcon_server_settings import RconServerSettingsUserConfig
 from rcon.user_config.webhooks import DiscordMentionWebhook
-from rcon.utils import LogsHistory, MapsHistory, get_server_number, layer_matches_match_log
+from rcon.utils import LogsHistory, MapsHistory, batched, get_server_number, layer_matches_match_log
 from rcon.session_event_journal import SessionEventJournal
 
 logger = logging.getLogger(__name__)
+LOG_MEMBERSHIP_BATCH_SIZE = 256
 
 HOOKS: Dict[str, list[Callable]] = {
     AllLogTypes.admin.value: [],
@@ -443,7 +446,7 @@ class LogLoop:
         self.GET_LOGS_SINCE_MIN = 5
         current_map = MapsHistory().get_current_map()
         name_to_id = self._get_name_to_id(current_map) if current_map else {}
-        for log in reversed(logs["logs"]):
+        for log in self._unseen_lines(logs["logs"]):
             line = self.record_line(log, name_to_id)
             if line:
                 self.process_hooks(line)
@@ -548,7 +551,9 @@ class LogLoop:
 
     def get_detailed_players(self) -> GetDetailedPlayers:
         started = time.perf_counter()
-        dp = self.rcon.get_detailed_players()
+        # Map recording uses gameplay fields only. Share the live roster cache
+        # instead of hydrating every player's historical sessions and actions.
+        dp = self.rcon.get_detailed_players(compact=True)
         logger.info("RCON detailed-player fetch completed in %.3fs", time.perf_counter() - started)
         if dp["fail_count"] > 0:
             logger.warning(
@@ -791,13 +796,42 @@ class LogLoop:
                     name_to_id[name] = id
         return name_to_id
 
+    @staticmethod
+    def _line_id(log: StructuredLogLineWithMetaData) -> str:
+        return f"{log['timestamp_ms']}|{log['line_without_time']}"
+
+    def _unseen_lines(
+        self, logs: list[StructuredLogLineWithMetaData]
+    ) -> Iterator[StructuredLogLineWithMetaData]:
+        """Skip known duplicates after journaling, without claiming future lines."""
+        for batch in batched(reversed(logs), LOG_MEMBERSHIP_BATCH_SIZE):
+            if len(batch) < 8:
+                yield from batch
+                continue
+            try:
+                seen = self.red.smismember(
+                    self.duplicate_guard_key, [self._line_id(log) for log in batch]
+                )
+            except ResponseError as exc:
+                # Keep the original SADD path for older or restricted servers.
+                if ("unknown command" not in str(exc).lower()
+                        and "no permissions" not in str(exc).lower()):
+                    raise
+                yield from batch
+                continue
+            for log, known in zip(batch, seen, strict=True):
+                if not known:
+                    yield log
+
     def record_line(
         self,
         log: StructuredLogLineWithMetaData,
         name_to_id: dict[str, str] | None = None,
     ):
         name_to_id = name_to_id or {}
-        id_ = f"{log['timestamp_ms']}|{log['line_without_time']}"
+        # Keep the atomic per-line claim for concurrent readers and duplicates
+        # within a batch. A failed hook must not mark later lines as processed.
+        id_ = self._line_id(log)
         if not self.red.sadd(self.duplicate_guard_key, id_):
             # logger.debug("Skipping duplicate: %s", id_)
             return None
