@@ -8,6 +8,30 @@ from rcon.session_event_journal import SessionEventJournal
 from rcon.session_event_journal_cli import inspect_unidentified
 
 
+def test_existing_journal_gets_partial_indexes_without_reordering_retries(tmp_path):
+    path = tmp_path / "existing.sqlite"
+    journal = SessionEventJournal(path)
+    with sqlite3.connect(path) as db:
+        for name in ("session_retry_order", "session_pending_server",
+                     "unidentified_publish_order", "unidentified_pending_server"):
+            db.execute(f"DROP INDEX {name}")
+    journal.remember_batch([(3, "b", "connect", 2), (3, "a", "connect", 2),
+                            (4, "c", "connect", 1)], 0,
+                           [(3, "connect", 1, "b", "raw"), (3, "connect", 1, "a", "raw")])
+    assert journal.drain(lambda *_: False, limit=1) == 0
+    upgraded = SessionEventJournal(path)
+    assert upgraded.pending_counts(3) == (2, 2)
+    with sqlite3.connect(path) as db:
+        for table in ("session_events", "unidentified_session_events"):
+            assert sum(row[-1] for row in db.execute(f"PRAGMA index_list({table})")) == 2
+    seen = []
+    assert upgraded.drain(lambda *e: seen.append(e[1]), retry_delay_seconds=0) == 3
+    assert seen == ["a", "b", "c"]
+    assert upgraded.publish_unidentified(lambda *e: seen.append(e[3])) == 2
+    assert seen[-2:] == ["b", "a"]
+    assert upgraded.pending_counts(3) == (0, 0)
+
+
 def test_pending_counts_are_local_server_scoped_and_do_not_claim_log_completeness(tmp_path):
     journal = SessionEventJournal(tmp_path / 'events.sqlite')
     journal.remember_batch([(3, 'synthetic-a', 'connect', 1000), (4, 'synthetic-b', 'disconnect', 1001)], 0,
