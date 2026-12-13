@@ -77,3 +77,34 @@ def test_closed_round_uses_scalar_bounds_and_rereads_backfill():
         add(6, "3", start)
         db.commit()
         assert [row.id for row in db.scalars(match_logs("3", lower, end))] == [1, 6, 2]
+
+
+def test_scoreboard_batches_both_player_slots_and_preserves_missing_ids():
+    from sqlalchemy import create_engine, event
+    from sqlalchemy.orm import Session
+
+    from rcon.models import PlayerID
+
+    engine = create_engine("sqlite://")
+    PlayerID.__table__.create(engine)
+    LogLine.__table__.create(engine)
+    when = datetime.datetime(2026, 1, 1)
+    with Session(engine) as db:
+        for i in range(1, 41):
+            db.add(PlayerID(id=i, player_id=f"p{i}"))
+            db.add(LogLine(id=i, event_time=when, server="3", raw=str(i),
+                           content="event", weapon="", type="CHAT",
+                           player1_player_id=i, player2_player_id=i - 1 if i > 1 else None))
+        db.commit()
+    queries = []
+
+    @event.listens_for(engine, "before_cursor_execute")
+    def count_queries(conn, cursor, statement, params, context, many):
+        queries.append(statement)
+
+    with Session(engine) as db:
+        rows = [row.compatible_dict() for row in db.scalars(match_logs(3, when, when))]
+    assert len(queries) <= 3
+    assert [(r["player_id_1"], r["player_id_2"]) for r in rows] == [
+        (f"p{i}", f"p{i - 1}" if i > 1 else None) for i in range(1, 41)
+    ]

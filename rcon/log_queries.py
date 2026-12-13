@@ -1,8 +1,9 @@
 import datetime
 
 from sqlalchemy import select, tuple_
+from sqlalchemy.orm import selectinload
 
-from rcon.models import LogLine
+from rcon.models import LogLine, PlayerID
 
 
 def match_logs(server, start, end, *, identities_only=False):
@@ -25,7 +26,16 @@ def match_logs(server, start, end, *, identities_only=False):
     )
     if identities_only:
         return statement
-    return statement.order_by(LogLine.event_time, LogLine.id)
+    # compatible_dict() reads both player IDs. Fetch them in groups instead
+    # of lazy-loading each distinct player. Bound ORM objects on long ranges.
+    return (
+        statement.order_by(LogLine.event_time, LogLine.id)
+        .options(
+            selectinload(LogLine.player_1).load_only(PlayerID.player_id),
+            selectinload(LogLine.player_2).load_only(PlayerID.player_id),
+        )
+        .execution_options(yield_per=4096)
+    )
 
 
 def server_time_bounds(
