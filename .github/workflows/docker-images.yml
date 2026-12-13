@@ -9,6 +9,9 @@ on:
       publish_stable:
         type: boolean
         default: false
+      reuse_frontend_digest:
+        type: string
+        default: ''
   workflow_dispatch:
     inputs:
       restore_stable_latest:
@@ -170,7 +173,7 @@ jobs:
     needs: source
     runs-on: ubuntu-latest
     outputs:
-      digest: ${{ steps.build.outputs.digest }}
+      digest: ${{ steps.reuse.outputs.digest || steps.build.outputs.digest }}
     steps:
       - name: Checkout release source
         uses: actions/checkout@v4
@@ -186,8 +189,42 @@ jobs:
           registry: ${{ env.REGISTRY }}
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Resolve immutable versioned frontend
+        id: reuse
+        if: github.event_name == 'release' || inputs.reuse_frontend_digest != ''
+        env:
+          FRONTEND_REFERENCE: ${{ env.REGISTRY }}/${{ env.FRONTEND_IMAGE }}:${{ needs.source.outputs.version }}
+          REQUESTED_DIGEST: ${{ inputs.reuse_frontend_digest }}
+        run: |
+          python3 - <<'PY'
+          import os
+          import re
+          import subprocess
+
+          requested = os.environ.get('REQUESTED_DIGEST', '')
+          if requested and not re.fullmatch(r'sha256:[0-9a-f]{64}', requested):
+              raise ValueError('A complete immutable frontend digest is required')
+          reference = os.environ['FRONTEND_REFERENCE']
+          try:
+              result = subprocess.check_output(['docker', 'buildx', 'imagetools', 'inspect', reference], text=True)
+          except subprocess.CalledProcessError:
+              if requested:
+                  raise
+              print('No versioned frontend available; build from the release source.')
+          else:
+              match = re.search(r'^Digest:\s+(sha256:[0-9a-f]{64})\s*$', result, re.MULTILINE)
+              if not match:
+                  raise ValueError('Registry did not report an immutable frontend digest')
+              digest = match.group(1)
+              if requested and requested != digest:
+                  raise ValueError('Requested frontend does not match the release version tag')
+              with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as output:
+                  output.write('digest=' + digest + '\n')
+              print('Reusing versioned frontend ' + digest + '; mandatory pair verification follows.')
+          PY
       - name: Build and push frontend
         id: build
+        if: steps.reuse.outputs.digest == ''
         uses: docker/build-push-action@v5
         with:
           file: Dockerfile-frontend
