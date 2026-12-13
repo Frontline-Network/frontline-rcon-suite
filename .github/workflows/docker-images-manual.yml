@@ -6,6 +6,11 @@ on:
       tag:
         description: "Choose a tag"
         required: true
+      frontend_digest:
+        description: "Optional immutable frontend digest already bound to this version tag; full pair verification remains mandatory"
+        required: false
+        default: ''
+        type: string
 
 permissions:
   contents: read
@@ -17,3 +22,4 @@ jobs:
     with:
       build_tag: ${{ inputs.tag }}
       publish_stable: true
+      reuse_frontend_digest: ${{ inputs.frontend_digest }}
