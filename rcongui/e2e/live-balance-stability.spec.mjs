@@ -125,39 +125,47 @@ test("an invalid proposal stays visible until explicitly refreshed; live balance
   ).toBeDisabled();
 });
 
-test("final confirmation rechecks fresh data and sends no switch after conditions change", async ({
-  page,
-}) => {
-  await start(page);
-  await review(page)
-    .getByRole("button", {
-      name: "Squad(s) informieren und wechseln",
-      exact: true,
-    })
-    .click();
-  const confirmation = page.getByRole("dialog", {
-    name: "Koordinierter Squad-Wechsel",
-    exact: true,
+const confirmationLocales = {
+  de: {
+    assistant: 'Live-Balance-Assistent', review: 'Squad-Wechsel prüfen',
+    reviewTitle: 'Koordinierten Squad-Wechsel prüfen', execute: 'Squad(s) informieren und wechseln',
+    confirmation: 'Koordinierter Squad-Wechsel', continue: 'Weiter', finally: 'Endgültig ausführen',
+    invalid: 'Der Balance-Vorschlag ist nicht mehr gültig. Es wurde kein Wechsel ausgeführt. Bitte einen neuen Vorschlag prüfen.',
+  },
+  en: {
+    assistant: 'Live balance assistant', review: 'Review squad switch',
+    reviewTitle: 'Review coordinated squad switch', execute: 'Notify and switch squad(s)',
+    confirmation: 'Coordinated squad switch', continue: 'Continue', finally: 'Execute finally',
+    invalid: 'The balance suggestion is no longer valid. No switch was executed. Please review a new suggestion.',
+  },
+  fr: {
+    assistant: 'Assistant d’équilibrage en direct', review: 'Vérifier le transfert de l’escouade',
+    reviewTitle: 'Vérifier le transfert coordonné de l’escouade', execute: 'Avertir et transférer les escouades',
+    confirmation: 'Transfert coordonné d’escouade', continue: 'Continuer', finally: 'Exécuter l’action',
+    invalid: 'La proposition d’équilibrage n’est plus valide. Aucun transfert n’a été effectué. Veuillez examiner une nouvelle proposition.',
+  },
+};
+
+for (const [language, labels] of Object.entries(confirmationLocales)) {
+  test(`${language}: final confirmation rechecks fresh data and sends no switch after conditions change`, async ({ page }) => {
+    await openDemoPage(page, '/views/live', {language,query:{demo_balance:'unbalanced'}});
+    await page.getByRole('region',{name:labels.assistant,exact:true})
+      .getByRole('button',{name:labels.review,exact:true}).click();
+    const localizedReview = page.getByRole('dialog',{name:labels.reviewTitle,exact:true});
+    await expect(localizedReview).toBeVisible();
+    await localizedReview.getByRole('button',{name:labels.execute,exact:true}).click();
+    const confirmation = page.getByRole('dialog',{name:labels.confirmation,exact:true});
+    await expect(confirmation).toBeVisible();
+    await changeSnapshot(page,'changed_squad');
+    await confirmation.getByRole('button',{name:labels.continue,exact:true}).click();
+    await confirmation.getByRole('button',{name:labels.finally,exact:true}).click();
+    // The primary safety guidance must be visible, not merely retained in collapsed diagnostics.
+    await expect(confirmation.getByText(labels.invalid,{exact:true}).filter({visible:true})).toBeVisible();
+    expect(await page.evaluate(() => window.__CRCON_DEMO_PROTECTED_REQUESTS__.filter(
+      path => path === '/api/execute_autobalancer_squad_switch'
+    ))).toEqual([]);
   });
-  await expect(confirmation).toBeVisible();
-  await changeSnapshot(page, "changed_squad");
-  await confirmation
-    .getByRole("button", { name: "Weiter", exact: true })
-    .click();
-  await confirmation
-    .getByRole("button", { name: "Endgültig ausführen", exact: true })
-    .click();
-  await expect(
-    confirmation.getByText(/Es wurde kein Wechsel ausgeführt/)
-  ).toBeVisible();
-  expect(
-    await page.evaluate(() =>
-      window.__CRCON_DEMO_PROTECTED_REQUESTS__.filter(
-        (path) => path === "/api/execute_autobalancer_squad_switch"
-      )
-    )
-  ).toEqual([]);
-});
+}
 
 test("without an open review the proposal refreshes automatically after the hold period", async ({
   page,
