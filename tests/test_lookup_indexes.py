@@ -12,7 +12,9 @@ from alembic.operations import Operations
 from sqlalchemy.dialects import postgresql
 
 from rcon import report_admin
+from rcon.barricade_scan_journal import BarricadeScanDelivery
 from rcon.models import AdminIncidentEvent, PlayerID
+from tests.test_blacklist_sync_journal_postgres import database
 
 
 def report_sql():
@@ -100,3 +102,40 @@ def test_lookup_plans_retry_and_rollback():
         with root.begin() as conn:
             conn.exec_driver_sql(f"DROP SCHEMA {schema} CASCADE")
         root.dispose()
+
+
+def test_active_scan_index_upgrade_plans_and_downgrade(database):
+    BarricadeScanDelivery.__table__.create(database.kw['bind'])
+    path = Path(__file__).parents[1] / 'alembic/versions/p261214scan01_active_barricade_scans.py'
+    spec = importlib.util.spec_from_file_location('active_scans', path)
+    migration = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(migration)
+    with database.kw['bind'].connect() as conn:
+        conn.exec_driver_sql('DROP INDEX ix_barricade_scan_active')
+        conn.exec_driver_sql("""
+            INSERT INTO barricade_scan_delivery
+                (server_number, integration_id, player_session_id, player_id, game,
+                 status, created_at, updated_at)
+            SELECT 3, 'scope', n, n::text, 'HLL', CASE n WHEN 1 THEN 'queued'
+                   WHEN 2 THEN 'sending' ELSE 'done' END, now(), now()
+            FROM generate_series(1, 30000) n
+        """)
+        conn.exec_driver_sql('ANALYZE barricade_scan_delivery')
+        conn.commit()
+        ctx = MigrationContext.configure(conn)
+        with Operations.context(ctx):
+            for _ in range(2):
+                with ctx.begin_transaction():
+                    migration.upgrade()
+            with ctx.begin_transaction():
+                for status, expected in [('queued', 1), ('sending', 2)]:
+                    query = ("SELECT player_session_id FROM barricade_scan_delivery "
+                             "WHERE server_number = 3 AND integration_id = 'scope' "
+                             f"AND status = '{status}'")
+                    assert conn.exec_driver_sql(query).scalars().all() == [expected]
+                    plan = conn.exec_driver_sql('EXPLAIN ' + query).scalars().all()
+                    assert any(migration.INDEX in line for line in plan), plan
+            with ctx.begin_transaction():
+                migration.downgrade()
+        assert conn.scalar(sa.text("SELECT to_regclass('ix_barricade_scan_active')")) is None
+        assert conn.scalar(sa.text('SELECT count(*) FROM barricade_scan_delivery')) == 30000

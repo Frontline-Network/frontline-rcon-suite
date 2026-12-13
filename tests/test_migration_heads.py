@@ -11,7 +11,8 @@ def test_alembic_has_one_production_compatible_head():
     config.set_main_option("script_location", str(ROOT / "alembic"))
 
     scripts = ScriptDirectory.from_config(config)
-    assert scripts.get_heads() == ["p261213look01"]
+    assert scripts.get_heads() == ["p261214scan01"]
+    assert scripts.get_revision("p261214scan01").down_revision == "p261213look01"
     assert scripts.get_revision("p261213look01").down_revision == "p261213send01"
     assert scripts.get_revision("p261213send01").down_revision == "p261209round01"
     assert scripts.get_revision("p261209round01").down_revision == "p261208evidence01"
