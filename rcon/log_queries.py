@@ -1,8 +1,31 @@
 import datetime
 
-from sqlalchemy import tuple_
+from sqlalchemy import select, tuple_
 
 from rcon.models import LogLine
+
+
+def match_logs(server, start, end, *, identities_only=False):
+    """Closed round reads need accurate time selectivity, unlike latest-N reads."""
+    if not server or start is None or end is None:
+        raise ValueError("A match requires a server and both time bounds")
+
+    def utc(value):
+        # log_lines stores UTC without a timezone.
+        if value.tzinfo is not None:
+            return value.astimezone(datetime.UTC).replace(tzinfo=None)
+        return value
+
+    statement = (
+        select(LogLine.event_time, LogLine.content) if identities_only else select(LogLine)
+    ).where(
+        LogLine.server == str(server),
+        LogLine.event_time >= utc(start),
+        LogLine.event_time <= utc(end),
+    )
+    if identities_only:
+        return statement
+    return statement.order_by(LogLine.event_time, LogLine.id)
 
 
 def server_time_bounds(

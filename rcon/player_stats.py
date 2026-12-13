@@ -11,6 +11,7 @@ from typing import Callable, Iterable, Mapping, TypeAlias, TypedDict
 from rcon.cache_utils import get_redis_client
 from rcon.game.registry import game_switch
 from rcon.game_logs import get_historical_logs_records, get_recent_logs
+from rcon.log_queries import match_logs
 from rcon.maps import Layer, Team
 from rcon.models import enter_session
 from rcon.player_history import get_live_stats_profiles, get_player_profile_by_player_ids
@@ -771,15 +772,8 @@ class TimeWindowStats(BaseStats):
         cached_players = cached_players or {}
         server_number = server_number or os.getenv("SERVER_NUMBER")
         with enter_session() as sess:
-            # Get the logs from the database for the given time range
-            rows = get_historical_logs_records(
-                sess,
-                from_=from_,
-                till=until,
-                time_sort="asc",
-                server_filter=server_number,
-                limit=99999999,
-            )
+            # Re-read after the dependent backfill job has committed.
+            rows = sess.scalars(match_logs(server_number, from_, until))
 
             return self._get_players_stats_from_logs(
                 [row.compatible_dict() for row in rows],
