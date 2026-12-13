@@ -46,7 +46,7 @@ class Review(BaseModel):
     all_entries_correct: bool
 
 
-def _structured(job, instruction, data, schema):
+def _structured(job, instruction, data, schema, *, timeout=None, max_tokens=8000):
     content = json.dumps(data, ensure_ascii=False)
     if job.ai_provider == "codex":
         answer = run_structured(
@@ -54,16 +54,16 @@ def _structured(job, instruction, data, schema):
             model=job.ai_model,
             prompt=instruction + "\n" + content,
             output_schema=schema.model_json_schema(),
-            timeout_seconds=60,
+            timeout_seconds=timeout or 60,
         )
         return schema.model_validate(answer), 0, 0
     if not job.api_key:
         raise ValueError("voice_translation_provider_unconfigured")
-    with OpenAI(api_key=job.api_key, timeout=50, max_retries=0) as client:
+    with OpenAI(api_key=job.api_key, timeout=timeout or 50, max_retries=0) as client:
         result = client.responses.parse(
             model=job.ai_model,
             store=False,
-            max_output_tokens=8000,
+            max_output_tokens=max_tokens,
             input=[
                 {"role": "system", "content": instruction},
                 {"role": "user", "content": content},

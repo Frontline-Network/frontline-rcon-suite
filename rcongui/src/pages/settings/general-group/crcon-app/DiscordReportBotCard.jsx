@@ -900,6 +900,7 @@ export default function DiscordReportBotCard() {
           {[
             "chat_enabled",
             "names_enabled",
+            "player_translation_enabled",
             "shadow_mode",
             "quality_opt_in",
           ].map((key) => (
@@ -1170,7 +1171,8 @@ export default function DiscordReportBotCard() {
           icon={<AiIcon fontSize="small" />}
           label={t("settings.discordReports.sectionAi")}
           state={
-            config?.ai_config?.chat_enabled || config?.ai_config?.names_enabled
+            config?.ai_config?.chat_enabled || config?.ai_config?.names_enabled ||
+            config?.ai_config?.player_translation_enabled
               ? "active"
               : "disabled"
           }

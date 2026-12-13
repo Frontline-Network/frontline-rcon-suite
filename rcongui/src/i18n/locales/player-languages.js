@@ -1,6 +1,18 @@
 import { workbenchDE, workbenchEN, workbenchFR } from './player-language-workbench.js';
 
 export const playerLanguagesDe = {
+  draft: {
+    target: "Zielsprache", translate: "Übersetzen", pending: "Übersetzung läuft…",
+    send: "Übersetzung senden", original: "Original verwenden",
+    review: "Prüfe die Übersetzung unten. Du kannst sie vor dem Senden bearbeiten.",
+    privacy: "Beim Übersetzen gehen Text und Zielsprache an den eingerichteten KI-Dienst. Keine vertraulichen Daten eingeben. Es können Kosten entstehen.",
+    tooLong: "Für die Übersetzung sind höchstens 500 Zeichen möglich.",
+    stale: "Der Entwurf hat sich geändert. Übersetze erneut oder verwende das Original.",
+    failed: "Übersetzung nicht verfügbar. Es wurde nichts gesendet.",
+    template: "Für gespeicherte Vorlagen gilt die vorhandene Sprachzuordnung. Verwende das Original.",
+    limit: "Der Dienst ist ausgelastet oder das Limit ist erreicht. Es wurde nichts gesendet.",
+    unconfirmed: "Versand nicht bestätigt. Prüfe vor einem erneuten Versand, ob die Nachricht angekommen ist.",
+  },
   loadFailed: "Das Sprachprofil konnte nicht geladen werden.",
   saveFailed: "Das Sprachprofil konnte nicht gespeichert werden.",
   originalLanguage: "Unveränderter Originaltext",
@@ -22,6 +34,18 @@ export const playerLanguagesDe = {
   audit: "Letzte übersetzte Nachrichten", editProfile: "Sprache eines Spielers ändern", previewUnavailable: "Versandvorschau konnte nicht geladen werden.",
 };
 export const playerLanguagesEn = {
+  draft: {
+    target: "Target language", translate: "Translate", pending: "Translating…",
+    send: "Send translation", original: "Use original",
+    review: "Review the translation below. You can edit it before sending.",
+    privacy: "Translating shares the text and target language with the configured AI service. Leave out sensitive data. Charges may apply.",
+    tooLong: "Translation is limited to 500 characters.",
+    stale: "The draft has changed. Translate again or use the original.",
+    failed: "Translation unavailable. Nothing was sent.",
+    template: "Saved templates use existing language routing. Use the original.",
+    limit: "The service is busy or the limit has been reached. Nothing was sent.",
+    unconfirmed: "Delivery unconfirmed. Check whether the player received the message before sending again.",
+  },
   loadFailed: "The language profile could not be loaded.",
   saveFailed: "The language profile could not be saved.",
   originalLanguage: "Unchanged original text",
@@ -43,6 +67,18 @@ export const playerLanguagesEn = {
   audit: "Recent translated messages", editProfile: "Change a player's language", previewUnavailable: "Could not load the delivery preview.",
 };
 export const playerLanguagesFr = {
+  draft: {
+    target: "Langue cible", translate: "Traduire", pending: "Traduction en cours…",
+    send: "Envoyer la traduction", original: "Utiliser l’original",
+    review: "Relisez la traduction ci-dessous. Vous pouvez la modifier avant l’envoi.",
+    privacy: "La traduction transmet le texte et la langue cible au service d’IA configuré. Évitez les données sensibles. Des frais peuvent s’appliquer.",
+    tooLong: "La traduction est limitée à 500 caractères.",
+    stale: "Le brouillon a changé. Relancez la traduction ou utilisez l’original.",
+    failed: "Traduction indisponible. Aucun message envoyé.",
+    template: "Les modèles enregistrés suivent les règles linguistiques existantes. Utilisez l’original.",
+    limit: "Le service est occupé ou la limite est atteinte. Aucun message envoyé.",
+    unconfirmed: "Envoi non confirmé. Vérifiez la réception du message avant de le renvoyer.",
+  },
   loadFailed: "Impossible de charger le profil linguistique.",
   saveFailed: "Impossible d’enregistrer le profil linguistique.",
   originalLanguage: "Texte original inchangé",

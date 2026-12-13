@@ -45,6 +45,13 @@ export function registerPlayerLanguages(server, ok, players = []) {
     const { player_id: id, language } = body(request);
     return ok(setLanguage(id, language));
   });
+  server.get("/get_player_translation_options", (_, request) => ok({
+    enabled: true, language: profile(request.queryParams.player_id).language,
+  }));
+  server.post("/translate_player_message", (_, request) => {
+    const { text, language } = body(request);
+    return ok({ text: "[Demo · " + language + "] " + text });
+  });
   server.post("/preview_player_message", (_, request) => {
     const payload = body(request), p = profile(payload.player_id);
     const template = templates.find(item => payload.key ? item.key === payload.key : item.source === payload.text);

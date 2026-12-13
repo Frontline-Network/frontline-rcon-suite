@@ -16,6 +16,7 @@ from . import (
     live_view,
     multi_servers,
     population,
+    player_translation,
     release_updates,
     scoreboards,
     services,
@@ -107,6 +108,8 @@ def get_api_documentation(request):
 
 # Each explicitly exposed API endpoint and auto-exposed Rcon endpoints
 endpoints: list[tuple[str, Callable]] = [
+    ("get_player_translation_options", player_translation.get_player_translation_options),
+    ("translate_player_message", player_translation.translate_player_message),
     ("get_update_channel", release_updates.get_update_channel),
     ("set_own_release_highlight_state", release_updates.set_own_release_highlight_state),
     ("get_player_count_history", population.get_player_count_history),

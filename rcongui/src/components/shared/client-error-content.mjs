@@ -2,6 +2,7 @@ import { translateOperatorMessage } from '../../i18n/operator-messages.js';
 import { playerEditorError } from '../../hooks/player-editor-errors.mjs';
 
 const controlledFrontendKeys = new Set([
+  'playerLanguages.draft.unconfirmed',
   'liveViews.balance.selectionChanged',
   'liveViews.balance.suggestionInvalid',
 ]);
