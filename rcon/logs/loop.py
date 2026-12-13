@@ -21,6 +21,7 @@ from rcon.discord import make_hook
 from rcon.maps import GameMode, Team as MapTeam, get_theoretical_match_time
 from rcon.rcon import get_rcon
 from rcon.service_runtime import stopping, wait
+from rcon.steam_batch import collect_steam_jobs
 from rcon.types import AllLogTypes, GameEnum, GameStateType, GetDetailedPlayers, MapInfo, MapScore, UnitHistoryEntry, StructuredLogLineWithMetaData, PlayerStat, WorldPositionType
 from rcon.user_config.log_line_webhooks import LogLineWebhookUserConfig
 from rcon.user_config.rcon_server_settings import RconServerSettingsUserConfig
@@ -446,10 +447,11 @@ class LogLoop:
         self.GET_LOGS_SINCE_MIN = 5
         current_map = MapsHistory().get_current_map()
         name_to_id = self._get_name_to_id(current_map) if current_map else {}
-        for log in self._unseen_lines(logs["logs"]):
-            line = self.record_line(log, name_to_id)
-            if line:
-                self.process_hooks(line)
+        with collect_steam_jobs():
+            for log in self._unseen_lines(logs["logs"]):
+                line = self.record_line(log, name_to_id)
+                if line:
+                    self.process_hooks(line)
         self._drain_session_events()
         self._publish_session_journal_observation(observation)
 
