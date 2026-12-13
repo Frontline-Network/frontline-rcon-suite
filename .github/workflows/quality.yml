@@ -290,7 +290,7 @@ jobs:
           python - <<'PY'
           import xml.etree.ElementTree as ET
           report = ET.parse('test-results/round-recording.xml').getroot()
-          assert len(report.findall('.//testcase')) == 8
+          assert len(report.findall('.//testcase')) == 9, 'Expected all nine round recording and scoreboard regressions'
           assert not any(report.findall('.//' + tag) for tag in ('skipped', 'failure', 'error')), 'Round recording regressions must pass without skips'
           PY
       - name: perform database migrations
