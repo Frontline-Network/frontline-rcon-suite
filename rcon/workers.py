@@ -17,7 +17,7 @@ from rcon.game.registry import GAME_ID
 from rcon.game_logs import get_historical_logs_records
 from rcon.log_queries import match_logs
 from rcon.logs.recorder import LogRecorder
-from rcon.models import Maps, PlayerStats, enter_session, get_session_maker
+from rcon.models import Maps, PlayerStats, get_session_maker
 from rcon.player_history import get_player
 from rcon.player_stats import TimeWindowStats
 from rcon.round_stats_state import recording_complete
@@ -117,7 +117,20 @@ def get_or_create_map(sess: Session, start: datetime.datetime, end: datetime.dat
 
 def save_missing_match_logs_worker(map_info: MapInfo) -> Job:
     queue = get_queue()
-    return queue.enqueue(save_missing_match_logs, map_info, retry=Retry(max=15, interval=30))
+    return queue.enqueue(finish_round, map_info, retry=Retry(max=15, interval=30))
+
+
+def finish_round(map_info: MapInfo) -> bool:
+    """Reuse the imported worker modules, never the backfill transaction."""
+    save_missing_match_logs(map_info)
+    try:
+        record_stats(map_info)
+    except Exception:
+        # The dependent job owns the stats retries. Never retry a committed
+        # backfill just because the independent stats transaction failed.
+        logger.exception("Deferring round statistics to the fallback job")
+        return False
+    return True
 
 
 def unique_id(text: str, length: int = 16) -> str:
@@ -141,7 +154,7 @@ def save_missing_match_logs(map_: MapInfo):
         match_start = datetime.datetime.fromtimestamp(raw_start, datetime.UTC)
         match_end = datetime.datetime.fromtimestamp(raw_end, datetime.UTC)
 
-        with enter_session() as sess:
+        with get_session_maker().begin() as sess:
             if not _are_match_logs_available(
                 sess, int(get_server_number()), match_start, match_end
             ):
@@ -162,12 +175,9 @@ def save_missing_match_logs(map_: MapInfo):
             and log["event_time"].replace(tzinfo=datetime.UTC) <= match_end
         ]
         # 20_000 logs should be enough (90 min warfare full server results in approx 4000 logs)
-        match_redis_logs = [
-            log
-            for log in LogsHistory()[:20000]
-            if match_start <= log["event_time"].replace(tzinfo=datetime.UTC)
-            and log["event_time"].replace(tzinfo=datetime.UTC) <= match_end
-        ]
+        match_redis_logs = LogsHistory().select_snapshot(
+            20_000, lambda log: match_start <= log["event_time"].replace(tzinfo=UTC) <= match_end
+        )
 
         logger.info("Match start: %s | Match end: %s", match_start, match_end)
         logger.info("HLLSERVER logs count: %d", len(rcon_match_logs))
@@ -184,7 +194,8 @@ def save_missing_match_logs(map_: MapInfo):
             for log in rcon_match_logs + match_redis_logs
         }
 
-        with enter_session() as sess:
+        # A failed commit must propagate to RQ before the stats phase starts.
+        with get_session_maker().begin() as sess:
             # Get the logs from the database for the given match
             rows = sess.execute(match_logs(
                 get_server_number(), match_start, match_end, identities_only=True
@@ -200,6 +211,10 @@ def save_missing_match_logs(map_: MapInfo):
                 recorder = LogRecorder()
                 logger.info("Saving missing logs: %d", len(logs_to_store))
                 recorder._save_logs(sess, logs_to_store)
+                # The periodic recorder rolls back integrity errors internally.
+                # Backfill must retry instead of signalling success to stats.
+                if not sess.in_transaction():
+                    raise RuntimeError("Match log backfill rolled back")
 
         logger.info("[WORKER] - Done analyzing match logs")
     except Exception as e:
@@ -214,8 +229,11 @@ def record_stats_worker(map_info: MapInfo, depends_on: Job | None = None):
     # One possible expected exception occurs when the game logs are not yet dumped into the db. This retries should
     # therefore be higher than the default dump interval of logs in LogRecorder
     if depends_on:
+        from scripts.round_stats import ensure_recorded
+
         dependency = Dependency(jobs=depends_on, allow_failure=True)
-        queue.enqueue(record_stats, map_info, retry=Retry(max=15, interval=30), depends_on=dependency)
+        queue.enqueue(ensure_recorded, depends_on.id, map_info,
+                      retry=Retry(max=15, interval=30), depends_on=dependency)
     else:
         queue.enqueue(record_stats, map_info, retry=Retry(max=15, interval=30))
 

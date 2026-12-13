@@ -451,6 +451,34 @@ class LogsHistory(FixedLenList[StructuredLogLineWithMetaData]):
     def __init__(self, key: str = "logs_history", max_len: int = 100_000):
         super().__init__(key, max_len, deserializer=logs_deserializer)
 
+    def select_snapshot(self, stop, predicate, page_size=500):
+        """Filter bounded pages from one consistent list, even during LPUSH."""
+        if page_size <= 0:
+            raise ValueError("page_size must be greater than zero")
+        if stop <= 0:
+            return []
+        # WATCH covers both insertion and trimming. Do not publish any rows
+        # before EXEC confirms the offsets were stable throughout the read.
+        with self.red.pipeline() as pipe:
+            selected = []
+            try:
+                pipe.watch(self.key)
+                for start in range(0, stop, page_size):
+                    page = pipe.lrange(self.key, start, min(start + page_size, stop) - 1)
+                    selected.extend(row for raw in page if predicate(row := self.deserializer(raw)))
+                    if len(page) < page_size:
+                        break
+                pipe.multi()
+                pipe.llen(self.key)
+                pipe.execute()
+                return selected
+            except redis.exceptions.WatchError:
+                # Bound retries under constant traffic. A single atomic read
+                # still decodes only one row at a time instead of 20k dicts.
+                selected.clear()
+        return [row for raw in self.red.lrange(self.key, 0, stop - 1)
+                if predicate(row := self.deserializer(raw))]
+
 
 class LogsHistorySnapshot:
     """Cache decoded log-history pages for reuse within one computation cycle."""
