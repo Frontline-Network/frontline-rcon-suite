@@ -65,6 +65,6 @@ fr.fields = { ...fr.fields, vipPlayerPlaceholder: '<Joueur>' };
 
 
 
-import { customerOperationsFr } from './customer-operations';
+import { customerOperationsFr } from "./customer-operations.js";
 fr.customerOperations = customerOperationsFr;
 export default fr;

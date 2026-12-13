@@ -6777,6 +6777,6 @@ Object.assign(de.settings.campaigns.vipLifecycle.rules, {
   paid_expired: { title: "Gekauftes VIP abgelaufen", description: "Die gekaufte Laufzeit ist beendet; es besteht kein aktives VIP auf dem Server." },
 });
 
-import { customerOperationsDe } from './customer-operations';
+import { customerOperationsDe } from "./customer-operations.js";
 de.customerOperations = customerOperationsDe;
 export default mergeMissingTranslations(de, deMasterFallback);
