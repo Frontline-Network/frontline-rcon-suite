@@ -1,5 +1,54 @@
 # Lightweight runtime update contract
 
+## Live map, roster and delivery clocks
+
+Revision `p261213send01` builds three PostgreSQL indexes concurrently on
+the delivery tables. Apply the normal Alembic upgrade once per database.
+An interrupted concurrent build may leave an invalid index. Inspect
+`pg_index.indisvalid` and `indisready` before retrying. An earlier build of
+the application can continue to use the indexed tables. Downgrading the
+revision removes only its three indexes.
+
+The map collector reads newest-first history through the end of the current
+round's 15-minute window. Existing out-of-order or invalid timestamps seen
+during the scan disable early termination. Keep the single ordered writer.
+The log collector checks duplicate membership in batches after session
+journaling and still claims each new line atomically. The compact roster
+feeds map statistics. Explicit full player records are unchanged.
+
+The five-second roster gets country and bans in a single SQL query. Steam
+API calls for single players retain their per-player cache. The scheduled
+enrichment job stores its results in SQL without retaining a second set of
+whole pages in Redis. Existing batch caches expire normally over twelve
+hours plus the stale grace interval. No Redis flush is necessary.
+
+### Optional evidence loop in the combined worker
+
+Use the existing combined worker only if it serves the same database and
+broker installation as the dedicated cleanup worker. Verify the broker URL
+and installation credential privately. A shared worker can have a different
+`SERVER_NUMBER`. For a single-server outbox set the following environment
+on the combined worker only, using the number of the intended case server.
+
+```yaml
+services:
+  frontline_background_worker:
+    environment:
+      PLAYER_EVIDENCE_ENABLED: "true"
+      PLAYER_EVIDENCE_CLEANUP_SERVER: "3"
+```
+
+Provide the existing broker configuration through the installation's
+private configuration. Leaving the scope unset retains the existing
+installation-wide behaviour. An invalid scope fails closed. Check for cases
+on other servers before narrowing the scope. Leave separate installations
+on their own workers. Stop the previous consumer first, then verify the
+combined startup log includes `player-evidence` alongside all previously
+enabled loops and check pending counts. To roll back, restore the former
+combined configuration before restarting the standalone worker. Count
+shared worker memory only once. If a standalone worker is retained, add
+its Compose service to the host memory collector as a dedicated component.
+
 The next Frontline RCON update migrates standard installations to the shared
 Supervisor runtime, combined Frontline background worker and adaptive API
 runtime. The objective is lower per-instance memory and fewer idle processes
