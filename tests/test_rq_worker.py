@@ -13,10 +13,17 @@ ROOT = Path(__file__).resolve().parents[1]
 WORKER = "scripts.rq_worker.PreloadedWorker"
 
 
-def clean_env():
+def clean_env(redis_url=None):
     env = {k: v for k, v in os.environ.items() if not k.startswith(("HLL_", "RQ_"))}
+    env.pop("DEBUG", None)
     env.update(HLL_SUPERVISOR_PROCESS="1", SERVER_NUMBER="1", LOGGING_FILENAME=os.devnull,
                PYTHONPATH=str(ROOT))
+    # The cache decorators require their own Redis configuration in the
+    # application process. RQ's -u only configures the queue connection.
+    if redis_url:
+        env["HLL_REDIS_URL"] = redis_url
+    else:
+        env["HLL_MAINTENANCE_CONTAINER"] = "1"
     return env
 
 
@@ -54,10 +61,11 @@ def _import_probe():
 
     def pss(pid):
         path = Path(f"/proc/{pid}/smaps_rollup")
-        if path.exists():
-            return int(next(row.split()[1] for row in path.read_text().splitlines()
-                            if row.startswith("Pss:")))
-        return 0
+        try:
+            lines = path.read_text().splitlines()
+        except (FileNotFoundError, PermissionError):
+            return None
+        return next((int(row.split()[1]) for row in lines if row.startswith("Pss:")), None)
 
     return os.getpid(), os.getppid(), warm, round(cpu, 4), pss(os.getpid()), pss(os.getppid())
 
@@ -79,12 +87,14 @@ def test_real_worker_keeps_job_isolation(enabled):
             subprocess.run(
                 [sys.executable, "-c", "from rq.cli import main; main()", "worker",
                  "--burst", "--with-scheduler", "--worker-class", WORKER, "-u", url, queue.name],
-                env=dict(clean_env(), HLL_RQ_PRELOAD=str(int(enabled))),
+                env=dict(clean_env(url), HLL_RQ_PRELOAD=str(int(enabled))),
                 cwd=ROOT, timeout=60, check=True, capture_output=True,
             )
             for job in (first, failed, second):
                 job.refresh()
-            assert first.is_finished and failed.is_failed and second.is_finished
+            for job in (first, second):
+                assert job.is_finished, job.latest_result().exc_string
+            assert failed.is_failed
             before, after = first.return_value(), second.return_value()
             assert before[0] != after[0] and before[1] == after[1]
             assert before[2] is after[2] is enabled
