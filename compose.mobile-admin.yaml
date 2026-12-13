@@ -26,6 +26,7 @@ x-mobile-environment: &mobile-environment
   # HLL_SUPERVISOR_CONFIG=/config/supervisord.conf only for an explicit
   # compatibility rollback.
   HLL_SUPERVISOR_CONFIG: ${HLL_SUPERVISOR_CONFIG:-/config/supervisord_combined.conf}
+  HLL_RQ_PRELOAD: ${HLL_RQ_PRELOAD:-0}
   HLL_GAME: ${HLL_GAME:-hll}
   RATELIMIT_PROXY_DEPTH: ${RATELIMIT_PROXY_DEPTH:-1}
   MOBILE_INTEGRATION_ENABLED: ${MOBILE_INTEGRATION_ENABLED:-false}
