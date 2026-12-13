@@ -1,4 +1,5 @@
 import { Box } from "@mui/material";
+import { useTranslation } from "react-i18next";
 import { getName } from "country-list";
 
 const toFlagEmoji = (country) => {
@@ -10,12 +11,19 @@ const toFlagEmoji = (country) => {
 };
 
 export const CountryFlag = ({ country, ...props }) => {
-  const countryName = getName(country) ?? country ?? "Unknown";
+  const { t, i18n } = useTranslation();
+  const code = String(country ?? "").trim().toUpperCase();
+  let countryName = getName(code) || country || t("common.unknown");
+  if (/^[A-Z]{2}$/.test(code)) {
+    try {
+      countryName = new Intl.DisplayNames([i18n.resolvedLanguage || "en"], { type: "region" }).of(code) || countryName;
+    } catch { /* Preserve unknown region codes as received. */ }
+  }
   return (
     <Box
       component="span"
       role="img"
-      aria-label={`Flag of ${countryName}`}
+      aria-label={countryName}
       title={countryName}
       sx={{
         display: "inline-flex",

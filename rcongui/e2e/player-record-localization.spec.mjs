@@ -8,7 +8,7 @@ const fixture={demo_profile_parity:1,demo_player_evidence:1};
 const locales={
  en:{
  tabs:['Overview','Incidents','Evidence','Moderation history','Game history','Logs','Identity'],
- account:'Player & account',changeLanguage:'Change player language',language:'Player language',languageName:'French',
+ countryName:'Germany',account:'Player & account',changeLanguage:'Change player language',language:'Player language',languageName:'French',
  accountMenu:'Edit account',accountTitle:'Edit player account information',accountName:'Account name',discord:'Discord ID',
  soldierMenu:'Edit soldier',soldierTitle:'Add soldier information',soldierName:'Player name',openOptions:'Open options',
  actions:'Player actions',links:'Links',cancel:'Cancel',save:'Save',close:'Close',
@@ -26,7 +26,7 @@ const locales={
  },
  fr:{
  tabs:['Aperçu','Incidents','Preuves','Historique de modération','Historique de jeu','Journaux','Identité'],
- account:'Joueur et compte',changeLanguage:'Modifier la langue du joueur',language:'Langue du joueur',languageName:'français',
+ countryName:'Allemagne',account:'Joueur et compte',changeLanguage:'Modifier la langue du joueur',language:'Langue du joueur',languageName:'français',
  accountMenu:'Modifier le compte',accountTitle:'Modifier le compte du joueur',accountName:'Nom du compte',discord:'ID Discord',
  soldierMenu:'Modifier le soldat',soldierTitle:'Ajouter les informations du soldat',soldierName:'Nom du joueur',openOptions:'Ouvrir les options',
  actions:'Actions sur le joueur',links:'Liens',cancel:'Annuler',save:'Enregistrer',close:'Fermer',
@@ -72,6 +72,7 @@ for(const language of ['en','fr']){
   const errors=collectRuntimeErrors(page);
   await open(page,language);
   for(const name of t.tabs)await expect(page.getByRole('tab',{name,exact:true})).toBeVisible();
+  await expect(page.getByRole('img',{name:t.countryName,exact:true}).first()).toHaveAttribute('title',t.countryName);
   const overview=page.getByTestId('player-overview');
   await expect(overview.getByRole('heading',{name:t.account,exact:true})).toBeVisible();
   await expect(overview.getByText('Synthetic note alpha',{exact:true})).toBeVisible();
