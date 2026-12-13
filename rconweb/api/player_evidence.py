@@ -111,7 +111,7 @@ def broker(method, path, *, payload=None, stream=False, byte_range=None):
 @login_required()
 def capabilities(request):
     rights = {r: permission(request.user, r) for r in RIGHTS}
-    return JsonResponse({'enabled': enabled() and request.user.has_perm('api.can_view_player_profile') and rights['view'], 'permissions': rights})
+    return JsonResponse({'configured': enabled(), 'enabled': enabled() and request.user.has_perm('api.can_view_player_profile') and rights['view'], 'permissions': rights})
 
 
 @endpoint(['GET', 'POST'])

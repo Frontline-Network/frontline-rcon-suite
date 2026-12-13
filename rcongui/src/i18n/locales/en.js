@@ -6730,4 +6730,6 @@ Object.assign(en.settings.campaigns.vipLifecycle.rules, {
   paid_expired: { title: "Purchased VIP expired", description: "The purchased period has ended and there is no active VIP on this server." },
 });
 
+import { customerOperationsEn } from './customer-operations';
+en.customerOperations = customerOperationsEn;
 export default mergeMissingTranslations(en, enMasterFallback);

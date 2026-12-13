@@ -8,6 +8,7 @@ import {
 } from "@mui/material";
 import CloseIcon from "@mui/icons-material/Close";
 import { useTranslation } from "react-i18next";
+import { useAuth } from "@/hooks/useAuth";
 
 const ResourceTelemetryCard = lazy(() =>
   import("@/components/cards/ResourceTelemetryCard")
@@ -15,6 +16,8 @@ const ResourceTelemetryCard = lazy(() =>
 
 export default function SystemUsageDialog({ onClose }) {
   const { t } = useTranslation();
+  const { permissions } = useAuth();
+  if (permissions?.operator_resources !== true) return null;
   return (
     <Dialog
       open

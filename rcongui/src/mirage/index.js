@@ -312,6 +312,7 @@ export function makeServer({ environment = "development" } = {}) {
           const isViewer = getDemoRole() === "viewer";
           return ok({
             user_name: isViewer ? "Frontline Viewer" : "Frontline Admin",
+            operator_resources: new URLSearchParams(window.location.search).get('demo_host_resources') !== 'customer',
             is_superuser: !isViewer && profileRights === null,
             is_staff: !isViewer && profileRights === null,
             permissions: profileRights === null ? [] : profileRights.split(',').filter(Boolean).map(permission => ({ permission })),
@@ -415,6 +416,9 @@ export function makeServer({ environment = "development" } = {}) {
         trackProtectedRequest("/api/get_online_mods", () => ok([]))
       );
       this.get("/get_system_usage", () => ok(getDemoSystemUsage()));
+      this.get('/get_instance_status', () => ok({ generated_at: new Date().toISOString(),
+        overall_state: new URLSearchParams(window.location.search).get('demo_instance_state') || 'healthy',
+        components: { services: { state: 'healthy' }, rcon: { state: 'healthy' }, redis: { state: 'healthy' } } }));
       this.get("/get_version", () => ok(updateChannelPreview.installed_version));
       this.get("/get_api_documentation", () => ok(apiDocumentation));
       this.get("/get_update_channel", () => ok({ ...updateChannelPreview, highlight_state: previewHighlightState() }));

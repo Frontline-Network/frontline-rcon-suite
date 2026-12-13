@@ -1,6 +1,8 @@
-import { useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { Box, IconButton, Stack } from "@mui/material";
 import CloseRoundedIcon from "@mui/icons-material/CloseRounded";
+import MonitorHeartOutlinedIcon from "@mui/icons-material/MonitorHeartOutlined";
+const MobileSystemDialog = lazy(() => import('./MobileSystemDialog'));
 import { useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "@/hooks/useAuth";
@@ -152,6 +154,8 @@ export default function MobileCommandNavigation({ open, onClose }) {
     closeAfterNavigation();
   };
 
+  const [healthOpen, setHealthOpen] = useState(false);
+  useEffect(() => { if (!open) setHealthOpen(false); }, [open]);
   if (!selectedWorkspace) return null;
 
   return (
@@ -177,6 +181,8 @@ export default function MobileCommandNavigation({ open, onClose }) {
         activeWorkspaceId={selectedWorkspace.id}
         currentWorkspaceId={routeWorkspaceId}
         onWorkspaceChange={handleWorkspaceChange}
+        utilityItems={[{ id: 'health', label: t('sidebar.system'), icon: <MonitorHeartOutlinedIcon /> }]}
+        onUtilityActivate={() => setHealthOpen(true)}
         statusItems={[
           {
             id: "gameserver",
@@ -255,6 +261,9 @@ export default function MobileCommandNavigation({ open, onClose }) {
           if (event.key === "Escape") onClose?.();
         }}
       />
+      {open && healthOpen && <Suspense fallback={null}>
+        <MobileSystemDialog onClose={() => setHealthOpen(false)} />
+      </Suspense>}
     </Box>
   );
 }

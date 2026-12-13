@@ -40,6 +40,7 @@ export function registerPlayerEvidence(server, players) {
     return records.get(id);
   };
   server.get('/player-evidence/v1/capabilities', () => ({
+    configured: enabled(),
     enabled: canView(), permissions: Object.fromEntries(['view','manage','upload','export','delete']
       .map(right => [right, canView() && (right === 'view' || mode() === '1')]))
   }));

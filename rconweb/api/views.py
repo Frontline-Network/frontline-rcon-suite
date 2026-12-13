@@ -185,6 +185,10 @@ def get_public_info(request):
 @csrf_exempt
 @require_http_methods(["GET"])
 def get_system_usage(request):
+    from rcon.instance_presentation import host_resources_enabled
+    if not host_resources_enabled():
+        return api_response(error="Host resources are restricted to operator installations",
+                            command="get_system_usage", failed=True, status_code=403)
     try:
         window_minutes = int(request.GET.get("window_minutes", "15"))
     except ValueError:

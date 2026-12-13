@@ -1128,6 +1128,7 @@ class DjangoGroup(TypedDict):
 
 
 class DjangoUserPermissions(TypedDict):
+    operator_resources: bool
     is_staff: bool
     permissions: list[DjangoPermission]
     groups: list[DjangoGroup]

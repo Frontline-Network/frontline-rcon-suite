@@ -27,6 +27,7 @@ import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useMemo } from "react";
 import { useSystemUsage } from "@/features/system-usage/SystemUsageProvider";
+import { useAuth } from "@/hooks/useAuth";
 import {
   formatMemorySize,
   memoryHistoryDisplay,
@@ -604,4 +605,7 @@ const ResourceTelemetryCard = ({ embedded = false }) => {
   );
 };
 
-export default ResourceTelemetryCard;
+export default function OperatorResourceTelemetryCard(props) {
+  const { permissions } = useAuth();
+  return permissions?.operator_resources === true ? <ResourceTelemetryCard {...props} /> : null;
+}

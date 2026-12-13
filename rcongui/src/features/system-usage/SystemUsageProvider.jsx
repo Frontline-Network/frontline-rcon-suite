@@ -2,13 +2,16 @@ import { createContext, useContext } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { cmd } from "@/utils/fetchUtils";
 import { getDemoSystemUsage } from "@/mirage/demo-data";
+import { useAuth } from "@/hooks/useAuth";
 
 export const SYSTEM_USAGE_QUERY_KEY = [{ queryIdentified: "get_system_usage" }];
 
 const SystemUsageContext = createContext(null);
 
 export const SystemUsageProvider = ({ children }) => {
+  const { permissions } = useAuth();
   const query = useQuery({
+    enabled: permissions?.operator_resources === true,
     queryKey: SYSTEM_USAGE_QUERY_KEY,
     queryFn:
       import.meta.env.MODE === "fake"

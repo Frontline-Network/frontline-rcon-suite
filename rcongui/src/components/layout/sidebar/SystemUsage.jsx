@@ -10,7 +10,7 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faMicrochip } from "@fortawesome/free-solid-svg-icons/faMicrochip";
 import { faHardDrive } from "@fortawesome/free-solid-svg-icons/faHardDrive";
 import { faMemory } from "@fortawesome/free-solid-svg-icons/faMemory";
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { byUsage } from "./utils";
 import { useTranslation } from "react-i18next";
 import { useSystemUsage } from "@/features/system-usage/SystemUsageProvider";
@@ -19,8 +19,10 @@ import {
   rconMemoryDisplay,
 } from "@/features/system-usage/memoryDisplay";
 import SystemUsageDialog from "@/features/system-usage/SystemUsageDialog";
+import { useAuth } from "@/hooks/useAuth";
+const CustomerOperations = lazy(() => import("@/features/system-usage/CustomerOperations"));
 
-const SystemUsage = () => {
+const OperatorSystemUsage = () => {
   const { t, i18n } = useTranslation();
   const { data: system, isLoading, isError } = useSystemUsage();
   const [detailsOpen, setDetailsOpen] = useState(false);
@@ -178,4 +180,8 @@ const SystemUsage = () => {
   );
 };
 
-export default SystemUsage;
+export default function SystemUsage() {
+  const { permissions } = useAuth();
+  return permissions?.operator_resources === true
+    ? <OperatorSystemUsage /> : <Suspense fallback={null}><CustomerOperations /></Suspense>;
+}
