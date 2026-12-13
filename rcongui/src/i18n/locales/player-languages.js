@@ -1,6 +1,9 @@
 import { workbenchDE, workbenchEN, workbenchFR } from './player-language-workbench.js';
 
 export const playerLanguagesDe = {
+  loadFailed: "Das Sprachprofil konnte nicht geladen werden.",
+  saveFailed: "Das Sprachprofil konnte nicht gespeichert werden.",
+  originalLanguage: "Unveränderter Originaltext",
   ...workbenchDE,
   steam_country: "Aus dem Steam-Profilland abgeleitet (vorläufig)",
   title: "Spielersprachen und Übersetzungen", subtitle: "Eine Sprachpräferenz für Chat, Discord und gezielte Spielernachrichten.",
@@ -19,6 +22,9 @@ export const playerLanguagesDe = {
   audit: "Letzte übersetzte Nachrichten", editProfile: "Sprache eines Spielers ändern", previewUnavailable: "Versandvorschau konnte nicht geladen werden.",
 };
 export const playerLanguagesEn = {
+  loadFailed: "The language profile could not be loaded.",
+  saveFailed: "The language profile could not be saved.",
+  originalLanguage: "Unchanged original text",
   ...workbenchEN,
   steam_country: "Suggested from the Steam profile country",
   title: "Player languages and translations", subtitle: "One language preference for chat, Discord and targeted player messages.",
@@ -37,6 +43,9 @@ export const playerLanguagesEn = {
   audit: "Recent translated messages", editProfile: "Change a player's language", previewUnavailable: "Could not load the delivery preview.",
 };
 export const playerLanguagesFr = {
+  loadFailed: "Impossible de charger le profil linguistique.",
+  saveFailed: "Impossible d’enregistrer le profil linguistique.",
+  originalLanguage: "Texte original inchangé",
   ...workbenchFR,
   steam_country: "Déduit du pays du profil Steam (provisoire)",
   title: "Langues des joueurs et traductions", subtitle: "Une préférence linguistique pour le chat, Discord et les messages individuels.",

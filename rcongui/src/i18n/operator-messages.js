@@ -27,7 +27,7 @@ for (const [key, source] of operatorMessageEntries) {
  * Do not apply this to chat, admin comments, configured templates or names.
  * Comparisons and API submissions must keep the original, unmodified value.
  */
-export function translateOperatorMessage(message, t) {
+export function translateOperatorMessage(message, t, { preserveUnknown = true } = {}) {
   if (typeof message !== "string" || typeof t !== "function") return message;
   const translate = (value, allowComposite = true) => {
     const key = exactMessages.get(value);
@@ -53,5 +53,5 @@ export function translateOperatorMessage(message, t) {
     }
     return null;
   };
-  return translate(message) ?? message;
+  return translate(message) ?? (preserveUnknown ? message : null);
 }

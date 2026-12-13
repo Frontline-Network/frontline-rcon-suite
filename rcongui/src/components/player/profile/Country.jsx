@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useAuth } from '@/hooks/useAuth';
 import { allowed } from '@/features/player-language/api';
 import { Avatar, Chip } from "@mui/material";
@@ -7,6 +8,7 @@ import { useEditAccountModal } from "@/hooks/useEditAccountModal";
 import { CountryFlag } from "@/components/shared/CountryFlag";
 
 function CountryChip({ country, playerId, currentAccountData }) {
+  const { t } = useTranslation();
   const { permissions } = useAuth();
   const canEdit = allowed(permissions, 'can_edit_player_account');
   const { modal, openModal } = useEditAccountModal(
@@ -31,7 +33,7 @@ function CountryChip({ country, playerId, currentAccountData }) {
       ) : (
         <Chip
           icon={<PublicIcon />}
-          label="unset"
+          label={t('playerDrawer.summary.unset')}
           variant="outlined"
           size="small"
           onClick={canEdit ? openModal : undefined}

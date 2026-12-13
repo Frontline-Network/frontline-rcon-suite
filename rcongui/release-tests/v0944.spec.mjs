@@ -1,0 +1,79 @@
+import { test, expect } from "@playwright/test";
+
+const version = process.env.RELEASE_VERSION;
+test.skip(version !== "v0.9.44", "v0.9.44 published image-pair language contract");
+
+const labels = {
+  en: {
+    title: "Update channel", subtitle: "News and changelogs for this RCON installation.",
+    markRead: "Mark as read", refresh: "Reload", search: "Search changelogs",
+    history: "Version history", language: "Language", installed: "Installed on this RCON",
+  },
+  fr: {
+    title: "Canal de mise à jour", subtitle: "Actualités et journaux de modifications de cette installation RCON.",
+    markRead: "Marquer comme lu", refresh: "Recharger", search: "Rechercher dans les journaux de modifications",
+    history: "Historique des versions", language: "Langue", installed: "Installé sur ce RCON",
+  },
+};
+
+async function expectCatalog(page, language) {
+  const text = labels[language];
+  await expect(page.locator("html")).toHaveAttribute("lang", language);
+  const header = page.getByTestId("page-header");
+  await expect(header.getByRole("heading", { level: 1, name: text.title, exact: true })).toBeVisible();
+  await expect(header).toContainText(text.subtitle);
+  await expect(header.getByRole("button", { name: text.markRead, exact: true })).toBeVisible();
+  await expect(header.getByRole("button", { name: text.refresh, exact: true })).toBeVisible();
+  await expect(page.getByRole("textbox", { name: text.search, exact: true })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: text.history, exact: true })).toBeVisible();
+  await expect(page.getByText(text.installed, { exact: true })).toBeVisible();
+  await expect(page.locator("#release-heading")).toContainText(version);
+  const article = page.getByRole("article");
+  for (const title of ["Player records in French and English", "Dossier du joueur en français et en anglais"]) {
+    await expect(article.getByRole("heading", { name: title, exact: true })).toBeVisible();
+  }
+  await expect(article).toContainText("PLAYER_EVIDENCE_ENABLED=false");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+}
+
+test("matching v0.9.44 images serve English and the real lazy French catalog", async ({ page, context }) => {
+  const login = await context.request.post("/api/login", {
+    data: { username: "hotfix", password: "isolated-test-only" },
+  });
+  expect(login.status()).toBe(200);
+  expect((await login.json()).result).toBe(true);
+  expect((await (await context.request.get("/tag_version")).text()).trim()).toBe(version);
+  const channel = await context.request.get(`/api/get_update_channel?frontend_version=${version}`);
+  expect(channel.status()).toBe(200);
+  const { result } = await channel.json();
+  expect(result.status).toBe("ready");
+  expect(result.source).toBe("bundled");
+  expect(result.releases.find(entry => entry.current).tag_name).toBe(version);
+
+  const manifestResponse = await context.request.get("/language-chunks.json");
+  expect(manifestResponse.status()).toBe(200);
+  const { fr: frenchChunk } = await manifestResponse.json();
+  expect(frenchChunk).toMatch(/^assets\/fr-[\w-]+\.js$/);
+  const asset = await context.request.get(`/${frenchChunk}`);
+  expect(asset.status()).toBe(200);
+  expect(asset.headers()["content-type"]).toMatch(/javascript/);
+
+  await page.addInitScript(() => {
+    if (!localStorage.getItem("crcon.language")) localStorage.setItem("crcon.language", "en");
+  });
+  await page.goto(`/updates?release=${version}`);
+  await expectCatalog(page, "en");
+
+  // Exercise the shipped language selector and dynamic import, not a document
+  // attribute override or a dev-only import of the source catalog.
+  const loadedFrench = page.waitForResponse(response => new URL(response.url()).pathname === `/${frenchChunk}`);
+  await page.getByRole("button", { name: labels.en.language, exact: true }).click();
+  await page.getByRole("menuitem", { name: "Français", exact: true }).click();
+  expect((await loadedFrench).ok()).toBe(true);
+  await expectCatalog(page, "fr");
+  expect(await page.evaluate(() => localStorage.getItem("crcon.language"))).toBe("fr");
+
+  // A saved French preference must also load correctly before the next mount.
+  await page.reload();
+  await expectCatalog(page, "fr");
+});

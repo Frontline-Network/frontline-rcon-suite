@@ -77,10 +77,10 @@ test('account form keeps all fields and shares bilingual language with the recor
   await page.getByRole('button', { name: 'Spielersprache ändern', exact: true }).click();
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByRole('textbox', { name: 'Kontoname', exact: true })).toHaveValue('FLN_Raven');
-  await expect(dialog.getByRole('textbox', { name: 'Discord ID', exact: true })).toHaveValue('123456789012345678');
+  await expect(dialog.getByRole('textbox', { name: 'Discord-ID', exact: true })).toHaveValue('123456789012345678');
   await dialog.getByRole('textbox', { name: 'Kontoname', exact: true }).fill('Unified_Raven');
   await dialog.getByRole('checkbox', { name: 'Mitglied', exact: true }).check();
-  await dialog.getByRole('textbox', { name: 'Discord ID', exact: true }).fill('223456789012345678');
+  await dialog.getByRole('textbox', { name: 'Discord-ID', exact: true }).fill('223456789012345678');
   await dialog.getByRole('combobox', { name: 'Land', exact: true }).fill('Polen');
   await page.getByRole('option', { name: /Polen/ }).click();
   await dialog.getByRole('combobox', { name: 'Spielersprache', exact: true }).fill('Deutsch / Englisch');
@@ -110,10 +110,10 @@ test('soldier editor can save a missing EOS ID when every other field is locked'
   await open(page, '/identity');
   await page.getByRole('button', { name: 'Soldatendaten ergänzen', exact: true }).click();
   const dialog = page.getByRole('dialog');
-  await expect(dialog.getByRole('textbox', { name: 'Player Name', exact: true })).toBeDisabled();
+  await expect(dialog.getByRole('textbox', { name: 'Spielername', exact: true })).toBeDisabled();
   await dialog.getByRole('textbox', { name: /EOS/ }).fill('00020000000000000000000000000999');
-  await expect(dialog.getByRole('button', { name: 'Update', exact: true })).toBeEnabled();
-  await dialog.getByRole('button', { name: 'Update', exact: true }).click();
+  await expect(dialog.getByRole('button', { name: 'Speichern', exact: true })).toBeEnabled();
+  await dialog.getByRole('button', { name: 'Speichern', exact: true }).click();
   await expect(dialog).toHaveCount(0);
   expect((await get(page, 'get_player_profile?player_id=' + id)).soldier.eos_id).toBe('00020000000000000000000000000999');
 });

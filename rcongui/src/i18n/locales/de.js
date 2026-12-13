@@ -1,9 +1,11 @@
+import { logEventsDe } from './log-events.js';
 import { liveViewsDe } from "./live-views.js";
 import { playerLanguagesDe } from "./player-languages.js";
 import { sharedOperationsDe } from "./shared-operations.js";
 import { operatorMessagesDe } from "./operator-messages.js";
 
 const de = {
+  logEvents: logEventsDe,
   playerLanguages: playerLanguagesDe,
   themeLoading: {
     loading: "Darstellung wird geladen …",
@@ -23,6 +25,7 @@ const de = {
   operatorMessages: operatorMessagesDe,
   brand: { product: "CRCON Administration" },
   playerIdentity: {
+    links: "Links",
     steamId: "Steam-ID",
     psnId: "PSN-Konto-ID",
     xboxId: "Xbox-ID (XUID)",
@@ -187,6 +190,7 @@ const de = {
     comfortable: "Großzügig",
   },
   errors: {
+    technicalDetails: "Technische Details",
     configSaveFailed: "Die Konfiguration konnte nicht gespeichert werden.",
     title: "Das hat nicht funktioniert",
     unexpected: "Ein unerwarteter Fehler ist aufgetreten.",
@@ -262,6 +266,9 @@ const de = {
     disabledField: "Dieses Feld enthält bereits einen Wert und kann nicht geändert werden.",
     updating: "Wird gespeichert …",
     validation: {
+      playerMissing: "Spieler nicht gefunden. Lade die Spielerakte neu.",
+      languageConflict: "Die Spracheingaben widersprechen sich. Prüfe die Spielersprache.",
+      languageMissing: "Wähle eine gültige Spielersprache aus.",
       name: "Der Name darf nur Buchstaben, Zahlen, Leerzeichen, Bindestriche und Unterstriche enthalten.",
       level: "Das Level muss eine gültige Zahl sein.",
       levelMin: "Das Level muss mindestens 1 sein.",
@@ -560,6 +567,7 @@ const de = {
     },
   },
   fields: {
+    vipPlayerPlaceholder: "<Spieler>",
     message: "Nachricht",
     messageRequired: "Eine Nachricht ist erforderlich.",
     messageHelp: "Die Nachricht, die dem Spieler angezeigt wird.",

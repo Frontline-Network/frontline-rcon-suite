@@ -1,9 +1,11 @@
+import { logEventsEn } from './log-events.js';
 import { liveViewsEn } from "./live-views.js";
 import { playerLanguagesEn } from "./player-languages.js";
 import { sharedOperationsEn } from "./shared-operations.js";
 import { operatorMessagesEn } from "./operator-messages.js";
 
 const en = {
+  logEvents: logEventsEn,
   playerLanguages: playerLanguagesEn,
   themeLoading: {
     loading: "Loading appearance …",
@@ -23,6 +25,7 @@ const en = {
   operatorMessages: operatorMessagesEn,
   brand: { product: "CRCON Administration" },
   playerIdentity: {
+    links: "Links",
     steamId: "Steam ID",
     psnId: "PSN account ID",
     xboxId: "Xbox ID (XUID)",
@@ -187,6 +190,7 @@ const en = {
     comfortable: "Comfortable",
   },
   errors: {
+    technicalDetails: "Technical details",
     configSaveFailed: "The configuration could not be saved.",
     title: "That did not work",
     unexpected: "An unexpected error occurred.",
@@ -262,6 +266,9 @@ const en = {
     disabledField: "This field already has a value and cannot be changed.",
     updating: "Saving…",
     validation: {
+      playerMissing: "Player not found. Reload the player record.",
+      languageConflict: "The language fields conflict. Check the player language.",
+      languageMissing: "Select a valid player language.",
       name: "The name may only contain letters, numbers, spaces, hyphens and underscores.",
       level: "Level must be a valid number.",
       levelMin: "Level must be at least 1.",
@@ -551,6 +558,7 @@ const en = {
     },
   },
   fields: {
+    vipPlayerPlaceholder: "<Player>",
     message: "Message",
     messageRequired: "A message is required.",
     messageHelp: "The message displayed to the player.",

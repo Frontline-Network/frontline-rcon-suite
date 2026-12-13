@@ -1,3 +1,4 @@
+import { playerEditorError } from '@/hooks/player-editor-errors.mjs';
 import { TimePickerButtons } from "@/components/shared/TimePickerButtons";
 import { ExpirationField } from "../fields/ExpirationField";
 import { ReasonField } from "../fields/ReasonField";
@@ -28,9 +29,9 @@ export const BlacklistPlayerFormFields = ({
   
   useEffect(() => {
     if (contextError) {
-      setError("blacklist_id", { message: contextError.message });
+      setError("blacklist_id", { message: playerEditorError(contextError, t, 'errors.requestFailed') });
     }
-  }, [contextError]);
+  }, [contextError, setError, t]);
 
   return (
     <Stack gap={3}>
@@ -43,7 +44,7 @@ export const BlacklistPlayerFormFields = ({
         defaultValue={contextData?.blacklists?.length ? "0" : ""} // there is always the Default blacklist with id 0
         options={
           contextData?.blacklists?.map((blacklist) => ({
-            label: `${blacklist.name} - ${blacklist.sync}`,
+            label: `${blacklist.name} - ${t(`records.blacklists.syncMethods.${blacklist.sync}`, { defaultValue: blacklist.sync })}`,
             value: String(blacklist.id),
           })) ?? []
         }

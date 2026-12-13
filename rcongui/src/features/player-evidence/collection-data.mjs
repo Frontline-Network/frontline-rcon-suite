@@ -1,7 +1,7 @@
 import { utcTime } from './utils.mjs';
 
 /** Preserve every stored entry and group by case ID, newest entries/groups first. */
-export function groupEvidenceByCase(items = []) {
+export function groupEvidenceByCase(items = [], translate = value => value) {
   const timestamp = item => {
     const value = utcTime(item.created_at);
     return Number.isFinite(value) ? value : -Infinity;
@@ -16,7 +16,7 @@ export function groupEvidenceByCase(items = []) {
     const key = item.caseId ?? null;
     if (!groups.has(key)) groups.set(key, {
       caseId: key,
-      title: item.caseTitle || (key !== null ? 'Dokumentierter Vorfall' : 'Ohne Vorfallzuordnung'),
+      title: item.caseTitle || translate(key !== null ? 'Dokumentierter Vorfall' : 'Ohne Vorfallzuordnung'),
       items: [],
     });
     groups.get(key).items.push(item);

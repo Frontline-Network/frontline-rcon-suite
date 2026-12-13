@@ -1,4 +1,4 @@
-import { copy, evidenceLocale, evidenceLabels } from './copy';
+import { copy, evidenceLocale, evidenceLabels, actionTypeLabel } from './copy';
 import { useId, useState } from 'react';
 import { Add, MoreVert, AttachFile, LinkOutlined, DescriptionOutlined, Download } from '@mui/icons-material';
 import { Autocomplete, Box, Button, Chip, Divider, IconButton, ListItemIcon, ListItemText, Menu, MenuItem, Stack, TextField, Typography } from '@mui/material';
@@ -48,7 +48,7 @@ function EventPayload({ payload }) {
     {text.map((value, index) => <Typography key={index} variant="body2" sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{value}</Typography>)}
     {action && <Box sx={{ minWidth: 0 }}>
       <Typography variant="body2" sx={{ overflowWrap: 'anywhere' }}>
-        {action.action_type || copy("Gespeicherte Maßnahme")}{action.by ? ` · ${action.by}` : ''}{action.time ? ` · ${date(action.time)}` : ''}
+        {action.action_type ? actionTypeLabel(action.action_type) : copy("Gespeicherte Maßnahme")}{action.by ? ` · ${action.by}` : ''}{action.time ? ` · ${date(action.time)}` : ''}
       </Typography>
       {action.reason && <Typography variant="body2" sx={{ mt: 0.5, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{action.reason}</Typography>}
     </Box>}

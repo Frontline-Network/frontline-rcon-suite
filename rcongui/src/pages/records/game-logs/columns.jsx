@@ -1,3 +1,4 @@
+import { logEventLabel } from '@/utils/log-event-label';
 import dayjs from "dayjs";
 import { Action, SortableHeader, TextButton } from "@/components/table/styles";
 import { GAME_LOG_PLAYER_ACTION_MENU_ID } from "./shared-player-action-menu";
@@ -76,7 +77,7 @@ export const getLogsColumns = (t) => [
     accessorKey: "type",
     id: "type",
     cell: ({ row }) => {
-      return <Action type={row.original.type}>{row.original.type}</Action>;
+      return <Action type={row.original.type}>{logEventLabel(row.original.type, t)}</Action>;
     },
     filterFn: "arrIncludesSome",
     meta: {

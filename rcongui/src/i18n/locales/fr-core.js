@@ -32,6 +32,7 @@ export const frenchCore = {
     tryAgain: "Réessayer",
     unknown: "Erreur inconnue",
     command: "Commande",
+    technicalDetails: "Détails techniques",
     requestFailed: "La demande n’a pas pu être traitée. Vérifiez la connexion et réessayez.",
     sectionUnavailable: "Cette section ne peut pas être affichée pour le moment.",
     commentSaveFailed: "Le commentaire n’a pas pu être enregistré.",

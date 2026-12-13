@@ -1,3 +1,4 @@
+import { copy } from '@/features/player-evidence/copy';
 import PlayerLanguageProfile from '@/features/player-language/Profile';
 import { useAuth } from '@/hooks/useAuth';
 import { allowed } from '@/features/player-language/api';
@@ -91,7 +92,7 @@ export const SoldierCard = ({ profile, record = false }) => {
               <Box sx={{ color: (theme) => theme.palette.text.secondary }}>
                 {t("records.playerDetails.clanTag")}:
               </Box>
-              <Box>{soldier["clan_tag"] || (record ? 'Nicht aufgezeichnet' : '')}</Box>
+              <Box>{soldier["clan_tag"] || (record ? copy('Nicht aufgezeichnet') : '')}</Box>
             </ListItem>
             <ListItem sx={{ display: "flex", justifyContent: "space-between" }}>
               <Box sx={{ color: (theme) => theme.palette.text.secondary }}>
@@ -170,7 +171,7 @@ export const AccountCard = ({ profile, record = false }) => {
 
             <ListItem sx={{ display: "flex", justifyContent: "space-between" }}>
               <Box sx={{ color: (theme) => theme.palette.text.secondary }}>
-                Discord ID:
+                {t('playerEditor.account.discordId')}:
               </Box>
               <Box>
                 {account["discord_id"] ? (<CopyableText
@@ -184,7 +185,7 @@ export const AccountCard = ({ profile, record = false }) => {
               <Box sx={{ color: (theme) => theme.palette.text.secondary }}>
                 {t("records.playerDetails.membership")}:
               </Box>
-              <Box>{record ? (account.is_member === true ? 'Mitglied' : account.is_member === false ? 'Kein Mitglied' : 'Nicht aufgezeichnet')
+              <Box>{record ? (account.is_member === true ? copy('Mitglied') : account.is_member === false ? copy('Kein Mitglied') : copy('Nicht aufgezeichnet'))
                 : account["is_member"] ? <CheckCircleIcon style={{color: "green"}} /> : <CancelIcon style={{color: "red"}} />}</Box>
             </ListItem>
           </List>

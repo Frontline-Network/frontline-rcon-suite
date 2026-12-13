@@ -1,6 +1,6 @@
 export const statuses = { new: 'Offen', claimed: 'In Bearbeitung', resolved: 'Abgeschlossen', dismissed: 'Verworfen' };
 export const categories = { name: 'Spielername', chat: 'Chat', teamkill: 'Teamkill', cheating: 'Cheating-Verdacht', conduct: 'Verhalten', other: 'Sonstiges' };
-export const bytes = (value) => `${((Number(value) || 0) / 1e9).toLocaleString('de-DE', { maximumFractionDigits: 2 })} GB`;
+export const bytes = (value, { locale = 'de-DE', unit = 'GB' } = {}) => `${((Number(value) || 0) / 1e9).toLocaleString(locale, { maximumFractionDigits: 2 })} ${unit}`;
 export function youtubeId(value) {
   try {
     const url = new URL(value);

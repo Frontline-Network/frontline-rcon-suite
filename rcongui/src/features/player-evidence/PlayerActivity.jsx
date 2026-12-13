@@ -1,5 +1,6 @@
 import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { playerEditorError } from '@/hooks/player-editor-errors.mjs';
 import { execute } from '@/utils/fetchUtils';
 import { Dialog, DialogTitle, DialogContent, DialogActions } from '@mui/material';
 import { usePlayerNotes } from './usePlayerNotes';
@@ -38,7 +39,7 @@ export default function PlayerActivity({ profile, cases = [], caseLoading = fals
       const data = await response.json();
       if (!response.ok || data.failed) throw new Error(data.error || t('errors.commentSaveFailed'));
       setNewNote(null); if (notes.canRead) await notes.refetch();
-    } catch (e) { setSaveError(e.message); } finally { setSaving(false); }
+    } catch (e) { setSaveError(e); } finally { setSaving(false); }
   };
   const [visible, setVisible] = useState(pageSize);
   const rows = useMemo(() => buildPlayerActivity({
@@ -95,7 +96,7 @@ export default function PlayerActivity({ profile, cases = [], caseLoading = fals
           <TextField type="datetime-local" label={t('records.playerDetails.endDate')} value={till} onChange={e => setTill(e.target.value)} InputLabelProps={{ shrink: true }} />
         </Box>
         <Stack direction="row" flexWrap="wrap" alignItems="baseline" columnGap={2} rowGap={1}>
-          <Typography variant="body2" role="status">{filtersActive ? `${filtered.length.toLocaleString(evidenceLocale())} von ${rows.length.toLocaleString(evidenceLocale())} ${rows.length === 1 ? copy("Eintrag") : copy("Einträgen")}` : countLabel(rows.length)}{incomplete ? copy(" · bisher geladen") : ''}</Typography>
+          <Typography variant="body2" role="status">{filtersActive ? copy(rows.length === 1 ? '{{shown}} von {{total}} Eintrag' : '{{shown}} von {{total}} Einträgen', { shown: filtered.length.toLocaleString(evidenceLocale()), total: rows.length.toLocaleString(evidenceLocale()) }) : countLabel(rows.length)}{incomplete ? copy(" · bisher geladen") : ''}</Typography>
           <Typography variant="caption" color="text.secondary">{copy("Neueste zuerst")}</Typography>
           {filtersActive && <Button onClick={resetFilters} sx={{ py: 0, px: 0.5 }}>{copy("Filter zurücksetzen")}</Button>}
         </Stack>
@@ -114,7 +115,7 @@ export default function PlayerActivity({ profile, cases = [], caseLoading = fals
                 <Typography component="h3" variant="body1" fontWeight={600} sx={{ fontSize: '1.125rem !important', minWidth: 0 }}>{row.title}</Typography>
                 {row.content && !caseRepeatsContent && <Typography sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', maxWidth: '75ch' }}>{row.content}</Typography>}
                 {hasCase && <Link component={RouterLink} to={`../cases?case=${encodeURIComponent(row.caseId)}`} variant="body2" underline="hover" sx={{ alignSelf: 'flex-start', minWidth: 0, maxWidth: '100%', overflowWrap: 'anywhere' }}>{copy("Vorfall:")}{' '}{row.caseTitle}</Link>}
-                <Typography variant="caption" color="text.secondary" sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>{row.author ? `Von ${row.author}` : copy("Autor nicht aufgezeichnet")}</Typography>
+                <Typography variant="caption" color="text.secondary" sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>{row.author ? copy('Von {{author}}', { author: row.author }) : copy("Autor nicht aufgezeichnet")}</Typography>
 
   </Stack>;
             })}
@@ -149,7 +150,7 @@ export default function PlayerActivity({ profile, cases = [], caseLoading = fals
 
     {newNote !== null && <Dialog open onClose={saving ? undefined : () => setNewNote(null)} fullWidth maxWidth="sm">
       <DialogTitle>{t('records.playerDetails.addComment')}</DialogTitle><DialogContent>
-        {saveError && <Alert severity="error">{saveError}</Alert>}
+        {saveError && <Alert severity="error">{playerEditorError(saveError, t, 'errors.commentSaveFailed')}</Alert>}
         <TextField autoFocus multiline minRows={3} fullWidth label={t('records.playerDetails.newComment')} value={newNote} onChange={e => setNewNote(e.target.value)} disabled={saving} sx={{ mt: 1 }} />
       </DialogContent><DialogActions><Button onClick={() => setNewNote(null)} disabled={saving}>{t('common.cancel')}</Button>
         <Button onClick={saveNote} disabled={saving || !newNote.trim()}>{t('common.save')}</Button></DialogActions>

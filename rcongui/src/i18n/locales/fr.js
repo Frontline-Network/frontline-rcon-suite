@@ -1,3 +1,4 @@
+import { logEventsFr } from "./log-events.js";
 // French catalog with reviewed overrides; production rollout requires full validation.
 import draft from "./fr-draft.json";
 import { playerLanguagesFr } from "./player-languages.js";
@@ -15,6 +16,7 @@ import { otherSettingsFr } from "./fr-settings-others.js";
 import { discordReportsFr } from "./fr-discord-reports.js";
 
 const fr = {
+  logEvents: logEventsFr,
   playerLanguages: playerLanguagesFr,
   ...draft,
   ...frenchCore,
@@ -51,5 +53,16 @@ const fr = {
 };
 
 fr.views.team.gameModes = { ...fr.views.team.gameModes, conquest: "Conquête", domination: "Domination" };
+
+fr.playerIdentity = { ...fr.playerIdentity, links: 'Liens', steamId: 'ID Steam', eosId: 'ID EOS' };
+fr.playerEditor = { ...fr.playerEditor,
+  validation: { ...fr.playerEditor.validation, playerMissing: 'Joueur introuvable. Rechargez son dossier.', languageConflict: 'Les champs de langue se contredisent. Vérifiez la langue du joueur.', languageMissing: 'Sélectionnez une langue valide pour le joueur.', level: 'Le niveau doit être un nombre valide.', discordId: 'L’identifiant Discord doit être un nombre valide.' },
+  account: { ...fr.playerEditor.account, discordId: 'ID Discord' },
+  soldier: { ...fr.playerEditor.soldier, eosId: 'ID EOS', description: 'Renseignez les informations manquantes du soldat. Les valeurs existantes sont protégées et ne peuvent pas être modifiées.', nameHelp: 'Nom actuel du joueur en jeu.', clanTagHelp: 'Tag de clan du joueur (quatre caractères maximum).' },
+};
+
+fr.fields = { ...fr.fields, vipPlayerPlaceholder: '<Joueur>' };
+
+
 
 export default fr;

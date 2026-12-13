@@ -1,3 +1,5 @@
+import { playerEditorError } from '@/hooks/player-editor-errors.mjs';
+import { useTranslation } from 'react-i18next';
 import { useRevalidator } from 'react-router-dom';
 import React, { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -17,6 +19,7 @@ import { ControlledSelect } from "@/components/form/core/ControlledSelect";
 import { getPlatformOptions } from "@/constants/platforms";
 
 export function useEditSoldierModal(playerId, currentSoldierData) {
+  const { t } = useTranslation();
   const revalidator = useRevalidator();
   const platformOptions = getPlatformOptions(currentSoldierData?.platform);
   const [open, setOpen] = useState(false);
@@ -78,7 +81,7 @@ export function useEditSoldierModal(playerId, currentSoldierData) {
     },
     onError: (error) => {
       setSubmitStatus('error');
-      setErrorMessage(error.message || 'Failed to update player soldier information');
+      setErrorMessage(error);
     },
   });
 
@@ -120,117 +123,117 @@ export function useEditSoldierModal(playerId, currentSoldierData) {
         },
       }}
     >
-      <DialogTitle>Update Player Soldier Information</DialogTitle>
+      <DialogTitle>{t('playerEditor.soldier.title')}</DialogTitle>
       <DialogContent>
         <DialogContentText>
-          Fill in the missing soldier information. Fields with existing values are disabled and cannot be modified.
+          {t('playerEditor.soldier.description')}
         </DialogContentText>
 
         {submitStatus === 'success' && (
           <Alert severity="success" sx={{ mt: 2 }}>
             <CheckIcon sx={{ mr: 1 }} />
-            Successfully updated soldier information!
+            {t('playerEditor.soldier.success')}
           </Alert>
         )}
 
         {submitStatus === 'error' && (
           <Alert severity="error" sx={{ mt: 2 }}>
             <ErrorIcon sx={{ mr: 1 }} />
-            {errorMessage}
+            {playerEditorError(errorMessage, t, 'playerEditor.soldier.failed')}
           </Alert>
         )}
 
         <Stack spacing={2} sx={{ mt: 2 }}>
           <ControlledTextInput
-            error={errors.name}
+            error={!!errors.name}
             control={control}
             name="name"
-            label="Player Name"
+            label={t('playerEditor.soldier.name')}
             disabled={isPending || isNameDisabled}
             rules={{
               pattern: {
                 value: /^[a-zA-Z0-9\s\-_]+$/,
-                message: "Name can only contain letters, numbers, spaces, hyphens, and underscores"
+                message: t('playerEditor.validation.name')
               }
             }}
             helperText={
-              isNameDisabled ? "This field already has a value and cannot be modified" : "The player's in-game name"
+              errors.name ? t('playerEditor.validation.name') : isNameDisabled ? t('playerEditor.disabledField') : t('playerEditor.soldier.nameHelp')
             }
             fullWidth
           />
 
           <ControlledTextInput
-            error={errors.level}
+            error={!!errors.level}
             control={control}
             name="level"
-            label="Level"
+            label={t('playerEditor.soldier.level')}
             type="number"
             disabled={isPending || isLevelDisabled}
             rules={{
               pattern: {
                 value: /^[0-9]+$/,
-                message: "Level must be a valid number"
+                message: t('playerEditor.validation.level')
               },
               min: {
                 value: 1,
-                message: "Level must be at least 1"
+                message: t('playerEditor.validation.levelMin')
               },
               max: {
                 value: 500,
-                message: "Level cannot exceed 500"
+                message: t('playerEditor.validation.levelMax')
               }
             }}
             helperText={
-              isLevelDisabled ? "This field already has a value and cannot be modified" : "The player's current level (1-500)"
+              errors.level ? t(`playerEditor.validation.${errors.level.type === 'min' ? 'levelMin' : errors.level.type === 'max' ? 'levelMax' : 'level'}`) : isLevelDisabled ? t('playerEditor.disabledField') : t('playerEditor.soldier.levelHelp')
             }
             fullWidth
           />
 
           <ControlledSelect
-            error={errors.platform}
+            error={!!errors.platform}
             control={control}
             name="platform"
-            label="Platform"
+            label={t('playerEditor.soldier.platform')}
             disabled={isPending || isPlatformDisabled}
             options={platformOptions}
             rules={{
-              validate: (value) => !value || platformOptions.some((option) => option.value === value) || "Please select a valid platform",
+              validate: (value) => !value || platformOptions.some((option) => option.value === value) || t('playerEditor.validation.platform'),
             }}
             helperText={
-              isPlatformDisabled ? "This field already has a value and cannot be modified" : "Select the player's gaming platform"
+              isPlatformDisabled ? t('playerEditor.disabledField') : t('playerEditor.soldier.platformHelp')
             }
           />
 
           <ControlledTextInput
-            error={errors.clan_tag}
+            error={!!errors.clan_tag}
             control={control}
             name="clan_tag"
-            label="Clan Tag"
+            label={t('playerEditor.soldier.clanTag')}
             disabled={isPending || isClanTagDisabled}
             rules={{
               pattern: {
                 value: /^[a-zA-Z0-9\s\-_\[\]]*$/,
-                message: "Clan tag can only contain letters, numbers, spaces, hyphens, underscores, and brackets"
+                message: t('playerEditor.validation.clanTag')
               },
               maxLength: {
                 value: 4,
-                message: "Clan tag cannot exceed 4 characters"
+                message: t('playerEditor.validation.clanTagLength')
               }
             }}
             helperText={
-              errors.clan_tag ? errors.clan_tag.message : isClanTagDisabled ? "This field already has a value and cannot be modified" : "The player's clan tag (max 4 characters)"
+              errors.clan_tag ? t(`playerEditor.validation.${errors.clan_tag.type === 'maxLength' ? 'clanTagLength' : 'clanTag'}`) : isClanTagDisabled ? t('playerEditor.disabledField') : t('playerEditor.soldier.clanTagHelp')
             }
             fullWidth
           />
 
           <ControlledTextInput
-            error={errors.eos_id}
+            error={!!errors.eos_id}
             control={control}
             name="eos_id"
-            label="EOS ID"
+            label={t('playerEditor.soldier.eosId')}
             disabled={isPending || isEosIdDisabled}
             helperText={
-              isEosIdDisabled ? "This field already has a value and cannot be modified" : "The player's EOS ID"
+              isEosIdDisabled ? t('playerEditor.disabledField') : t('playerEditor.soldier.eosIdHelp')
             }
             fullWidth
           />
@@ -238,14 +241,14 @@ export function useEditSoldierModal(playerId, currentSoldierData) {
       </DialogContent>
       <DialogActions>
         <Button onClick={closeModal} disabled={isPending}>
-          Cancel
+          {t('common.cancel')}
         </Button>
         <Button
           type="submit"
           disabled={isPending || (isNameDisabled && isLevelDisabled && isPlatformDisabled && isClanTagDisabled && isEosIdDisabled)}
           startIcon={isPending ? <CircularProgress size={16} /> : null}
         >
-          {isPending ? 'Updating...' : 'Update'}
+          {isPending ? t('playerEditor.updating') : t('common.save')}
         </Button>
       </DialogActions>
     </Dialog>

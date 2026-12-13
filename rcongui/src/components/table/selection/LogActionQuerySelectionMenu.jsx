@@ -1,3 +1,4 @@
+import { logEventLabel } from '@/utils/log-event-label';
 import { Button, Stack, ToggleButton, ToggleButtonGroup } from "@mui/material";
 import {
   List,
@@ -41,7 +42,7 @@ export const LogActionQuerySelectionMenu = ({
     hasSelected,
     filteredOptions,
     searchInputRef,
-  } = useSelectionMenu(actionOptions);
+  } = useSelectionMenu(actionOptions, { getOptionLabel: name => logEventLabel(name, t) });
 
   const handleOpen = () => {
     onOpen();
@@ -118,7 +119,7 @@ export const LogActionQuerySelectionMenu = ({
                     checked={selectedActions.includes(actionName)}
                     tabIndex={-1}
                     disableRipple
-                    inputProps={{ "aria-labelledby": `picker-${actionName}` }}
+                    inputProps={{ "aria-labelledby": `picker-${encodeURIComponent(actionName)}` }}
                   />
                 </ListItemIcon>
                 <Box
@@ -138,10 +139,10 @@ export const LogActionQuerySelectionMenu = ({
                       textOverflow: "ellipsis",
                     }}
                   >
-                    <ListItemText id={`picker-${actionName}`}>
+                    <ListItemText id={`picker-${encodeURIComponent(actionName)}`}>
                       {logActions[actionName]}
                       {" - "}
-                      {actionName}
+                      {logEventLabel(actionName, t)}
                     </ListItemText>
                   </Box>
                 </Box>

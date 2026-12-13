@@ -66,7 +66,7 @@ export function buildPlayerActivity(profile, cases = [], translate = (value, var
         key: identity('event', event, `${incident.id ?? caseIndex}:${index}`), kind: 'cases', source: translate('Fallchronik'),
         title: translate(caseEventLabels[event.event_type] || 'Fallereignis'), content: eventContent(event, translate),
         author: text(event.actor), at: event.created_at, timestamp: utcTime(event.created_at), informational: false,
-        caseId: incident.id, caseTitle: text(incident.case_details?.title) || text(incident.reason) || 'Dokumentierter Vorfall',
+        caseId: incident.id, caseTitle: text(incident.case_details?.title) || text(incident.reason) || translate('Dokumentierter Vorfall'),
       });
     });
   });

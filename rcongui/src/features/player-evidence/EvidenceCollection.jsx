@@ -1,4 +1,4 @@
-import { copy, evidenceLabels } from './copy';
+import { copy, evidenceLocale, evidenceLabels } from './copy';
 import { useId, useMemo, useState } from 'react';
 import { Alert, Box, Button, Chip, Collapse, Divider, MenuItem, Stack, TextField, Typography } from '@mui/material';
 import { ExpandMore, FilterList, FolderOpen } from '@mui/icons-material';
@@ -9,10 +9,7 @@ import { groupEvidenceByCase } from './collection-data.mjs';
 import { recordMenuListSx } from './layout';
 
 const kinds = evidenceLabels({ image: 'Screenshots', video: 'Videos', link: 'Links', log: 'Protokolle' });
-const calendarDate = value => {
-  const [year, month, day] = value.split('-');
-  return `${day}.${month}.${year}`;
-};
+const calendarDate = value => new Date(`${value}T00:00:00Z`).toLocaleDateString(evidenceLocale(), { timeZone: 'UTC', day: '2-digit', month: '2-digit', year: 'numeric' });
 
 export default function EvidenceCollection({ items, loading, error, quota, gallery }) {
   const [search, setSearch] = useState('');
@@ -26,7 +23,7 @@ export default function EvidenceCollection({ items, loading, error, quota, galle
   const extraCount = [author.trim(), from, till].filter(Boolean).length;
   const invalidRange = !!(from && till && from > till);
   const filtered = useMemo(() => filterEvidence(items, { search: search.trim(), type, author: author.trim(), from, till }), [items, search, type, author, from, till]);
-  const groups = useMemo(() => groupEvidenceByCase(filtered), [filtered]);
+  const groups = useMemo(() => groupEvidenceByCase(filtered, copy), [filtered, evidenceLocale()]);
   const reset = () => { setSearch(''); setType(''); setAuthor(''); setFrom(''); setTill(''); };
 
   return <Stack data-testid="evidence-collection" gap={3} sx={{ minWidth: 0, containerType: 'inline-size', containerName: 'evidence-collection' }}>
@@ -57,15 +54,15 @@ export default function EvidenceCollection({ items, loading, error, quota, galle
               </Box>
             </Collapse>
             {!!extraCount && <Stack direction="row" flexWrap="wrap" gap={1} aria-label={copy("Aktive Zusatzfilter")}>
-              {!!author.trim() && <Chip label={`Einreicher: ${author.trim()}`} onDelete={() => setAuthor('')} />}
-              {!!from && <Chip label={`Ab ${calendarDate(from)}`} onDelete={() => setFrom('')} />}
-              {!!till && <Chip label={`Bis ${calendarDate(till)}`} onDelete={() => setTill('')} />}
+              {!!author.trim() && <Chip label={copy('Einreicher: {{author}}', { author: author.trim() })} onDelete={() => setAuthor('')} />}
+              {!!from && <Chip label={copy('Ab {{date}}', { date: calendarDate(from) })} onDelete={() => setFrom('')} />}
+              {!!till && <Chip label={copy('Bis {{date}}', { date: calendarDate(till) })} onDelete={() => setTill('')} />}
             </Stack>}
             {invalidRange && <Alert severity="error">{copy("Bitte prüfe den Zeitraum: Das Enddatum liegt vor dem Startdatum.")}</Alert>}
           </Stack>}
 
           {(items.length > 0 || filtersActive) && <Stack direction="row" alignItems="center" flexWrap="wrap" gap={2}>
-            <Typography role="status" variant="body2">{invalidRange ? copy("Zeitraum prüfen") : filtersActive ? `${filtered.length} von ${items.length} ${items.length === 1 ? copy("Eintrag") : copy("Einträgen")}` : `${filtered.length} ${filtered.length === 1 ? copy("Eintrag") : copy("Einträge")}`}</Typography>
+            <Typography role="status" variant="body2">{invalidRange ? copy("Zeitraum prüfen") : filtersActive ? copy(items.length === 1 ? '{{shown}} von {{total}} Eintrag' : '{{shown}} von {{total}} Einträgen', { shown: filtered.length.toLocaleString(evidenceLocale()), total: items.length.toLocaleString(evidenceLocale()) }) : `${filtered.length} ${filtered.length === 1 ? copy("Eintrag") : copy("Einträge")}`}</Typography>
             {!invalidRange && !!filtered.length && <Typography variant="caption" color="text.secondary">{copy("Neueste zuerst")}</Typography>}
             {filtersActive && <Button onClick={reset}>{copy("Filter zurücksetzen")}</Button>}
           </Stack>}

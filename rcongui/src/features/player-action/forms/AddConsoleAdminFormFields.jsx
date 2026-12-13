@@ -1,3 +1,4 @@
+import { playerEditorError } from '@/hooks/player-editor-errors.mjs';
 import { ControlledSelect } from "@/components/form/core/ControlledSelect";
 import { Stack } from "@mui/material";
 import { useEffect } from "react";
@@ -12,9 +13,9 @@ export const AddConsoleAdminFormFields = ({
   const { t } = useTranslation();
   useEffect(() => {
     if (contextError) {
-      setError("role", { message: contextError.message });
+      setError("role", { message: playerEditorError(contextError, t, 'errors.requestFailed') });
     }
-  }, [contextError]);
+  }, [contextError, setError, t]);
 
   return (
     <Stack spacing={2}>
