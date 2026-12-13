@@ -33,6 +33,16 @@ test.describe("game and server context", () => {
     ).toBeVisible();
   });
 
+  test("keeps the local server available without peer discovery rights", async ({ page }) => {
+    await openDemoPage(page, "/", {
+      query: { demo_multiserver: 1, demo_profile_permissions: "can_view_connection_info" },
+    });
+    await page.getByTestId("global-server-switcher").click();
+    const menu = page.getByRole("menu", { name: "Server wechseln" });
+    await expect(menu.getByRole("menuitem", { name: /Frontline #2/ })).toBeVisible();
+    await expect(menu.getByRole("menuitem")).toHaveCount(1);
+  });
+
   test("does not invent a game label for an unknown identifier", async ({
     page,
   }) => {

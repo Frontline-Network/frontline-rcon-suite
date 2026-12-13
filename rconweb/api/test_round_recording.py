@@ -40,7 +40,8 @@ class RoundRecordingTests(SimpleTestCase):
 
     def test_mismatched_generation_cannot_fill_historical_cache(self):
         s=MagicMock()
-        s.query.return_value.filter.return_value.with_for_update.return_value.one_or_none.return_value=MagicMock(stats_revision="new")
+        locked = s.query.return_value.filter.return_value.with_for_update.return_value
+        locked.options.return_value.one_or_none.return_value = MagicMock(stats_revision="new")
         with patch.object(scoreboards,"enter_session") as enter:
             enter.return_value.__enter__.return_value=s
             self.assertIsNone(scoreboards._build_map_scoreboard(42,stats_revision="old"))

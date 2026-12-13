@@ -6,7 +6,7 @@ import sys
 
 import pytest
 
-SCENARIOS = ["atomic", "failed_commit", "re_record", "late_cache", "read_lock", "migration", "legacy_cache", "empty"]
+SCENARIOS = ["atomic", "failed_commit", "re_record", "late_cache", "read_lock", "migration", "legacy_cache", "empty", "scoreboard"]
 
 
 @pytest.mark.parametrize("scenario", SCENARIOS)

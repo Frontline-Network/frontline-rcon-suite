@@ -5,6 +5,19 @@ export const GAME_STATE_POLLING = Object.freeze({
 
 const LIVE_GAME_STATE_ROUTES = new Set(["/views/live", "/views/team"]);
 
+// Each discovery request can in turn contact every other RCON backend.
+// The local connection heartbeat keeps its independent 30-second cadence.
+export const canDiscoverServers = (account) =>
+  Boolean(
+    account?.is_superuser ||
+      account?.permissions?.some(
+        ({ permission }) => permission === "can_view_other_crcon_servers"
+      )
+  );
+
+export const peerServerInterval = (query) =>
+  query.state.status === "error" ? 30_000 : 120_000;
+
 const normalizePathname = (pathname = "") => {
   if (!pathname || pathname === "/") return "/";
   return pathname.replace(/\/+$/, "");
