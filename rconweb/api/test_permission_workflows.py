@@ -44,7 +44,7 @@ class PermissionWorkflowTests(TestCase):
             'console': ['get_admin_ids', 'get_admin_groups'],
             'players': ['get_players_history', 'get_bans', 'get_player_profile', 'get_player_comments', 'get_player_messages', 'get_logs', 'get_historical_logs'],
             'vips': ['get_vip_ids'],
-            'blacklists': ['get_blacklists', 'get_blacklist_records'],
+            'blacklists': ['get_blacklists', 'get_blacklist_records', 'get_blacklist_snapshot'],
             'rotation': ['get_map_rotation', 'get_map_sequence', 'get_map_shuffle_enabled', 'get_maps'],
             'votemap': ['get_votemap_status', 'get_votemap_results', 'get_votemap_config', 'get_votemap_whitelist', 'get_maps'],
             'templates': ['get_message_templates', 'get_message_template_categories'],

@@ -179,6 +179,7 @@ DESCRIPTIONS_FR.update({
     "get_temp_bans": "Lit les bannissements temporaires du serveur de jeu.",
     "get_blacklists": "Liste les listes de blocage gérées par CRCON et leurs propriétés.",
     "get_blacklist": "Charge une liste de blocage précise et ses entrées.",
+    "get_blacklist_snapshot": "Renvoie les correspondances actives pour Frontline Stats sans noms ni profils. Utilisez la recherche paginée en cas de dépassement.",
     "get_blacklist_records": "Recherche les entrées de liste de blocage par joueur, motif, liste et état d'expiration. page et page_size contrôlent la pagination.",
     "create_blacklist": "Crée une liste de blocage vide avec un nom, une méthode de synchronisation et des serveurs cibles. Sans restriction, elle s'applique à tous les serveurs.",
     "edit_blacklist": "Modifie le nom, la méthode de synchronisation ou les serveurs cibles d'une liste de blocage. Le changement de portée peut affecter la synchronisation des entrées existantes.",

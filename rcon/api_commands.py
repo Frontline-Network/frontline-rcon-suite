@@ -332,6 +332,11 @@ class RconAPI(Rcon):
         """
         return blacklist.delete_blacklist(blacklist_id)
 
+    def get_blacklist_snapshot(self):
+        """Return active Stats candidates for all supported reasons and aliases."""
+        with enter_session() as sess:
+            return blacklist.blacklist_snapshot(sess)
+
     def get_blacklist_records(
         self,
         player_id: str = None,

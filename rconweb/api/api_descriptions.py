@@ -186,6 +186,7 @@ DESCRIPTIONS.update({
     "get_temp_bans": ("Liest die temporären Banns des Gameservers.", "Reads the game server's temporary bans."),
     "get_blacklists": ("Listet die im CRCON verwalteten Blacklists und deren Eigenschaften.", "Lists blacklists managed by CRCON and their properties."),
     "get_blacklist": ("Lädt eine bestimmte Blacklist samt ihren Einträgen.", "Loads a specific blacklist and its records."),
+    "get_blacklist_snapshot": ("Liefert aktive Blacklist-Treffer für Frontline Stats ohne Namen und Profile. Bei overflow die Seitensuche verwenden.", "Returns active Frontline Stats candidates without names or profiles. Use paginated search on overflow."),
     "get_blacklist_records": ("Durchsucht Blacklist-Einträge nach Spieler, Grund, Liste und Ablaufstatus. page und page_size steuern die Seitenaufteilung.", "Searches blacklist records by player, reason, list and expiration status. page and page_size control pagination."),
     "create_blacklist": ("Legt eine leere Blacklist mit Name, Synchronisierungsart und Zielservern an. Ohne Serverbegrenzung gilt sie für alle Server.", "Creates an empty blacklist with a name, synchronisation method and target servers. Without a server restriction it applies to all servers."),
     "edit_blacklist": ("Ändert Name, Synchronisierungsart oder Zielserver einer Blacklist. Eine Änderung des Geltungsbereichs kann die Synchronisierung vorhandener Einträge beeinflussen.", "Changes a blacklist's name, synchronisation method or target servers. Changing scope can affect synchronisation of existing records."),
