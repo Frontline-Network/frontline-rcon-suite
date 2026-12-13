@@ -157,12 +157,14 @@ class UpgradeRehearsalSafetyTests(unittest.TestCase):
     def test_round_revision_head_still_requires_all_private_evidence_metadata(self):
         before = self.preservation()
         after = deepcopy(before)
-        after['schema_heads'] = ['p261209round01']
         after['schema_additions'] = {key: key + '-hash' for key in rehearsal.EVIDENCE_METADATA_KEYS}
-        rehearsal.verify_preservation(before, after, ['p261209round01'])
-        del after['schema_additions']['content-type:api.playerevidenceaccess']
-        with self.assertRaises(RuntimeError):
-            rehearsal.verify_preservation(before, after, ['p261209round01'])
+        for head in ('p261209round01', 'p261213send01'):
+            after['schema_heads'] = [head]
+            rehearsal.verify_preservation(before, after, [head])
+            broken = deepcopy(after)
+            del broken['schema_additions']['content-type:api.playerevidenceaccess']
+            with self.assertRaises(RuntimeError):
+                rehearsal.verify_preservation(before, broken, [head])
 
 
 if __name__ == "__main__":

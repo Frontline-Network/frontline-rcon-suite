@@ -925,6 +925,7 @@ class CampaignDelivery(Base):
 
     __tablename__ = "campaign_deliveries"
     __table_args__ = (
+        Index("ix_campaign_server_attempt", "server_number", "last_attempt_at"),
         UniqueConstraint(
             "server_number",
             "campaign_id",
@@ -964,6 +965,11 @@ class VipLifecycleDelivery(Base):
 
     __tablename__ = "vip_lifecycle_deliveries"
     __table_args__ = (
+        Index("ix_vip_server_attempt_live", "server_number", "last_attempt_at",
+              postgresql_where=text("test_mode IS FALSE")),
+        Index("ix_vip_server_turn_live", "server_number",
+              text("coalesce(last_attempt_at, created_at)"),
+              postgresql_where=text("test_mode IS FALSE AND status <> 'test'")),
         UniqueConstraint(
             "server_family",
             "rule",
