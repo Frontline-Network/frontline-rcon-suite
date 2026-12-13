@@ -158,7 +158,7 @@ class UpgradeRehearsalSafetyTests(unittest.TestCase):
         before = self.preservation()
         after = deepcopy(before)
         after['schema_additions'] = {key: key + '-hash' for key in rehearsal.EVIDENCE_METADATA_KEYS}
-        for head in ('p261209round01', 'p261213send01'):
+        for head in ('p261209round01', 'p261213send01', 'p261213look01'):
             after['schema_heads'] = [head]
             rehearsal.verify_preservation(before, after, [head])
             broken = deepcopy(after)

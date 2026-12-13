@@ -29,8 +29,8 @@ def process_one(http):
         event_id = sess.scalar(
             select(AdminIncidentEvent.id)
             .where(
-                AdminIncidentEvent.event_type == "report_admin",
-                AdminIncidentEvent.payload["status"].as_string() == "classifying",
+                admin.IS_REPORT_ADMIN,
+                admin.REPORT_STATUS == "classifying",
                 AdminIncidentEvent.payload["reason_request"]["status"].as_string()
                 == "pending",
                 or_(
