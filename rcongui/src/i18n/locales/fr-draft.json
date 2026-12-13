@@ -5251,7 +5251,8 @@
     "vipQueueHelp": "Ça aide à sauter la file !",
     "neverExpires": "N’expire jamais",
     "adminGroups": "Groupes d’administration",
-    "watchReasonHelp": "Ce motif apparaît dans le message Discord lorsque le joueur se connecte."
+    "watchReasonHelp": "Ce motif apparaît dans le message Discord lorsque le joueur se connecte.",
+    "vipPlayerPlaceholder": "<Joueur>"
   },
   "maps": {
     "title": "Gestion de la carte",

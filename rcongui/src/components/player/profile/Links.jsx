@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import React, { useState, Fragment } from "react";
 import { Chip, Menu, MenuItem, Avatar, ListItemIcon, ListItemText } from "@mui/material";
 import LinkIcon from "@mui/icons-material/Link";
@@ -28,6 +29,7 @@ const EXTERNAL_LINKS = [
 ];
 
 function LinksChip({ playerId }) {
+  const { t } = useTranslation();
   const [anchorEl, setAnchorEl] = useState(null);
   const open = Boolean(anchorEl);
 
@@ -49,7 +51,7 @@ function LinksChip({ playerId }) {
     <Fragment>
       <Chip
         icon={<LinkIcon />}
-        label="Links"
+        label={t('playerIdentity.links')}
         variant="outlined"
         size="small"
         onClick={handleClick}

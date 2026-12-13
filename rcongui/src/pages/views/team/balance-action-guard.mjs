@@ -11,10 +11,14 @@ export function balanceActionPreflight({
 }) {
   const text = (key) =>
     t ? t(`liveViews.balance.${key}`) : liveViewsDe.balance[key];
+  const failure = (key) => Object.assign(new Error(text(key)), {
+    // Keep known frontend safety feedback distinct from untrusted API diagnostics.
+    clientMessageKey: `liveViews.balance.${key}`,
+  });
   return async (payloads) => {
     const actual = payloads.map((payload) => payload.player_id).sort();
     if (JSON.stringify(actual) !== JSON.stringify([...recipientIds].sort())) {
-      throw new Error(text("selectionChanged"));
+      throw failure("selectionChanged");
     }
     const [teams, settings, gameState] = await Promise.all([
       readTeams(), readSettings(), readGameState?.(),
@@ -32,7 +36,7 @@ export function balanceActionPreflight({
       recommendation.kind.startsWith("squad_") &&
       !settings.coordinatedSquadSwitchesEnabled;
     if (!valid || disabledSquad) {
-      throw new Error(text("suggestionInvalid"));
+      throw failure("suggestionInvalid");
     }
   };
 }

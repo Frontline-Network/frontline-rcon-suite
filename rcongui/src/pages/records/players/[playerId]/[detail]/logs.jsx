@@ -1,3 +1,5 @@
+import { createFilterOptions } from '@mui/material/Autocomplete';
+import { logEventLabel } from '@/utils/log-event-label';
 import { selectDemoPlayerLogs } from '@/mirage/profile-parity-fixture';
 import { useState, useEffect, useMemo } from "react";
 import {
@@ -207,19 +209,25 @@ export default function PlayerLogs() {
                   fullWidth
                   freeSolo
                   options={actionOptions}
-                  getOptionLabel={(option) => option.name}
+                  getOptionLabel={(option) => typeof option === 'string' ? option : logEventLabel(option.name, t)}
+                  filterOptions={createFilterOptions({ stringify: option => `${option.name} ${logEventLabel(option.name, t)}` })}
                   renderOption={(props, option) => {
                     const { key, ...optionProps } = props;
                     return (
                       <Box key={option.name} component="li" {...optionProps}>
-                        {logActions[option.name]} {option.name}
+                        {logActions[option.name]} {logEventLabel(option.name, t)}
                       </Box>
                     );
                   }}
                   value={
-                    actionOptions.find((o) => o.name === formFields.action) || null
+                    actionOptions.find((o) => o.name === formFields.action) || formFields.action || null
                   }
                   onChange={handleActionChange}
+                  onInputChange={(_event, value, reason) => {
+                    // Keep a typed protocol prefix distinct from the previous
+                    // selected option; translated label resets are presentation only.
+                    if (reason === 'input') setFormFields(previous => ({ ...previous, action: value }));
+                  }}
                   renderInput={(params) => (
                     <TextField name="action" {...params} label={t("records.gameLogs.action")} />
                   )}

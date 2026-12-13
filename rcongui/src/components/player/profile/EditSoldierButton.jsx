@@ -1,3 +1,4 @@
+import { playerEditorError } from '@/hooks/player-editor-errors.mjs';
 import { useRevalidator } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { allowed } from '@/features/player-language/api';
@@ -78,7 +79,7 @@ function EditSoldierButton({ Icon, playerId, currentSoldierData }) {
     },
     onError: (error) => {
       setSubmitStatus('error');
-      setErrorMessage(error.message || t("playerEditor.soldier.failed"));
+      setErrorMessage(error);
     },
   });
 
@@ -151,13 +152,13 @@ function EditSoldierButton({ Icon, playerId, currentSoldierData }) {
           {submitStatus === 'error' && (
             <Alert severity="error" sx={{ mt: 2 }}>
               <ErrorIcon sx={{ mr: 1 }} />
-              {errorMessage}
+              {playerEditorError(errorMessage, t, 'playerEditor.soldier.failed')}
             </Alert>
           )}
 
           <Stack spacing={2} sx={{ mt: 2 }}>
             <ControlledTextInput
-              error={errors.name}
+              error={!!errors.name}
               control={control}
               name="name"
               label={t("playerEditor.soldier.name")}
@@ -169,13 +170,13 @@ function EditSoldierButton({ Icon, playerId, currentSoldierData }) {
                 }
               }}
               helperText={
-                isNameDisabled ? t("playerEditor.disabledField") : t("playerEditor.soldier.nameHelp")
+                errors.name ? t("playerEditor.validation.name") : isNameDisabled ? t("playerEditor.disabledField") : t("playerEditor.soldier.nameHelp")
               }
               fullWidth
             />
             
             <ControlledTextInput
-              error={errors.level}
+              error={!!errors.level}
               control={control}
               name="level"
               label={t("playerEditor.soldier.level")}
@@ -196,13 +197,13 @@ function EditSoldierButton({ Icon, playerId, currentSoldierData }) {
                 }
               }}
               helperText={
-                isLevelDisabled ? t("playerEditor.disabledField") : t("playerEditor.soldier.levelHelp")
+                errors.level ? t(`playerEditor.validation.${errors.level.type === 'min' ? 'levelMin' : errors.level.type === 'max' ? 'levelMax' : 'level'}`) : isLevelDisabled ? t("playerEditor.disabledField") : t("playerEditor.soldier.levelHelp")
               }
               fullWidth
             />
             
             <ControlledSelect
-              error={errors.platform}
+              error={!!errors.platform}
               control={control}
               name="platform"
               label={t("playerEditor.soldier.platform")}
@@ -217,7 +218,7 @@ function EditSoldierButton({ Icon, playerId, currentSoldierData }) {
             />
             
             <ControlledTextInput
-              error={errors.clan_tag}
+              error={!!errors.clan_tag}
               control={control}
               name="clan_tag"
               label={t("playerEditor.soldier.clanTag")}
@@ -233,13 +234,13 @@ function EditSoldierButton({ Icon, playerId, currentSoldierData }) {
                 }
               }}
               helperText={
-                errors.clan_tag ? errors.clan_tag.message : isClanTagDisabled ? t("playerEditor.disabledField") : t("playerEditor.soldier.clanTagHelp")
+                errors.clan_tag ? t(`playerEditor.validation.${errors.clan_tag.type === 'maxLength' ? 'clanTagLength' : 'clanTag'}`) : isClanTagDisabled ? t("playerEditor.disabledField") : t("playerEditor.soldier.clanTagHelp")
               }
               fullWidth
             />
 
             <ControlledTextInput
-              error={errors.eos_id}
+              error={!!errors.eos_id}
               control={control}
               name="eos_id"
               label={t("playerEditor.soldier.eosId")}

@@ -12,10 +12,22 @@ import emojiData from "@emoji-mart/data/sets/15/twitter.json";
 import Emoji from "@/components/shared/Emoji";
 import { useTranslation } from "react-i18next";
 
-const EmojiPicker = lazy(() => import("@emoji-mart/react"));
+const localizedPicker = loadLabels => lazy(async () => {
+  const [{ default: Picker }, { default: labels }] = await Promise.all([
+    import('@emoji-mart/react'), loadLabels(),
+  ]);
+  return { default: function LocalizedEmojiPicker(props) { return <Picker {...props} i18n={labels} />; } };
+});
+// Keep picker labels with the already lazy picker instead of the initial bundle.
+const emojiPickers = {
+  de: localizedPicker(() => import('@emoji-mart/data/i18n/de.json')),
+  en: localizedPicker(() => import('@emoji-mart/data/i18n/en.json')),
+  fr: localizedPicker(() => import('@emoji-mart/data/i18n/fr.json')),
+};
 
 export const AddFlagFormFields = ({ control, errors, setValue }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const EmojiPicker = emojiPickers[(i18n.resolvedLanguage || i18n.language).split('-')[0]] || emojiPickers.en;
   const theme = useTheme();
 
   // It is called 'comment' at the backend but it is really a 'note' for the flag

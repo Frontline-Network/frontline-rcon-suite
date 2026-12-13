@@ -1,3 +1,4 @@
+import { logEventLabel } from '@/utils/log-event-label';
 import {
   List,
   ListItem,
@@ -43,7 +44,7 @@ export const LogActionSelectionMenu = ({
     hasSelected,
     filteredOptions,
     searchInputRef,
-  } = useSelectionMenu(actionOptions);
+  } = useSelectionMenu(actionOptions, { getOptionLabel: name => logEventLabel(name, t) });
 
   const handleOpen = () => {
     onOpen();
@@ -125,7 +126,7 @@ export const LogActionSelectionMenu = ({
                   checked={actionOptions[actionName]}
                   tabIndex={-1}
                   disableRipple
-                  inputProps={{ "aria-labelledby": `picker-${actionName}` }}
+                  inputProps={{ "aria-labelledby": `picker-${encodeURIComponent(actionName)}` }}
                 />
               </ListItemIcon>
               <Box
@@ -145,10 +146,10 @@ export const LogActionSelectionMenu = ({
                     textOverflow: "ellipsis",
                   }}
                 >
-                  <ListItemText id={`picker-${actionName}`}>
+                  <ListItemText id={`picker-${encodeURIComponent(actionName)}`}>
                     {logActions[actionName]}
                     {" - "}
-                    {actionName}
+                    {logEventLabel(actionName, t)}
                   </ListItemText>
                 </Box>
               </Box>

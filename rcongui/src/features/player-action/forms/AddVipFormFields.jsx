@@ -22,7 +22,7 @@ export const AddVipFormFields = ({ control, errors, setValue, getValues }) => {
         label={t("fields.vipPreview")}
         value={
           (getValues()?.prefix ?? "") +
-          "<Player>" +
+          t("fields.vipPlayerPlaceholder") +
           (getValues()?.suffix ?? "")
         }
         helperText={t("fields.vipPreviewHelp")}

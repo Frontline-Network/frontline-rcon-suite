@@ -1,6 +1,6 @@
 import { useState, useMemo, useRef } from "react";
 
-export const useSelectionMenu = (options) => {
+export const useSelectionMenu = (options, { getOptionLabel } = {}) => {
   const [search, setSearch] = useState("");
   const [isOpen, setIsOpen] = useState(false);
   const searchInputRef = useRef(null);
@@ -22,7 +22,8 @@ export const useSelectionMenu = (options) => {
   }, [options]);
 
   const filteredOptions = sortedOptions.filter((optionName) => {
-    return optionName.toLowerCase().includes(search.toLowerCase());
+    const fold = value => String(value).normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
+    return [optionName, getOptionLabel?.(optionName)].filter(Boolean).some(value => fold(value).includes(fold(search)));
   });
 
   const onOpen = () => {

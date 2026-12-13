@@ -7,6 +7,7 @@ export default function LanguageSelect({ value, onChange, disabled, helperText }
   const label = code => code === 'de+en' ? t('playerLanguages.bilingual') : names.of(code) || code;
   const codes = [...new Set(['de+en', 'de', 'en', 'fr', ...ISO6391.getAllCodes(), value].filter(Boolean))];
   return <Autocomplete options={codes} value={value || null} disabled={disabled} disableClearable
+    openText={t('common.openOptions')} closeText={t('common.closeOptions')} noOptionsText={t('common.noResults')}
     getOptionLabel={label} onChange={(_, code) => onChange(code)}
     renderInput={params => <TextField {...params} label={t('playerLanguages.language')} helperText={helperText} />} />;
 }

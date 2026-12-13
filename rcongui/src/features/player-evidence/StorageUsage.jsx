@@ -1,17 +1,18 @@
 import { Alert, Button, LinearProgress, Stack, Typography } from '@mui/material';
-import { copy } from './copy';
+import { copy, evidenceLocale } from './copy';
 import { bytes } from './utils.mjs';
 import { useQueryClient } from '@tanstack/react-query';
 
 export default function StorageUsage({ quota }) {
   const client = useQueryClient();
   if (!quota) return null;
+  const formatBytes = value => bytes(value, { locale: evidenceLocale(), unit: copy('GB') });
   const full = quota.used >= quota.quota;
   return <Stack component="section" aria-label={copy('Beweisspeicher')} gap={1} sx={{ minWidth: 0 }}>
-    <Typography variant="body2">{copy('Beweisspeicher gesamt:')}{' '}{bytes(quota.used)} / {bytes(quota.quota)}</Typography>
+    <Typography variant="body2">{copy('Beweisspeicher gesamt:')}{' '}{formatBytes(quota.used)} / {formatBytes(quota.quota)}</Typography>
     <LinearProgress variant="determinate" value={Math.min(100, Math.max(0, 100 * quota.used / quota.quota))} aria-label={copy('Speicherverbrauch')} />
     {quota.included != null && quota.additional != null && <Typography variant="caption" color="text.secondary">
-      {copy('Inklusive: {{included}} · Zugekauft: {{additional}}', { included: bytes(quota.included), additional: bytes(quota.additional) })}
+      {copy('Inklusive: {{included}} · Zugekauft: {{additional}}', { included: formatBytes(quota.included), additional: formatBytes(quota.additional) })}
     </Typography>}
     {full && <Alert severity="warning">{copy('Das Speicherkontingent ist ausgeschöpft. Vorhandene Belege bleiben abrufbar. Neue Uploads sind nach einer Speichererweiterung oder dem Entfernen von Belegen wieder möglich.')}</Alert>}
     <Typography variant="caption" color="text.secondary">{copy('Das Kontingent gilt gemeinsam für alle RCONs deines Kundenkontos.')}</Typography>

@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { test, expect } from "@playwright/test";
 
 const version = process.env.RELEASE_VERSION;
-test.skip(!["v0.9.41", "v0.9.42", "v0.9.43"].includes(version), "final image pair release-notes contract");
+test.skip(!["v0.9.41", "v0.9.42", "v0.9.43", "v0.9.44"].includes(version), "final image pair release-notes contract");
 
 test("matching final images expose the complete reviewed release notes privately", async ({ page, context }) => {
   const endpoint = `/api/get_update_channel?frontend_version=${version}`;
@@ -34,7 +34,7 @@ test("matching final images expose the complete reviewed release notes privately
   }
   await expect(article).toContainText("PLAYER_EVIDENCE_ENABLED=false");
   await expect(article).toContainText("p261208evidence01");
-  if (["v0.9.42", "v0.9.43"].includes(version)) {
+  if (["v0.9.42", "v0.9.43", "v0.9.44"].includes(version)) {
     await expect(article).toContainText("p261209round01");
   }
   await expect(page.getByRole("dialog")).toHaveCount(0);

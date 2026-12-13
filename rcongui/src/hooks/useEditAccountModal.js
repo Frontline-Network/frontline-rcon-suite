@@ -1,3 +1,4 @@
+import { playerEditorError } from '@/hooks/player-editor-errors.mjs';
 import LanguageSelect from '@/features/player-language/LanguageSelect';
 import { usePlayerLanguage, playerLanguageKey } from '@/features/player-language/usePlayerLanguage';
 import React, { useState } from "react";
@@ -28,7 +29,7 @@ const countryOptions = countries.getCodes().map((code) => ({
 }));
 
 export function useEditAccountModal(playerId, currentAccountData) {
-  const { i18n } = useTranslation();
+  const { t, i18n } = useTranslation();
   const revalidator = useRevalidator();
   const language = i18n.resolvedLanguage || "en";
   const c = accountCopy(language);
@@ -104,7 +105,7 @@ export function useEditAccountModal(playerId, currentAccountData) {
     },
     onError: (error) => {
       setSubmitStatus('error');
-      setErrorMessage(error.message || c.failed);
+      setErrorMessage(error);
     },
   });
 
@@ -164,7 +165,7 @@ export function useEditAccountModal(playerId, currentAccountData) {
         {submitStatus === 'error' && (
           <Alert severity="error" sx={{ mt: 2 }}>
             <ErrorIcon sx={{ mr: 1 }} />
-            {errorMessage}
+            {playerEditorError(errorMessage, t, 'playerEditor.account.failed')}
           </Alert>
         )}
 
@@ -173,27 +174,29 @@ export function useEditAccountModal(playerId, currentAccountData) {
             control={control}
             name="name"
             label={c.accountName}
+            error={!!errors.name}
             rules={{
               pattern: {
                 value: /^[a-zA-Z0-9\s\-_]+$/,
                 message: c.nameRule
               }
             }}
-            helperText={c.nameHelp}
+            helperText={errors.name ? c.nameRule : c.nameHelp}
             fullWidth
           />
 
           <ControlledTextInput
             control={control}
             name="discord_id"
-            label="Discord ID"
+            label={t('playerEditor.account.discordId')}
+            error={!!errors.discord_id}
             rules={{
               pattern: {
                 value: /^\d+$/,
                 message: c.discordRule
               }
             }}
-            helperText={c.discordHelp}
+            helperText={errors.discord_id ? c.discordRule : c.discordHelp}
             fullWidth
           />
 
@@ -210,6 +213,8 @@ export function useEditAccountModal(playerId, currentAccountData) {
 
           <Autocomplete
             options={countryOptions}
+            openText={t('common.openOptions')} closeText={t('common.closeOptions')}
+            clearText={t('common.clearSelection')} noOptionsText={t('common.noResults')}
             getOptionLabel={(option) => regions.of(option.code) || option.name}
             value={
               countryOptions.find((c) => c.code.toUpperCase() === selectedCountry.toUpperCase()) || null
@@ -244,7 +249,7 @@ export function useEditAccountModal(playerId, currentAccountData) {
             <LanguageSelect value={field.value} disabled={isPending || !playerLanguage.data}
               onChange={field.onChange} helperText={c.languageHelp} />
           )} />
-          {playerLanguage.error && <Alert severity="error">{playerLanguage.error.message}</Alert>}
+          {playerLanguage.error && <Alert severity="error">{playerEditorError(playerLanguage.error, t, 'playerLanguages.loadFailed')}</Alert>}
         </Stack>
       </DialogContent>
       <DialogActions>

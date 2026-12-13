@@ -1,4 +1,5 @@
-import { copy, evidenceLocale, evidenceLabels } from './copy';
+import { useTranslation } from 'react-i18next';
+import { copy, evidenceLocale, evidenceLabels, actionTypeLabel, logTypeLabel } from './copy';
 import { useEffect, useRef, useState } from 'react';
 import { useOutletContext, useSearchParams, Link as RouterLink } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -11,6 +12,7 @@ import {
   Add, Close, Download, FolderOpen, MoreVert,
   ImageOutlined, LinkOutlined, MovieOutlined, DescriptionOutlined, UploadFile,
 } from '@mui/icons-material';
+import { createEvidenceError, evidenceErrorMessage } from './request-errors.mjs';
 import { evidenceRequest as api, evidenceUrl, uploadFile } from './api';
 import { categories, bytes, youtubeId, utcTime } from './utils.mjs';
 import PlayerDetailView from '@/pages/records/players/[playerId]/[detail]';
@@ -37,13 +39,14 @@ function Empty({ title, children }) {
 }
 
 function FormDialog({ title, fields, onSave, onClose, children, saveLabel = copy('Speichern') }) {
+  useTranslation('playerEvidence');
   const [values, setValues] = useState(Object.fromEntries(fields.map(f => [f.name, f.value ?? ''])));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   return <Dialog open onClose={busy ? undefined : onClose} fullWidth maxWidth="sm" PaperProps={{ sx: recordDialogSx }}>
-    <Box component="form" onSubmit={async e => { e.preventDefault(); setBusy(true); setError(''); try { await onSave(values); onClose(); } catch (e) { setError(e.message); } finally { setBusy(false); } }}>
+    <Box component="form" onSubmit={async e => { e.preventDefault(); setBusy(true); setError(''); try { await onSave(values); onClose(); } catch (e) { setError(e); } finally { setBusy(false); } }}>
       <DialogTitle>{title}</DialogTitle><DialogContent><Stack gap={2} sx={{ pt: 1 }}>
-        {error && <Alert severity="error">{error}</Alert>}{children}
+        {error && <Alert severity="error">{evidenceErrorMessage(error, copy)}</Alert>}{children}
         {fields.map(f => <TextField key={f.name} label={f.label} value={values[f.name]} required={f.required}
           type={f.type || 'text'} multiline={!!f.multiline} minRows={f.multiline ? 3 : undefined} select={!!f.options}
           SelectProps={f.options ? { MenuProps: { MenuListProps: { sx: recordMenuListSx } } } : undefined}
@@ -77,7 +80,7 @@ function EvidenceCard({ item, onOpen, onRemove, onResume, rights, showCase = tru
       </Box>
       <CardContent sx={{ p: 2, '&:last-child': { pb: 2 } }}><Stack gap={1.5}>
         <Stack gap={1} alignItems="start">
-          <Typography fontWeight={650} lang="de" sx={{ minHeight: collection ? 52 : undefined, overflowWrap: 'anywhere', hyphens: 'auto', fontSize: '1.125rem !important', '@container player-evidence-card (max-width: 240px)': { fontSize: '1rem !important' } }}>{item.details.title}</Typography>
+          <Typography fontWeight={650} sx={{ minHeight: collection ? 52 : undefined, overflowWrap: 'anywhere', hyphens: 'auto', fontSize: '1.125rem !important', '@container player-evidence-card (max-width: 240px)': { fontSize: '1rem !important' } }}>{item.details.title}</Typography>
           <Chip size="small" label={item.state === 'deleted' ? copy("Entfernt") : item.state === 'pending' ? copy("Upload ausstehend") : kindLabel[item.kind]} />
         </Stack>
         {!collection && item.state === 'ready' && item.kind === 'log' && <Typography component="pre" variant="body2" color="text.secondary" sx={{ m: 0, fontFamily: 'monospace', fontSize: '.875rem !important', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{(item.details.lines || []).slice(0, 2).map(line => line.raw).join('\n')}</Typography>}
@@ -124,7 +127,7 @@ function MediaDialog({ item, onClose, rights }) {
           allow="fullscreen" allowFullScreen referrerPolicy="no-referrer" sx={{ width: '100%', aspectRatio: '16/9', border: 0 }} /> :
           <Button onClick={() => setPlay(true)}>{copy("YouTube-Video laden")}</Button>)}</>}
       {item.kind === 'log' && (details.lines || []).map(line => <Box key={line.id} sx={{ p: 2, bgcolor: 'action.hover', borderRadius: 1 }}>
-        <Typography variant="caption">{date(line.event_time)}{' '}{copy("· Server")}{' '}{line.server} · {line.type}{' '}{copy("· Quelle #")}{line.id}</Typography>
+        <Typography variant="caption">{date(line.event_time)}{' '}{copy("· Server")}{' '}{line.server} · {logTypeLabel(line.type)}{' '}{copy("· Quelle #")}{line.id}</Typography>
         <Typography component="pre" sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', fontFamily: 'monospace' }}>{line.raw}</Typography></Box>)}
     </Stack><Stack gap={2} sx={{ minWidth: 0 }}>
       <Chip size="small" label={kindLabel[item.kind]} sx={{ alignSelf: 'start' }} />
@@ -143,6 +146,7 @@ function MediaDialog({ item, onClose, rights }) {
 }
 
 function UploadDialog({ caseId, pending, quota, onSaved, onClose }) {
+  useTranslation('playerEvidence');
   const [file, setFile] = useState(null);
   const [title, setTitle] = useState(pending?.details.title || '');
   const [description, setDescription] = useState('');
@@ -161,7 +165,7 @@ function UploadDialog({ caseId, pending, quota, onSaved, onClose }) {
     try {
       let upload;
       if (record) {
-        if (file.size !== Number(record.details.size) || file.type !== record.details.mime) throw new Error(copy("Bitte dieselbe Originaldatei auswählen. Größe und Format stimmen nicht überein."));
+        if (file.size !== Number(record.details.size) || file.type !== record.details.mime) throw createEvidenceError("Bitte dieselbe Originaldatei auswählen. Größe und Format stimmen nicht überein.", copy);
         try { await api(`evidence/${record.id}/complete`, {}); onSaved(); onClose(); return; } catch (e) { if (e.status !== 409) throw e; }
         upload = await api(`evidence/${record.id}/resume`, {});
       } else {
@@ -173,13 +177,13 @@ function UploadDialog({ caseId, pending, quota, onSaved, onClose }) {
       onSaved(); onClose();
     } catch (e) {
       if (e.evidence_id) setRecord({ id: e.evidence_id, details: { title, size: file.size, mime: file.type } });
-      setError(e.name === 'AbortError' ? copy("Upload pausiert. Der Beleg bleibt zum Fortsetzen in der Akte.") : e.message); onSaved();
+      setError(e.name === 'AbortError' ? createEvidenceError("Upload pausiert. Der Beleg bleibt zum Fortsetzen in der Akte.", copy, { cause: e }) : e); onSaved();
     }
     finally { setProgress(null); }
   };
   return <Dialog open onClose={busy ? undefined : onClose} fullWidth maxWidth="sm" PaperProps={{ sx: recordDialogSx }}>
     <DialogTitle>{pending ? copy("Upload fortsetzen") : copy("Screenshot oder Clip sichern")}</DialogTitle><DialogContent><Stack gap={2} sx={{ pt: 1 }}>
-      {error && <Alert severity="error">{error}</Alert>}
+      {error && <Alert severity="error">{evidenceErrorMessage(error, copy)}</Alert>}
       {exceedsQuota && <Alert severity="warning">{quota?.purchase_enabled === true
         ? copy('Die Datei überschreitet den freien Beweisspeicher. Erweitere dein Kontingent auf fln.gg oder entferne nicht mehr benötigte Belege.')
         : copy('Die Datei überschreitet den freien Beweisspeicher. Entferne nicht mehr benötigte Belege oder wende dich an den Betreiber.')}</Alert>}
@@ -188,7 +192,7 @@ function UploadDialog({ caseId, pending, quota, onSaved, onClose }) {
         tabIndex={0} role="group" aria-label={copy("Datei ablegen oder Screenshot einfügen")}
         sx={{ p: 4, textAlign: 'center', border: '1px dashed', borderColor: 'divider', borderRadius: 2, bgcolor: 'action.hover' }}>
         <UploadFile sx={{ fontSize: 40, color: 'primary.main' }} />
-        <Typography sx={{ my: 1 }}>{file ? `${file.name} · ${(file.size / 1e6).toFixed(1)} MB` : copy("Datei ablegen oder Screenshot aus der Zwischenablage einfügen")}</Typography>
+        <Typography sx={{ my: 1 }}>{file ? `${file.name} · ${(file.size / 1e6).toLocaleString(evidenceLocale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 })} ${copy('MB')}` : copy("Datei ablegen oder Screenshot aus der Zwischenablage einfügen")}</Typography>
         <Button disabled={busy} onClick={() => input.current.click()}>{copy("Datei auswählen")}</Button>
         <input ref={input} hidden type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime" onChange={e => choose(e.target.files[0])} />
       </Box>
@@ -204,6 +208,7 @@ function UploadDialog({ caseId, pending, quota, onSaved, onClose }) {
 }
 
 export function LogCaptureDialog({ caseId, playerId, cases, onClose, onSaved, logIds }) {
+  useTranslation('playerEvidence');
   const [chosenCase, setChosenCase] = useState(caseId || '');
   const [ids, setIds] = useState(logIds || []);
   const [query, setQuery] = useState('');
@@ -211,7 +216,7 @@ export function LogCaptureDialog({ caseId, playerId, cases, onClose, onSaved, lo
   const [busy, setBusy] = useState(false);
   const logs = useQuery({ queryKey: ['evidence-logs', playerId], queryFn: () => api(`logs?player_id=${encodeURIComponent(playerId)}`) });
   return <Dialog open onClose={busy ? undefined : onClose} fullWidth maxWidth="md" PaperProps={{ sx: recordDialogSx }}><DialogTitle>{copy("Protokollzeilen dauerhaft sichern")}</DialogTitle>
-    <DialogContent><Stack gap={2} sx={{ pt: 1 }}>{(error || logs.error) && <Alert severity="error">{error || logs.error.message}</Alert>}
+    <DialogContent><Stack gap={2} sx={{ pt: 1 }}>{(error || logs.error) && <Alert severity="error">{evidenceErrorMessage(error || logs.error, copy)}</Alert>}
       {!caseId && <TextField select label={copy("Vorfall")} value={chosenCase} onChange={e => setChosenCase(e.target.value)}>
         {cases.map(c => <MenuItem value={c.id} key={c.id}>{label(c)}</MenuItem>)}</TextField>}
       <TextField label={copy("Protokolle durchsuchen")} value={query} onChange={e => setQuery(e.target.value)} />
@@ -219,13 +224,14 @@ export function LogCaptureDialog({ caseId, playerId, cases, onClose, onSaved, lo
       {logs.isLoading && <CircularProgress size={24} />}
       {(logs.data || []).filter(l => l.raw.toLowerCase().includes(query.toLowerCase())).map(l => <FormControlLabel key={l.id}
         control={<Checkbox checked={ids.includes(l.id)} disabled={!ids.includes(l.id) && ids.length >= 20} onChange={(_, checked) => setIds(v => checked ? [...v, l.id] : v.filter(id => id !== l.id))} />}
-        label={<Box><Typography variant="caption">{date(l.event_time)}{' '}{copy("· Server")}{' '}{l.server} · {l.type}</Typography><Typography variant="body2" sx={{ overflowWrap: 'anywhere' }}>{l.raw}</Typography></Box>} />)}
+        label={<Box><Typography variant="caption">{date(l.event_time)}{' '}{copy("· Server")}{' '}{l.server} · {logTypeLabel(l.type)}</Typography><Typography variant="body2" sx={{ overflowWrap: 'anywhere' }}>{l.raw}</Typography></Box>} />)}
     </Stack></DialogContent><DialogActions><Button onClick={onClose} disabled={busy}>{copy("Abbrechen")}</Button><Button variant="contained" disabled={busy || !ids.length || !chosenCase}
-      onClick={async () => { setBusy(true); try { await api(`cases/${chosenCase}/evidence`, { kind: 'log', log_ids: ids }); onSaved(); onClose(); } catch (e) { setError(e.message); } finally { setBusy(false); } }}>{copy("Auswahl sichern")}</Button></DialogActions>
+      onClick={async () => { setBusy(true); try { await api(`cases/${chosenCase}/evidence`, { kind: 'log', log_ids: ids }); onSaved(); onClose(); } catch (e) { setError(e); } finally { setBusy(false); } }}>{copy("Auswahl sichern")}</Button></DialogActions>
   </Dialog>;
 }
 
 export default function Workbench({ section = 'overview' }) {
+  useTranslation('playerEvidence');
   const { profile, evidenceCapabilities: capabilities } = useOutletContext();
   const rights = capabilities?.permissions || {};
   const server = useGlobalStore(state => state.serverState?.server_number);
@@ -248,7 +254,7 @@ export default function Workbench({ section = 'overview' }) {
   const selectCase = id => setParams(p => { p.set('case', id); return p; });
   const operate = async (operation, payload = {}) => {
     try { setError(''); await api(`cases/${selected.id}`, { operation, revision: selected.revision, ...payload }); refresh(); }
-    catch (e) { setError(e.message); refresh(); throw e; }
+    catch (e) { setError(e); refresh(); throw e; }
   };
   const fields = [
     { name: 'title', label: copy("Titel"), required: true, max: 180, value: dialog === 'edit' ? label(selected) : '' },
@@ -267,9 +273,9 @@ export default function Workbench({ section = 'overview' }) {
         <Typography component="h2" variant="h5" fontWeight={700}>{{ overview: copy("Alles Wichtige im Blick"), cases: copy("Vorfälle"), evidence: copy("Beweissammlung"), activity: copy("Moderationsverlauf"), history: copy("Spielhistorie"), identity: copy("Identität & Konten") }[section]}</Typography></Box>
       {rights.manage && section === 'cases' && <Button variant="outlined" startIcon={<Add />} onClick={() => setDialog('create')} sx={{ flexShrink: 0, whiteSpace: 'nowrap', px: 3, minHeight: 44 }}>{copy("Vorfall anlegen")}</Button>}
     </Stack>}
-    {(error || (['overview', 'cases', 'evidence'].includes(section) && query.error)) && <Alert severity="error" onClose={() => setError('')}>{error || query.error.message}</Alert>}
+    {(error || (['overview', 'cases', 'evidence'].includes(section) && query.error)) && <Alert severity="error" onClose={() => setError('')}>{evidenceErrorMessage(error || query.error, copy)}</Alert>}
     {query.isLoading && ['overview', 'cases', 'evidence'].includes(section) && <LinearProgress aria-label={copy("Fallakte wird geladen")} />}
-    {quota.error && rights.upload && ['cases', 'evidence'].includes(section) && <Alert severity="info">{quota.error.message}{' '}{copy("Links und Protokollauszüge können weiterhin gesichert werden.")}</Alert>}
+    {quota.error && rights.upload && ['cases', 'evidence'].includes(section) && <Alert severity="info">{evidenceErrorMessage(quota.error, copy)}{' '}{copy("Links und Protokollauszüge können weiterhin gesichert werden.")}</Alert>}
     {section === 'overview' && <PlayerOverview profile={profile} cases={cases} caseLoading={query.isLoading} caseError={query.error} />}
     {section === 'cases' && !query.isLoading && !query.error && <CaseWorkspace cases={cases} selected={selected} search={caseSearch} setSearch={setCaseSearch}
       selectCase={selectCase} rights={rights} setDialog={setDialog} operate={operate} gallery={gallery} quota={quota.data} />}
@@ -290,7 +296,7 @@ export default function Workbench({ section = 'overview' }) {
       onSave={async v => { await api(`cases/${selected.id}/evidence`, { ...v, kind: 'link', start_seconds: v.start_seconds === '' ? null : Number(v.start_seconds), end_seconds: v.end_seconds === '' ? null : Number(v.end_seconds) }); refresh(); }} />}
     {dialog === 'action' && <FormDialog title={copy("Ausgeführte Maßnahme verknüpfen")} onClose={() => setDialog(null)}
       fields={[{ name: 'action_id', label: copy("Maßnahme aus der Spielerhistorie"), required: true,
-        options: Object.fromEntries((profile.received_actions || []).filter(a => a.id).map(a => [a.id, `${date(a.time)} · ${a.action_type} · ${a.by} · ${a.reason || ''}`])) }]}
+        options: Object.fromEntries((profile.received_actions || []).filter(a => a.id).map(a => [a.id, `${date(a.time)} · ${actionTypeLabel(a.action_type)} · ${a.by} · ${a.reason || ''}`])) }]}
       onSave={v => operate('action_reference', { action_id: Number(v.action_id) })}>
       <Alert severity="info">{copy("Neue Maßnahmen lassen sich über die Spieleraktionen ausführen. Hier wird ausschließlich der gespeicherte Ausführungsbeleg zugeordnet.")}</Alert>
     </FormDialog>}
