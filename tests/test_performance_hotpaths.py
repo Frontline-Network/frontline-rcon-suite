@@ -34,7 +34,7 @@ def test_recent_logs_reads_only_requested_page(monkeypatch):
     log_history = mock.MagicMock()
     log_history.iter_range.return_value = iter([])
     log_history.__iter__.side_effect = AssertionError("full Redis list was read")
-    monkeypatch.setattr(game_logs.LogLoop, "get_log_history_list", lambda: log_history)
+    monkeypatch.setattr(game_logs, "LogsHistory", lambda: log_history)
 
     result = game_logs.get_recent_logs(start=0, end=250)
 

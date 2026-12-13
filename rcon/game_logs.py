@@ -7,7 +7,6 @@ from sqlalchemy import and_, or_
 from sqlalchemy.orm import Session
 
 from rcon.log_queries import server_time_bounds, server_time_order
-from rcon.logs.loop import LogLoop
 from rcon.models import LogLine, PlayerID, enter_session
 from rcon.rcon import LOG_ACTIONS
 from rcon.types import (
@@ -15,6 +14,7 @@ from rcon.types import (
     StructuredLogLineWithMetaData,
 )
 from rcon.utils import (
+    LogsHistory,
     strtobool,
 )
 
@@ -87,7 +87,7 @@ def get_recent_logs(
     start = max(0, start)
     end = max(start, end)
 
-    log_list = log_history if log_history is not None else LogLoop.get_log_history_list()
+    log_list = log_history if log_history is not None else LogsHistory()
     # Read large/time-based ranges page by page so the timestamp check below
     # can stop before older Redis pages are transferred and deserialized.
     iter_range = getattr(log_list, "iter_range", None)
@@ -186,7 +186,7 @@ def get_recent_logs_summary(
     end = min(max(end, 0), 100_000)
     per_action_limit = min(max(per_action_limit, 1), 500)
 
-    log_list = log_history if log_history is not None else LogLoop.get_log_history_list()
+    log_list = log_history if log_history is not None else LogsHistory()
     iter_range = getattr(log_list, "iter_range", None)
     if callable(iter_range):
         source = iter_range(start=0, stop=end)
