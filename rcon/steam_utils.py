@@ -76,8 +76,7 @@ def filter_steam_ids():
     def decorator(f):
         @wraps(f)
         def wrapper(player_ids: Iterable[str], *args, **kwargs):
-            # Remove any duplicates and sort to force redis cache hits even if the
-            # originating call has steam IDs in different orders
+            # Keep each upstream batch deterministic and duplicate-free.
             player_ids = sorted(set([id_ for id_ in player_ids if is_steam_id_64(id_)]))
             return f(player_ids=player_ids, *args, **kwargs)
 
@@ -119,6 +118,7 @@ def filter_steam_id(return_value: Any = None):
 
 
 @filter_steam_id()
+@ttl_cache(60 * 60 * 12, cache_falsy=False, is_method=False)
 def fetch_steam_player_summary_player(
     player_id: str,
 ) -> SteamPlayerSummaryType | None:
@@ -133,7 +133,6 @@ def fetch_steam_player_summary_player(
         return player_prof.get(player_id)
 
 
-@ttl_cache(60 * 60 * 12, cache_falsy=False, is_method=False)
 @filter_steam_ids()
 def fetch_steam_player_summary_mult_players(
     player_ids: Iterable[str],
@@ -183,7 +182,6 @@ def fetch_steam_player_summary_mult_players(
     return {raw["steamid"]: raw for raw in raw_profiles}
 
 
-@ttl_cache(60 * 60 * 12, cache_falsy=False, is_method=False)
 @filter_steam_ids()
 def fetch_steam_bans_mult_players(
     player_ids: Sequence[str],
@@ -229,6 +227,7 @@ def fetch_steam_bans_mult_players(
 
 
 @filter_steam_id()
+@ttl_cache(60 * 60 * 12, cache_falsy=False, is_method=False)
 def fetch_steam_bans_player(player_id: str) -> SteamBansType | None:
     """Fetch a single players steam bans
 
@@ -241,11 +240,35 @@ def fetch_steam_bans_player(player_id: str) -> SteamBansType | None:
         return player.get(player_id)
 
 
-@ttl_cache(60 * 60 * 12, cache_falsy=False, is_method=False)
+def get_roster_steam_fields(player_ids: Iterable[str]) -> dict[str, dict]:
+    """Fetch only fields consumed by the already cached five-second roster.
+
+    The database is the long-lived copy. Caching entire lists for twelve
+    hours retained a new copy of everyone's Steam profile on each join.
+    """
+    ids = list(dict.fromkeys(player_ids))
+    if not ids:
+        return {}
+    statement = (
+        select(PlayerID.player_id, SteamInfo.country, SteamInfo.bans)
+        .join(SteamInfo, SteamInfo.player_id_id == PlayerID.id)
+        .where(PlayerID.player_id.in_(ids))
+    )
+    with enter_session() as sess:
+        return {
+            pid: {"country": country or None, "bans": bans}
+            for pid, country, bans in sess.execute(statement)
+        }
+    return {}
+
+
 def get_steam_profiles_mult_players(
     steam_id_64s: Iterable[str], sess: Session | None = None
 ) -> dict[str, SteamInfoType | None]:
     """Query the database for the specified players steam info (profile/country/bans)"""
+    steam_id_64s = list(dict.fromkeys(steam_id_64s))
+    if not steam_id_64s:
+        return {}
     stmt = (
         select(PlayerID)
         .options(joinedload(PlayerID.steaminfo))
@@ -298,6 +321,8 @@ def update_db_player_info(sess: Session, players: list[PlayerID]) -> tuple[int, 
         player: A list of player records
     """
     steam_id_64s = [player.player_id for player in players]
+    # This scheduled job persists the result in SQL. Do not retain duplicate
+    # 100-player pages in Redis. Interactive single-player lookups stay cached.
     profiles = fetch_steam_player_summary_mult_players(player_ids=steam_id_64s)
     bans = fetch_steam_bans_mult_players(player_ids=steam_id_64s)
 
