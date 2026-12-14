@@ -227,11 +227,7 @@ const ServerStatus = ({ compact = false, variant = "default" }) => {
         sx={{
           display: "grid",
           gridTemplateColumns: "minmax(0, 1fr) auto",
-          gap: "1px 12px",
-          "& #server-rail-switcher-trigger": {
-            maxWidth: 185,
-            borderRadius: "10px !important",
-          },
+          gap: "3px 10px",
           alignItems: "center",
         }}
       >
@@ -259,7 +255,14 @@ const ServerStatus = ({ compact = false, variant = "default" }) => {
           direction="row"
           alignItems="center"
           gap={1}
-          sx={{ gridColumn: "1 / -1", minWidth: 0, fontSize: 14 }}
+          sx={{
+            gridColumn: "1 / -1",
+            minWidth: 0,
+            fontSize: 14,
+            fontWeight: 500,
+            pl: 0.5,
+            lineHeight: 1.35,
+          }}
         >
           <Box
             data-status-field="map"

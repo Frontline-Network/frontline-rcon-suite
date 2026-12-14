@@ -1,3 +1,4 @@
+import useAuroraPhone from "@/hooks/useAuroraPhone";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   Box,
@@ -101,6 +102,7 @@ export default function TacticalMap({
     calibrated,
     theme.typography.fontFamily,
   ]);
+  const phone = useAuroraPhone();
   const zoom = (factor) => {
     onManualNavigate();
     setCamera((c) => zoomCamera(c, factor));
@@ -171,7 +173,7 @@ export default function TacticalMap({
       <Stack
         direction="row"
         spacing={1}
-        sx={{ p: 1, borderBottom: 1, borderColor: "divider" }}
+        sx={{ p: 1, borderBottom: 1, borderColor: "divider", ...(phone && { "& > button": { minWidth: 44, px: 0.75 }, "& > button:nth-of-type(-n+2)": { fontSize: 20 } }) }}
       >
         <Button size="small" onClick={() => zoom(1.5)} aria-label={t("zoomIn")}>
           +
@@ -193,7 +195,7 @@ export default function TacticalMap({
           {t("resetView")}
         </Button>
         <Typography
-          sx={{ ml: "auto !important", alignSelf: "center" }}
+          sx={{ ml: "auto !important", alignSelf: "center", whiteSpace: "nowrap" }}
           variant="caption"
         >
           {Math.round(camera.scale * 100)} %

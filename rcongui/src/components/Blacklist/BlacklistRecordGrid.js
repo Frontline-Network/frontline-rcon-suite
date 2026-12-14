@@ -230,19 +230,14 @@ const JournalRow = ({ view, expanded, onToggle, onCopyId, onOpenProfile }) => {
             </Avatar>
           }
           title={view.name}
-          detail={view.reason || view.blacklistName}
-          end={
-            <Box
-              component="span"
-              sx={{
-                maxWidth: "33%",
-                fontSize: 13,
-                color: view.isExpired ? "text.secondary" : "primary.main",
-                overflowWrap: "anywhere",
-              }}
-            >
-              {view.statusLabel}
-            </Box>
+          detail={
+            <>
+              {view.reason || view.blacklistName}
+              <Box component="span" sx={{ display: "block", mt: 0.5, fontSize: 13,
+                  color: view.isExpired ? "text.secondary" : "primary.main" }}>
+                {view.statusLabel}
+              </Box>
+            </>
           }
           sx={{
             px: 1,

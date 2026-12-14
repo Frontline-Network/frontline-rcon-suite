@@ -1,3 +1,5 @@
+import useAuroraPhone from "@/hooks/useAuroraPhone";
+import { getMapImageSrc } from "@/utils/map-images.mjs";
 import MobileDisclosure from "@/components/shared/MobileDisclosure";
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -68,6 +70,7 @@ function SummaryMetric({ label, value, detail, icon }) {
 }
 
 function PreviewRow({ mapLayer, index }) {
+  const phone = useAuroraPhone();
   const { t } = useTranslation();
   const mode = unifiedGamemodeName(mapLayer.game_mode);
   return (
@@ -89,7 +92,10 @@ function PreviewRow({ mapLayer, index }) {
       </Box>
       <Box
         component="img"
-        src={getMapLayerImageSrc(mapLayer)}
+        src={
+          (phone && getMapImageSrc(mapLayer)) || getMapLayerImageSrc(mapLayer)
+        }
+        loading={phone ? "lazy" : undefined}
         alt=""
         sx={{
           width: "100%",

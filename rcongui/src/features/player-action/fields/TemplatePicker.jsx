@@ -124,7 +124,18 @@ function TemplateDialog({
                     textAlign: "left",
                     justifyContent: "space-between",
                     borderBottom: "1px solid",
-                    borderColor: alpha(theme.palette.text.primary, 0.21),
+                    borderColor: active
+                      ? "transparent"
+                      : alpha(theme.palette.text.primary, 0.21),
+                    ...(active && {
+                      boxShadow: `inset 0 0 0 1px ${alpha(
+                        theme.palette.primary.main,
+                        0.7
+                      )}`,
+                    }),
+                    "&:has(+ [aria-pressed=true])": {
+                      borderBottomColor: "transparent",
+                    },
                     borderRadius: active ? "12px" : 0,
                     bgcolor: active
                       ? alpha(theme.palette.primary.main, 0.18)
@@ -197,7 +208,9 @@ function TemplateDialog({
           ...mobileGutters,
           py: 2,
           pb: "calc(16px + env(safe-area-inset-bottom))",
-          gap: 2.5,
+          gap: 1.5,
+          borderTop: "1px solid",
+          borderColor: "divider",
           "@media (max-height: 480px)": {
             pt: 0.5,
             pb: "calc(4px + env(safe-area-inset-bottom))",
@@ -205,7 +218,10 @@ function TemplateDialog({
           },
         }}
       >
-        <Box component="small" sx={{ fontSize: 14 }}>
+        <Box
+          component="small"
+          sx={{ fontSize: 14, color: "text.secondary", lineHeight: 1.4 }}
+        >
           {t(reasonTitle ? "mobileLive.draftReason" : "mobileLive.editHint")}
         </Box>
         <Button

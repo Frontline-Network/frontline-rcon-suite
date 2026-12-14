@@ -130,9 +130,6 @@ export function mobileSurfaces(theme) {
         "& .MuiOutlinedInput-root:not(.MuiInputBase-multiline)": {
           minHeight: 47,
         },
-        "& .MuiOutlinedInput-root": {
-          backgroundColor: alpha(palette.text.primary, 0.047),
-        },
         "& .MuiListItemButton-root": { minHeight: 56 },
         "& .MuiListItemText-primary": { fontSize: 16, fontWeight: 600 },
         "& .MuiListItemText-secondary": { fontSize: 14, lineHeight: 1.35 },
@@ -151,7 +148,6 @@ export function mobileSurfaces(theme) {
           background: "transparent",
           borderBottom: "1px solid " + palette.divider,
         },
-        "& .wardogs-config-grid > .wardogs-config-fields": { padding: "6px 0" },
         "& .wardogs-action-bar": {
           padding: "10px 0",
           background: palette.background.default,
@@ -176,7 +172,13 @@ export function mobileSurfaces(theme) {
             paddingInline: 0,
             boxShadow: "none",
           },
-        "& .wardogs-control-header": { padding: "12px 2px" },
+        "& .wardogs-template-workspace > aside > .MuiStack-root:first-of-type":
+          {
+            padding: "12px 0 10px",
+            borderBottom: 0,
+          },
+        "& .wardogs-template-workspace > aside .MuiList-root": { padding: 0 },
+        "& .wardogs-control-header": { padding: "12px 14px", borderRadius: 12 },
         "& .wardogs-control-row > div:first-child > .MuiTypography-body2": {
           fontSize: 17,
           fontWeight: 700,
@@ -196,7 +198,6 @@ export function mobileSurfaces(theme) {
           },
         },
         "& .wardogs-config-fields > .MuiPaper-root": { paddingInline: 0 },
-        "& .wardogs-config-grid .wardogs-config-summary": { padding: "8px 0" },
         "& [data-campaign]": {
           minHeight: 70,
           borderRadius: "14px !important",
@@ -219,7 +220,61 @@ export function mobileSurfaces(theme) {
           background: "transparent",
         },
         "& .wardogs-live-statistics .MuiToggleButton-root": { flex: 1 },
-        "& .wardogs-map-filter": { paddingInline: 0, borderBottom: 0 },
+        "& .wardogs-map-filter": {
+          paddingInline: 0,
+          paddingBottom: 0,
+          borderBottom: 0,
+        },
+        "& .wardogs-player-profile [data-profile-body]": {
+          "& > section.MuiCard-root": {
+            background: "transparent",
+            border: 0,
+            padding: 0,
+          },
+        },
+        "& .wardogs-autobalancer > .MuiStack-root:first-of-type": {
+          marginBottom: 12,
+        },
+        "& .wardogs-filter-panel, & .wardogs-blacklist-filters, & .wardogs-profanity-workspace":
+          {
+            padding: 0,
+            background: "transparent",
+            border: 0,
+            boxShadow: "none",
+          },
+        "& .wardogs-filter-panel": { overflow: "visible" },
+        "& .wardogs-filter-panel > .MuiBox-root:first-of-type": { padding: 0 },
+        "& .wardogs-blacklist-layout": { gap: 14 },
+        "& .wardogs-profanity-workspace > .MuiBox-root > .MuiBox-root": {
+          padding: "8px 0",
+        },
+        "& .wardogs-app-catalog .MuiCard-root > .MuiCardContent-root": {
+          padding: 16,
+          "& > .MuiStack-root > :last-child": { marginTop: 12, width: "100%" },
+          "& > .MuiStack-root > .MuiStack-root:first-child > .MuiBox-root:first-child":
+            { flexShrink: 0 },
+        },
+        "& [data-profile-body] > section.MuiCard-root > .MuiCardContent-root": {
+          padding: "0 !important",
+        },
+        "& .wardogs-config-grid > .wardogs-config-nav": {
+          padding: 0,
+          border: 0,
+          background: "transparent",
+        },
+        "& .wardogs-config-grid > .wardogs-config-summary": {
+          padding: "12px 0 0",
+          border: 0,
+          background: "transparent",
+        },
+        "& .wardogs-config-grid > .wardogs-config-fields": {
+          padding: "12px 0",
+        },
+        "& .MuiOutlinedInput-root": {
+          borderRadius: "10px !important",
+          backgroundColor: alpha(palette.text.primary, 0.047),
+          "& .MuiOutlinedInput-notchedOutline": { borderRadius: "inherit" },
+        },
         "& .wardogs-control-layout > .MuiButtonBase-root": { marginBottom: 10 },
         "& [data-testid='rotation-map-draft'], & [data-testid='rotation-map-catalog'], & [data-testid='votemap-selected-pool']":
           {
@@ -246,10 +301,21 @@ export function mobileSurfaces(theme) {
           flexDirection: "column-reverse",
           "& > .MuiStack-root": { paddingInline: 0 },
         },
-        "& [data-mobile-heading][data-actions=both] h1.MuiTypography-root": {
-          fontSize: "clamp(20px,6.1vw,26px)",
+        "& [data-mobile-heading][data-actions=both][data-long] h1.MuiTypography-root":
+          {
+            fontSize: "clamp(20px,6.1vw,26px)",
+          },
+        "& [data-phone-heading] [data-mobile-heading]": {
+          marginBottom: 0,
+          width: "100%",
         },
-        "& [data-phone-heading] [data-mobile-heading]": { marginBottom: 0 },
+        "& [data-mobile-heading] > .MuiStack-root > .MuiIconButton-root": {
+          flexShrink: 0,
+        },
+        "& [data-sortable-rotation] > .MuiBox-root": {
+          minHeight: 0,
+          "& > .MuiStack-root:only-child": { minHeight: 164 },
+        },
         "& [data-testid='live-map-status']": {
           background: "transparent",
           border: 0,
@@ -327,18 +393,14 @@ export function mobileSurfaces(theme) {
           margin: 0,
           flexWrap: "nowrap",
         },
-        "& .wardogs-control-row": { padding: "14px 12px", gap: 12 },
+        "& .wardogs-control-row": { gap: 12 },
         "& .wardogs-config-layout > .MuiStack-root": { marginBottom: 10 },
         "& [data-profile-body] > .MuiCard-root:has([aria-haspopup=dialog])": {
           background: "transparent",
           border: 0,
           padding: 0,
         },
-        "& .wardogs-config-grid > .wardogs-config-fields, & .wardogs-workbench > .wardogs-panel > section":
-          { padding: 12 },
-        "& .wardogs-config-grid > .wardogs-config-summary": {
-          padding: "10px 12px 2px",
-        },
+        "& .wardogs-workbench > .wardogs-panel > section": { padding: 12 },
         "& .MuiToggleButton-root": { minHeight: 44, lineHeight: 1.3 },
         "& [data-phone-heading] .MuiButton-containedPrimary:not(:disabled), & .wardogs-template-workspace .MuiButton-containedPrimary:not(:disabled)":
           {
@@ -349,13 +411,12 @@ export function mobileSurfaces(theme) {
         "& #players-section > .MuiStack-root:first-of-type": {
           padding: "4px 10px",
         },
-        "& .wardogs-player-filters": { padding: 8 },
+        "& .wardogs-player-filters": { padding: 0 },
         "& .MuiTypography-caption": { fontSize: 13, lineHeight: 1.4 },
         "& .MuiTypography-body2": { fontSize: 14, lineHeight: 1.45 },
         "& .MuiButton-root": { fontSize: 14 },
         "& .MuiFormHelperText-root": { fontSize: 13, marginInline: 0 },
         "& .MuiInputLabel-root": { fontSize: 16 },
-        "& .wardogs-control-header": { padding: "12px 14px" },
         "& .wardogs-template-workspace > aside, & .wardogs-template-workspace > form":
           {
             minWidth: 0,
@@ -434,7 +495,6 @@ export function mobileSurfaces(theme) {
             backgroundColor: palette.primary.main,
             color: palette.primary.contrastText,
           },
-          padding: "10px 12px",
           borderRadius: "12px !important",
         },
       },

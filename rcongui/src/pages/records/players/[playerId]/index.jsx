@@ -1,5 +1,9 @@
 import MobileHeading from "@/components/shared/MobileHeading";
 import PlayerInitials from "@/components/shared/PlayerInitials";
+import {
+  formatRoleLabel,
+  formatSquadLabel,
+} from "@/pages/views/live/player-display-labels";
 import { PhoneRow, PhoneMetrics } from "@/components/shared/PhoneControls";
 import { ActionButton } from "@/features/player-action/ActionMenu";
 import {
@@ -159,9 +163,12 @@ export default function PlayerProfilePage() {
     ? { ...thisOnlinePlayer, profile }
     : { ...profile, name };
   return (
-    <ProfileContainer className="wardogs-player-profile">
+    <ProfileContainer
+      className="wardogs-player-profile"
+      sx={phone ? { bgcolor: "transparent" } : undefined}
+    >
       {phone ? (
-        <Stack gap={1.5} sx={{ mb: 2 }}>
+        <Stack gap={1.5} sx={{ mb: active ? 0 : 2 }}>
           <MobileHeading
             title={active ? links[active].label : name}
             trailing={
@@ -184,8 +191,11 @@ export default function PlayerProfilePage() {
                 <Box sx={{ minWidth: 0 }}>
                   <Box sx={{ fontSize: 17, fontWeight: 700 }}>
                     {[
-                      thisOnlinePlayer?.unit_name,
-                      thisOnlinePlayer?.role || platform,
+                      thisOnlinePlayer?.unit_name &&
+                        formatSquadLabel(thisOnlinePlayer.unit_name),
+                      thisOnlinePlayer?.role
+                        ? formatRoleLabel(t, thisOnlinePlayer.role)
+                        : platform,
                       clanTag,
                     ]
                       .filter(Boolean)

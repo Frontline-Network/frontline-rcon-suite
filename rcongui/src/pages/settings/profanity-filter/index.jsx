@@ -1,3 +1,4 @@
+import { mobileSearch } from "@/components/shared/AuroraMapHeader";
 import MobileDisclosure from "@/components/shared/MobileDisclosure";
 import { useEffect, useMemo, useState } from "react";
 import {
@@ -263,7 +264,7 @@ const ProfanityFilter = () => {
                   value={searched}
                   onChange={(event) => setSearched(event.target.value)}
                   placeholder={t("settings.profanity.search")}
-                  sx={{ width: "100%" }}
+                  sx={{ ...mobileSearch, width: "100%" }}
                 />
               </Box>
               <Stack direction="row" gap={1} alignItems="start">

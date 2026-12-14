@@ -127,7 +127,7 @@ const MetricCard = ({ icon: Icon, label, value }) => (
   </Box>
 );
 
-const IncidentCard = ({ incident, isSelected, onOpen }) => {
+const IncidentCard = ({ incident, isSelected, featured, onOpen }) => {
   const { t, i18n } = useTranslation();
   const phone = useAuroraPhone();
   const subject = getSubject(incident);
@@ -157,7 +157,14 @@ const IncidentCard = ({ incident, isSelected, onOpen }) => {
             <span>{target || t("incidents.generalReport")}</span>
             <Box
               component="span"
-              sx={{ color: "text.secondary", fontSize: 13, fontWeight: 400 }}
+              sx={{
+                color: "text.secondary",
+                fontSize: 13,
+                fontWeight: 400,
+                flexShrink: 0,
+                maxWidth: "45%",
+                textAlign: "right",
+              }}
             >
               {formatAge(incident.created_at, i18n.language)}
             </Box>
@@ -169,7 +176,8 @@ const IncidentCard = ({ incident, isSelected, onOpen }) => {
               component="span"
               sx={{
                 display: "block",
-                fontSize: 15,
+                fontSize: 16,
+                lineHeight: 1.4,
                 color: "text.primary",
                 mb: 0.75,
               }}
@@ -184,9 +192,15 @@ const IncidentCard = ({ incident, isSelected, onOpen }) => {
           </>
         }
         sx={
-          isSelected || incident.status === "new"
-            ? { bgcolor: "action.selected", borderRadius: "12px", p: 1.5 }
-            : undefined
+          isSelected || featured
+            ? {
+                bgcolor: "action.selected",
+                borderRadius: "14px",
+                p: 1.5,
+                border: "1px solid",
+                borderColor: "primary.dark",
+              }
+            : { py: 1.75 }
         }
       />
     );
@@ -895,10 +909,14 @@ export default function IncidentsPage() {
               description={t("incidents.emptyDescription")}
             />
           ) : (
-            <Stack spacing={1}>
-              {filtered.map((incident) => (
+            <Stack
+              spacing={phone ? 0 : 1}
+              sx={phone ? { mt: 1.75 } : undefined}
+            >
+              {filtered.map((incident, index) => (
                 <IncidentCard
                   key={incident.id}
+                  featured={phone && index === 0 && incident.status === "new"}
                   incident={incident}
                   isSelected={detailIncident?.id === incident.id}
                   onOpen={setSelected}

@@ -27,7 +27,7 @@ export const ReasonField = ({
   return (
     <>
       <Stack
-        gap={compact ? 2 : 1}
+        gap={kick ? 1 : compact ? 2 : 1}
         direction={compact ? "column-reverse" : "column"}
       >
         <Box sx={{ display: kick ? "block" : "contents" }}>
@@ -61,13 +61,15 @@ export const ReasonField = ({
                 : helperText ?? t("fields.messageHelp")
             }
             multiline
-            minRows={compact ? 3 : 5}
+            minRows={kick ? 2 : compact ? 3 : 5}
             maxRows={compact ? 6 : undefined}
             sx={{
               "& .MuiInputBase-root": {
                 fontSize: { xs: 16, md: "inherit" },
                 ...(kick && {
                   bgcolor: "background.paper",
+                  minHeight: "clamp(84px, 13dvh, 132px)",
+                  alignItems: "flex-start",
                   borderRadius: "12px !important",
                 }),
               },

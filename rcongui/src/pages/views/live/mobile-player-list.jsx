@@ -12,6 +12,7 @@ import {
   Typography,
   alpha,
 } from "@mui/material";
+import GroupsRounded from "@mui/icons-material/GroupsRounded";
 import CloseRoundedIcon from "@mui/icons-material/CloseRounded";
 import KeyboardArrowRightRoundedIcon from "@mui/icons-material/KeyboardArrowRightRounded";
 import WarningAmberRoundedIcon from "@mui/icons-material/WarningAmberRounded";
@@ -260,6 +261,33 @@ export default function MobilePlayerList({
   }
 
   if (rows.length === 0) {
+    if (aurora) {
+      const emptyServer = table.options.data?.length === 0;
+      return (
+        <Stack
+          alignItems="center"
+          role="status"
+          sx={{
+            py: "clamp(28px, 8dvh, 68px)",
+            px: 2,
+            textAlign: "center",
+            gap: 0.75,
+          }}
+        >
+          <GroupsRounded
+            sx={{ fontSize: 40, color: "text.secondary", mb: 0.5 }}
+          />
+          <Box sx={{ fontSize: 17, fontWeight: 600 }}>
+            {t(emptyServer ? "mobileLive.emptyRoster" : "common.noResults")}
+          </Box>
+          <Box sx={{ color: "text.secondary", fontSize: 15 }}>
+            {t(
+              emptyServer ? "mobileLive.autoRoster" : "mobileLive.checkFilters"
+            )}
+          </Box>
+        </Stack>
+      );
+    }
     return (
       <Typography
         color="text.secondary"

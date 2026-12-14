@@ -92,8 +92,7 @@ export function PhoneRow({ icon, title, detail, end, sx, ...props }) {
         px: 0.5,
         gap: 1.3,
         textAlign: "left",
-        borderBottom: "1px solid",
-        borderColor: "divider",
+        borderBottom: (theme) => "1px solid " + theme.palette.divider,
         ...sx,
       }}
     >

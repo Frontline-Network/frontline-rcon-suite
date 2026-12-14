@@ -241,11 +241,12 @@ const MobilePlayerRecordsListRow = memo(function MobilePlayerRecordsListRow({
         py: 1,
         pr: 0.5,
         pl: picking || aurora ? 0.5 : 1.5,
-        ...(aurora &&
-          !picking && {
-            gridTemplateColumns: "46px minmax(0,1fr) 44px",
-            minHeight: 62,
-          }),
+        ...(aurora && {
+          gridTemplateColumns: picking
+            ? "44px 44px minmax(0,1fr) 44px"
+            : "46px minmax(0,1fr) 44px",
+          minHeight: 68,
+        }),
         "&:last-child": { borderBottom: 0 },
       }}
     >
@@ -269,7 +270,14 @@ const MobilePlayerRecordsListRow = memo(function MobilePlayerRecordsListRow({
         {aurora && !avatar ? (
           <PlayerInitials player={{ name, player_id: player.player_id }} />
         ) : (
-          <Avatar src={avatar} sx={{ width: 34, height: 34, fontSize: 14 }}>
+          <Avatar
+            src={avatar}
+            sx={{
+              width: aurora ? 42 : 34,
+              height: aurora ? 42 : 34,
+              fontSize: 14,
+            }}
+          >
             {name[0]}
           </Avatar>
         )}
@@ -296,7 +304,11 @@ const MobilePlayerRecordsListRow = memo(function MobilePlayerRecordsListRow({
           <Typography
             fontWeight={700}
             noWrap
-            sx={{ color: "text.primary", minWidth: 0 }}
+            sx={{
+              color: "text.primary",
+              minWidth: 0,
+              ...(aurora && { fontSize: 16, lineHeight: 1.35 }),
+            }}
           >
             {name}
           </Typography>

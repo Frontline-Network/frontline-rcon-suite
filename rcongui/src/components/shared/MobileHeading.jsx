@@ -19,7 +19,7 @@ export default function MobileHeading({
       data-actions={trailing && subtitle ? "both" : undefined}
       data-long={
         (typeof title === "string" &&
-          (title.length > 18 ||
+          (title.length > (trailing && subtitle ? 13 : 18) ||
             title.split(/\s/).some((w) => w.length > 15))) ||
         undefined
       }

@@ -6,6 +6,9 @@ import { operatorMessagesDe } from "./operator-messages.js";
 
 const de = {
   mobileLive: {
+    emptyRoster: "Niemand auf dem Server",
+    autoRoster: "Die Liste aktualisiert sich automatisch, sobald jemand beitritt.",
+    checkFilters: "Ändere die Suche oder die Filter, um mehr Spieler zu sehen.",
     ruleCheck: "Ablauf prüfen",
     rulePlayers: "Spielerzahl",
     ruleWhen: "Wenn",

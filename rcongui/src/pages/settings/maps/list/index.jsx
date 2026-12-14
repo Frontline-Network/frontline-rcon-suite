@@ -1,5 +1,6 @@
 import { ButtonBase, Alert } from "@mui/material";
 import { CheckCircle, RadioButtonUnchecked } from "@mui/icons-material";
+import PhoneMapImage from "../PhoneMapImage";
 import { mobilePrimary } from "@/components/shared/AuroraMapHeader";
 import useAuroraPhone from "@/hooks/useAuroraPhone";
 import MobileHeading from "@/components/shared/MobileHeading";
@@ -403,12 +404,11 @@ const MapListPage = () => {
                     borderColor: "divider",
                   }}
                 >
-                  <Box
-                    component="img"
-                    alt=""
-                    src={getMapLayerImageSrc(layer)}
+                  <PhoneMapImage
+                    layer={layer}
                     sx={{
-                      width: 68,
+                      width: "clamp(50px, 17vw, 72px)",
+                      flexShrink: 0,
                       height: 49,
                       borderRadius: "9px",
                       objectFit: "cover",
@@ -427,7 +427,12 @@ const MapListPage = () => {
                     </Box>
                   </Box>
                   <Button
-                    sx={{ maxWidth: "33%", fontSize: 14 }}
+                    sx={{
+                      maxWidth: "34%",
+                      px: 0.5,
+                      lineHeight: 1.3,
+                      textWrap: "balance",
+                    }}
                     onClick={() => openConfirmation(layer)}
                   >
                     {t(action)}
@@ -536,11 +541,12 @@ const MapListPage = () => {
                     borderColor:
                       choice === layer.id ? "primary.main" : "divider",
                     color: "#fff",
-                    background: `linear-gradient(180deg,#0a0b0f24,#0a0b0f22 30%,#05060aef 97%),url("${getMapLayerImageSrc(
-                      layer
-                    )}") center / cover`,
+                    overflow: "hidden",
+                    isolation: "isolate",
+                    pt: 5,
                   }}
                 >
+                  <PhoneMapImage layer={layer} background />
                   <Box
                     sx={{
                       position: "absolute",
@@ -559,8 +565,11 @@ const MapListPage = () => {
                     <Box sx={{ fontSize: 18, fontWeight: 700 }}>
                       {layer.map.pretty_name}
                     </Box>
-                    {getMapModeLabel(t, unifiedGamemodeName(layer.game_mode))} ·{" "}
-                    {getMapEnvironmentLabel(t, layer.environment)}
+                    {getMapModeLabel(t, unifiedGamemodeName(layer.game_mode))}
+                    {layer.game_mode === "offensive" && layer.attackers
+                      ? ` (${layer.attackers})`
+                      : ""}{" "}
+                    · {getMapEnvironmentLabel(t, layer.environment)}
                   </Box>
                 </ButtonBase>
               ))}

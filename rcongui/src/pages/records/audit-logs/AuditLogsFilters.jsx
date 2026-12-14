@@ -250,7 +250,7 @@ export default function AuditLogsFilters({
                   xl: "minmax(300px, 1.5fr) minmax(190px, .8fr) minmax(175px, .7fr) minmax(160px, .65fr) auto auto",
                 },
             gap: 1,
-            p: 1,
+            p: phone ? 0 : 1,
             alignItems: "stretch",
           }}
         >
@@ -259,8 +259,17 @@ export default function AuditLogsFilters({
             name="parameters"
             value={formFields.parameters}
             onChange={(event) => update("parameters", event.target.value)}
-            label={t("records.auditLogs.parameters")}
-            placeholder={t("records.auditLogs.searchPlaceholder")}
+            label={phone ? undefined : t("records.auditLogs.parameters")}
+            inputProps={
+              phone
+                ? { "aria-label": t("records.auditLogs.parameters") }
+                : undefined
+            }
+            placeholder={t(
+              phone
+                ? "records.auditLogs.parameters"
+                : "records.auditLogs.searchPlaceholder"
+            )}
             InputProps={{
               startAdornment: (
                 <InputAdornment position="start">

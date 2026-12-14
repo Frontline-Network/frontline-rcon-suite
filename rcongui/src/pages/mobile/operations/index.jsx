@@ -68,6 +68,8 @@ import {
   phonePanel,
 } from "@/components/shared/PhoneControls";
 import { getMapImageSrc } from "@/utils/map-images.mjs";
+import { getMapEnvironmentLabel, getMapModeLabel } from "@/utils/mapLabels";
+import { unifiedGamemodeName } from "@/pages/settings/maps/objectives/helpers";
 import {
   LayersOutlined,
   Search,
@@ -76,6 +78,19 @@ import {
   GroupOutlined,
   NotificationsNone,
 } from "@mui/icons-material";
+function mapDetails(t, layer) {
+  if (!layer) return "";
+  const mode = unifiedGamemodeName(layer.game_mode);
+  const title = layer.map?.pretty_name;
+  const details = [
+    mode && getMapModeLabel(t, mode),
+    layer.environment && getMapEnvironmentLabel(t, layer.environment),
+  ].filter(Boolean);
+  if (details.length) return details.join(" · ");
+  if (!title || !layer.pretty_name?.startsWith(title)) return "";
+  return layer.pretty_name.slice(title.length).replace(/^[\s·-]+/, "");
+}
+
 function PhoneHub() {
   const { t } = useTranslation();
   const quick = useLocation().pathname.startsWith("/mobile/operations");
@@ -83,6 +98,7 @@ function PhoneHub() {
   const current = match?.current_map;
   const next = match?.next_map;
   const artwork = getMapImageSrc(next);
+  const details = mapDetails(t, current);
   const cards = quick
     ? [
         { to: "/records/players", icon: Search, label: "mobileLive.search" },
@@ -122,18 +138,23 @@ function PhoneHub() {
         }
         trailing={
           !quick &&
-          current?.pretty_name && (
+          details && (
             <Box
               sx={{
-                maxWidth: "50%",
+                maxWidth: "48%",
+                flexShrink: 0,
                 fontSize: 13,
-                px: 1,
+                lineHeight: 1.35,
+                fontWeight: 600,
+                textAlign: "center",
+                textWrap: "balance",
+                px: 1.25,
                 py: 0.65,
-                bgcolor: "action.selected",
+                bgcolor: "background.paper",
                 borderRadius: "16px",
               }}
             >
-              {current.pretty_name.replace(/^.*? · /, "")}
+              {details}
             </Box>
           )
         }
@@ -182,18 +203,32 @@ function PhoneHub() {
             key={to}
             sx={{
               ...phonePanel,
-              display: "grid",
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "stretch",
+              justifyContent: "flex-start",
               gap: 1.5,
               p: 1.75,
               minHeight: 104,
               textAlign: "left",
             }}
           >
-            <Stack direction="row" justifyContent="space-between">
+            <Stack
+              direction="row"
+              alignItems="center"
+              justifyContent="space-between"
+            >
               <Icon color="primary" />
               <ChevronRightRoundedIcon fontSize="small" color="action" />
             </Stack>
-            <Box sx={{ fontSize: 16, fontWeight: 700 }}>
+            <Box
+              sx={{
+                fontSize: "clamp(15px,4.2vw,17px)",
+                lineHeight: 1.3,
+                fontWeight: 700,
+                hyphens: "auto",
+              }}
+            >
               {t(label || "mobileOperations.cards." + key + ".title")}
             </Box>
           </CardActionArea>
@@ -201,7 +236,17 @@ function PhoneHub() {
       </Box>
       {!quick && next && (
         <Box>
-          <Typography sx={{ mb: 1 }}>{t("mobileLive.next")}</Typography>
+          <Typography
+            sx={{
+              mb: 1,
+              mt: 0.5,
+              fontSize: 16,
+              fontWeight: 600,
+              color: "text.secondary",
+            }}
+          >
+            {t("mobileLive.next")}
+          </Typography>
           <CardActionArea
             component={Link}
             to="/settings/maps/change"
@@ -213,8 +258,10 @@ function PhoneHub() {
               minHeight: 110,
               p: 1.75,
               color: "#fff",
+              textAlign: "left",
+              textShadow: "0 1px 5px #000",
               backgroundImage: artwork
-                ? `linear-gradient(180deg,#04050911,#050508ed),url("${artwork}")`
+                ? `linear-gradient(180deg,#04050915,#05050855 38%,#050508ed),url("${artwork}")`
                 : "linear-gradient(#293648,#0b0d12)",
               backgroundSize: "cover",
               backgroundPosition: "center",
@@ -224,8 +271,7 @@ function PhoneHub() {
               <Box sx={{ fontSize: 21, fontWeight: 700 }}>
                 {next.map?.pretty_name || next.pretty_name}
               </Box>
-              {next.map?.pretty_name &&
-                next.pretty_name?.replace(/^.*? · /, "")}
+              {mapDetails(t, next)}
             </Box>
             <ChevronRightRoundedIcon />
           </CardActionArea>

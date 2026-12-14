@@ -615,6 +615,7 @@ export const TeamSection = ({
           ? {
               "&&": {
                 border: 0,
+                boxShadow: "none",
                 background: "transparent",
                 overflow: "visible",
               },

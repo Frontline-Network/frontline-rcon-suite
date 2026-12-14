@@ -465,7 +465,7 @@ function MessageList({
         minHeight: compact || phone ? 0 : 280,
         maxHeight: compact || phone ? "none" : "calc(100vh - 340px)",
         overflowY: compact || phone ? "visible" : "auto",
-        overflowX: compact ? "auto" : "hidden",
+        overflowX: phone ? "visible" : compact ? "auto" : "hidden",
         scrollbarWidth: "thin",
         scrollbarGutter: "auto",
       }}
@@ -520,7 +520,7 @@ function MessageList({
                           bgcolor: "action.selected",
                           borderRadius: "13px !important",
                           border: "1px solid",
-                          borderColor: "divider",
+                          borderColor: "primary.dark",
                         }
                       : { py: 1.7 }
                   }
@@ -625,6 +625,13 @@ const MessagesDetailPage = () => {
   const theme = useTheme();
   const compact = useMediaQuery(theme.breakpoints.down("md"));
   const phone = compact && theme.frontline?.appearance?.preset === "wardogs";
+  const searchLabel = t(
+    !phone
+      ? "settings.templates.search"
+      : category === "reason"
+      ? "mobileLive.findReason"
+      : "mobileLive.findTemplate"
+  );
   const [detail, setDetail] = useState(false);
   const original =
     messages.find((message) => message.id === editor.id) ?? initialState;
@@ -736,11 +743,30 @@ const MessagesDetailPage = () => {
               borderColor: "divider",
             }}
           >
-            <Box sx={{ minWidth: 0 }}>
-              <Typography component="h2" variant="h6">
+            <Box
+              sx={{
+                minWidth: 0,
+                ...(phone && {
+                  display: "flex",
+                  width: "100%",
+                  justifyContent: "space-between",
+                  alignItems: "baseline",
+                  gap: 1,
+                }),
+              }}
+            >
+              <Typography
+                component="h2"
+                variant="h6"
+                sx={phone ? { fontSize: 16, fontWeight: 600 } : undefined}
+              >
                 {t("settings.templates.library")}
               </Typography>
-              <Typography variant="caption" color="text.secondary">
+              <Typography
+                variant="caption"
+                color={phone ? "primary.main" : "text.secondary"}
+                sx={phone ? { fontWeight: 600, flexShrink: 0 } : undefined}
+              >
                 {t("settings.templates.templateCount", {
                   count: messages.length,
                 })}
@@ -762,18 +788,21 @@ const MessagesDetailPage = () => {
 
           <SearchWrapper
             sx={{
-              ...(phone && { ...mobileSearch, order: -1, mb: 1 }),
               px: 1.25,
-              minHeight: 48,
-              borderBottom: "1px solid",
-              borderColor: "divider",
+              ...(phone
+                ? { ...mobileSearch, order: -1, mb: 1 }
+                : {
+                    minHeight: 48,
+                    borderBottom: "1px solid",
+                    borderColor: "divider",
+                  }),
             }}
           >
             <SearchIcon color="action" fontSize="small" />
             <InputBase
               sx={{ ml: 1, flex: 1, minWidth: 0 }}
-              placeholder={t("settings.templates.search")}
-              inputProps={{ "aria-label": t("settings.templates.search") }}
+              placeholder={searchLabel}
+              inputProps={{ "aria-label": searchLabel }}
               value={searchValue}
               onChange={(event) => setSearchValue(event.target.value)}
             />

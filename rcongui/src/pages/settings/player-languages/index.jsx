@@ -100,7 +100,7 @@ export default function PlayerLanguages() {
   const phone=useAuroraPhone();
   const missing = template?.source.trim() ? ["de", "en", "fr"].filter(language => !draft[language]?.trim()) : [];
 
-  return <Stack spacing={phone?1.25:2.5} sx={{ minWidth: 0, maxWidth: 1600, ...(phone&&{"& .MuiCard-root":{background:"transparent",border:0},"& .MuiCardContent-root":{px:0,py:1},"& .MuiTabs-root":{mb:0},"& .MuiTab-root":{flex:1,minWidth:0,px:.5}}) }}>
+  return <Stack spacing={phone?1.25:2.5} sx={{ minWidth: 0, maxWidth: 1600, ...(phone&&{"& .MuiCard-root":{background:"transparent",border:0,padding:0},"& .MuiCardContent-root":{px:0,py:1},"& .MuiTabs-root":{mb:0},"& .MuiTab-root":{flex:1,minWidth:0,px:.5}}) }}>
     <PageHeader title={tr("title")} subtitle={tr("subtitle")} />
     {error && !createOpen && <Alert severity="error" action={!data ? <Button onClick={() => run(() => load())} disabled={busy}>{tr("reload")}</Button> : undefined}>{error}</Alert>}
     {notice && <Alert severity="success">{notice}</Alert>}

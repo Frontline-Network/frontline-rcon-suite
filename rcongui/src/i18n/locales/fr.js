@@ -17,6 +17,9 @@ import { discordReportsFr } from "./fr-discord-reports.js";
 
 const fr = {
   mobileLive: {
+    emptyRoster: "Aucun joueur en ligne",
+    autoRoster: "La liste se met à jour automatiquement dès qu’un joueur rejoint le serveur.",
+    checkFilters: "Modifiez la recherche ou les filtres pour afficher plus de joueurs.",
     ruleCheck: "Tester les règles",
     rulePlayers: "Nombre de joueurs",
     ruleWhen: "Si",

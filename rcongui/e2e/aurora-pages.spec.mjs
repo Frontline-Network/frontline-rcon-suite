@@ -92,3 +92,57 @@ for (const path of [
     expect(errors).toEqual([]);
   });
 }
+
+test("Aurora phone keeps the map and hub links aligned and opens settings at the top", async ({
+  page,
+}) => {
+  const main = await openDemoPage(page, "/");
+  await expect(
+    main.getByRole("heading", { name: "Foy", exact: true })
+  ).toBeVisible();
+  await expect(
+    main.getByText("Kriegsführung · Nacht", { exact: true }).first()
+  ).toBeVisible();
+  for (const path of [
+    "/views/team",
+    "/settings/maps/change",
+    "/views/autobalancer",
+    "/settings/maps/rotation",
+  ]) {
+    const link = main.locator(`a[href="${path}"]`).first();
+    const offsets = await link.evaluate((node) => {
+      const [icon, arrow] = node.querySelectorAll("svg");
+      const tile = node.getBoundingClientRect();
+      return [
+        icon.getBoundingClientRect().left - tile.left,
+        tile.right - arrow.getBoundingClientRect().right,
+      ];
+    });
+    expect(Math.abs(offsets[0] - offsets[1])).toBeLessThanOrEqual(2);
+  }
+  const settings = main.locator('a[href="/settings/general"]').first();
+  await settings.scrollIntoViewIfNeeded();
+  await expect
+    .poll(() => main.evaluate((node) => node.scrollTop))
+    .toBeGreaterThan(0);
+  await settings.tap();
+  await expect(page).toHaveURL(/settings\/general/);
+  await expect(main.getByRole("heading").first()).toBeInViewport();
+  await expect.poll(() => main.evaluate((node) => node.scrollTop)).toBe(0);
+});
+
+test("Aurora phone separates a filtered roster from an empty server", async ({
+  page,
+}) => {
+  const main = await openDemoPage(page, "/views/live");
+  const player = main.getByRole("button", { name: /FLN_Bravo/ }).first();
+  await expect(player).toBeVisible();
+  const search = main.getByPlaceholder("Spieler suchen");
+  await search.fill("no-match-aurora-509");
+  await expect(
+    main.getByText(/Ändere die Suche oder die Filter/)
+  ).toBeVisible();
+  await expect(main.getByText("Niemand auf dem Server")).toHaveCount(0);
+  await search.fill("");
+  await expect(player).toBeVisible();
+});

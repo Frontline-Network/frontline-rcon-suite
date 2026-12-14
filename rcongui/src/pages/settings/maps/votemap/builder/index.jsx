@@ -1,3 +1,4 @@
+import PhoneMapImage from "../../PhoneMapImage";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import { ButtonBase as LayerButton } from "@mui/material";
 import useAuroraPhone from "@/hooks/useAuroraPhone";
@@ -78,11 +79,12 @@ function MapPoolRow({ mapLayer, action, selected = false, pickable = false }) {
           p: 1.25,
           color: "#fff",
           textAlign: "left",
-          background: `linear-gradient(180deg,#0a0b0f11,#05060af2),url("${getMapLayerImageSrc(
-            mapLayer
-          )}") center/cover`,
+          overflow: "hidden",
+          isolation: "isolate",
+          pt: 5,
         }}
       >
+        <PhoneMapImage layer={mapLayer} background />
         <Box
           sx={{
             position: "absolute",
@@ -108,8 +110,11 @@ function MapPoolRow({ mapLayer, action, selected = false, pickable = false }) {
           <Box sx={{ fontSize: 17, fontWeight: 700 }}>
             {mapLayer.map.pretty_name}
           </Box>
-          {getMapModeLabel(t, mode)} ·{" "}
-          {getMapEnvironmentLabel(t, mapLayer.environment)}
+          {getMapModeLabel(t, mode)}
+          {mode === "offensive" && mapLayer.attackers
+            ? ` (${mapLayer.attackers})`
+            : ""}{" "}
+          · {getMapEnvironmentLabel(t, mapLayer.environment)}
         </Box>
       </LayerButton>
     );

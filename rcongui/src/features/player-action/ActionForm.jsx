@@ -291,7 +291,7 @@ export const ActionForm = ({
   return (
     <Stack spacing={1}>
       {targetDescription && singleRecipient ? (
-        <Stack direction="row" alignItems="center" spacing={1.5} sx={{ pb: 2 }}>
+        <Stack direction="row" alignItems="center" spacing={1.5} sx={{ pb: 1 }}>
           <PlayerInitials large player={singleRecipient} />
           <Box sx={{ minWidth: 0, overflowWrap: "anywhere" }}>
             <Box sx={{ fontWeight: 700, fontSize: 18 }}>
@@ -344,7 +344,8 @@ export const ActionForm = ({
             <Alert
               severity="info"
               sx={{
-                mt: 2,
+                mt: 1.5,
+                mb: draftReason ? 1.5 : 0,
                 overflowWrap: "anywhere",
                 borderRadius: "12px !important",
               }}

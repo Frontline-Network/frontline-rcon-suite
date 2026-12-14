@@ -38,6 +38,7 @@ export default function AuroraMapHeader({
   action,
   id,
   archive,
+  expanded = false,
 }) {
   const layer = useGlobalStore((state) => state.gameState?.current_map);
   const game = useGlobalStore(
@@ -65,7 +66,7 @@ export default function AuroraMapHeader({
           position: "absolute",
           inset: "0 0 calc(-1 * var(--fade))",
           zIndex: -1,
-          background: `linear-gradient(180deg, rgba(6,10,16,.54), rgba(6,10,16,.02) 49%, ${alpha(
+          background: `linear-gradient(180deg, rgba(6,10,16,.74), rgba(6,10,16,.38) 36%, rgba(6,10,16,.09) 52%, ${alpha(
             theme.palette.background.default,
             0.5
           )} 74%, ${theme.palette.background.default})`,
@@ -96,9 +97,9 @@ export default function AuroraMapHeader({
         sx={{
           color: "#fff",
           textShadow: "0 1px 5px #000",
-          minHeight: title
-            ? "clamp(64px, 13dvh, 110px)"
-            : "clamp(61px, 12.5dvh, 106px)",
+          minHeight: expanded
+            ? "clamp(88px, 17dvh, 148px)"
+            : "clamp(64px, 12dvh, 104px)",
         }}
       >
         {children}

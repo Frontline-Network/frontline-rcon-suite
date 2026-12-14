@@ -363,7 +363,7 @@ const TeamViewPage = () => {
                 display: "grid",
                 gridTemplateColumns: "minmax(0,1.5fr) minmax(0,1fr)",
                 gap: 1,
-                mt: 1.5,
+                my: 1.5,
                 "& > button": { fontSize: 14, px: 1, mb: 0 },
                 "& > div": { gridColumn: "1/-1", order: 1 },
               }

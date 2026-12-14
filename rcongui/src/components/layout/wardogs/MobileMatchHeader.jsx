@@ -72,6 +72,7 @@ export default function MobileMatchHeader({ viewedMap, ...props }) {
   return (
     <AuroraMapHeader
       {...props}
+      expanded={pathname === "/"}
       archive={archiveId ? archive?.map ?? null : viewedMap}
     >
       {key ? (
@@ -102,10 +103,16 @@ export default function MobileMatchHeader({ viewedMap, ...props }) {
           </Box>
         </ButtonBase>
       ) : (
-        <Stack direction="row" gap={2} alignItems="start">
+        <Stack direction="row" gap={1.5} alignItems="start">
           <ThemedBrandMark
             alt="Frontline"
-            sx={{ width: 36, height: 36, mt: 1, ml: 0.5 }}
+            sx={{
+              width: 36,
+              height: 36,
+              mt: 0.5,
+              flexShrink: 0,
+              filter: "drop-shadow(0 1px 3px #0008)",
+            }}
           />
           <Box sx={{ flex: 1, minWidth: 0 }}>
             <ServerStatus variant="banner" />

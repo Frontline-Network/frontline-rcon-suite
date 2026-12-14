@@ -360,7 +360,7 @@ export default function GameLogsFilters({
                   lg: "minmax(260px, 1.4fr) minmax(180px, .8fr) minmax(190px, 1fr) auto auto",
                 },
             gap: 1,
-            p: 1,
+            p: phone ? 0 : 1,
             alignItems: "stretch",
           }}
         >
@@ -370,7 +370,14 @@ export default function GameLogsFilters({
             onChange={(event) =>
               updateField("player_query", event.target.value)
             }
-            label={t("records.gameLogs.timeline.playerSearch")}
+            label={
+              phone ? undefined : t("records.gameLogs.timeline.playerSearch")
+            }
+            inputProps={
+              phone
+                ? { "aria-label": t("records.gameLogs.timeline.playerSearch") }
+                : undefined
+            }
             placeholder={t("records.gameLogs.timeline.playerSearch")}
             size="small"
             InputProps={{
@@ -442,7 +449,14 @@ export default function GameLogsFilters({
         </Box>
 
         {isMobile ? (
-          <Box sx={{ p: 1, pt: 0, display: "grid", gap: 0.75 }}>
+          <Box
+            sx={{
+              p: phone ? 0 : 1,
+              pt: phone ? 1.5 : 0,
+              display: "grid",
+              gap: 0.75,
+            }}
+          >
             {phone ? (
               <Box
                 sx={{

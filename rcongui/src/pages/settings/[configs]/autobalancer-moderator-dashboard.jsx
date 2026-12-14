@@ -1363,7 +1363,7 @@ const AutobalancerModeratorDashboard = ({
         direction={{ xs: "column", md: "row" }}
         justifyContent="space-between"
         alignItems={{ md: "flex-start" }}
-        gap={2}
+        gap={phone ? 0 : 2}
       >
         {phone ? (
           <MobileHeading
@@ -1387,7 +1387,16 @@ const AutobalancerModeratorDashboard = ({
             </Typography>
           </Box>
         )}
-        <Stack direction="row" gap={1} flexWrap="wrap">
+        <Stack
+          direction="row"
+          gap={1}
+          flexWrap="wrap"
+          sx={
+            phone
+              ? { alignItems: "center", justifyContent: "space-between" }
+              : undefined
+          }
+        >
           <Chip
             icon={config?.mode === "shadow" ? <ScienceIcon /> : <BalanceIcon />}
             color={modeStatus.color}
@@ -1421,7 +1430,7 @@ const AutobalancerModeratorDashboard = ({
             sx={{
               mt: 1,
               height: 8,
-              display: "flex",
+              display: counts.allies || counts.axis ? "flex" : "none",
               overflow: "hidden",
               borderRadius: 8,
             }}

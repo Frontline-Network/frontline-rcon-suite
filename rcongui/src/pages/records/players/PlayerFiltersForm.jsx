@@ -1,3 +1,4 @@
+import { mobileSearch } from "@/components/shared/AuroraMapHeader";
 import useAuroraPhone from "@/hooks/useAuroraPhone";
 import {
   Badge,
@@ -117,13 +118,26 @@ export default function PlayerFiltersForm({ fields }) {
       >
         <Stack
           direction={phone ? "row" : { xs: "column", md: "row" }}
-          spacing={1}
+          spacing={phone ? 0 : 1}
           alignItems={{ xs: "stretch", md: "center" }}
+          sx={
+            phone
+              ? {
+                  ...mobileSearch,
+                  "&:focus-within": { borderColor: "primary.main" },
+                  "& .MuiOutlinedInput-root": {
+                    backgroundColor: "transparent !important",
+                  },
+                  "& fieldset": { border: "none" },
+                }
+              : undefined
+          }
         >
           <TextField
             value={formFields.player_name}
             onChange={handleInputChange}
-            label={t("records.players.playerName")}
+            label={phone ? undefined : t("records.players.playerName")}
+            placeholder={phone ? t("records.players.playerName") : undefined}
             name="player_name"
             size="small"
             sx={{
@@ -131,7 +145,10 @@ export default function PlayerFiltersForm({ fields }) {
               flex: phone ? "1 1 0" : { xs: "0 0 auto", md: "1 1 280px" },
               minWidth: 0,
             }}
-            inputProps={{ enterKeyHint: "search" }}
+            inputProps={{
+              enterKeyHint: "search",
+              ...(phone && { "aria-label": t("records.players.playerName") }),
+            }}
             InputProps={{
               startAdornment: phone ? null : (
                 <InputAdornment position="start">
@@ -161,7 +178,7 @@ export default function PlayerFiltersForm({ fields }) {
                 type="submit"
                 disabled={navigation.state === "loading"}
                 aria-label={t("common.search")}
-                sx={{ bgcolor: "action.selected", color: "primary.main" }}
+                sx={{ order: -1, color: "text.secondary" }}
               >
                 <SearchIcon />
               </IconButton>

@@ -1,3 +1,4 @@
+import { getMapImageSrc } from "@/utils/map-images.mjs";
 import useAuroraPhone from "@/hooks/useAuroraPhone";
 import MobileDisclosure from "@/components/shared/MobileDisclosure";
 import { useEffect, useMemo, useState } from "react";
@@ -227,7 +228,10 @@ function VoteRow({
       >
         <Box
           component="img"
-          src={getMapLayerImageSrc(mapLayer)}
+          src={
+            (phone && getMapImageSrc(mapLayer)) || getMapLayerImageSrc(mapLayer)
+          }
+          loading={phone ? "lazy" : undefined}
           alt=""
           sx={{
             width: 88,

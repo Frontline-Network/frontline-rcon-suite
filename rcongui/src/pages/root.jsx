@@ -51,6 +51,13 @@ export default function Root() {
   const compact = useMediaQuery((theme) => theme.breakpoints.down("md"));
   const { pathname } = useLocation();
   const mobileAurora = isWardogs && compact;
+  const mainRef = React.useRef(null);
+  // Routes share a scrolling <main>. Keep the position for filters and dialogs,
+  // but start each new phone page at its own banner.
+  React.useLayoutEffect(() => {
+    if (mobileAurora && mainRef.current) mainRef.current.scrollTop = 0;
+  }, [mobileAurora, pathname]);
+
   const mobileLive =
     mobileAurora && pathname.replace(/\/$/, "") === "/views/live";
   const openMenu = useAppStore((state) => state.toggleMobileMenu);
@@ -126,6 +133,7 @@ export default function Root() {
           <Box
             component="main"
             id="main-content"
+            ref={mainRef}
             tabIndex={-1}
             sx={(theme) => ({
               flexGrow: 1,
@@ -136,6 +144,7 @@ export default function Root() {
                 : 0,
               minWidth: 0,
               overflow: "auto",
+              ...(mobileAurora && { scrollbarWidth: "thin" }),
               height: "100dvh",
               scrollPaddingTop: "var(--app-header-height)",
             })}

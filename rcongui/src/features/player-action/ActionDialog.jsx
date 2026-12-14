@@ -243,7 +243,9 @@ export const ActionDialog = () => {
         ...(aurora && {
           ...mobileGutters,
           bgcolor: "background.default",
-          borderTop: 0,
+          borderTop: "1px solid",
+          borderColor: "divider",
+          pt: 1.25,
         }),
         ...(compact && {
           "& .MuiButton-root": {

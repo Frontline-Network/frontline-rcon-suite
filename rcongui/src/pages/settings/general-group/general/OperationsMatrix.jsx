@@ -729,7 +729,7 @@ export default function OperationsMatrix({ settings, autokickSettings }) {
           borderRadius: 0,
         }}
       >
-        <Typography variant="body2" fontWeight={800} sx={{ mr: "auto" }}>
+        <Typography variant="body2" fontWeight={800} sx={{ mr: "auto", ...(phone && { width: "100%" }) }}>
           {actionContext.serverName || t("dashboard.unknownServer")}
           {actionContext.serverNumber != null
             ? ` · ${t("sidebar.serverNumber", {

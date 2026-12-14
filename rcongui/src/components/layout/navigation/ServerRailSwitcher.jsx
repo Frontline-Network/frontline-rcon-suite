@@ -74,6 +74,16 @@ export default function ServerRailSwitcher({
   const isStatusTrigger = variant === "status";
 
   const banner = variant === "banner";
+  const shortName = currentName
+    .replace(/^\[[^\]]+\]\s*/, "")
+    .split(" | ")[0]
+    .trim();
+  const name = shortName || currentName;
+  const suffix = currentNumber != null ? "#" + currentNumber : "";
+  const bannerName =
+    suffix && name.endsWith(suffix)
+      ? name.slice(0, -suffix.length).trimEnd()
+      : name;
   const trigger =
     variant === "select" || banner ? (
       <ButtonBase
@@ -95,7 +105,10 @@ export default function ServerRailSwitcher({
           ...(banner
             ? {
                 color: "#fff",
-                bgcolor: "rgba(10,12,16,.48)",
+                bgcolor: "rgba(10,12,16,.65)",
+                maxWidth: 236,
+                gap: 0.75,
+                px: 1.25,
                 borderColor: "#ffffff52",
                 borderRadius: "9px",
               }
@@ -128,8 +141,16 @@ export default function ServerRailSwitcher({
             ...(banner && { fontSize: 16, fontWeight: 600 }),
           }}
         >
-          {currentName}
+          {banner ? bannerName : currentName}
         </Typography>
+        {banner && suffix && (
+          <Box
+            component="span"
+            sx={{ fontWeight: 700, fontSize: 16, flexShrink: 0 }}
+          >
+            {suffix}
+          </Box>
+        )}
         <KeyboardArrowDownRoundedIcon sx={{ fontSize: 18 }} />
       </ButtonBase>
     ) : isStatusTrigger ? (

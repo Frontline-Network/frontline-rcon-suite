@@ -1,3 +1,4 @@
+import PhoneMapImage from "../../PhoneMapImage";
 import { useState } from "react";
 import { ButtonBase } from "@mui/material";
 import { ExpandMore } from "@mui/icons-material";
@@ -130,10 +131,8 @@ function SortableRotationItem({
           }}
         >
           <Box sx={{ position: "relative", flexShrink: 0 }}>
-            <Box
-              component="img"
-              src={getMapLayerImageSrc(item)}
-              alt=""
+            <PhoneMapImage
+              layer={item}
               sx={{
                 display: "block",
                 width: "clamp(64px,21vw,96px)",

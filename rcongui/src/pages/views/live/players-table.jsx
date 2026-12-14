@@ -455,7 +455,7 @@ const PlayersTable = ({
           table={table}
           aurora={mobileLive}
           selecting={advancedFiltersOpen || selectedPlayers.length > 0}
-          isFetching={isFetching}
+          isFetching={isFetching && (!mobileLive || !teamData)}
           onOpenProfile={(player) => openWithId(player.player_id)}
         />
       ) : (
