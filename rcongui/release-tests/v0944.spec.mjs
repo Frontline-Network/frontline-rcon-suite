@@ -29,7 +29,10 @@ async function expectCatalog(page, language) {
   await expect(page.getByText(text.installed, { exact: true })).toBeVisible();
   await expect(page.locator("#release-heading")).toContainText(version);
   const article = page.getByRole("article");
-  for (const title of ["Player records in French and English", "Dossier du joueur en français et en anglais"]) {
+  const headings = version === "v0.9.45"
+    ? ["Translate a message to one player", "Traduire un message individuel"]
+    : ["Player records in French and English", "Dossier du joueur en français et en anglais"];
+  for (const title of headings) {
     await expect(article.getByRole("heading", { name: title, exact: true })).toBeVisible();
   }
   await expect(article).toContainText("PLAYER_EVIDENCE_ENABLED=false");
