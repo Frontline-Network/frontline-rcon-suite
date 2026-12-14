@@ -11,14 +11,25 @@ import {
   resolveTacticalMapImageName,
 } from "./map-images.mjs";
 
-test('announced Lake Balaton layers use real placeholder files without inventing tactical artwork', () => {
-  for (const id of ['lakebalaton_warfare_day', 'lakebalaton_offensiverus_dawn', 'lakebalaton_conquest_day']) {
-    const layer = { id, image_name: 'lakebalaton-day.webp', map: { id: 'lakebalaton' } };
-    assert.equal(getMapImageSrc(layer), '/maps/unknown.webp');
-    assert.equal(getMapIconSrc(layer), '/maps/icons/unknown.webp');
-    assert.equal(getTacticalMapImageSrc(layer), null);
-    assert.deepEqual(getLiveMapArtwork(layer), { image: null, headquarters: null, grid: false });
+test("Lake Balaton resolves old history placeholders by layer, team and time", () => {
+  for (const [id, name] of [
+    ["lakebalaton_warfare_day", "lakebalaton-day"],
+    ["lakebalaton_offensiverus_dawn", "lakebalaton-offensiverus-dawn"],
+    ["lakebalaton_offensiveger_dusk", "lakebalaton-offensiveger-dusk"],
+    ["lakebalaton_conquest_day", "lakebalaton-conquest-day"],
+    ["LAKEBALATON_SKIRMISH_DUSK", "lakebalaton-skirmish-dusk"],
+  ]) {
+    const layer = { id, image_name: "unknown.webp", map: { id: "lakebalaton" } };
+    const layout = name.includes("skirmish") ? "lakebalaton-skirmish" : "lakebalaton";
+    assert.equal(getMapImageSrc(layer), `/maps/${name}.webp`);
+    assert.equal(getMapIconSrc(layer), `/maps/icons/${name}.webp`);
+    assert.equal(getTacticalMapImageSrc(layer), `/tac-maps/${layout}.webp`);
+    assert.deepEqual(getLiveMapArtwork(layer), {
+      image: `/tac-maps/${layout}.webp`, headquarters: `/live-maps/${layout}-hq.svg`, grid: true,
+    });
   }
+  assert.equal(getTacticalMapImageSrc({ map: { name: "LAKE BALATON" }, game_mode: "skirmish" }),
+    "/tac-maps/lakebalaton-skirmish.webp");
 });
 
 test("resolves every HLLV map from current and legacy map identifiers", () => {
@@ -48,7 +59,12 @@ test("each shipped map resolves to the matching live-map artwork", () => {
   for (const name of names.filter((file) => file.endsWith(".webp"))) {
     const id = name.slice(0, -5);
     const { image, headquarters, grid } = getLiveMapArtwork({ map: { id } });
-    if (id === "wdev_g") {
+    if (id === "lakebalaton" || id === "lakebalaton-skirmish") {
+      assert.equal(image, `/tac-maps/${name}`);
+      assert.equal(headquarters, `/live-maps/${id}-hq.svg`);
+      assert.ok(files.has(`${id}-hq.svg`));
+      assert.equal(grid, true);
+    } else if (id === "wdev_g") {
       assert.equal(image, "/tac-maps/wdev_g.webp");
       assert.equal(headquarters, null); // HQs are part of the prepared image.
       assert.equal(grid, false);

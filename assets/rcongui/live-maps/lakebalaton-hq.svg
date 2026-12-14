@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-100000 -100000 200000 200000" width="2000" height="2000">
+  <!-- BaseLineSectorSpawn roots in HLL world XY. Groups start at zero. -->
+  <defs>
+    <rect id="plate" x="-4800" y="-1900" width="9600" height="3800" rx="700" stroke="#fff" stroke-width="300"/>
+  </defs>
+  <g text-anchor="middle" font-family="Arial,sans-serif" font-weight="bold" font-size="2550" fill="#fff">
+    <g data-hq="axis-1" transform="translate(43500 -96300)">
+      <title>GER HQ 1</title>
+      <use href="#plate" fill="#902e28"/>
+      <text y="880">HQ 1</text>
+    </g>
+    <g data-hq="axis-2" transform="translate(-150 -95050)">
+      <title>GER HQ 2</title>
+      <use href="#plate" fill="#902e28"/>
+      <text y="880">HQ 2</text>
+    </g>
+    <g data-hq="axis-3" transform="translate(-42550 -94500)">
+      <title>GER HQ 3</title>
+      <use href="#plate" fill="#902e28"/>
+      <text y="880">HQ 3</text>
+    </g>
+    <g data-hq="allies-1" transform="translate(-41000 96500)">
+      <title>RUS HQ 1</title>
+      <use href="#plate" fill="#125580"/>
+      <text y="880">HQ 1</text>
+    </g>
+    <g data-hq="allies-2" transform="translate(-500 96500)">
+      <title>RUS HQ 2</title>
+      <use href="#plate" fill="#125580"/>
+      <text y="880">HQ 2</text>
+    </g>
+    <g data-hq="allies-3" transform="translate(39000 96500)">
+      <title>RUS HQ 3</title>
+      <use href="#plate" fill="#125580"/>
+      <text y="880">HQ 3</text>
+    </g>
+  </g>
+</svg>

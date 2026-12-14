@@ -67,7 +67,9 @@ def capture(api, server, previous, settings):
             or map_history.get("name") != layer_id or map_history.get("end") is not None):
         round_start = None
     round_id = f"{server}:{game}:{layer_id}:{round_start or 'unknown'}"
-    calibration = display_projection(game, map_data['map']['id'], settings["calibrations"])
+    calibration = display_projection(
+        game, map_data["map"]["id"], settings["calibrations"], game_mode=map_data.get("game_mode")
+    )
     scale = calibration["units_per_meter"] if calibration and calibration.get("verified") else None
     adapted = []
     for raw in raw_sample["players"][:200]:
