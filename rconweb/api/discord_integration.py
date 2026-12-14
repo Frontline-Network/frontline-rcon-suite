@@ -85,6 +85,7 @@ DEFAULT_AI_CONFIG = {
     "reports_enabled": False,
     "chat_enabled": False,
     "names_enabled": False,
+    "player_translation_enabled": False,
     "shadow_mode": True,
     "quality_opt_in": False,
     "provider": "api_key",
@@ -243,6 +244,7 @@ def _normalized_ai_config(raw_config: dict | None) -> dict:
             provider="api_key",
             chat_enabled=False,
             names_enabled=False,
+            player_translation_enabled=False,
         )
     return config
 
@@ -817,12 +819,15 @@ def _config_payload(data: dict) -> dict:
         "reports_enabled",
         "chat_enabled",
         "names_enabled",
+        "player_translation_enabled",
         "shadow_mode",
         "quality_opt_in",
         "provider",
         "ai_model",
         "player_name_model",
     }
+    if not isinstance(ai_config["player_translation_enabled"], bool):
+        raise ValueError("Invalid player translation setting")
     if set(ai_config) - allowed_ai_keys:
         raise ValueError("Unknown AI configuration field")
     if ai_config["provider"] not in AI_PROVIDERS:
@@ -894,6 +899,7 @@ def integration_detail(request):
             and (
                 integration.ai_config.get("chat_enabled")
                 or integration.ai_config.get("names_enabled")
+                or integration.ai_config.get("player_translation_enabled")
             )
             and not integration.ai_api_key_ciphertext
         ):

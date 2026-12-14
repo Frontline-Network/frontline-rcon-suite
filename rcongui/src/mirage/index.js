@@ -859,7 +859,7 @@ export function makeServer({ environment = "development" } = {}) {
           id: 1,
           title: "Regelhinweis",
           category: "MESSAGE",
-          message: "Bitte beachte die Serverregeln.",
+          content: "Bitte beachte die Serverregeln.",
         },
       ]));
       this.post("/post_player_comment", (schema, request) => {

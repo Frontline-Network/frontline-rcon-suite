@@ -47,6 +47,7 @@ from .db import Base, engine, session_dependency, migrate_incident_language
 from .discord_client import DiscordClient, render_message
 from .discord_http import DiscordHTTPPoolMiddleware, discord_http_lifespan
 from .voice_translation import build_translation_router
+from .player_translation import build_player_translation_router
 from . import player_panel
 from .models import (
     EventReceipt,
@@ -2282,3 +2283,6 @@ def player_notification(
 
 
 app.include_router(build_translation_router(_integration_for_capability, _check_rate_limit, session_dependency))
+app.include_router(
+    build_player_translation_router(_integration_for_capability, _check_rate_limit, session_dependency)
+)

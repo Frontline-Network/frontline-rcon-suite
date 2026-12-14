@@ -4,7 +4,7 @@ import { MenuItem, Select } from "@mui/material";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
-export const MessageField = ({ control, errors, setValue, ...props }) => {
+export const MessageField = ({ control, errors, setValue, onTemplate, original, reviewing, children }) => {
   const { t } = useTranslation();
   const templates = useTemplates("message");
   const [selectedTemplate, setSelectedTemplate] = useState("");
@@ -18,6 +18,7 @@ export const MessageField = ({ control, errors, setValue, ...props }) => {
     } else {
       const template = templates[value]
       setSelectedTemplate(String(value))
+      onTemplate?.();
       setValue('message', template.content, { shouldTouch: true })
     }
   }
@@ -27,14 +28,14 @@ export const MessageField = ({ control, errors, setValue, ...props }) => {
       <ControlledTextInput
         error={hasError}
         name={"message"}
-        label={t("fields.message")}
+        label={t(original ? "playerLanguages.original" : "fields.message")}
         control={control}
         rules={{ required: t("fields.messageRequired") }}
         helperText={
-          hasError ? error.message : t("fields.messageHelp")
+          hasError ? error.message : t(reviewing ? "playerLanguages.draft.review" : "fields.messageHelp")
         }
         multiline
-        minRows={5}
+        minRows={original ? 3 : 5}
         fullWidth
       />
       <Select
@@ -56,6 +57,7 @@ export const MessageField = ({ control, errors, setValue, ...props }) => {
           );
         })}
       </Select>
+      {children?.(templates)}
     </>
   );
 };

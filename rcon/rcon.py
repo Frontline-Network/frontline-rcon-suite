@@ -947,12 +947,20 @@ class Rcon(ServerCtl):
         by: str = "",
         save_message: bool = False,
         player_name: str | None = None,
+        reviewed_translation: bool = False,
     ) -> bool:
+        if not isinstance(reviewed_translation, bool) or (
+            reviewed_translation and (not isinstance(message, str) or not message.strip() or "\x00" in message)
+        ):
+            raise HLLCommandFailedError("Invalid reviewed translation")
         if save_message:
             from rcon.leadership_vote.storage import before_manual_action
 
             before_manual_action(player_id, by)
-        return self._send_player_message(player_id, message, by, save_message, player_name)
+        return self._send_player_message(
+            player_id, message, by, save_message, player_name,
+            reviewed_translation=reviewed_translation,
+        )
 
     def message_player_info(
         self,
@@ -975,9 +983,15 @@ class Rcon(ServerCtl):
         by: str,
         save_message: bool,
         player_name: str | None,
+        *,
+        reviewed_translation: bool = False,
     ) -> bool:
         from rcon.player_messages import localize_payload, render as render_player, dispatch
-        localized = localize_payload(player_id, message, ['MESSAGE','REASON'], player_name, by)
+        # A reviewed body might itself equal a different stored template. Keep
+        # headers, footers, dispatch, takeover and action history unchanged.
+        localized = message if reviewed_translation else localize_payload(
+            player_id, message, ['MESSAGE', 'REASON'], player_name, by
+        )
         message = str(localized)
         config = RconServerSettingsUserConfig.load_from_db()
         if config.message_enhancements.enabled:

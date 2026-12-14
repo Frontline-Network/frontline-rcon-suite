@@ -85,6 +85,42 @@ Incident-Schwelle und 0,70 als lokale Review-Schwelle; ein harter Regeltreffer
 überspringt die Risikoschwelle. Die produktive Freigabe dieser Quellen setzt im
 repräsentativen Eval mindestens 95 % Präzision bei Risiko >= 0,90 voraus.
 
+## Einzelne Spielernachrichten übersetzen
+
+Die Übersetzung ist standardmäßig ausgeschaltet. Der zentrale Dienst muss
+`POST /v1/player-message-translations` unterstützen. In einer aktiven
+HTTPS-Integration unter **Discord Report Bot → KI** den eigenen Anbieter und
+das Modell prüfen und **Einzelne Spielernachrichten auf Anfrage übersetzen**
+aktivieren. Der Schalter `ai_config.player_translation_enabled` ist unabhängig
+von Chat- und Namensprüfungen. Zum Abschalten genügt derselbe Schalter.
+
+Wer `api.can_message_players` besitzt, kann im Dialog für einen einzelnen
+Spieler **Übersetzen** wählen. Mit `api.can_view_player_profile` ist die
+Spielersprache vorbelegt, sonst Englisch. Eine andere Zielauswahl gilt nur für
+diese Nachricht. Vorlagen verwenden weiter ihre gespeicherten Varianten.
+Sammelnachrichten und Moderationsgründe bleiben unverändert.
+
+Erst der Klick auf **Übersetzen** übermittelt den eingegebenen Text und die
+Zielsprache über den zentralen Dienst an das konfigurierte Modell. CRCON fügt
+keine Spielerkennung, Namen oder Chatverläufe hinzu. Personenbezogene Angaben
+im Text selbst werden mitübertragen. Die Übertragung an den Dienst enthält
+außerdem Installations-ID, Authentifizierung, Modellauswahl und beim API-Modus
+den Kundenschlüssel. Die Vorschau legt keinen Nachrichtenverlauf an. Der
+Dienst erfasst technische Nutzungsdaten ohne Nachrichteninhalt. Für den
+Anbieter gelten die Bedingungen des verwendeten Kontos.
+
+Pro Installation stehen höchstens sechs Versuche pro Minute und 60 in einem
+gleitenden 24-Stunden-Fenster zur Verfügung, einschließlich fehlgeschlagener
+Modellaufrufe. Pro Versuch gelten 500 Zeichen Eingabe und ein Modellaufruf
+mit 18 Sekunden Zeitbudget. Der API-Modus begrenzt die Ausgabe auf 1024 Tokens.
+Das ist keine feste Preisobergrenze. Ein Anbieterwechsel erfolgt nie automatisch.
+
+Vor **Übersetzung senden** den bearbeitbaren Entwurf prüfen. Bei Fehlern
+oder Änderungen am Ausgangstext bleibt der Versand gesperrt, bis eine neue
+Vorschau vorliegt oder **Original verwenden** gewählt wird. Nur die bestätigte
+Nachricht durchläuft den üblichen Versand mit Kopf- und Fußzeile sowie Audit.
+Bei unbestätigter Zustellung zuerst den Empfang prüfen.
+
 ## Aktionssicherheit
 
 KI-Ausgaben sind immer editierbare Empfehlungen und führen nie selbst eine

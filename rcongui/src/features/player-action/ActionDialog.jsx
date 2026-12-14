@@ -63,6 +63,7 @@ export const ActionDialog = () => {
   const [success, setSuccess] = useState(false);
   const [confirmationStep, setConfirmationStep] = useState(false);
   const [recipientCount, setRecipientCount] = useState(0);
+  const [translationMode, setTranslationMode] = useState(null);
   const theme = useTheme();
   const compact = useMediaQuery(theme.breakpoints.down("md"));
   const { open, action, recipients } = state;
@@ -84,6 +85,7 @@ export const ActionDialog = () => {
     setLoading(false);
     setConfirmationStep(false);
     setRecipientCount(0);
+    setTranslationMode(null);
     closeDialog();
   };
 
@@ -166,7 +168,8 @@ export const ActionDialog = () => {
           </Typography>
           <ActionForm
             actionHandlers={actionHandlers}
-            locked={confirmationStep}
+            locked={confirmationStep || loading}
+            onTranslationChange={setTranslationMode}
             onRecipientCountChange={setRecipientCount}
             state={state}
           />
@@ -224,7 +227,7 @@ export const ActionDialog = () => {
           <Button
             variant={confirmationStep ? "contained" : "outlined"}
             color={isCritical ? "error" : "primary"}
-            disabled={loading || !recipients}
+            disabled={loading || !recipients || translationMode === "blocked"}
             onClick={handleConfirm}
             sx={{ flex: { xs: "1 1 100%", sm: "0 0 auto" }, minHeight: 44 }}
           >
@@ -234,6 +237,8 @@ export const ActionDialog = () => {
               ? t("actions.executeFinally")
               : needsSecondConfirmation
               ? t("common.continue")
+              : translationMode === "ready"
+              ? t("playerLanguages.draft.send")
               : action.submitLabelKey
               ? t(action.submitLabelKey)
               : t("common.confirm")}

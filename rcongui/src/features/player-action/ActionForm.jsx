@@ -2,7 +2,7 @@ import { Box, Button, Stack } from "@mui/material";
 import { useForm } from "react-hook-form";
 import { BadgeList } from "./BadgeList";
 import { useQueryClient } from "@tanstack/react-query";
-import { lazy, Suspense, useCallback, useEffect, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import PlayerSearchField from "@/components/form/custom/PlayerSearchField";
 import { executeQueued } from "./executionQueue.mjs";
@@ -35,6 +35,7 @@ export const ActionForm = ({
   actionHandlers,
   locked = false,
   onRecipientCountChange,
+  onTranslationChange,
 }) => {
   const { t } = useTranslation();
   const {
@@ -55,6 +56,28 @@ export const ActionForm = ({
     initRecipients(recipients)
   );
   const queryClient = useQueryClient();
+  const sending = useRef(false);
+  const [translation, setTranslation] = useState(null);
+  const draftMessage = formProps.watch("message");
+  const singleRecipient = recipientStates.length === 1 ? recipientStates[0].recipient : null;
+  const playerId = singleRecipient?.player_id ?? singleRecipient?.profile?.player_id;
+  const isMessage = action.safety?.command === "message_player";
+  const singleMessage = isMessage && !!playerId;
+  const current = singleMessage && translation?.playerId === playerId &&
+    translation.source === draftMessage;
+  const ready = current && translation.status === "ready" && !!translation.text.trim();
+  const mode = !translation ? null : ready ? "ready" : "blocked";
+
+  useEffect(() => {
+    onTranslationChange?.(mode);
+    return () => onTranslationChange?.(null);
+  }, [mode, onTranslationChange]);
+
+  useEffect(() => {
+    if (translation && !current && translation.status !== "stale") {
+      setTranslation({ status: "stale" });
+    }
+  }, [translation, current]);
 
   useEffect(() => {
     setRecipientStates(initRecipients(recipients));
@@ -66,6 +89,10 @@ export const ActionForm = ({
 
   const onSubmit = useCallback(
     async (data) => {
+      // Also guard implicit form submits and clicks in the same render.
+      if (sending.current || !recipientStates.length || mode === "blocked") return;
+      if (translation && data.message !== translation.source) return;
+      sending.current = true;
       const getPlayerId = (recipient) =>
         recipient.player_id ?? recipient?.profile?.player_id;
       let allSuccess = true;
@@ -85,6 +112,7 @@ export const ActionForm = ({
           player_id: steamIds[i],
           ...data,
           ...params,
+          ...(translation && { message: translation.text, reviewed_translation: true }),
         });
       }
       // Validate a reviewed group once, before any member is switched. The
@@ -93,6 +121,7 @@ export const ActionForm = ({
         await action.preflight?.(payloads);
       } catch (error) {
         setError(error);
+        sending.current = false;
         setLoading(false);
         return;
       }
@@ -105,8 +134,10 @@ export const ActionForm = ({
       );
       // Large message selections must not hit the game server all at once.
       // Actions without queue settings keep their existing parallel behavior.
+      // A timeout may already have delivered the reviewed text. Never replay it.
       const responses = action.execution
-        ? await executeQueued(payloads, action.execute, action.execution)
+        ? await executeQueued(payloads, action.execute,
+            singleMessage ? { ...action.execution, maxAttempts: 1 } : action.execution)
         : await Promise.allSettled(
             payloads.map((payload) => action.execute(payload))
           );
@@ -123,9 +154,9 @@ export const ActionForm = ({
         let result, player_id;
         // if fulfilled it also contains Response object as 'value` param
         if (response.status === "fulfilled" && response.value.ok) {
-          result = await response.value.json();
-          player_id = result.arguments.player_id;
-          if (!result.failed) {
+          result = await response.value.json().catch(() => null);
+          player_id = result?.arguments?.player_id;
+          if (result && !result.failed && (!singleMessage || (player_id === steamIds[0] && result.result))) {
             idsToStatus[player_id] = ACTION_STATUS.success;
             // invalidate the player profile query
             queryClient.invalidateQueries({
@@ -134,13 +165,14 @@ export const ActionForm = ({
           } else {
             allSuccess = false;
             idsToStatus[player_id] = ACTION_STATUS.error;
+            if (singleMessage) setError({ clientMessageKey: "playerLanguages.draft.unconfirmed" });
           }
           // otherwise it contains the error object as 'reason' param
         } else {
           allSuccess = false;
           // Change this if you want to obtain the message from the server
           // response.value = Response object
-          setError(response.reason);
+          setError(singleMessage ? { clientMessageKey: "playerLanguages.draft.unconfirmed" } : response.reason);
         }
       }
       // update UI
@@ -163,10 +195,14 @@ export const ActionForm = ({
         setSuccess(true);
         setLoading(false);
       } else {
+        sending.current = false;
         setLoading(false);
       }
     },
     [
+      mode,
+      singleMessage,
+      translation,
       action,
       params,
       queryClient,
@@ -197,8 +233,6 @@ export const ActionForm = ({
 
   const ActionFields = action.component;
   const draftReason = formProps.watch("reason");
-  const draftMessage = formProps.watch("message");
-  const singleRecipient = recipientStates.length === 1 ? recipientStates[0].recipient : null;
 
   return (
     <Stack spacing={1}>
@@ -221,8 +255,9 @@ export const ActionForm = ({
           disabled={locked}
           sx={{ border: 0, m: 0, minWidth: 0, p: 0 }}
         >
-          <ActionFields errors={errors} {...formProps} {...actionState} />
-          {singleRecipient && (draftReason || draftMessage) && <Suspense fallback={null}>
+          <ActionFields errors={errors} {...formProps} {...actionState}
+            {...(isMessage && { playerId, draftMessage, translation, setTranslation, locked })} />
+          {!isMessage && singleRecipient && (draftReason || draftMessage) && <Suspense fallback={null}>
             <LanguagePreview playerId={singleRecipient.player_id ?? singleRecipient.profile?.player_id}
               text={draftReason || draftMessage} category={draftReason ? "REASON" : "MESSAGE"} />
           </Suspense>}
@@ -231,7 +266,7 @@ export const ActionForm = ({
           ref={submitRef}
           type="submit"
           sx={{ display: submitRef && "none" }}
-          disabled={!recipientStates || recipientStates.length === 0}
+          disabled={mode === "blocked" || recipientStates.length === 0}
         >
           {t("common.submit")}
         </Button>
