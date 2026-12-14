@@ -140,6 +140,26 @@ test("the player log keeps both participants accessible on a small phone", async
   await expectNoHorizontalPageOverflow(page);
 });
 
+test("Aurora displays the current Lake Balaton layer on a phone", async ({
+  page,
+}) => {
+  const main = await openDemoPage(page, "/views/live", {
+    query: {
+      demo_hll_update22: "1",
+      demo_map: "lakebalaton_offensiveger_dusk",
+    },
+  });
+  const image = main.locator("[data-aurora-banner] img").first();
+  await expect(image).toHaveAttribute(
+    "src",
+    "/maps/lakebalaton-offensiveger-dusk.webp"
+  );
+  await expect
+    .poll(() => image.evaluate((img) => img.naturalWidth))
+    .toBeGreaterThan(0);
+  await expectNoHorizontalPageOverflow(page);
+});
+
 test("a map selection is only a draft until the switch is confirmed", async ({
   page,
 }) => {

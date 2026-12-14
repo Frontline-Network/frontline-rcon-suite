@@ -42,6 +42,7 @@ export default function CalibrationPanel({ frame, mutation, t }) {
       path: "calibration",
       data: {
         map_id: frame.map.map.id,
+        game_mode: frame.map.game_mode,
         source,
         units_per_meter: Number(scale),
         anchors: mapped.slice(0, 3),

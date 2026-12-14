@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 
 const version = process.env.RELEASE_VERSION;
-test.skip(!["v0.9.44", "v0.9.45"].includes(version), "published image-pair language contract");
+test.skip(!["v0.9.44", "v0.9.45", "v0.9.46"].includes(version), "published image-pair language contract");
 
 const labels = {
   en: {
@@ -29,13 +29,15 @@ async function expectCatalog(page, language) {
   await expect(page.getByText(text.installed, { exact: true })).toBeVisible();
   await expect(page.locator("#release-heading")).toContainText(version);
   const article = page.getByRole("article");
-  const headings = version === "v0.9.45"
-    ? ["Translate a message to one player", "Traduire un message individuel"]
-    : ["Player records in French and English", "Dossier du joueur en français et en anglais"];
+  const headings = {
+    "v0.9.44": ["Player records in French and English", "Dossier du joueur en français et en anglais"],
+    "v0.9.45": ["Translate a message to one player", "Traduire un message individuel"],
+    "v0.9.46": ["Lake Balaton maps and previews", "Cartes et aperçus du lac Balaton"],
+  }[version];
   for (const title of headings) {
     await expect(article.getByRole("heading", { name: title, exact: true })).toBeVisible();
   }
-  await expect(article).toContainText("PLAYER_EVIDENCE_ENABLED=false");
+  await expect(article).toContainText(version === "v0.9.46" ? "p261214scan01" : "PLAYER_EVIDENCE_ENABLED=false");
   await expect(page.getByRole("dialog")).toHaveCount(0);
 }
 

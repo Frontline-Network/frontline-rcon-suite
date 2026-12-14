@@ -363,9 +363,12 @@ class Layer(pydantic.BaseModel):
     @pydantic.computed_field
     @property
     def image_name(self) -> str:
-        # Update 22 IDs are announced before the official artwork is available.
-        if self.map.id == "lakebalaton":
-            return "unknown.webp"
+        if self.map.id == "lakebalaton" and self.game_mode != GameMode.WARFARE:
+            return self.id.lower().replace("_", "-") + ".webp"
+        if self.game_mode == GameMode.CONQUEST and self.map.id in {
+            "hill400", "utahbeach", "smolensk", "tobruk", "kharkov",
+        }:
+            return f"{self.map.id}-conquest-day.webp"
         return f"{self.map.id}-{self.environment.value}.webp".lower()
 
 
@@ -585,12 +588,12 @@ MAPS = {
         Map(
             id="lakebalaton",
             name="LAKE BALATON",
-            tag="",  # No official RCON map tag has been supplied yet.
+            tag="BLT",
             pretty_name="Lake Balaton",
             shortname="Balaton",
             allies=Faction(name=FactionName.RUS.value, team=Team.ALLIES),
             axis=Faction(name=FactionName.GER.value, team=Team.AXIS),
-            orientation=Orientation.UNKNOWN,
+            orientation=Orientation.VERTICAL,
         ),
     )
 }

@@ -1,6 +1,7 @@
 import copy
 import json
 import os
+import sys
 import time
 from contextlib import contextmanager
 from types import SimpleNamespace
@@ -86,6 +87,28 @@ def test_map_right_is_required_even_for_monitor_or_case_admin(request_api):
     assert request_api(api.capabilities, perms=[api.VIEW]).status_code == 200
     assert request_api(api.settings, "POST", {"enabled": True}, [api.VIEW]).status_code == 403
     assert request_api(api.monitors, "DELETE", {"player_id": "a"}, [api.VIEW]).status_code == 403
+
+
+def test_balaton_calibration_saves_each_layout_independently(request_api, monkeypatch):
+    from rcon.game.hll.profile import HLL_PROFILE
+    from rcon.live_map.projections import display_projection
+
+    rcon = SimpleNamespace(game_profile=HLL_PROFILE, config=SimpleNamespace(game=HLL_PROFILE.game))
+    monkeypatch.setitem(sys.modules, "api.views", SimpleNamespace(rcon_api=rcon))
+    for mode, extent in (("warfare", 100000), ("skirmish", 69632)):
+        points = [
+            {"x": x * extent, "y": y * extent, "u": .5 + x / 2, "v": .5 + y / 2}
+            for x, y in ((-1, -1), (1, -1), (0, 1), (0, 0), (.5, .25))
+        ]
+        response = request_api(api.calibration, "POST", {
+            "map_id": "lakebalaton", "game_mode": mode, "units_per_meter": 100,
+            "anchors": points[:3], "checks": points[3:], "source": mode,
+        }, [api.VIEW, api.MANAGE])
+        assert response.status_code == 200
+    saved = storage.get_settings(1)["calibrations"]
+    assert set(saved) == {"hll:lakebalaton", "hll:lakebalaton-skirmish"}
+    for mode in ("warfare", "skirmish"):
+        assert display_projection("hll", "lakebalaton", saved, game_mode=mode)["source"] == mode
 
 
 def test_switches_default_off_and_accept_only_explicit_booleans(request_api):

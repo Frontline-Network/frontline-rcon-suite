@@ -435,7 +435,7 @@ const de = {
         offensive: "Offensive",
         conquest: "Eroberung (Conquest)",
         domination: "Vorherrschaft",
-        skirmish: "Geplänkel",
+        skirmish: "Skirmish",
         control: "Kontrolle",
       },
       factions: {
@@ -1380,7 +1380,7 @@ const de = {
     noMaps: "Keine Karten gefunden",
     adjustFilters: "Passe Suche oder Filter an.",
     unsupportedMode: "Nicht unterstützter Spielmodus",
-    objectivesSkirmish: "Sektoren können im Geplänkel-Modus nicht geändert werden.",
+    objectivesSkirmish: "Im Modus Skirmish können die Sektoren nicht geändert werden.",
     rotationShuffle: "Kartenrotation mischen",
     rotationShuffleDescription: "Mischt die Kartenrotation bei jedem Durchlauf zufällig.",
     rotationShuffleUpdated: "Kartenrotation wird nun {{state}} gemischt.",

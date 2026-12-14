@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { test, expect } from "@playwright/test";
 
 const version = process.env.RELEASE_VERSION;
-test.skip(!["v0.9.41", "v0.9.42", "v0.9.43", "v0.9.44", "v0.9.45"].includes(version), "final image pair release-notes contract");
+test.skip(!["v0.9.41", "v0.9.42", "v0.9.43", "v0.9.44", "v0.9.45", "v0.9.46"].includes(version), "final image pair release-notes contract");
 
 test("matching final images expose the complete reviewed release notes privately", async ({ page, context }) => {
   const endpoint = `/api/get_update_channel?frontend_version=${version}`;
@@ -32,8 +32,25 @@ test("matching final images expose the complete reviewed release notes privately
   for (const [, title] of reviewed.matchAll(/^#{2,3} (.+)$/gm)) {
     await expect(article.getByRole("heading", { name: title, exact: true })).toBeVisible();
   }
-  await expect(article).toContainText("PLAYER_EVIDENCE_ENABLED=false");
-  await expect(article).toContainText("p261208evidence01");
+  if (version === "v0.9.46") {
+    await expect(article).toContainText("p261214scan01");
+    await expect(article).toContainText("Skirmish");
+    for (const [layout, count, size] of [["lakebalaton", 6, 4340], ["lakebalaton-skirmish", 4, 4096]]) {
+      const dimensions = await page.evaluate(async (name) => {
+        const img = new Image();
+        img.src = `/tac-maps/${name}.webp`;
+        await img.decode();
+        return [img.naturalWidth, img.naturalHeight];
+      }, layout);
+      expect(dimensions).toEqual([size, size]);
+      const hq = await context.request.get(`/live-maps/${layout}-hq.svg`);
+      expect(hq.status()).toBe(200);
+      expect((await hq.text()).match(/data-hq=/g)).toHaveLength(count);
+    }
+  } else {
+    await expect(article).toContainText("PLAYER_EVIDENCE_ENABLED=false");
+    await expect(article).toContainText("p261208evidence01");
+  }
   if (["v0.9.42", "v0.9.43", "v0.9.44", "v0.9.45"].includes(version)) {
     await expect(article).toContainText("p261209round01");
   }

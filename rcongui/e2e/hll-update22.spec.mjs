@@ -4,10 +4,11 @@ import layers from '../src/mirage/fixtures/hll-update22-layers.json' with { type
 
 const query = { demo_hll_update22: '1' };
 
-test('all announced HLL layers are searchable and selectable in the rotation with intact IDs and loaded placeholders', async ({ page }) => {
+test('all Update 22 layers show their own artwork and intact IDs in rotation', async ({ page }) => {
   const errors = collectRuntimeErrors(page);
   await openDemoPage(page, '/settings/maps/rotation', { query });
   const catalog = page.getByTestId('rotation-map-catalog');
+  await expect(catalog).toBeVisible();
   const backend = await page.evaluate(async () => (await (await fetch('/api/get_maps')).json()).result);
   expect(backend.map(layer => layer.id)).toEqual(layers.map(layer => layer.id));
   const search = page.getByRole('textbox').first();
@@ -17,6 +18,8 @@ test('all announced HLL layers are searchable and selectable in the rotation wit
     await expect(row).toHaveCount(1);
     await expect(row).toContainText(layer.map.pretty_name);
     const image = row.locator('img');
+    await expect(image).toHaveAttribute('src', new RegExp('/' + layer.image_name + '$'));
+    if (layer.game_mode === 'skirmish') await expect(row.getByText('Skirmish', { exact: true })).toBeVisible();
     await expect.poll(() => image.evaluate(img => img.complete && img.naturalWidth > 0)).toBe(true);
   }
   await search.fill('KHA_L_1943_Conquest_Day');
@@ -42,14 +45,50 @@ test('Lake Balaton offensive and Conquest variants can enter the vote pool on a 
   expect(errors).toEqual([]);
 });
 
-test('unconfirmed Lake Balaton objective geometry stays safely unavailable without broken artwork', async ({ page }) => {
+test('Lake Balaton objectives use the large map and a vertical sector grid', async ({ page }) => {
   const errors = collectRuntimeErrors(page);
   await openDemoPage(page, '/settings/maps/objectives', { query });
-  await expect(page.getByText('Die Kartenausrichtung und Taktikkarte sind für diese neue Karte noch nicht bestätigt.', { exact: false })).toBeVisible();
-  await expect(page.getByTestId('objective-tactical-map')).toHaveCount(0);
-  await expect(page.getByRole('button', { name: /Anwenden|Bestätigen/ })).toHaveCount(0);
+  const map = page.getByTestId('objective-tactical-map');
+  await expect(map.locator('img')).toHaveAttribute('src', '/tac-maps/lakebalaton.webp');
+  await expect.poll(() => map.locator('img').evaluate(img => img.naturalWidth)).toBe(4340);
+  await expect(map.getByRole('button')).toHaveCount(25);
+  await expect(map.getByRole('button').nth(0)).toBeDisabled();
+  await expect(map.getByRole('button').nth(1)).toBeEnabled();
+  await expect(map.getByRole('button').nth(4)).toBeDisabled();
   expect(errors).toEqual([]);
 });
+
+test('Skirmish retains its German name and disables objective editing', async ({ page }) => {
+  await openDemoPage(page, '/settings/maps/objectives', {
+    query: { ...query, demo_map: 'lakebalaton_skirmish_day' },
+  });
+  await expect(page.getByText('Im Modus Skirmish können die Sektoren nicht geändert werden.')).toBeVisible();
+  await expect(page.getByTestId('objective-tactical-map')).toHaveCount(0);
+});
+
+for (const [layer, layout, count] of [
+  ['lakebalaton_warfare_dawn', 'lakebalaton', 6],
+  ['lakebalaton_skirmish_day', 'lakebalaton-skirmish', 4],
+]) {
+  test(`live map uses the matching Lake Balaton HQ overlay for ${layer}`, async ({ page }) => {
+    const errors = collectRuntimeErrors(page);
+    await openDemoPage(page, '/views/live-map', { query: { tacticalHllMap: layer } });
+    await expect(page.getByTestId('player-map-marker')).toHaveCount(100);
+    await expect(page.getByTestId('live-map-grid').locator('text')).toHaveCount(20);
+    const hq = `/live-maps/${layout}-hq.svg`;
+    for (const src of [`/tac-maps/${layout}.webp`, hq]) {
+      await expect(page.locator(`svg image[href="${src}"]`)).toHaveCount(1);
+      await page.evaluate(async (url) => {
+        const img = new Image();
+        img.src = url;
+        await img.decode();
+      }, src);
+    }
+    expect((await (await page.request.get(hq)).text()).match(/data-hq=/g)).toHaveLength(count);
+    await expectNoHorizontalPageOverflow(page);
+    expect(errors).toEqual([]);
+  });
+}
 
 test('confirmed existing map geometry retains the objective picker', async ({ page }) => {
   const errors = collectRuntimeErrors(page);

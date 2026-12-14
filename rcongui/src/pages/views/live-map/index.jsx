@@ -1043,7 +1043,7 @@ export default function LiveMapPage() {
           />
           {canManage && replay === null && current && (
             <CalibrationPanel
-              key={current.map?.map?.id}
+              key={current.map?.id ?? current.map?.map?.id}
               frame={current}
               mutation={mutation}
               t={t}

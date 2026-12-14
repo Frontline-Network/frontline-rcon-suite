@@ -1,5 +1,7 @@
 """A useful display projection must never masquerade as metric evidence."""
 import copy
+import re
+import xml.etree.ElementTree as ET
 from types import SimpleNamespace
 from pathlib import Path
 
@@ -9,7 +11,7 @@ from rcon.game.hllv.profile import HLLV_PROFILE
 from rcon.game.hll.profile import HLL_PROFILE
 from rcon.live_map import service, storage
 from rcon.live_map.domain import project, segment_break
-from rcon.live_map.projections import HLL_DISPLAY_MAPS, display_projection, projection_ready
+from rcon.live_map.projections import BALATON_WIDTHS, HLL_DISPLAY_MAPS, display_projection, projection_ready
 
 
 def test_field_frame_is_display_only_and_does_not_spread_to_unknown_maps():
@@ -49,7 +51,9 @@ def test_existing_operator_calibration_is_preserved_and_not_mutated():
 
 def test_hll_display_allowlist_matches_all_shipped_hll_tactical_images():
     images = Path(__file__).resolve().parents[1] / "assets/images/tac-maps"
-    assert HLL_DISPLAY_MAPS == {p.stem for p in images.glob("*.webp") if not p.stem.startswith("wdev_")}
+    assert HLL_DISPLAY_MAPS | set(BALATON_WIDTHS) == {
+        p.stem for p in images.glob("*.webp") if not p.stem.startswith("wdev_")
+    }
 
 
 @pytest.mark.parametrize("map_id", sorted(HLL_DISPLAY_MAPS))
@@ -70,6 +74,63 @@ def test_hll_display_enabled_but_does_not_invent_metric_verification(map_id):
 
 def test_unknown_hll_maps_stay_unmapped():
     assert display_projection("hll", "future_map", {}) is None
+
+
+@pytest.mark.parametrize("mode,layout,half,positions", [
+    ("warfare", "lakebalaton", 100000, {
+        "axis-1": (43500, -96300), "axis-2": (-150, -95050), "axis-3": (-42550, -94500),
+        "allies-1": (-41000, 96500), "allies-2": (-500, 96500), "allies-3": (39000, 96500),
+    }),
+    ("skirmish", "lakebalaton-skirmish", 69632, {
+        "axis-1": (-36025, -66777), "axis-2": (35060, -65760),
+        "allies-1": (-40790, 60000), "allies-2": (35390, 60000),
+    }),
+])
+def test_balaton_spawn_roots_align_with_hq_overlay_and_live_projection(mode, layout, half, positions):
+    p = display_projection("hll", "lakebalaton", {}, game_mode=mode)
+    assert projection_ready(p) and not p["verified"]
+    assert p["units_per_meter"] is p["max_error_m"] is None
+    assert project({"x": 0, "y": 0}, p) == {"x": .5, "y": .5}
+    assert project({"x": -half, "y": half}, p) == {"x": 0, "y": 1}
+    assert project({"x": half + 1, "y": 0}, p) is None
+    assert display_projection("hllv", "lakebalaton", {}, game_mode=mode) is None
+    svg = Path(__file__).resolve().parents[1] / "assets/rcongui/live-maps" / f"{layout}-hq.svg"
+    root = ET.parse(svg).getroot()
+    left, top, width, height = map(int, root.attrib["viewBox"].split())
+    markers = {g.attrib["data-hq"]: g for g in root.findall(".//*[@data-hq]")}
+    assert markers.keys() == positions.keys()
+    for label, (x, y) in positions.items():
+        transform = markers[label].attrib["transform"]
+        sx, sy = map(int, re.match(r"translate\((-?\d+) (-?\d+)\)", transform).groups())
+        uv = project({"x": x, "y": y}, p)
+        assert uv == pytest.approx({"x": (sx - left) / width, "y": (sy - top) / height})
+        assert (uv["y"] < .1) if label.startswith("axis") else (uv["y"] > .9)
+
+
+def test_balaton_layout_calibrations_are_independent():
+    settings = {"hll:lakebalaton": {"verified": False}}
+    for mode in ("warfare", "offensive", "conquest"):
+        assert display_projection("hll", "lakebalaton", settings, game_mode=mode) == {"verified": False}
+    assert projection_ready(display_projection("hll", "lakebalaton", settings, game_mode="skirmish"))
+    settings["hll:lakebalaton-skirmish"] = {"verified": True, "units_per_meter": 100}
+    assert display_projection("hll", "lakebalaton", settings, game_mode="skirmish") == settings["hll:lakebalaton-skirmish"]
+
+
+def test_live_capture_switches_to_balaton_skirmish_extent(monkeypatch):
+    layer = HLL_PROFILE.parse_layer("lakebalaton_skirmish_day").model_dump()
+    history = {"name": layer["id"], "start": 900, "end": None}
+    monkeypatch.setattr("rcon.utils.MapsHistory", lambda: SimpleNamespace(get_current_map=lambda: history))
+    monkeypatch.setattr(service, "session_ids", lambda server, ids: {})
+    raw = {"iD": "76561198000000001", "Name": "fixture", "Team": 1, "Platoon": "Alfa",
+           "Role": 0, "Stats": {"Deaths": 0}, "WorldPosition": {"X": -34816, "Y": 34816, "Z": 2}}
+    api = SimpleNamespace(
+        config=SimpleNamespace(game=HLL_PROFILE.game), game_profile=HLL_PROFILE,
+        get_gamestate=lambda: {"current_map": layer},
+        get_raw_player_snapshot=lambda: {"captured_at": 1000, "players": [raw]},
+    )
+    frame = service.capture(api, 1, None, storage.DEFAULT_SETTINGS)
+    assert frame["players"][0]["map_position"] == {"x": .25, "y": .75}
+    assert frame["players"][0]["position_m"] is None
 
 
 @pytest.mark.parametrize("world, grid", [
@@ -96,7 +157,7 @@ def test_preview_traces_cut_missing_positions_deaths_jumps_and_time_gaps():
 
 
 @pytest.mark.parametrize("profile,map_id", [(HLLV_PROFILE, f"WDEV_{letter}") for letter in "ABCDEF"]
-                         + [(HLL_PROFILE, map_id) for map_id in sorted(HLL_DISPLAY_MAPS)])
+                         + [(HLL_PROFILE, map_id) for map_id in sorted(HLL_DISPLAY_MAPS | {"lakebalaton"})])
 def test_bulk_capture_maps_100_players_without_metric_monitor_positions(monkeypatch, profile, map_id):
     monkeypatch.setattr("rcon.utils.MapsHistory", lambda: SimpleNamespace(get_current_map=lambda: {"name": "layer", "start": 900, "end": None}))
     monkeypatch.setattr(service, "session_ids", lambda server, ids: {p: "s" for p in ids})
