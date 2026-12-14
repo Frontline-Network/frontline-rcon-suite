@@ -57,7 +57,14 @@ test("profile sections switch by touch and retain the correct player", async ({
   });
   await choose(page, button(main, /Bereiche der Spielerakte/), "Beweise");
   await expect(page).toHaveURL(/\/76561198000000001\/evidence/);
-  await expect(main.getByText("Beweissammlung", { exact: true })).toBeVisible();
+  await expect(
+    main.getByRole("heading", { name: "Beweise", level: 1 })
+  ).toBeVisible();
+  await expect(
+    main
+      .getByTestId("evidence-collection")
+      .getByRole("textbox", { name: "Belege suchen" })
+  ).toBeVisible();
 });
 
 test("record selection and advanced filters are separate from opening the profile", async ({
@@ -100,6 +107,64 @@ test("live statistics on a narrow phone allow selection and player inspection", 
   await expectNoHorizontalPageOverflow(page);
 });
 
+test("the password visibility button does not submit the form", async ({
+  page,
+}) => {
+  await page.goto("/login?demo_auth=anonymous");
+  const password = page.locator("#password");
+  await password.fill("demo");
+  await button(page, "Passwort · Anzeigen").tap();
+  await expect(password).toHaveAttribute("type", "text");
+  await button(page, "Passwort · Ausblenden").tap();
+  await expect(password).toHaveAttribute("type", "password");
+  await expect(password).toHaveValue("demo");
+  await expect(page).toHaveURL(/\/login/);
+});
+
+test("the player log keeps both participants accessible on a small phone", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 670 });
+  const main = await openDemoPage(
+    page,
+    "/records/players/76561198000000001/logs"
+  );
+  const entry = main
+    .getByRole("article")
+    .filter({ hasText: "FLN_Falcon" })
+    .first();
+  const players = entry.getByTestId("game-log-player-action-trigger");
+  await expect(players).toHaveCount(2);
+  await expect(players.first()).toHaveText("FLN_Falcon");
+  await expect(players.last()).toHaveText("FLN_Raven");
+  await expectNoHorizontalPageOverflow(page);
+});
+
+test("a map selection is only a draft until the switch is confirmed", async ({
+  page,
+}) => {
+  const main = await openDemoPage(page, "/settings/maps/change");
+  const posts = [];
+  page.on("request", (req) => {
+    if (req.method() === "POST" && /map/i.test(req.url()))
+      posts.push(req.url());
+  });
+  const choice = main
+    .locator(".wardogs-map-catalog button[aria-pressed]")
+    .filter({ hasText: "Carentan" })
+    .first();
+  await choice.tap();
+  await expect(choice).toHaveAttribute("aria-pressed", "true");
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toBeHidden();
+  await button(main, /Wechsel prüfen/).tap();
+  await expect(dialog).toContainText("Carentan");
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expectNoHorizontalPageOverflow(page);
+  expect(posts).toEqual([]);
+});
+
 test("map sections fit narrow phones and link to their settings", async ({
   page,
 }) => {
@@ -140,7 +205,9 @@ test("rule summary and section menu preserve edits without submitting", async ({
   await expect(summary).toHaveAttribute("aria-expanded", "true");
   await summary.tap();
   const value = main.locator('input[type="number"]').first();
-  await value.fill("28");
+  await value.fill("27");
+  await button(main, /\+$/).first().tap();
+  await expect(value).toHaveValue("28");
   const picker = main
     .locator('button[aria-haspopup="dialog"]')
     .filter({ hasText: "Startbedingung" })

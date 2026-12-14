@@ -247,6 +247,8 @@ const PlayersTable = ({
             sx={{
               display: "grid",
               gridTemplateColumns: "repeat(3,1fr)",
+              padding: "3px",
+              gap: "3px",
               border: "1px solid",
               borderColor: "divider",
               borderRadius: "10px",

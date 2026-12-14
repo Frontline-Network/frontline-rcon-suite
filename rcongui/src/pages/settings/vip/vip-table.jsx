@@ -1,3 +1,4 @@
+import PlayerInitials from "@/components/shared/PlayerInitials";
 import useAuroraPhone from "@/hooks/useAuroraPhone";
 import { memo, useMemo, useState } from "react";
 import {
@@ -168,6 +169,7 @@ const VipMobileRow = ({
   openProfile,
 }) => {
   const { t } = useTranslation();
+  const phone = useAuroraPhone();
   const vip = row.original;
 
   return (
@@ -178,7 +180,31 @@ const VipMobileRow = ({
         bgcolor: row.getIsExpanded() ? "action.selected" : "transparent",
       }}
     >
-      <Stack direction="row" alignItems="center" gap={1} sx={{ p: 1 }}>
+      <Stack
+        direction="row"
+        alignItems="center"
+        gap={1}
+        sx={{
+          p: 1,
+          ...(phone && {
+            display: "grid",
+            gridTemplateColumns: "36px 42px minmax(0,1fr) 44px",
+            p: 0.5,
+            gap: 0.6,
+            "& > :last-child": { gridColumn: 4, gridRow: "1/3" },
+            "& > :nth-child(4)": {
+              gridColumn: "3",
+              maxWidth: "100%",
+              justifySelf: "start",
+            },
+            "& > :nth-child(3) button": {
+              minHeight: 36,
+              fontSize: 16,
+              fontWeight: 700,
+            },
+          }),
+        }}
+      >
         <Checkbox
           checked={row.getIsSelected()}
           onChange={row.getToggleSelectedHandler()}
@@ -188,6 +214,7 @@ const VipMobileRow = ({
           }}
           sx={{ p: 0.75 }}
         />
+        {phone && <PlayerInitials player={vip} />}
         <Box minWidth={0} flex={1}>
           <Typography
             component="button"

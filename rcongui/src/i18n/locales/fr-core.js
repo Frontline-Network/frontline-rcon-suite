@@ -1,6 +1,9 @@
 // Human-reviewed core navigation, authentication and connection messages.
 export const frenchCore = {
   login: {
+    mobileIntro: "Utilisez votre compte Frontline.",
+    userHint: "Saisissez votre identifiant",
+    passwordHint: "Saisissez votre mot de passe",
     title: "Connexion",
     documentTitle: "Frontline Network · Connexion",
     eyebrow: "Gestion Frontline",

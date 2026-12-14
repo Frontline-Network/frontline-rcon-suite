@@ -114,12 +114,16 @@ test("keeps the login form keyboard-operable", async ({ page }) => {
   });
 
   const username = page.getByLabel("Benutzername");
-  const password = page.getByLabel("Passwort");
+  const password = page.getByLabel("Passwort", { exact: true });
   const submit = page.getByRole("button", { name: "Anmelden" });
 
   await username.focus();
   await page.keyboard.press("Tab");
   await expect(password).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("button", { name: "Passwort · Anzeigen" })).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("link", { name: "Passwort vergessen?" })).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(submit).toBeFocused();
   await page.keyboard.press("Enter");

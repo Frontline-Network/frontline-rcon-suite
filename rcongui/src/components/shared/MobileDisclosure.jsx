@@ -8,12 +8,13 @@ import { useTranslation } from "react-i18next";
 export default function MobileDisclosure({
   label,
   active = 0,
+  defaultExpanded = false,
   icon,
   children,
 }) {
   const { t } = useTranslation();
   const mobile = useAuroraPhone();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(defaultExpanded);
   const id = useId();
   return (
     <>

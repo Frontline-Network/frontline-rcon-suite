@@ -1,3 +1,6 @@
+import MobileHeading from "@/components/shared/MobileHeading";
+import { PhoneMetrics } from "@/components/shared/PhoneControls";
+import MobileDisclosure from "@/components/shared/MobileDisclosure";
 import useAuroraPhone from "@/hooks/useAuroraPhone";
 import MobileSectionPicker from "@/components/shared/MobileSectionPicker";
 import { useCallback, useMemo, useState } from "react";
@@ -302,6 +305,7 @@ export const MatchDossier = ({
   serverNumber,
 }) => {
   const { t } = useTranslation();
+  const phone = useAuroraPhone();
   const [imageFailed, setImageFailed] = useState(false);
   const startValue = dayjs(start);
   const endValue = dayjs(end);
@@ -334,7 +338,7 @@ export const MatchDossier = ({
         sx={{ minHeight: 34, px: 1 }}
       >
         <Typography
-          component="h1"
+          component={phone ? "h2" : "h1"}
           id="completed-game-heading"
           variant="overline"
           color="primary.main"
@@ -653,6 +657,7 @@ export const GameTable = ({ playerStats, columns }) => {
 
 const CompletedGamePage = () => {
   const { t } = useTranslation();
+  const phone = useAuroraPhone();
   const { gameId } = useParams();
   const { data, isLoading, error, isFetching, refetch } = useQuery({
     ...gameQueryOptions.detail(gameId),
@@ -726,22 +731,49 @@ const CompletedGamePage = () => {
       }}
     >
       <Stack gap={1.5}>
-        <Stack direction="row" justifyContent="flex-end">
-          {refresh}
-        </Stack>
+        {phone ? (
+          <>
+            <MobileHeading
+              title={
+                data.map?.map?.pretty_name ||
+                data.map?.pretty_name ||
+                t("stats.gameDetails.completedGame")
+              }
+              trailing={refresh}
+            />
+            <PhoneMetrics
+              items={[
+                [t("mobileLive.allies"), data.result?.allied],
+                [
+                  t("mobileLive.timeLabel"),
+                  data.start && data.end
+                    ? dayjs(data.end).diff(dayjs(data.start), "minute") + " min"
+                    : "–",
+                ],
+                [t("mobileLive.axis"), data.result?.axis],
+              ]}
+            />
+          </>
+        ) : (
+          <Stack direction="row" justifyContent="flex-end">
+            {refresh}
+          </Stack>
+        )}
         {error && (
           <Alert severity="warning">
             {t("stats.gameDetails.loadError", { message: error.message })}
           </Alert>
         )}
-        <MatchDossier
-          mapLayer={data.map}
-          result={data.result}
-          start={data.start}
-          end={data.end}
-          id={data.id}
-          serverNumber={data.server_number}
-        />
+        <MobileDisclosure label={t("mobileLive.match")}>
+          <MatchDossier
+            mapLayer={data.map}
+            result={data.result}
+            start={data.start}
+            end={data.end}
+            id={data.id}
+            serverNumber={data.server_number}
+          />
+        </MobileDisclosure>
         <PerformanceMatrix playerStats={playerStats} />
         <GameTable playerStats={playerStats} columns={columns} />
       </Stack>

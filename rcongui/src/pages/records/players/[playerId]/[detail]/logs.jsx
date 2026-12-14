@@ -1,3 +1,4 @@
+import useAuroraPhone from "@/hooks/useAuroraPhone";
 import MobileDisclosure from "@/components/shared/MobileDisclosure";
 import { createFilterOptions } from '@mui/material/Autocomplete';
 import { logEventLabel } from '@/utils/log-event-label';
@@ -28,6 +29,7 @@ import { TablePagination } from "@/components/table/TablePagination";
 import { DebouncedSearchInput } from "@/components/shared/DebouncedSearchInput";
 import LiveLogsTable from "@/components/live-logs/LiveLogsTable";
 import {
+  flexRender,
   getCoreRowModel,
   getPaginationRowModel,
   getSortedRowModel,
@@ -72,7 +74,44 @@ export const loader = async ({ request, params }) => {
   return { logs: response.result };
 };
 
+function PhoneLogList({ table }) {
+  const { t } = useTranslation();
+  const time = table.getColumn("event_time");
+  const rows = table.getRowModel().rows;
+  return (
+    <Box>
+      <Button onClick={time.getToggleSortingHandler()} sx={{ minHeight: 44 }}>
+        {t("views.table.time")} {time.getIsSorted() === "asc" ? "↑" : time.getIsSorted() ? "↓" : "↕"}
+      </Button>
+      {!rows.length && <Box sx={{ p: 2 }}>{t("common.noResults")}</Box>}
+      {rows.map((row) => {
+        const cells = Object.fromEntries(row.getVisibleCells().map((cell) => [cell.column.id, cell]));
+        const render = (key) => {
+          const cell = cells[key];
+          return cell && flexRender(cell.column.columnDef.cell, cell.getContext());
+        };
+        return (
+          <Box component="article" key={row.id} sx={{ py: 1.5, borderTop: "1px solid", borderColor: "divider", overflowWrap: "anywhere" }}>
+            <Stack direction="row" useFlexGap flexWrap="wrap" alignItems="center" justifyContent="space-between" gap={1}>
+              {render("type")}
+              <Box color="text.secondary" sx={{ fontSize: 13 }}>{render("event_time")}</Box>
+            </Stack>
+            <Stack direction="row" useFlexGap gap={1} alignItems="center" flexWrap="wrap"
+              sx={{ "& button": { minHeight: 44, whiteSpace: "normal", fontSize: 16, maxWidth: "100%" } }}>
+              {render("player1_name")}
+              {row.original.player2_name && <span aria-hidden>→</span>}
+              {render("player2_name")}
+            </Stack>
+            {row.original.content && <Box sx={{ fontSize: 15 }}>{render("content")}</Box>}
+          </Box>
+        );
+      })}
+    </Box>
+  );
+}
+
 export default function PlayerLogs() {
+  const phone = useAuroraPhone();
   const { t } = useTranslation();
   const { logs: initialLogs } = useLoaderData();
   const { profile } = useOutletContext();
@@ -363,8 +402,8 @@ export default function PlayerLogs() {
               sx={{ maxWidth: (theme) => theme.breakpoints.values.sm }}
             />
             <Box sx={{ flexGrow: 1 }} />
-            <TablePagination table={table} />
-            <Divider flexItem orientation="vertical" />
+            {!phone && <TablePagination table={table} />}
+            {!phone && <Divider flexItem orientation="vertical" />}
             <Button
               size="small"
               variant="contained"
@@ -375,14 +414,14 @@ export default function PlayerLogs() {
               {t("records.gameLogs.download")}
             </Button>
           </TableToolbar>
-          <LiveLogsTable
+          {phone ? <PhoneLogList table={table} /> : <LiveLogsTable
             table={table}
             config={{
               actions: [],
               fontSize: "small",
               density: "dense",
             }}
-          />
+          />}
           <TableToolbar position="bottom">
             <Box sx={{ flexGrow: 1 }} />
             <TablePagination table={table} />

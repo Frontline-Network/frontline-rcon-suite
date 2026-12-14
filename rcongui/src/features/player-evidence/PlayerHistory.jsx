@@ -1,3 +1,5 @@
+import useAuroraPhone from "@/hooks/useAuroraPhone";
+import {PhoneMetrics} from "@/components/shared/PhoneControls";
 import MobileDisclosure from "@/components/shared/MobileDisclosure";
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
@@ -33,12 +35,14 @@ export default function PlayerHistory({ profile }) {
   const sessions = overviewSessions({ ...profile, sessions: filterRecordedSessions(profile.sessions, { from, till }) }, { locale: evidenceLocale() });
   const visits = recordedNumber(profile.sessions_count);
   const ambiguousStarts = sessions.some(session => !session.started);
+  const phone=useAuroraPhone();
   const facts = [
     [copy("Gesamtspielzeit"), durationLabel(profile.total_playtime_seconds)],
     [copy("Besuche"), visits === null ? copy('Nicht aufgezeichnet') : numbers.format(visits)],
   ];
 
   return <Stack data-testid="player-history" gap={3} sx={{ minWidth: 0, containerType: 'inline-size', containerName: 'player-history' }}>
+      {phone&&<PhoneMetrics items={facts}/> }
     <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr)', gap: 4, alignItems: 'start',
       '@container player-history (min-width: 900px)': { gridTemplateColumns: 'minmax(0,1.6fr) minmax(0,1fr)' } }}>
       <Stack component="section" aria-labelledby="history-sessions-title" gap={2} sx={{ minWidth: 0, containerType: 'inline-size', containerName: 'history-sessions' }}>

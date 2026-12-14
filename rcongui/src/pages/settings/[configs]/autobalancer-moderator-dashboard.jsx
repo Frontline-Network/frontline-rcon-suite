@@ -1,3 +1,4 @@
+import { PhoneMetrics } from "@/components/shared/PhoneControls";
 import useAuroraPhone from "@/hooks/useAuroraPhone";
 import MobileSectionPicker from "@/components/shared/MobileSectionPicker";
 import MobileHeading from "@/components/shared/MobileHeading";
@@ -1373,18 +1374,18 @@ const AutobalancerModeratorDashboard = ({
             )}
           />
         ) : (
-        <Box>
-          <Typography component="h1" variant="h3" sx={{ fontWeight: 700 }}>
-            Autobalancer
-          </Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-            {i18n.t(
-              `settingsPanels.autobalancer.${
-                isPilot ? "moderatorIntro" : "operatorIntro"
-              }`
-            )}
-          </Typography>
-        </Box>
+          <Box>
+            <Typography component="h1" variant="h3" sx={{ fontWeight: 700 }}>
+              Autobalancer
+            </Typography>
+            <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+              {i18n.t(
+                `settingsPanels.autobalancer.${
+                  isPilot ? "moderatorIntro" : "operatorIntro"
+                }`
+              )}
+            </Typography>
+          </Box>
         )}
         <Stack direction="row" gap={1} flexWrap="wrap">
           <Chip
@@ -1407,48 +1408,104 @@ const AutobalancerModeratorDashboard = ({
         </Stack>
       </Stack>
 
-      {phone ? <MobileSectionPicker value={section} label={i18n.t("settingsPanels.autobalancer.section")} onSelect={selectSection} options={[
-        {value:"live",label:i18n.t("settingsPanels.autobalancer.liveOverview")},
-        ...(isPilot ? [{value:"proposals",label:i18n.t("settingsPanels.autobalancer.reviewProposalsPrefix")+pending.length+")"},{value:"pilot",label:i18n.t("settingsPanels.autobalancer.pilotApproval")}] : []),
-        {value:"history",label:i18n.t("settingsPanels.autobalancer.history")},
-        {value:"settings",label:i18n.t("settingsPanels.autobalancer.settings")}
-      ]} sx={{mt:1.5}}/> : (
-      <FormControl
-        fullWidth
-        size="small"
-        sx={{ mt: 2, display: { xs: "flex", md: "none" } }}
-      >
-        <InputLabel id="autobalancer-section-label">
-          {i18n.t("settingsPanels.autobalancer.section")}
-        </InputLabel>
-        <Select
-          labelId="autobalancer-section-label"
+      {phone && hasCounts && (
+        <Box sx={{ mt: 1.5 }}>
+          <PhoneMetrics
+            items={[
+              [i18n.t("mobileLive.allies"), counts.allies],
+              [i18n.t("settingsPanels.autobalancer.balanceDelta"), difference],
+              [i18n.t("mobileLive.axis"), counts.axis],
+            ]}
+          />
+          <Box
+            sx={{
+              mt: 1,
+              height: 8,
+              display: "flex",
+              overflow: "hidden",
+              borderRadius: 8,
+            }}
+          >
+            <Box sx={{ flex: counts.allies, bgcolor: "info.light" }} />
+            <Box sx={{ flex: counts.axis, bgcolor: "error.light" }} />
+          </Box>
+        </Box>
+      )}
+      {phone ? (
+        <MobileSectionPicker
           value={section}
           label={i18n.t("settingsPanels.autobalancer.section")}
-          onChange={(event) => selectSection(event.target.value)}
+          onSelect={selectSection}
+          options={[
+            {
+              value: "live",
+              label: i18n.t("settingsPanels.autobalancer.liveOverview"),
+            },
+            ...(isPilot
+              ? [
+                  {
+                    value: "proposals",
+                    label:
+                      i18n.t(
+                        "settingsPanels.autobalancer.reviewProposalsPrefix"
+                      ) +
+                      pending.length +
+                      ")",
+                  },
+                  {
+                    value: "pilot",
+                    label: i18n.t("settingsPanels.autobalancer.pilotApproval"),
+                  },
+                ]
+              : []),
+            {
+              value: "history",
+              label: i18n.t("settingsPanels.autobalancer.history"),
+            },
+            {
+              value: "settings",
+              label: i18n.t("settingsPanels.autobalancer.settings"),
+            },
+          ]}
+          sx={{ mt: 1.5 }}
+        />
+      ) : (
+        <FormControl
+          fullWidth
+          size="small"
+          sx={{ mt: 2, display: { xs: "flex", md: "none" } }}
         >
-          <MenuItem value="live">
-            {i18n.t("settingsPanels.autobalancer.liveOverview")}
-          </MenuItem>
-          {isPilot && (
-            <MenuItem value="proposals">
-              {i18n.t("settingsPanels.autobalancer.reviewProposalsPrefix")}
-              {pending.length})
+          <InputLabel id="autobalancer-section-label">
+            {i18n.t("settingsPanels.autobalancer.section")}
+          </InputLabel>
+          <Select
+            labelId="autobalancer-section-label"
+            value={section}
+            label={i18n.t("settingsPanels.autobalancer.section")}
+            onChange={(event) => selectSection(event.target.value)}
+          >
+            <MenuItem value="live">
+              {i18n.t("settingsPanels.autobalancer.liveOverview")}
             </MenuItem>
-          )}
-          {isPilot && (
-            <MenuItem value="pilot">
-              {i18n.t("settingsPanels.autobalancer.pilotApproval")}
+            {isPilot && (
+              <MenuItem value="proposals">
+                {i18n.t("settingsPanels.autobalancer.reviewProposalsPrefix")}
+                {pending.length})
+              </MenuItem>
+            )}
+            {isPilot && (
+              <MenuItem value="pilot">
+                {i18n.t("settingsPanels.autobalancer.pilotApproval")}
+              </MenuItem>
+            )}
+            <MenuItem value="history">
+              {i18n.t("settingsPanels.autobalancer.history")}
             </MenuItem>
-          )}
-          <MenuItem value="history">
-            {i18n.t("settingsPanels.autobalancer.history")}
-          </MenuItem>
-          <MenuItem value="settings">
-            {i18n.t("settingsPanels.autobalancer.settings")}
-          </MenuItem>
-        </Select>
-      </FormControl>
+            <MenuItem value="settings">
+              {i18n.t("settingsPanels.autobalancer.settings")}
+            </MenuItem>
+          </Select>
+        </FormControl>
       )}
 
       <Tabs

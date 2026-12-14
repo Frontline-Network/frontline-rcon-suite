@@ -1,3 +1,6 @@
+import useAuroraPhone from "@/hooks/useAuroraPhone";
+import { PhoneRow, phonePanel } from "@/components/shared/PhoneControls";
+import PlayerInitials from "@/components/shared/PlayerInitials";
 import { useMemo } from "react";
 import {
   Box,
@@ -134,6 +137,36 @@ const PlayerRowWrapper = ({
   onOpenPlayerActionMenu,
 }) => {
   const { t } = useTranslation();
+  if (useAuroraPhone())
+    return (
+      <Box sx={{ display: "flex", alignItems: "center", px: 0.5 }}>
+        <Checkbox
+          size="small"
+          checked={selected}
+          onChange={(event) => onToggle(player, event)}
+          inputProps={{
+            "aria-label": t("views.team.selectPlayer", { name: player.name }),
+          }}
+        />
+        <PhoneRow
+          icon={<PlayerInitials player={player} />}
+          title={player.name}
+          detail={
+            isCommander
+              ? t("views.team.commander")
+              : t("settings.configForms.roles." + player.role, {
+                  defaultValue: player.role || t("common.unknown"),
+                })
+          }
+          end={balanceRecommendation ? "⚖" : player.level}
+          aria-haspopup="menu"
+          aria-expanded={activePlayerActionId === player.player_id}
+          onClick={(event) =>
+            onOpenPlayerActionMenu(event.currentTarget, player)
+          }
+        />
+      </Box>
+    );
   const Row = isCommander ? CommanderRow : PlayerRow;
 
   return (
@@ -249,6 +282,47 @@ const SquadRow = ({
       : []),
   ];
   const hasProblem = problemLabels.length > 0;
+  if (useAuroraPhone())
+    return (
+      <Box sx={expanded ? { ...phonePanel, mb: 1.5 } : undefined}>
+        <Box sx={{ display: "flex", alignItems: "center", px: 0.5 }}>
+          <Checkbox
+            size="small"
+            checked={allSelected}
+            indeterminate={partlySelected}
+            onChange={() => onToggleSquad(squad.players, allSelected)}
+            inputProps={{ "aria-label": squad.name }}
+          />
+          <PhoneRow
+            title={squad.name}
+            detail={problemLabels.join(" · ") || leader?.name}
+            end={
+              <Chip
+                size="small"
+                color={hasProblem ? "warning" : "success"}
+                label={squad.players.length + (capacity ? "/" + capacity : "")}
+              />
+            }
+            aria-expanded={expanded}
+            onClick={() => onToggleExpand(squad.name)}
+            sx={{
+              "& > svg": { transform: expanded ? "rotate(90deg)" : "none" },
+            }}
+          />
+        </Box>
+        <SquadPlayers
+          {...{
+            squad,
+            expanded,
+            selectedPlayers,
+            onTogglePlayer,
+            activePlayerActionId,
+            onOpenPlayerActionMenu,
+            highlightedPlayers,
+          }}
+        />
+      </Box>
+    );
 
   return (
     <Box>

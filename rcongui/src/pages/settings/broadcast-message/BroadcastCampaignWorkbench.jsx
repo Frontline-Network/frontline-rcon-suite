@@ -208,7 +208,7 @@ function CampaignList({ campaigns, selectedCampaignId, onSelect, onAdd }) {
           const selected = campaign.id === selectedCampaignId;
           return (
             <ButtonBase
-              key={campaign.id || index}
+              data-campaign="" key={campaign.id || index}
               onClick={() => onSelect(campaign.id)}
               aria-current={selected ? "page" : undefined}
               sx={{

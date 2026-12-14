@@ -19,12 +19,26 @@ test("mobile headers follow the current game, map and environment", () => {
   for (const suffix of "abcdef") {
     assert.equal(getMobileMapBanner({ id: `wdev${suffix}_warfare_day` }, "hllv"), `/maps/wdev_${suffix}-day.webp`);
   }
-  assert.equal(getMobileMapBanner(foy, "hll"), "/maps/foy-night.webp");
+  assert.equal(getMobileMapBanner(foy, "hll"), "/backgrounds/aurora-foy.jpg");
   assert.equal(getMobileMapBanner({ image_name: "carentan-rain.webp" }, "hll"), "/maps/carentan-rain.webp");
   assert.equal(getMobileMapBanner(foy, "hllv"), null);
   assert.equal(getMobileMapBanner(kheSanh, "hll"), null);
   assert.equal(getMobileMapBanner({ image_name: "unknown-day.webp" }), null);
   assert.equal(getMobileMapBanner(undefined), null);
+});
+
+test("every shipped map has a phone background for its game only", () => {
+  const maps = readdirSync(new URL("../../../assets/images/maps/", import.meta.url))
+    .filter((name) => name.endsWith(".webp") && !name.startsWith("unknown"));
+  const artwork = readdirSync(new URL("../../../assets/rcongui/backgrounds/", import.meta.url));
+  assert.ok(maps.length > 0);
+  for (const image_name of maps) {
+    const vietnam = image_name.startsWith("wdev_");
+    const layer = { image_name };
+    const banner = getMobileMapBanner(layer, vietnam ? "hllv" : "hll");
+    assert.ok(banner === "/maps/" + image_name || artwork.some((file) => banner === "/backgrounds/" + file), image_name);
+    assert.equal(getMobileMapBanner(layer, vietnam ? "hll" : "hllv"), null);
+  }
 });
 
 test('announced Lake Balaton layers use real placeholder files without inventing tactical artwork', () => {

@@ -1,3 +1,6 @@
+import { ButtonBase, Alert } from "@mui/material";
+import { CheckCircle, RadioButtonUnchecked } from "@mui/icons-material";
+import { mobilePrimary } from "@/components/shared/AuroraMapHeader";
 import useAuroraPhone from "@/hooks/useAuroraPhone";
 import MobileHeading from "@/components/shared/MobileHeading";
 import { useCallback, useState } from "react";
@@ -278,6 +281,7 @@ const MapListPage = () => {
   const phone = useAuroraPhone();
   const isWardogs = useTheme().frontline?.appearance?.preset === "wardogs";
   const { maps } = useRouteLoaderData("maps");
+  const [choice, setChoice] = useState(null);
   const [confirmDialogOpen, setConfirmDialogOpen] = useState(false);
   const [mapToConfirm, setMapToConfirm] = useState(null);
   const [filteredMaps, setFilteredMaps] = useState(maps);
@@ -328,6 +332,7 @@ const MapListPage = () => {
     []
   );
 
+  const picked = choice && filteredMaps.find((m) => m.id === choice);
   const currentPlayers = status?.current_players;
   const maxPlayers = status?.max_players;
   const playerImpact =
@@ -379,7 +384,60 @@ const MapListPage = () => {
         </Box>
       )}
 
-      {gameState && (
+      {phone && gameState && (
+        <Box sx={{ mb: 1 }}>
+          {[
+            [gameState.current_map, "maps.current", "maps.restart"],
+            [gameState.next_map, "maps.next", "maps.changeWorkbench.switchNow"],
+          ].map(
+            ([layer, label, action]) =>
+              layer && (
+                <Stack
+                  key={label}
+                  direction="row"
+                  gap={1.5}
+                  alignItems="center"
+                  sx={{
+                    py: 1,
+                    borderBottom: "1px solid",
+                    borderColor: "divider",
+                  }}
+                >
+                  <Box
+                    component="img"
+                    alt=""
+                    src={getMapLayerImageSrc(layer)}
+                    sx={{
+                      width: 68,
+                      height: 49,
+                      borderRadius: "9px",
+                      objectFit: "cover",
+                    }}
+                  />
+                  <Box sx={{ flex: 1, minWidth: 0 }}>
+                    <Box sx={{ fontSize: 13, color: "text.secondary" }}>
+                      {t(label)}
+                    </Box>
+                    <Box sx={{ fontSize: 16, fontWeight: 700 }}>
+                      {layer.map.pretty_name}
+                    </Box>
+                    <Box sx={{ fontSize: 13 }}>
+                      {getMapModeLabel(t, unifiedGamemodeName(layer.game_mode))}{" "}
+                      · {getMapEnvironmentLabel(t, layer.environment)}
+                    </Box>
+                  </Box>
+                  <Button
+                    sx={{ maxWidth: "33%", fontSize: 14 }}
+                    onClick={() => openConfirmation(layer)}
+                  >
+                    {t(action)}
+                  </Button>
+                </Stack>
+              )
+          )}
+        </Box>
+      )}
+      {!phone && gameState && (
         <Box
           component="section"
           aria-label={t("maps.changeWorkbench.liveState")}
@@ -421,50 +479,123 @@ const MapListPage = () => {
           bgcolor: "background.paper",
         }}
       >
-        <Stack
-          direction={{ xs: "column", sm: "row" }}
-          justifyContent="space-between"
-          gap={1}
-          sx={{
-            px: 2,
-            py: 1.5,
-            borderBottom: "1px solid",
-            borderColor: "divider",
-            bgcolor: "background.default",
-          }}
-        >
-          <Box>
-            <Typography component="h2" variant="h6" fontWeight={850}>
-              {t("maps.changeWorkbench.catalogTitle")}
+        {!phone && (
+          <Stack
+            direction={{ xs: "column", sm: "row" }}
+            justifyContent="space-between"
+            gap={1}
+            sx={{
+              px: 2,
+              py: 1.5,
+              borderBottom: "1px solid",
+              borderColor: "divider",
+              bgcolor: "background.default",
+            }}
+          >
+            <Box>
+              <Typography component="h2" variant="h6" fontWeight={850}>
+                {t("maps.changeWorkbench.catalogTitle")}
+              </Typography>
+              <Typography variant="caption" color="text.secondary">
+                {t("maps.changeWorkbench.catalogDescription")}
+              </Typography>
+            </Box>
+            <Typography variant="overline" color="primary.main">
+              {t("maps.rotationWorkbench.results", {
+                count: filteredMaps.length,
+              })}
             </Typography>
-            <Typography variant="caption" color="text.secondary">
-              {t("maps.changeWorkbench.catalogDescription")}
-            </Typography>
-          </Box>
-          <Typography variant="overline" color="primary.main">
-            {t("maps.rotationWorkbench.results", {
-              count: filteredMaps.length,
-            })}
-          </Typography>
-        </Stack>
+          </Stack>
+        )}
         <MapFilter maps={maps} onFilterChange={handleFilterChange} compact />
         <Box sx={{ p: 1 }}>
-          <MapList
-            maps={filteredMaps}
-            renderItem={(mapLayer) => (
-              <MapChangeListItem
-                mapLayer={mapLayer}
-                key={mapLayer.id}
-                onClick={openConfirmation}
-                title={t("maps.changeWorkbench.selectMap", {
-                  map: mapLayer.map.pretty_name,
-                })}
-              />
-            )}
-          />
+          {phone && filteredMaps.length ? (
+            <Box
+              sx={{
+                display: "grid",
+                gridTemplateColumns:
+                  "repeat(auto-fit,minmax(min(44%,160px),1fr))",
+                gap: 1.4,
+              }}
+            >
+              {filteredMaps.map((layer) => (
+                <ButtonBase
+                  type="button"
+                  key={layer.id}
+                  aria-pressed={choice === layer.id}
+                  onClick={() => setChoice(layer.id)}
+                  sx={{
+                    position: "relative",
+                    alignItems: "end",
+                    justifyContent: "start",
+                    p: 1.5,
+                    textAlign: "left",
+                    minHeight: 135,
+                    borderRadius: "14px !important",
+                    border: "2px solid",
+                    borderColor:
+                      choice === layer.id ? "primary.main" : "divider",
+                    color: "#fff",
+                    background: `linear-gradient(180deg,#0a0b0f24,#0a0b0f22 30%,#05060aef 97%),url("${getMapLayerImageSrc(
+                      layer
+                    )}") center / cover`,
+                  }}
+                >
+                  <Box
+                    sx={{
+                      position: "absolute",
+                      top: 8,
+                      right: 8,
+                      filter: "drop-shadow(0 1px 3px #000)",
+                    }}
+                  >
+                    {choice === layer.id ? (
+                      <CheckCircle color="primary" />
+                    ) : (
+                      <RadioButtonUnchecked />
+                    )}
+                  </Box>
+                  <Box sx={{ textShadow: "0 1px 3px #000" }}>
+                    <Box sx={{ fontSize: 18, fontWeight: 700 }}>
+                      {layer.map.pretty_name}
+                    </Box>
+                    {getMapModeLabel(t, unifiedGamemodeName(layer.game_mode))} ·{" "}
+                    {getMapEnvironmentLabel(t, layer.environment)}
+                  </Box>
+                </ButtonBase>
+              ))}
+            </Box>
+          ) : (
+            <MapList
+              maps={filteredMaps}
+              renderItem={(mapLayer) => (
+                <MapChangeListItem
+                  mapLayer={mapLayer}
+                  key={mapLayer.id}
+                  onClick={openConfirmation}
+                  title={t("maps.changeWorkbench.selectMap", {
+                    map: mapLayer.map.pretty_name,
+                  })}
+                />
+              )}
+            />
+          )}
         </Box>
       </Box>
-
+      {phone && picked && (
+        <Box data-phone-footer="">
+          <Alert severity="warning" sx={{ mb: 1 }}>
+            {t("mobileLive.matchEnds")}
+          </Alert>
+          <Button
+            variant="contained"
+            sx={mobilePrimary}
+            onClick={() => openConfirmation(picked)}
+          >
+            {t("mobileLive.reviewMap")} · {picked.map.pretty_name}
+          </Button>
+        </Box>
+      )}
       <Dialog
         open={confirmDialogOpen}
         onClose={closeConfirmation}

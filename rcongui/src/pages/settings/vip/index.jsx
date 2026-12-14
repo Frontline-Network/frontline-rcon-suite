@@ -1,3 +1,4 @@
+import { PhoneSegments } from "@/components/shared/PhoneControls";
 import useAuroraPhone from "@/hooks/useAuroraPhone";
 import MobileSectionPicker from "@/components/shared/MobileSectionPicker";
 import { useCallback, useMemo, useState } from "react";
@@ -644,23 +645,19 @@ const VipPageContent = () => {
               ),
             }}
           />
-          <MobileSectionPicker
+          <PhoneSegments
             label={t("records.vips.status")}
             value={statusFilter}
-            onSelect={setStatusFilter}
-            options={["all", "active", "expiring", "indefinite", "expired"].map(
-              (value) => ({
-                value,
-                label:
-                  t(
-                    "records.vips." +
-                      ({ all: "total", expiring: "expiringSoon" }[value] ??
-                        value)
-                  ) +
-                  " · " +
-                  counts[value === "all" ? "total" : value],
-              })
-            )}
+            onChange={setStatusFilter}
+            options={["all", "active", "expiring", "expired"].map((value) => ({
+              value,
+              label:
+                value === "all"
+                  ? t("common.all")
+                  : value === "expiring"
+                  ? t("mobileLive.soon")
+                  : t("records.vips." + value),
+            }))}
           />
         </Stack>
       ) : (
@@ -736,6 +733,26 @@ const VipPageContent = () => {
           : t("records.vips.showFilters")}
       </Button>
       <Collapse in={mobileFiltersOpen} sx={{ display: { md: "none" }, mb: 1 }}>
+        {phone && (
+          <MobileSectionPicker
+            label={t("records.vips.status")}
+            value={statusFilter}
+            onSelect={setStatusFilter}
+            options={["all", "active", "expiring", "indefinite", "expired"].map(
+              (value) => ({
+                value,
+                label:
+                  t(
+                    "records.vips." +
+                      ({ all: "total", expiring: "expiringSoon" }[value] ??
+                        value)
+                  ) +
+                  " · " +
+                  counts[value === "all" ? "total" : value],
+              })
+            )}
+          />
+        )}
         {filterRail}
       </Collapse>
 

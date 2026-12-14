@@ -9,14 +9,14 @@
 {% admin_navigation available_apps as crcon_admin_navigation %}
 {{ crcon_admin_navigation|json_script:"crcon-admin-navigation" }}
 <script src="{% static 'api/js/admin-theme.js' %}?v=3"></script>
-<script src="{% static 'api/js/admin-integration.js' %}?v=2" defer></script>
+<script src="{% static 'api/js/admin-integration.js' %}?v=4" defer></script>
 {% endblock %}
 
 {% block responsive %}
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="stylesheet" href="{% static 'admin/css/responsive.css' %}">
 {% if LANGUAGE_BIDI %}<link rel="stylesheet" href="{% static 'admin/css/responsive_rtl.css' %}">{% endif %}
-<link rel="stylesheet" href="{% static 'api/css/admin-layout.css' %}?v=4">
+<link rel="stylesheet" href="{% static 'api/css/admin-layout.css' %}?v=6">
 <link rel="stylesheet" href="{% static 'api/css/admin-wardogs.css' %}?v=3">
 <link rel="stylesheet" href="{% static 'api/css/admin-wardogs-colors.css' %}">
 <link rel="stylesheet" href="{% static 'api/css/admin-frontline.css' %}?v=3">

@@ -1,3 +1,4 @@
+import useAuroraPhone from "@/hooks/useAuroraPhone";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Badge,
@@ -26,11 +27,14 @@ const withSelectionId = (mapLayer) => ({
 
 const orderedIds = (maps = []) => maps.map((map) => map.id);
 const sameOrder = (left = [], right = []) =>
-  left.length === right.length && left.every((id, index) => id === right[index]);
+  left.length === right.length &&
+  left.every((id, index) => id === right[index]);
 
 function BuilderPanel({ title, description, count, children, testId }) {
+  const phone = useAuroraPhone();
   return (
-    <Box data-theme-surface="panel"
+    <Box
+      data-theme-surface="panel"
       component="section"
       className="wardogs-builder-panel"
       data-testid={testId}
@@ -42,32 +46,34 @@ function BuilderPanel({ title, description, count, children, testId }) {
         bgcolor: "background.paper",
       }}
     >
-      <Stack
-        direction="row"
-        justifyContent="space-between"
-        alignItems="center"
-        gap={1}
-        sx={{
-          minHeight: 68,
-          px: 2,
-          py: 1.25,
-          borderBottom: "1px solid",
-          borderColor: "divider",
-          bgcolor: "background.default",
-        }}
-      >
-        <Box sx={{ minWidth: 0 }}>
-          <Typography component="h2" variant="h6" fontWeight={850}>
-            {title}
+      {!phone && (
+        <Stack
+          direction="row"
+          justifyContent="space-between"
+          alignItems="center"
+          gap={1}
+          sx={{
+            minHeight: 68,
+            px: 2,
+            py: 1.25,
+            borderBottom: "1px solid",
+            borderColor: "divider",
+            bgcolor: "background.default",
+          }}
+        >
+          <Box sx={{ minWidth: 0 }}>
+            <Typography component="h2" variant="h6" fontWeight={850}>
+              {title}
+            </Typography>
+            <Typography variant="caption" color="text.secondary">
+              {description}
+            </Typography>
+          </Box>
+          <Typography variant="overline" color="primary.main">
+            {count}
           </Typography>
-          <Typography variant="caption" color="text.secondary">
-            {description}
-          </Typography>
-        </Box>
-        <Typography variant="overline" color="primary.main">
-          {count}
-        </Typography>
-      </Stack>
+        </Stack>
+      )}
       {children}
     </Box>
   );
@@ -97,7 +103,10 @@ export function MapListBuilder({
     selectedMaps.map(withSelectionId)
   );
   const [filteredMapOptions, setFilteredMapOptions] = useState(allMaps);
-  const [view, setView] = useState("catalog");
+  const phone = mobile && theme.frontline?.appearance?.preset === "wardogs";
+  const [view, setView] = useState(() =>
+    phone && selectedMaps.length ? "draft" : "catalog"
+  );
 
   useEffect(() => {
     setMapSelection(selectedMaps.map(withSelectionId));
@@ -158,7 +167,7 @@ export function MapListBuilder({
 
   return (
     <>
-      <Box sx={{ p: { xs: 1.5, md: 2.5 }, pb: 0 }}>
+      <Box sx={{ p: { xs: phone ? 0 : 1.5, md: 2.5 }, pb: 0 }}>
         {mobile && (
           <ToggleButtonGroup
             value={view}
@@ -177,7 +186,11 @@ export function MapListBuilder({
             }}
           >
             <ToggleButton value="catalog">
-              {t("maps.rotationWorkbench.catalogTab")}
+              {t(
+                phone
+                  ? "mobileLive.plusMap"
+                  : "maps.rotationWorkbench.catalogTab"
+              )}
             </ToggleButton>
             <ToggleButton value="draft">
               {t("maps.rotationWorkbench.draftTab")}
@@ -194,7 +207,10 @@ export function MapListBuilder({
         <Box
           sx={{
             display: "grid",
-            gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "minmax(0, 5fr) minmax(0, 7fr)" },
+            gridTemplateColumns: {
+              xs: "minmax(0, 1fr)",
+              md: "minmax(0, 5fr) minmax(0, 7fr)",
+            },
             gap: 1.5,
             alignItems: "stretch",
             minWidth: 0,
@@ -264,7 +280,8 @@ export function MapListBuilder({
         </Box>
 
         {mapSelection.length === 0 && (
-          <Stack data-theme-surface="panel"
+          <Stack
+            data-theme-surface="panel"
             direction="row"
             spacing={1}
             alignItems="center"
@@ -286,7 +303,7 @@ export function MapListBuilder({
       </Box>
 
       <ConfigActionBar
-        mobileSticky={false}
+        mobileSticky={phone}
         dirty={hasChanges}
         dirtyLabel={t("maps.rotationWorkbench.unsavedChanges")}
         stateIcon={

@@ -1,7 +1,15 @@
 import useAuroraPhone from "@/hooks/useAuroraPhone";
 import MobileSectionPicker from "@/components/shared/MobileSectionPicker";
 import { useEffect, useRef, useState } from "react";
-import { Box, Button, LinearProgress, Stack, Tab, Tabs, Typography } from "@mui/material";
+import {
+  Box,
+  Button,
+  LinearProgress,
+  Stack,
+  Tab,
+  Tabs,
+  Typography,
+} from "@mui/material";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useColorScheme, useTheme } from "@mui/material/styles";
@@ -9,9 +17,13 @@ import PageHeader from "@/components/shared/PageHeader";
 import { useAppStore } from "@/stores/app-state";
 
 const adminPath = (path) => /^\/admin(?:\/|$)/.test(path);
-const workspacePath = (path) => path.replace(/^\/admin(?=\/|$)/, "/administration");
+const workspacePath = (path) =>
+  path.replace(/^\/admin(?=\/|$)/, "/administration");
 const frameSource = (path, language) => {
-  const url = new URL(path.replace(/^\/administration\/?/, "/admin/"), window.location.origin);
+  const url = new URL(
+    path.replace(/^\/administration\/?/, "/admin/"),
+    window.location.origin
+  );
   url.searchParams.set("embedded", "1");
   url.searchParams.set("ui_language", language);
   return url.href;
@@ -23,11 +35,12 @@ export default function Administration() {
   const { i18n } = useTranslation();
   const theme = useTheme();
   const { mode, systemMode } = useColorScheme();
-  const resolvedMode = (mode === "system" ? systemMode : mode) || theme.palette.mode;
+  const resolvedMode =
+    (mode === "system" ? systemMode : mode) || theme.palette.mode;
   const palette = theme.colorSchemes?.[resolvedMode]?.palette || theme.palette;
   const code = (i18n.resolvedLanguage || "en").split("-")[0];
   const language = ["de", "en", "fr"].includes(code) ? code : "en";
-  const copy = (de, en, fr) => ({ de, en, fr })[language];
+  const copy = (de, en, fr) => ({ de, en, fr }[language]);
   const frameLanguage = useRef(language);
   const frame = useRef(null);
   const [height, setHeight] = useState(700);
@@ -36,55 +49,112 @@ export default function Administration() {
   const [failed, setFailed] = useState(false);
   const framePath = useRef("");
   const pendingNavigation = useRef(true);
-  const appearance = useAppStore((state) => state.appearancePreview || state.appearance);
-  const initialSource = useRef(frameSource(location.pathname + location.search, language));
+  const appearance = useAppStore(
+    (state) => state.appearancePreview || state.appearance
+  );
+  const initialSource = useRef(
+    frameSource(location.pathname + location.search, language)
+  );
 
-  const sendAppearance = () => frame.current?.contentWindow?.postMessage({
-    type: "crcon-admin-appearance", preset: appearance.preset, mode: resolvedMode,
-    wardogsStyle: appearance.wardogsStyle, customAccent: appearance.customAccent,
-    colors: {
-      background: palette.background.default, panel: palette.background.paper,
-      text: palette.text.primary, loud: palette.text.primary, muted: palette.text.secondary,
-      accent: palette.primary.main, contrast: palette.primary.contrastText,
-      link: resolvedMode === "light" ? palette.primary.dark : palette.primary.light,
-      border: palette.divider, hover: palette.action.hover, selected: palette.action.selected,
-      error: palette.error.main,
-    },
-  }, window.location.origin);
+  const sendAppearance = () =>
+    frame.current?.contentWindow?.postMessage(
+      {
+        type: "crcon-admin-appearance",
+        preset: appearance.preset,
+        mode: resolvedMode,
+        wardogsStyle: appearance.wardogsStyle,
+        customAccent: appearance.customAccent,
+        colors: {
+          background: palette.background.default,
+          panel: palette.background.paper,
+          text: palette.text.primary,
+          loud: palette.text.primary,
+          muted: palette.text.secondary,
+          accent: palette.primary.main,
+          contrast: palette.primary.contrastText,
+          link:
+            resolvedMode === "light"
+              ? palette.primary.dark
+              : palette.primary.light,
+          border: palette.divider,
+          hover: palette.action.hover,
+          selected: palette.action.selected,
+          error: palette.error.main,
+        },
+      },
+      window.location.origin
+    );
 
   useEffect(() => {
     const receive = (event) => {
-      if (event.origin !== window.location.origin || event.source !== frame.current?.contentWindow) return;
+      if (
+        event.origin !== window.location.origin ||
+        event.source !== frame.current?.contentWindow
+      )
+        return;
       if (pendingNavigation.current) return;
       const data = event.data;
-      if (data?.type === "crcon-admin-page" && typeof data.path === "string" && adminPath(data.path)) {
-        setReady(true); setFailed(false);
-        if (Number.isFinite(data.height)) setHeight(Math.max(300, Math.min(100000, data.height)));
-        if (Array.isArray(data.links)) setLinks(data.links.filter((item) => typeof item.url === "string" && adminPath(item.url) && typeof item.title === "string"));
+      if (
+        data?.type === "crcon-admin-page" &&
+        typeof data.path === "string" &&
+        adminPath(data.path)
+      ) {
+        setReady(true);
+        setFailed(false);
+        if (Number.isFinite(data.height))
+          setHeight(Math.max(300, Math.min(100000, data.height)));
+        if (Array.isArray(data.links))
+          setLinks(
+            data.links.filter(
+              (item) =>
+                typeof item.url === "string" &&
+                adminPath(item.url) &&
+                typeof item.title === "string"
+            )
+          );
         const nextPath = workspacePath(data.path);
-        if (framePath.current && framePath.current !== nextPath) document.getElementById("main-content")?.scrollTo({ top: 0 });
+        if (framePath.current && framePath.current !== nextPath)
+          document.getElementById("main-content")?.scrollTo({ top: 0 });
         framePath.current = nextPath;
-        if (framePath.current !== location.pathname + location.search) navigate(framePath.current, { replace: true });
+        if (framePath.current !== location.pathname + location.search)
+          navigate(framePath.current, { replace: true });
         sendAppearance();
-      } else if (data?.type === "crcon-admin-exit" && typeof data.path === "string" && /^\/(?!\/)/.test(data.path)) {
+      } else if (
+        data?.type === "crcon-admin-exit" &&
+        typeof data.path === "string" &&
+        /^\/(?!\/)/.test(data.path)
+      ) {
         navigate(data.path);
       }
     };
     window.addEventListener("message", receive);
     return () => window.removeEventListener("message", receive);
-  }, [location.pathname, location.search, navigate, appearance, palette, resolvedMode]);
+  }, [
+    location.pathname,
+    location.search,
+    navigate,
+    appearance,
+    palette,
+    resolvedMode,
+  ]);
 
   useEffect(() => {
     const path = location.pathname + location.search;
-    if ((framePath.current && framePath.current !== path) || frameLanguage.current !== language) {
-      setReady(false); setFailed(false);
+    if (
+      (framePath.current && framePath.current !== path) ||
+      frameLanguage.current !== language
+    ) {
+      setReady(false);
+      setFailed(false);
       pendingNavigation.current = true;
       frameLanguage.current = language;
       frame.current.src = frameSource(path, language);
     }
   }, [location.pathname, location.search, language]);
 
-  useEffect(() => { sendAppearance(); }, [appearance, palette, resolvedMode]);
+  useEffect(() => {
+    sendAppearance();
+  }, [appearance, palette, resolvedMode]);
   useEffect(() => {
     if (ready) return undefined;
     const timeout = window.setTimeout(() => setFailed(true), 15000);
@@ -101,6 +171,15 @@ export default function Administration() {
       .reverse()
       .find((item) => location.pathname.startsWith(workspacePath(item.url)))
       ?.url || false;
+  const editing = location.pathname.match(
+    /^\/administration\/auth\/(user|group)\/[^/]+\/change\/?$/
+  );
+  const title = editing
+    ? editing[1] === "user"
+      ? copy("Konto bearbeiten", "Edit account", "Modifier le compte")
+      : copy("Gruppe bearbeiten", "Edit group", "Modifier le groupe")
+    : items.find((item) => item.url === active && item.url !== "/admin/")
+        ?.title;
   const description = copy(
     "Benutzer, Berechtigungen und Zugänge verwalten.",
     "Manage users, permissions and access.",
@@ -118,7 +197,7 @@ export default function Administration() {
   return (
     <Box sx={{ minWidth: 0 }}>
       <PageHeader
-        title="Administration"
+        title={(phone && title) || "Administration"}
         subtitle={
           phone ? (
             <>
@@ -131,23 +210,27 @@ export default function Administration() {
           )
         }
         actions={phone ? null : help}
+        mobileAction={
+          phone && (
+            <MobileSectionPicker
+              compact
+              label={copy(
+                "Verwaltungsbereiche",
+                "Administration areas",
+                "Rubriques d’administration"
+              )}
+              value={active}
+              options={items.map((item) => ({
+                value: item.url,
+                label: item.title,
+              }))}
+              onSelect={(url) => navigate(workspacePath(url))}
+              sx={{ mb: 1 }}
+            />
+          )
+        }
       />
-      {phone ? (
-        <MobileSectionPicker
-          label={copy(
-            "Verwaltungsbereiche",
-            "Administration areas",
-            "Rubriques d’administration"
-          )}
-          value={active}
-          options={items.map((item) => ({
-            value: item.url,
-            label: item.title,
-          }))}
-          onSelect={(url) => navigate(workspacePath(url))}
-          sx={{ mb: 1 }}
-        />
-      ) : (
+      {!phone && (
         <Tabs
           value={active}
           variant="scrollable"

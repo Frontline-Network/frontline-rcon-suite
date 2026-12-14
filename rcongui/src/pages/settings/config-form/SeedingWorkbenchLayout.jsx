@@ -247,59 +247,65 @@ export default function SeedingWorkbenchLayout({
           mb: embedded ? 1 : 1.5,
         }}
       >
-        {!embedded && (phone ? (
-          <MobileHeading
-            title={title}
-            subtitle={description}
-            badge={
-              status && <Chip label={status} color={statusColor} size="small" />
-            }
-          />
-        ) :
-          <Box sx={{ minWidth: 0 }}>
-            {eyebrow && (
-              <Typography
-                variant="overline"
-                color="primary.main"
-                sx={{ display: "block", mb: 0.25, letterSpacing: "0.08em" }}
-              >
-                {eyebrow}
-              </Typography>
+        {!embedded && (
+          <>
+            {phone ? (
+              <MobileHeading
+                title={title}
+                subtitle={description}
+                badge={
+                  status && (
+                    <Chip label={status} color={statusColor} size="small" />
+                  )
+                }
+              />
+            ) : (
+              <Box sx={{ minWidth: 0 }}>
+                {eyebrow && (
+                  <Typography
+                    variant="overline"
+                    color="primary.main"
+                    sx={{ display: "block", mb: 0.25, letterSpacing: "0.08em" }}
+                  >
+                    {eyebrow}
+                  </Typography>
+                )}
+                <Stack
+                  direction="row"
+                  spacing={1.25}
+                  alignItems="center"
+                  useFlexGap
+                  flexWrap="wrap"
+                >
+                  <Typography
+                    component="h1"
+                    variant="h4"
+                    fontWeight={850}
+                    sx={{ letterSpacing: "-0.02em" }}
+                  >
+                    {title}
+                  </Typography>
+                  {status && (
+                    <Chip
+                      label={status}
+                      color={statusColor}
+                      size="small"
+                      sx={{ borderRadius: 0, fontWeight: 800 }}
+                    />
+                  )}
+                </Stack>
+                {description && (
+                  <Typography
+                    variant="body2"
+                    color="text.secondary"
+                    sx={{ mt: 0.65, maxWidth: 880, lineHeight: 1.55 }}
+                  >
+                    {description}
+                  </Typography>
+                )}
+              </Box>
             )}
-            <Stack
-              direction="row"
-              spacing={1.25}
-              alignItems="center"
-              useFlexGap
-              flexWrap="wrap"
-            >
-              <Typography
-                component="h1"
-                variant="h4"
-                fontWeight={850}
-                sx={{ letterSpacing: "-0.02em" }}
-              >
-                {title}
-              </Typography>
-              {status && (
-                <Chip
-                  label={status}
-                  color={statusColor}
-                  size="small"
-                  sx={{ borderRadius: 0, fontWeight: 800 }}
-                />
-              )}
-            </Stack>
-            {description && (
-              <Typography
-                variant="body2"
-                color="text.secondary"
-                sx={{ mt: 0.65, maxWidth: 880, lineHeight: 1.55 }}
-              >
-                {description}
-              </Typography>
-            )}
-          </Box>
+          </>
         )}
 
         {headerActions && (
@@ -324,7 +330,8 @@ export default function SeedingWorkbenchLayout({
         )}
       </Box>
 
-      <Box data-theme-surface="panel"
+      <Box
+        data-theme-surface="panel"
         className="wardogs-panel"
         sx={{
           border: "1px solid",
@@ -333,6 +340,7 @@ export default function SeedingWorkbenchLayout({
           borderRadius: 0,
           bgcolor: "background.paper",
           overflow: "hidden",
+          ...(phone && { display: "flex", flexDirection: "column" }),
         }}
       >
         {hasNavigation && (
@@ -344,11 +352,11 @@ export default function SeedingWorkbenchLayout({
             mobileLabel={mobileNavigationLabel}
           />
         )}
-
         {hasSummary && (
           <Box
             sx={{
-              mx: { xs: 1.5, md: 2.5 },
+              mx: { xs: phone ? 0 : 1.5, md: 2.5 },
+              order: phone ? 2 : undefined,
               mt: { xs: 1.5, md: 2.25 },
               "& > aside": {
                 width: "100%",

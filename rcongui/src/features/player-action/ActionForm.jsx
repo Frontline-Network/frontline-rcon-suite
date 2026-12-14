@@ -1,4 +1,9 @@
-import { Box, Button, Stack } from "@mui/material";
+import {
+  formatRoleLabel,
+  formatSquadLabel,
+} from "@/pages/views/live/player-display-labels";
+import useAuroraPhone from "@/hooks/useAuroraPhone";
+import { Alert, Box, Button, Stack } from "@mui/material";
 import { useForm } from "react-hook-form";
 import PlayerInitials from "@/components/shared/PlayerInitials";
 import { BadgeList } from "./BadgeList";
@@ -49,6 +54,7 @@ export const ActionForm = ({
   onTranslationChange,
 }) => {
   const { t } = useTranslation();
+  const phone = useAuroraPhone();
   const {
     handleSubmit,
     formState: { errors },
@@ -269,17 +275,24 @@ export const ActionForm = ({
 
   const ActionFields = action.component;
   const draftReason = formProps.watch("reason");
+  const assignment =
+    phone &&
+    singleRecipient &&
+    action.safety?.command === "kick" &&
+    [
+      (singleRecipient.unit_name || singleRecipient.unit) &&
+        formatSquadLabel(singleRecipient.unit_name || singleRecipient.unit),
+      singleRecipient.role && formatRoleLabel(t, singleRecipient.role),
+      singleRecipient.level != null && `Lv. ${singleRecipient.level}`,
+    ]
+      .filter(Boolean)
+      .join(" · ");
 
   return (
     <Stack spacing={1}>
       {targetDescription && singleRecipient ? (
-        <Stack
-          direction="row"
-          alignItems="center"
-          spacing={1.5}
-          sx={{ pb: 1.25 }}
-        >
-          <PlayerInitials player={singleRecipient} />
+        <Stack direction="row" alignItems="center" spacing={1.5} sx={{ pb: 2 }}>
+          <PlayerInitials large player={singleRecipient} />
           <Box sx={{ minWidth: 0, overflowWrap: "anywhere" }}>
             <Box sx={{ fontWeight: 700, fontSize: 18 }}>
               {singleRecipient.name}
@@ -288,7 +301,7 @@ export const ActionForm = ({
               id="player-action-dialog-description"
               sx={{ fontSize: 14, color: "text.secondary" }}
             >
-              {targetDescription}
+              {assignment || targetDescription}
             </Box>
           </Box>
         </Stack>
@@ -327,6 +340,18 @@ export const ActionForm = ({
               locked,
             })}
           />
+          {phone && singleRecipient && action.safety?.command === "kick" && (
+            <Alert
+              severity="info"
+              sx={{
+                mt: 2,
+                overflowWrap: "anywhere",
+                borderRadius: "12px !important",
+              }}
+            >
+              {t("mobileLive.kickNotice", { name: singleRecipient.name })}
+            </Alert>
+          )}
           {!isMessage && singleRecipient && (draftReason || draftMessage) && (
             <Suspense fallback={null}>
               <LanguagePreview

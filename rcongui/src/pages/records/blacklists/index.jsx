@@ -1,3 +1,4 @@
+import { PhoneSegments } from "@/components/shared/PhoneControls";
 import useAuroraPhone from "@/hooks/useAuroraPhone";
 import MobileDisclosure from "@/components/shared/MobileDisclosure";
 import { useEffect, useState } from "react";
@@ -207,6 +208,30 @@ const BlacklistRecords = () => {
           minWidth: 0,
         }}
       >
+        {phone && (
+          <PhoneSegments
+            label={t("records.vips.status")}
+            value={
+              searchQuery.expired_only
+                ? "expired"
+                : searchQuery.exclude_expired
+                ? "active"
+                : "all"
+            }
+            onChange={(value) =>
+              handleSearch({
+                ...searchQuery,
+                expired_only: value === "expired",
+                exclude_expired: value === "active",
+              })
+            }
+            options={[
+              { value: "all", label: t("common.all") },
+              { value: "active", label: t("records.vips.active") },
+              { value: "expired", label: t("records.vips.expired") },
+            ]}
+          />
+        )}
         <MobileDisclosure
           active={
             [

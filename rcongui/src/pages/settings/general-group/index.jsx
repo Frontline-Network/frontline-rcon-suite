@@ -1,3 +1,13 @@
+import { PhoneRow } from "@/components/shared/PhoneControls";
+import {
+  Tune,
+  SettingsOutlined,
+  DnsOutlined,
+  VideocamOutlined,
+  SportsEsportsOutlined,
+  PeopleOutline,
+  PowerSettingsNew,
+} from "@mui/icons-material";
 import useAuroraPhone from "@/hooks/useAuroraPhone";
 import MobileSectionPicker from "@/components/shared/MobileSectionPicker";
 import { NavLinkTab } from "@/components/shared/NavLinkTab";
@@ -40,7 +50,10 @@ function SettingsPage() {
         "General server control",
         "Manage gameplay, access and moderation from one clear workspace.",
       ],
-      fr: ["Gestion générale du serveur", "Gérez le jeu, les accès et la modération au même endroit."],
+      fr: [
+        "Gestion générale du serveur",
+        "Gérez le jeu, les accès et la modération au même endroit.",
+      ],
     },
     {
       de: [
@@ -51,7 +64,10 @@ function SettingsPage() {
         "Game and round control",
         "Configure weather, round and warm-up times clearly.",
       ],
-      fr: ["Gestion du jeu et des manches", "Configurez la météo et la durée des manches et de l’échauffement."],
+      fr: [
+        "Gestion du jeu et des manches",
+        "Configurez la météo et la durée des manches et de l’échauffement.",
+      ],
     },
     {
       de: [
@@ -62,7 +78,10 @@ function SettingsPage() {
         "Manage server name",
         "Maintain the public name and technical connection separately.",
       ],
-      fr: ["Gérer le nom du serveur", "Gérez séparément le nom public et la connexion technique."],
+      fr: [
+        "Gérer le nom du serveur",
+        "Gérez séparément le nom public et la connexion technique.",
+      ],
     },
     {
       de: [
@@ -73,7 +92,10 @@ function SettingsPage() {
         "Admin camera",
         "Configure notifications when administrators enter the camera.",
       ],
-      fr: ["Caméra administrateur", "Configurez les notifications lors de l’utilisation de la caméra administrateur."],
+      fr: [
+        "Caméra administrateur",
+        "Configurez les notifications lors de l’utilisation de la caméra administrateur.",
+      ],
     },
     {
       de: [
@@ -84,11 +106,17 @@ function SettingsPage() {
         "CRCON app and utilities",
         "Pair Frontline devices and manage the CRCON connection.",
       ],
-      fr: ["Application et outils CRCON", "Associez les appareils Frontline et gérez la connexion CRCON."],
+      fr: [
+        "Application et outils CRCON",
+        "Associez les appareils Frontline et gérez la connexion CRCON.",
+      ],
     },
   ];
-  const language = ["de", "en", "fr"].includes(i18n.resolvedLanguage?.split("-")[0])
-    ? i18n.resolvedLanguage.split("-")[0] : "de";
+  const language = ["de", "en", "fr"].includes(
+    i18n.resolvedLanguage?.split("-")[0]
+  )
+    ? i18n.resolvedLanguage.split("-")[0]
+    : "de";
   const [pageTitle, pageSubtitle] = pageHeaders[activeTab]?.[language] || [
     tabs[activeTab]?.label,
     "",
@@ -99,20 +127,34 @@ function SettingsPage() {
       {activeTab >= 0 && (
         <PageHeader
           eyebrow={
-            language === "fr" ? "Configuration du serveur" : language === "en" ? "Server configuration" : "Serverkonfiguration"
+            language === "fr"
+              ? "Configuration du serveur"
+              : language === "en"
+              ? "Server configuration"
+              : "Serverkonfiguration"
           }
-          title={pageTitle}
+          title={
+            phone
+              ? activeTab === 0
+                ? t("mobileLive.settings")
+                : tabs[activeTab]?.label
+              : pageTitle
+          }
+          mobileAction={
+            phone && (
+              <MobileSectionPicker
+                compact
+                label={t("common.settings")}
+                value={activeTab}
+                options={tabs.map(({ label }, value) => ({ value, label }))}
+                onSelect={(index) => navigate(tabs[index].href)}
+              />
+            )
+          }
           subtitle={pageSubtitle}
         />
       )}
-      {phone ? (
-        <MobileSectionPicker
-          label={t("common.settings")}
-          value={activeTab}
-          options={tabs.map(({ label }, value) => ({ value, label }))}
-          onSelect={(index) => navigate(tabs[index].href)}
-        />
-      ) : (
+      {!phone && (
         <Tabs
           value={activeTab}
           variant="scrollable"
@@ -135,6 +177,37 @@ function SettingsPage() {
           </Alert>
         )}
         <Outlet />
+        {phone && activeTab === 0 && (
+          <Box sx={{ mt: 1 }}>
+            {[
+              ...tabs.slice(1),
+              {
+                href: "/settings/console-admins",
+                label: t("navigation.links.consoleAdmins"),
+              },
+              {
+                href: "/settings/services",
+                label: t("navigation.links.services"),
+              },
+            ].map(({ href, label }, i) => (
+              <PhoneRow
+                key={href}
+                title={label}
+                icon={
+                  [
+                    <SportsEsportsOutlined />,
+                    <DnsOutlined />,
+                    <VideocamOutlined />,
+                    <SettingsOutlined />,
+                    <PeopleOutline />,
+                    <PowerSettingsNew />,
+                  ][i] || <Tune />
+                }
+                onClick={() => navigate(href)}
+              />
+            ))}
+          </Box>
+        )}
       </Box>
     </>
   );

@@ -1,3 +1,5 @@
+import PlayerInitials from "@/components/shared/PlayerInitials";
+import useAuroraPhone from "@/hooks/useAuroraPhone";
 import { memo, useMemo } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -221,6 +223,7 @@ const MobilePlayerRecordsListRow = memo(function MobilePlayerRecordsListRow({
   const lastSeen = player.last_seen_observation_window_ms
     ? t("records.players.observedApproximately", { time: lastSeenRelative })
     : lastSeenRelative;
+  const aurora = useAuroraPhone();
   const hasLinkedAccounts = Boolean(player?.identity?.linked_accounts?.length);
 
   return (
@@ -237,7 +240,12 @@ const MobilePlayerRecordsListRow = memo(function MobilePlayerRecordsListRow({
         minHeight: 72,
         py: 1,
         pr: 0.5,
-        pl: picking ? 0.5 : 1.5,
+        pl: picking || aurora ? 0.5 : 1.5,
+        ...(aurora &&
+          !picking && {
+            gridTemplateColumns: "46px minmax(0,1fr) 44px",
+            minHeight: 62,
+          }),
         "&:last-child": { borderBottom: 0 },
       }}
     >
@@ -258,9 +266,13 @@ const MobilePlayerRecordsListRow = memo(function MobilePlayerRecordsListRow({
         variant="dot"
         isOnline={player.is_online}
       >
-        <Avatar src={avatar} sx={{ width: 34, height: 34, fontSize: 14 }}>
-          {name[0]}
-        </Avatar>
+        {aurora && !avatar ? (
+          <PlayerInitials player={{ name, player_id: player.player_id }} />
+        ) : (
+          <Avatar src={avatar} sx={{ width: 34, height: 34, fontSize: 14 }}>
+            {name[0]}
+          </Avatar>
+        )}
       </OnlineStatusBadge>
       <Box
         component={Link}

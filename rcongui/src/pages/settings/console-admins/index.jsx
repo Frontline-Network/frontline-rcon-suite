@@ -1,3 +1,5 @@
+import useAuroraPhone from "@/hooks/useAuroraPhone";
+import PlayerInitials from "@/components/shared/PlayerInitials";
 import MobileDisclosure from "@/components/shared/MobileDisclosure";
 import { useEffect, useMemo, useState } from "react";
 import {
@@ -251,6 +253,7 @@ export default function ConsoleAdminsPage() {
 
   const [admins, setAdmins] = useState(serverAdmins);
   const [removedIds, setRemovedIds] = useState(new Set());
+  const phone = useAuroraPhone();
   const [checked, setChecked] = useState(new Set());
   const [searched, setSearched] = useState("");
   const [roleFilter, setRoleFilter] = useState("all");
@@ -1142,6 +1145,7 @@ export default function ConsoleAdminsPage() {
                         }),
                       }}
                     />
+                    {phone && <PlayerInitials player={admin} />}
                     <Box sx={{ minWidth: 0, flex: 1 }}>
                       <Typography fontWeight={700}>{admin.name}</Typography>
                       <Typography

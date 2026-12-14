@@ -119,7 +119,9 @@ test.describe("touch", () => {
       await open(page, message ? vietnam : {});
       await expect(page.locator("main img[alt='']").first()).toHaveAttribute(
         "src",
-        message ? "/backgrounds/aurora-khe-sanh.jpg" : "/maps/foy-night.webp"
+        message
+          ? "/backgrounds/aurora-khe-sanh.jpg"
+          : "/backgrounds/aurora-foy.jpg"
       );
       await expectNoHorizontalPageOverflow(page);
       await page.getByPlaceholder("Spieler suchen").fill("bravo");
@@ -144,7 +146,9 @@ test.describe("touch", () => {
       await expect(picker).toBeVisible();
       await expect(picker.locator("img").first()).toHaveAttribute(
         "src",
-        message ? "/backgrounds/aurora-khe-sanh.jpg" : "/maps/foy-night.webp"
+        message
+          ? "/backgrounds/aurora-khe-sanh.jpg"
+          : "/backgrounds/aurora-foy.jpg"
       );
       const choice = picker.getByRole("button", {
         name: message ? /Mikrofonpflicht/ : /Teamkill/,
@@ -161,6 +165,10 @@ test.describe("touch", () => {
       expect(await commands(page)).toEqual([]);
       await button(picker, "Vorlage übernehmen").tap();
       await expect(input).toHaveValue(content);
+      if (cmd === "kick") {
+        await button(page, "Bearbeiten").tap();
+        await expect(input).toBeFocused();
+      }
       const edited = content + " (Test)";
       await input.fill(edited);
       await page.setViewportSize({ width: 915, height: 412 });
@@ -168,7 +176,12 @@ test.describe("touch", () => {
       await page.setViewportSize({ width, height });
       await expect(input).toHaveValue(edited);
       expect(await commands(page)).toEqual([]);
-      await button(page, message ? "Nachricht senden" : action).tap();
+      const submit = message
+        ? "Nachricht senden"
+        : ban
+        ? action
+        : "FLN_Bravo kicken";
+      await button(page, submit).tap();
       await expect.poll(() => commands(page)).toHaveLength(1);
       expect(await commands(page)).toMatchObject([
         {

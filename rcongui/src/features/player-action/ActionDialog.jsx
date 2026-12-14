@@ -14,10 +14,15 @@ import {
   useMediaQuery,
   useTheme,
 } from "@mui/material";
+import Logout from "@mui/icons-material/Logout";
 import CloseIcon from "@mui/icons-material/Close";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { mobilePrimary } from "@/components/shared/AuroraMapHeader";
+import ArrowBackIosNew from "@mui/icons-material/ArrowBackIosNew";
+import AuroraMapHeader, {
+  mobileGutters,
+  mobilePrimary,
+} from "@/components/shared/AuroraMapHeader";
 import { useVisibleViewport } from "./useVisibleViewport";
 import { ActionForm } from "./ActionForm";
 import { useActionDialog } from "@/hooks/useActionDialog";
@@ -110,7 +115,14 @@ export const ActionDialog = () => {
     add_blacklist_record: "mobileLive.ban",
     message_player: "actions.sendMessage.name",
   }[action?.safety?.command];
+  const aurora = compact && theme.frontline?.appearance?.preset === "wardogs";
   const singleTarget = compact && recipients?.length === 1;
+  const kickName =
+    aurora &&
+    singleTarget &&
+    !needsSecondConfirmation &&
+    action?.safety?.command === "kick" &&
+    recipients[0]?.name;
   const description = action?.translationKey
     ? t(`${action.translationKey}.description`)
     : action?.description;
@@ -228,6 +240,11 @@ export const ActionDialog = () => {
         width: "100%",
         justifyContent: "flex-end",
         p: compact ? 2 : 1.25,
+        ...(aurora && {
+          ...mobileGutters,
+          bgcolor: "background.default",
+          borderTop: 0,
+        }),
         ...(compact && {
           "& .MuiButton-root": {
             minHeight: 50,
@@ -253,21 +270,31 @@ export const ActionDialog = () => {
         </Button>
       ) : (
         <>
-          <Button
-            ref={cancelRef}
-            variant="outlined"
-            color="secondary"
-            onClick={() => {
-              if (confirmationStep) {
-                setConfirmationStep(false);
-                return;
-              }
-              handleClose();
-            }}
-            sx={{ flex: { xs: "1 1 auto", sm: "0 0 auto" }, minHeight: 44 }}
-          >
-            {confirmationStep ? t("common.back") : t("common.cancel")}
-          </Button>
+          {kickName ? (
+            <Typography
+              variant="body2"
+              color="text.secondary"
+              sx={{ width: "100%" }}
+            >
+              {description}
+            </Typography>
+          ) : (
+            <Button
+              ref={cancelRef}
+              variant="outlined"
+              color="secondary"
+              onClick={() => {
+                if (confirmationStep) {
+                  setConfirmationStep(false);
+                  return;
+                }
+                handleClose();
+              }}
+              sx={{ flex: { xs: "1 1 auto", sm: "0 0 auto" }, minHeight: 44 }}
+            >
+              {confirmationStep ? t("common.back") : t("common.cancel")}
+            </Button>
+          )}
           <Button
             variant={compact || confirmationStep ? "contained" : "outlined"}
             color={danger ? "error" : "primary"}
@@ -275,8 +302,23 @@ export const ActionDialog = () => {
               loading || !recipientCount || translationMode === "blocked"
             }
             onClick={handleConfirm}
+            startIcon={kickName ? <Logout /> : undefined}
             sx={{
+              ...(kickName && {
+                width: "100%",
+                overflowWrap: "anywhere",
+                minWidth: 0,
+              }),
               ...(compact && !danger && mobilePrimary),
+              ...(aurora &&
+                danger && {
+                  "&&&:not(:disabled)": {
+                    bgcolor: "error.light",
+                    color: (theme) =>
+                      theme.palette.getContrastText(theme.palette.error.light),
+                    fontWeight: 700,
+                  },
+                }),
               flex: { xs: "1 1 auto", sm: "0 0 auto" },
               minHeight: 44,
             }}
@@ -289,6 +331,8 @@ export const ActionDialog = () => {
               ? t("common.continue")
               : translationMode === "ready"
               ? t("playerLanguages.draft.send")
+              : kickName
+              ? t("mobileLive.kickNamed", { name: kickName })
               : compact && mobileLabel
               ? t(mobileLabel)
               : action.submitLabelKey
@@ -318,9 +362,17 @@ export const ActionDialog = () => {
                 pr: "env(safe-area-inset-right)",
                 borderRadius: "24px 24px 0 0 !important",
                 bgcolor: "background.paper",
+                ...(aurora && {
+                  height: "100%",
+                  maxHeight: "100%",
+                  p: 0,
+                  borderRadius: "0 !important",
+                  bgcolor: "background.default",
+                  backgroundImage: "none",
+                }),
               },
               "& .MuiDialogContent-root": {
-                p: 2,
+                p: aurora ? 0 : 2,
                 border: 0,
                 overscrollBehavior: "contain",
               },
@@ -339,8 +391,28 @@ export const ActionDialog = () => {
       aria-labelledby="player-action-dialog-title"
       aria-describedby="player-action-dialog-description"
     >
-      <ActionHeader compact={compact} title={title} onClose={handleClose} />
-      <DialogContent dividers>{content}</DialogContent>
+      {!aurora && (
+        <ActionHeader compact={compact} title={title} onClose={handleClose} />
+      )}
+      <DialogContent dividers>
+        {aurora && (
+          <AuroraMapHeader title={title} id="player-action-dialog-title">
+            <Button
+              ref={kickName && !success ? cancelRef : undefined}
+              aria-label={t(kickName ? "common.cancel" : "common.close")}
+              onClick={handleClose}
+              color="inherit"
+              startIcon={<ArrowBackIosNew />}
+              sx={{ fontSize: 18, textShadow: "inherit", minHeight: 46, px: 1 }}
+            >
+              {t("mobileLive.actions")}
+            </Button>
+          </AuroraMapHeader>
+        )}
+        <Box sx={aurora ? { ...mobileGutters, pt: 1, pb: 2 } : undefined}>
+          {content}
+        </Box>
+      </DialogContent>
       <DialogActions
         sx={{ p: 0, ...(compact && { maxHeight: "40%", overflowY: "auto" }) }}
       >

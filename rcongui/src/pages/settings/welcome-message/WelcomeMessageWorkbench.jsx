@@ -1,3 +1,4 @@
+import useAuroraPhone from "@/hooks/useAuroraPhone";
 import { Link } from "react-router-dom";
 import {
   Alert,
@@ -53,7 +54,8 @@ function WelcomeSummary({ message }) {
   const lines = message ? message.split(/\r?\n/).length : 0;
 
   return (
-    <Box data-theme-surface="panel"
+    <Box
+      data-theme-surface="panel"
       component="aside"
       aria-label={t(`${ROOT}.summaryTitle`)}
       sx={{
@@ -126,7 +128,8 @@ function MessageEditor({ message, onMessageChange }) {
           slotProps={{ htmlInput: { "data-testid": "welcome-message-input" } }}
         />
 
-        <Stack data-theme-surface="panel"
+        <Stack
+          data-theme-surface="panel"
           spacing={1.5}
           className="wardogs-writing-guide"
           sx={{
@@ -177,7 +180,8 @@ function Preview({ message }) {
       description={t(`${ROOT}.previewDescription`)}
       icon={<VisibilityOutlinedIcon />}
     >
-      <Box data-theme-surface="panel"
+      <Box
+        data-theme-surface="panel"
         sx={{
           border: "1px solid",
           borderColor: active ? "primary.dark" : "divider",
@@ -260,6 +264,7 @@ export default function WelcomeMessageWorkbench({
     },
   ];
 
+  const phone = useAuroraPhone();
   return (
     <SeedingWorkbenchLayout
       testId="welcome-message-workbench"
@@ -330,7 +335,11 @@ export default function WelcomeMessageWorkbench({
       }
     >
       {activeSection === "messages" && (
-        <MessageEditor message={message} onMessageChange={onMessageChange} />
+        <Stack spacing={2}>
+          {phone && templatePicker}
+          <MessageEditor message={message} onMessageChange={onMessageChange} />
+          {phone && <Preview message={message} />}
+        </Stack>
       )}
 
       {activeSection === "templates" && (

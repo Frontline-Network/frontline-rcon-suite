@@ -1,3 +1,6 @@
+import MobileDisclosure from "@/components/shared/MobileDisclosure";
+import { phonePanel } from "@/components/shared/PhoneControls";
+import { SettingsOutlined } from "@mui/icons-material";
 import Padlock from "@/components/shared/Padlock";
 import SplitButton from "@/components/shared/SplitButton";
 import ConfirmButton from "@/components/shared/ConfirmButton";
@@ -122,6 +125,15 @@ const Autosettings = () => {
   const compact = useMediaQuery(theme.breakpoints.down("md"));
   const phone = compact && theme.frontline?.appearance?.preset === "wardogs";
 
+  let mobileRules = null;
+  if (phone && editorContent) {
+    try {
+      const parsed = JSON.parse(editorContent);
+      if (Array.isArray(parsed?.rules)) mobileRules = parsed.rules;
+    } catch {
+      /* Keep the editable draft visible during incomplete JSON input. */
+    }
+  }
   const handleApplyClick = (intent) => () => {
     setSubmitting(true);
     const formData = new FormData();
@@ -296,21 +308,57 @@ const Autosettings = () => {
           }}
         >
           {phone ? (
-            <TextField
-              multiline
-              fullWidth
-              minRows={9}
-              maxRows={20}
-              value={editorContent ?? ""}
-              onChange={(event) => setEditorContent(event.target.value)}
-              inputProps={{
-                "aria-labelledby": "autosettings-editor-title",
-                spellCheck: false,
-                autoCorrect: "off",
-                autoCapitalize: "off",
-                style: { fontFamily: "monospace", lineHeight: 1.5 },
-              }}
-            />
+            <>
+              {mobileRules && (
+                <Box sx={{ p: 1.5 }}>
+                  <Box sx={{ fontWeight: 700, fontSize: 17, mb: 1 }}>
+                    {t("navigation.contextSections.rules")} ·{" "}
+                    {mobileRules.length}
+                  </Box>
+                  {mobileRules.map((rule, i) => (
+                    <Stack
+                      key={i}
+                      direction="row"
+                      gap={1.5}
+                      alignItems="center"
+                      sx={{ ...phonePanel, p: 1.5, mb: 1 }}
+                    >
+                      <SettingsOutlined color="primary" />
+                      <Box sx={{ fontWeight: 600 }}>
+                        {typeof rule?.name === "string"
+                          ? rule.name
+                          : "#" + (i + 1)}
+                      </Box>
+                      {typeof rule?.enabled === "boolean" && (
+                        <Box sx={{ ml: "auto", fontSize: 14 }}>
+                          {t(
+                            rule.enabled ? "common.enabled" : "common.disabled"
+                          )}
+                        </Box>
+                      )}
+                    </Stack>
+                  ))}
+                </Box>
+              )}
+              <MobileDisclosure label={t("settings.autosettings.editorTitle")}>
+                <TextField
+                  id="auto-rule-editor"
+                  multiline
+                  fullWidth
+                  minRows={9}
+                  maxRows={20}
+                  value={editorContent ?? ""}
+                  onChange={(event) => setEditorContent(event.target.value)}
+                  inputProps={{
+                    "aria-labelledby": "autosettings-editor-title",
+                    spellCheck: false,
+                    autoCorrect: "off",
+                    autoCapitalize: "off",
+                    style: { fontFamily: "monospace", lineHeight: 1.5 },
+                  }}
+                />
+              </MobileDisclosure>
+            </>
           ) : (
             <Suspense>
               <Editor

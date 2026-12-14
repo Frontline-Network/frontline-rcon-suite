@@ -35,7 +35,9 @@ export function SortableRotationList({
   const { t } = useTranslation();
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 10 } }),
-    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+    }),
     useSensor(TouchSensor)
   );
 
@@ -52,7 +54,7 @@ export function SortableRotationList({
   };
 
   return (
-    <Box>
+    <Box data-sortable-rotation="">
       <Stack
         direction={{ xs: "column", sm: "row" }}
         justifyContent="space-between"
@@ -111,8 +113,11 @@ export function SortableRotationList({
               strategy={verticalListSortingStrategy}
             >
               {maps.map((item, index) => {
-                const isNext = showNext && !params.rotationDraftChanged &&
-                  Number.isInteger(params.nextMapIndex) && index === params.nextMapIndex;
+                const isNext =
+                  showNext &&
+                  !params.rotationDraftChanged &&
+                  Number.isInteger(params.nextMapIndex) &&
+                  index === params.nextMapIndex;
 
                 return (
                   <SortableRotationItem

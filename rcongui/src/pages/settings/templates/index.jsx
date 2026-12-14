@@ -70,27 +70,38 @@ const MessagesRoot = () => {
     categories.find((category) => category.href === location.pathname) ??
     categories[0];
 
+  const phone = compact && theme.frontline?.appearance?.preset === "wardogs";
+  const phoneTitle =
+    {
+      "settings.templates.reason": "mobileLive.reasonLibrary",
+      "settings.templates.welcome": "mobileLive.welcomeLibrary",
+      "settings.templates.broadcast": "mobileLive.broadcastLibrary",
+      "settings.templates.autosettings": "mobileLive.ruleLibrary",
+      "playerLanguages.title": "playerLanguages.title",
+    }[activeCategory.label] || "settings.templates.title";
   return (
     <Box sx={{ minWidth: 0, pb: { xs: 10, md: 0 } }}>
       <PageHeader
         eyebrow={t("settings.templates.eyebrow")}
-        title={t("settings.templates.title")}
+        title={phone ? t(phoneTitle) : t("settings.templates.title")}
         subtitle={t("settings.templates.subtitle")}
+        mobileAction={
+          phone && (
+            <MobileSectionPicker
+              compact
+              label={t("settings.templates.categories")}
+              options={categories.map(({ label, href, icon }) => ({
+                value: href,
+                label: t(label),
+                icon,
+              }))}
+              value={activeCategory.href}
+              onSelect={navigate}
+            />
+          )
+        }
       />
-
-      {compact && theme.frontline?.appearance?.preset === "wardogs" ? (
-        <MobileSectionPicker
-          label={t("settings.templates.categories")}
-          options={categories.map(({ label, href, icon }) => ({
-            value: href,
-            label: t(label),
-            icon,
-          }))}
-          value={activeCategory.href}
-          onSelect={navigate}
-          sx={{ mb: 1.5 }}
-        />
-      ) : compact ? (
+      {phone ? null : compact ? (
         <Stack
           component="nav"
           className="wardogs-page-tabs"

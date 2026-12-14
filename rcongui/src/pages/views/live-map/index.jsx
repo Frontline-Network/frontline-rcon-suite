@@ -1,3 +1,5 @@
+import MobileMatchHeader from "@/components/layout/wardogs/MobileMatchHeader";
+import { PhoneSegments } from "@/components/shared/PhoneControls";
 import MobileDisclosure from "@/components/shared/MobileDisclosure";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
@@ -682,9 +684,31 @@ export default function LiveMapPage() {
     });
   }, [rounds.data]);
 
-  if (forbidden) return <Alert severity="warning">{t("forbidden")}</Alert>;
+  // A replay or a separately selected server can differ from the main match.
+  const banner = phone && (
+    <Box
+      sx={{
+        ml: "calc(-18px - env(safe-area-inset-left))",
+        mr: "calc(-18px - env(safe-area-inset-right))",
+      }}
+    >
+      <MobileMatchHeader viewedMap={forbidden ? null : frame?.map} />
+    </Box>
+  );
+  if (forbidden)
+    return (
+      <>
+        {banner}
+        <Alert severity="warning">{t("forbidden")}</Alert>
+      </>
+    );
   if (capabilities.isLoading)
-    return <CircularProgress aria-label={t("collecting")} />;
+    return (
+      <>
+        {banner}
+        <CircularProgress aria-label={t("collecting")} />
+      </>
+    );
   return (
     <Box
       data-testid="live-map-page"
@@ -694,11 +718,19 @@ export default function LiveMapPage() {
         },
       }}
     >
-      <PageHeader
-        title={t("title")}
-        subtitle={t("subtitle")}
-        eyebrow={t("group")}
-      />
+      {banner}
+      <Box
+        sx={{
+          display: phone ? "block" : "contents",
+          position: phone ? "relative" : undefined,
+        }}
+      >
+        <PageHeader
+          title={t("title")}
+          subtitle={t("subtitle")}
+          eyebrow={t("group")}
+        />
+      </Box>
       {isFakeMode() && <Alert severity="info">{t("demo")}</Alert>}
       {notice && (
         <Alert
@@ -716,7 +748,17 @@ export default function LiveMapPage() {
         flexWrap="wrap"
         alignItems="center"
         gap={phone ? 0.75 : 2}
-        sx={{ ...panel, p: phone ? 1 : 1.5, mb: phone ? 0.5 : 1.5 }}
+        sx={{
+          ...panel,
+          p: phone ? 1 : 1.5,
+          mb: phone ? 0.5 : 1.5,
+          ...(phone && {
+            border: 0,
+            bgcolor: "transparent",
+            px: 0,
+            justifyContent: "space-between",
+          }),
+        }}
       >
         <Typography fontWeight={800}>
           S{capabilities.data?.server_number ?? "–"} ·{" "}
@@ -829,11 +871,23 @@ export default function LiveMapPage() {
             : t("receiving")}
         </Typography>
       </Box>
-      {mobile && (
-        <Tabs value={tab} onChange={(_, v) => setTab(v)} variant="fullWidth">
-          <Tab label={t("map")} />
-          <Tab label={t("details")} />
-        </Tabs>
+      {phone ? (
+        <PhoneSegments
+          label={t("title")}
+          value={tab}
+          onChange={setTab}
+          options={[
+            { value: 0, label: t("map") },
+            { value: 1, label: t("details") },
+          ]}
+        />
+      ) : (
+        mobile && (
+          <Tabs value={tab} onChange={(_, v) => setTab(v)} variant="fullWidth">
+            <Tab label={t("map")} />
+            <Tab label={t("details")} />
+          </Tabs>
+        )
       )}
       <Box
         sx={{

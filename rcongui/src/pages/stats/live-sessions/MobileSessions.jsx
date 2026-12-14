@@ -13,6 +13,11 @@ import { getPlayerKdr, getRoleLabel, getTeamLabel } from "./live-session-utils";
 export default function MobileSessions({ table, loading, onInspect }) {
   const { t } = useTranslation();
   const rows = table.getRowModel().rows;
+  const sort = table.getState().sorting[0]?.id || "time";
+  const maximum = Math.max(
+    1,
+    ...rows.map((row) => Number(row.getValue("time")) || 0)
+  );
   if (loading) return <LinearProgress />;
   if (!rows.length)
     return <Typography sx={{ p: 2 }}>{t("common.noResults")}</Typography>;
@@ -20,6 +25,7 @@ export default function MobileSessions({ table, loading, onInspect }) {
     <Box component="ul" sx={{ m: 0, p: 0, listStyle: "none" }}>
       {rows.map((row) => {
         const player = row.original;
+        const time = Number(row.getValue("time")) || 0;
         return (
           <Stack
             key={row.id}
@@ -72,12 +78,32 @@ export default function MobileSessions({ table, loading, onInspect }) {
                   {getTeamLabel(t, player.team)} ·{" "}
                   {getRoleLabel(t, player.role)}
                 </Typography>
+                {sort === "time" && (
+                  <LinearProgress
+                    variant="determinate"
+                    value={(100 * time) / maximum}
+                    color="info"
+                    sx={{ mt: 0.75, height: 6, borderRadius: 6 }}
+                  />
+                )}
               </Box>
               <Stack component="span" alignItems="end">
                 <Typography variant="caption" color="text.secondary">
-                  {t("stats.liveSessions.kdrShort")}
+                  {t(
+                    sort === "time"
+                      ? "mobileLive.timeLabel"
+                      : sort === "kills"
+                      ? "stats.liveSessions.sortKills"
+                      : "stats.liveSessions.kdrShort"
+                  )}
                 </Typography>
-                {getPlayerKdr(player).toFixed(2)}
+                {sort === "time"
+                  ? Math.floor(time / 60) +
+                    ":" +
+                    String(Math.floor(time % 60)).padStart(2, "0")
+                  : sort === "kills"
+                  ? row.getValue("kills")
+                  : getPlayerKdr(player).toFixed(2)}
               </Stack>
             </ButtonBase>
           </Stack>

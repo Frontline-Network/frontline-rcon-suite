@@ -1,3 +1,5 @@
+import useAuroraPhone from "@/hooks/useAuroraPhone";
+import {PhoneSegments} from "@/components/shared/PhoneControls";
 import MobileDisclosure from "@/components/shared/MobileDisclosure";
 import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -52,6 +54,7 @@ export default function PlayerActivity({ profile, cases = [], caseLoading = fals
   useEffect(() => setVisible(pageSize), [kind, search, profile.player_id]);
   useEffect(() => { if (!canReadNotes && kind === 'notes') setKind(''); }, [canReadNotes, kind]);
 
+  const phone=useAuroraPhone();
   const filtersActive = !!(search.trim() || kind || author || actionType || from || till);
   const incomplete = caseLoading || caseError || (canReadNotes && (notes.isFetching || notes.error));
   const sourceCount = source => rows.filter(row => row.kind === source).length;
@@ -81,11 +84,11 @@ export default function PlayerActivity({ profile, cases = [], caseLoading = fals
         {<Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr)', gap: 2,
           '@container activity-entries (min-width: 600px)': { gridTemplateColumns: 'minmax(0,1fr) 220px' } }}>
           <TextField label={copy("Verlauf suchen")} value={search} onChange={event => setSearch(event.target.value)} fullWidth />
-          <TextField select label={copy("Quelle")} value={kind} onChange={event => setKind(event.target.value)} fullWidth slotProps={{ inputLabel: { shrink: true } }}
+          {phone?<PhoneSegments label={copy("Quelle")} value={kind} onChange={setKind} options={[{value:"",label:t("common.all")},...Object.entries(kinds).map(([value,label])=>({value,label,disabled:value==="notes"&&!canReadNotes}))]}/>: <TextField select label={copy("Quelle")} value={kind} onChange={event => setKind(event.target.value)} fullWidth slotProps={{ inputLabel: { shrink: true } }}
             SelectProps={{ displayEmpty: true, MenuProps: { MenuListProps: { sx: recordMenuListSx } } }}>
             <MenuItem value="">{copy("Alle Quellen")}</MenuItem>
             {Object.entries(kinds).map(([value, label]) => <MenuItem key={value} value={value} disabled={value === 'notes' && !canReadNotes}>{label}</MenuItem>)}
-          </TextField>
+          </TextField>}
         </Box>}
         <MobileDisclosure active={[from,till,author,kind==="actions" && actionType].filter(Boolean).length}>
         <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0,1fr)', sm: 'repeat(2,minmax(0,1fr))' }, gap: 2 }}>

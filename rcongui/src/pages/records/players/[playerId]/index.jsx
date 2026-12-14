@@ -1,3 +1,23 @@
+import MobileHeading from "@/components/shared/MobileHeading";
+import PlayerInitials from "@/components/shared/PlayerInitials";
+import { PhoneRow, PhoneMetrics } from "@/components/shared/PhoneControls";
+import { ActionButton } from "@/features/player-action/ActionMenu";
+import {
+  messageAction,
+  watchAction,
+  removeWatchAction,
+} from "@/features/player-action/actions";
+import {
+  ChatBubbleOutline,
+  VisibilityOutlined,
+  Fingerprint,
+  History,
+  FolderOutlined,
+  ImageOutlined,
+  FormatListBulleted,
+  ManageAccountsOutlined,
+} from "@mui/icons-material";
+import { Box, Stack } from "@mui/material";
 import useAuroraPhone from "@/hooks/useAuroraPhone";
 import MobileSectionPicker from "@/components/shared/MobileSectionPicker";
 import { lazy, Suspense, useMemo, useState } from "react";
@@ -8,7 +28,9 @@ import {
   Divider,
   Typography,
   useMediaQuery,
-  Accordion, AccordionSummary, AccordionDetails,
+  Accordion,
+  AccordionSummary,
+  AccordionDetails,
 } from "@mui/material";
 import {
   useLoaderData,
@@ -29,10 +51,12 @@ import { generatePlayerActions } from "@/features/player-action/actions";
 import PlayerProfileStatusTags from "@/components/player/profile/StatusTags";
 import { useGlobalStore } from "@/stores/global-state";
 import ProfileActions from "@/components/player/profile/Actions";
-import { copy } from '@/features/player-evidence/copy';
+import { copy } from "@/features/player-evidence/copy";
 import { useTranslation } from "react-i18next";
 import LinkedAccounts from "@/components/player/profile/LinkedAccounts";
-const PlayerLanguageProfile = lazy(() => import("@/features/player-language/Profile"));
+const PlayerLanguageProfile = lazy(() =>
+  import("@/features/player-language/Profile")
+);
 
 const DETAIL_LINKS = [
   { path: "", label: "records.playerDetails.profile" },
@@ -48,12 +72,17 @@ export default function PlayerProfilePage() {
   const { t } = useTranslation();
   const { profile, evidenceCapabilities } = useLoaderData();
   const modern = evidenceCapabilities?.enabled;
-  const detailLinks = modern ? [
-    { path: '', label: 'Übersicht' }, { path: 'cases', label: 'Vorfälle' },
-    { path: 'evidence', label: 'Beweise' }, { path: 'activity', label: 'Moderationsverlauf' },
-    { path: 'history', label: 'Spielhistorie' }, { path: 'logs', label: 'Protokolle' },
-    { path: 'identity', label: 'Identität' },
-  ] : DETAIL_LINKS;
+  const detailLinks = modern
+    ? [
+        { path: "", label: "Übersicht" },
+        { path: "cases", label: "Vorfälle" },
+        { path: "evidence", label: "Beweise" },
+        { path: "activity", label: "Moderationsverlauf" },
+        { path: "history", label: "Spielhistorie" },
+        { path: "logs", label: "Protokolle" },
+        { path: "identity", label: "Identität" },
+      ]
+    : DETAIL_LINKS;
   const [languageOpen, setLanguageOpen] = useState(false);
   const submit = useSubmit();
   const location = useLocation();
@@ -99,8 +128,18 @@ export default function PlayerProfilePage() {
 
   const getActiveTab = () => {
     const path = location.pathname.split("/").pop();
-    const aliases = modern ? { actions: 'activity', messages: 'activity', comments: 'activity', sessions: 'history', names: 'identity' } : {};
-    let activeTab = detailLinks.findIndex((link) => link.path === (aliases[path] || path));
+    const aliases = modern
+      ? {
+          actions: "activity",
+          messages: "activity",
+          comments: "activity",
+          sessions: "history",
+          names: "identity",
+        }
+      : {};
+    let activeTab = detailLinks.findIndex(
+      (link) => link.path === (aliases[path] || path)
+    );
     if (path === profile.player_id) {
       activeTab = 0;
     }
@@ -111,38 +150,153 @@ export default function PlayerProfilePage() {
     navigate(detailLinks[newValue].path, { replace: true });
   };
 
+  const active = getActiveTab();
+  const links = detailLinks.map((link, value) => ({
+    value,
+    label: modern ? copy(link.label) : t(link.label),
+  }));
+  const recipient = thisOnlinePlayer
+    ? { ...thisOnlinePlayer, profile }
+    : { ...profile, name };
   return (
     <ProfileContainer className="wardogs-player-profile">
-      <SummaryCard
-        component="section"
-        elevation={0}
-        variant="outlined"
-        sx={{ mb: { xs: 1.5, lg: 2 }, borderRadius: 0 }}
-      >
-        <CardContent sx={{ "&:last-child": { pb: 2 } }}>
-          <PlayerProfileHeader
-            player={thisOnlinePlayer ? { ...thisOnlinePlayer, profile } : profile}
-            isOnline={!!thisOnlinePlayer}
-            ActionList={() => (
-              <ProfileActions player={profile} actions={actionList} />
-            )}
-            avatar={avatar}
-            name={name}
-            country={country}
-            level={level}
-            clanTag={clanTag}
-            platform={platform}
+      {phone ? (
+        <Stack gap={1.5} sx={{ mb: 2 }}>
+          <MobileHeading
+            title={active ? links[active].label : name}
+            trailing={
+              <Stack direction="row">
+                <MobileSectionPicker
+                  compact
+                  label={t("records.playerDetails.sections")}
+                  value={active}
+                  options={links}
+                  onSelect={(index) => handleTabChange(null, index)}
+                />
+                <ProfileActions player={profile} actions={actionList} />
+              </Stack>
+            }
           />
-          <Divider sx={{ mt: 1.25 }} />
-          <PlayerProfileStatusTags
-            isVip={isVip}
-            isWatched={isWatched}
-            isBlacklisted={isBlacklisted}
-            isBanned={isBanned}
-          />
-        </CardContent>
-      </SummaryCard>
-
+          {!active && (
+            <>
+              <Stack direction="row" gap={1.5} alignItems="center">
+                <PlayerInitials large player={recipient} />
+                <Box sx={{ minWidth: 0 }}>
+                  <Box sx={{ fontSize: 17, fontWeight: 700 }}>
+                    {[
+                      thisOnlinePlayer?.unit_name,
+                      thisOnlinePlayer?.role || platform,
+                      clanTag,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ") || name}
+                  </Box>
+                  <Box sx={{ color: "text.secondary", fontSize: 15 }}>
+                    {thisOnlinePlayer && (
+                      <Box component="span" color="success.main">
+                        ● {t("views.live.online")} ·{" "}
+                      </Box>
+                    )}
+                    {t("views.table.level")} {level}
+                  </Box>
+                </Box>
+              </Stack>
+              <PlayerProfileStatusTags
+                isVip={isVip}
+                isWatched={isWatched}
+                isBlacklisted={isBlacklisted}
+                isBanned={isBanned}
+              />
+              <Stack
+                direction="row"
+                gap={1}
+                sx={{ "& button": { flex: 1, minWidth: 0 } }}
+              >
+                {thisOnlinePlayer && (
+                  <ActionButton
+                    recipients={recipient}
+                    variant="outlined"
+                    action={messageAction}
+                    label={t("mobileLive.messages")}
+                    icon={ChatBubbleOutline}
+                  />
+                )}
+                <ActionButton
+                  recipients={recipient}
+                  variant="outlined"
+                  action={isWatched ? removeWatchAction : watchAction}
+                  label={t(
+                    isWatched ? "actions.removeWatch.name" : "mobileLive.watch"
+                  )}
+                  icon={VisibilityOutlined}
+                />
+              </Stack>
+              <PhoneMetrics
+                items={[
+                  [t("mobileLive.sessions"), profile.sessions_count],
+                  [
+                    t("records.playerDetails.totalPlaytime"),
+                    profile.total_playtime_seconds == null
+                      ? null
+                      : Math.round(profile.total_playtime_seconds / 3600) +
+                        " h",
+                  ],
+                ]}
+              />
+              <Box>
+                {links.slice(1).map(({ label, value }) => (
+                  <PhoneRow
+                    key={value}
+                    title={label}
+                    onClick={() => handleTabChange(null, value)}
+                    icon={
+                      {
+                        identity: <Fingerprint />,
+                        cases: <FolderOutlined />,
+                        activity: <History />,
+                        history: <ManageAccountsOutlined />,
+                        evidence: <ImageOutlined />,
+                      }[detailLinks[value].path] || <FormatListBulleted />
+                    }
+                  />
+                ))}
+              </Box>
+            </>
+          )}
+        </Stack>
+      ) : (
+        <SummaryCard
+          component="section"
+          elevation={0}
+          variant="outlined"
+          sx={{ mb: { xs: 1.5, lg: 2 }, borderRadius: 0 }}
+        >
+          <CardContent sx={{ "&:last-child": { pb: 2 } }}>
+            <PlayerProfileHeader
+              player={
+                thisOnlinePlayer ? { ...thisOnlinePlayer, profile } : profile
+              }
+              isOnline={!!thisOnlinePlayer}
+              ActionList={() => (
+                <ProfileActions player={profile} actions={actionList} />
+              )}
+              avatar={avatar}
+              name={name}
+              country={country}
+              level={level}
+              clanTag={clanTag}
+              platform={platform}
+            />
+            <Divider sx={{ mt: 1.25 }} />
+            <PlayerProfileStatusTags
+              isVip={isVip}
+              isWatched={isWatched}
+              isBlacklisted={isBlacklisted}
+              isBanned={isBanned}
+            />
+          </CardContent>
+        </SummaryCard>
+      )}
       <MainContent
         data-profile-body={phone || undefined}
         className={modern ? "player-case-grid" : "wardogs-profile-grid"}
@@ -152,16 +306,32 @@ export default function PlayerProfilePage() {
           component="section"
           elevation={0}
           variant="outlined"
-          sx={{ order: { xs: 2, lg: 1 }, borderRadius: 0, ...(modern ? { display: 'none' } : {}) }}
+          sx={{
+            order: { xs: 2, lg: 1 },
+            borderRadius: 0,
+            ...(modern ? { display: "none" } : {}),
+          }}
         >
           <CardContent>
             <Typography component="h2" variant="h6" sx={{ mb: 1.5 }}>
               {t("records.playerDetails.caseSummary")}
             </Typography>
             <LinkedAccounts player={profile} />
-            <Accordion expanded={languageOpen} onChange={(_, value) => setLanguageOpen(value)} disableGutters>
-              <AccordionSummary>{t("playerLanguages.playerProfile")}</AccordionSummary>
-              <AccordionDetails>{languageOpen && <Suspense fallback={null}><PlayerLanguageProfile playerId={profile.player_id} /></Suspense>}</AccordionDetails>
+            <Accordion
+              expanded={languageOpen}
+              onChange={(_, value) => setLanguageOpen(value)}
+              disableGutters
+            >
+              <AccordionSummary>
+                {t("playerLanguages.playerProfile")}
+              </AccordionSummary>
+              <AccordionDetails>
+                {languageOpen && (
+                  <Suspense fallback={null}>
+                    <PlayerLanguageProfile playerId={profile.player_id} />
+                  </Suspense>
+                )}
+              </AccordionDetails>
             </Accordion>
             <Divider />
             <PlayerProfileSummary
@@ -190,8 +360,13 @@ export default function PlayerProfilePage() {
           component="section"
           elevation={0}
           variant="outlined"
-          sx={{ order: { xs: 1, lg: 2 }, borderRadius: modern ? 2 : 0,
-            ...(modern ? { width: '100%', minWidth: 0, gridColumn: '1 / -1' } : {}) }}
+          sx={{
+            order: { xs: 1, lg: 2 },
+            borderRadius: modern ? 2 : 0,
+            ...(modern
+              ? { width: "100%", minWidth: 0, gridColumn: "1 / -1" }
+              : {}),
+          }}
         >
           <CardContent
             sx={
@@ -205,18 +380,7 @@ export default function PlayerProfilePage() {
                 : {}
             }
           >
-            {phone ? (
-              <MobileSectionPicker
-                label={t("records.playerDetails.sections")}
-                value={getActiveTab()}
-                options={detailLinks.map((link, value) => ({
-                  value,
-                  label: modern ? copy(link.label) : t(link.label),
-                }))}
-                onSelect={(index) => handleTabChange(null, index)}
-                sx={{ mb: 2 }}
-              />
-            ) : (
+            {!phone && (
               <Tabs
                 value={getActiveTab()}
                 onChange={handleTabChange}
@@ -235,6 +399,21 @@ export default function PlayerProfilePage() {
               </Tabs>
             )}
             <Outlet context={{ profile, submit, evidenceCapabilities }} />
+            {phone && (
+              <Box sx={{ mt: 2 }}>
+                <PlayerProfileHeader
+                  player={recipient}
+                  isOnline={!!thisOnlinePlayer}
+                  ActionList={() => null}
+                  avatar={avatar}
+                  name={name}
+                  country={country}
+                  level={level}
+                  clanTag={clanTag}
+                  platform={platform}
+                />
+              </Box>
+            )}
           </CardContent>
         </DetailCard>
       </MainContent>

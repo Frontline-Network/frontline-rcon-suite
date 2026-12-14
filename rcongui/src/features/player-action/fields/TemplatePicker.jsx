@@ -248,19 +248,44 @@ export function TemplatePicker({
           onClick={() => setOpen(true)}
           sx={{
             "&&": {
-              minHeight: 50,
-              fontSize: 16,
+              minHeight: 66,
+              fontSize: 17,
               borderRadius: "11px !important",
             },
             justifyContent: "flex-start",
             gap: 0.75,
             textAlign: "left",
             overflowWrap: "anywhere",
-            bgcolor: "action.hover",
+            bgcolor: chosen ? "action.selected" : "action.hover",
+            "& .MuiButton-startIcon": {
+              p: 1,
+              bgcolor: "action.selected",
+              borderRadius: "10px",
+            },
             "& .MuiButton-endIcon": { ml: "auto" },
           }}
         >
-          {chosen?.title || label}
+          {chosen ? (
+            <Box
+              component="span"
+              sx={{ color: "text.primary", fontWeight: 700 }}
+            >
+              {chosen.title}
+              <Box
+                component="span"
+                sx={{
+                  display: "block",
+                  color: "text.secondary",
+                  fontWeight: 400,
+                  fontSize: 14,
+                }}
+              >
+                {label}
+              </Box>
+            </Box>
+          ) : (
+            label
+          )}
         </Button>
         {open && (
           <TemplateDialog

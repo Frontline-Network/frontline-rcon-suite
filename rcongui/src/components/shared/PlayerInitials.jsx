@@ -21,14 +21,14 @@ export default function PlayerInitials({ player, large, selected }) {
     (acc, c) => acc + c.codePointAt(0),
     0
   );
-  const size = large ? 68 : 44;
+  const size = large ? 68 : 42;
   return (
     <Avatar
       aria-hidden
       sx={{
         width: size,
         height: size,
-        fontSize: large ? 30 : 19,
+        fontSize: large ? 26 : 16,
         color: "#fff",
         bgcolor: selected ? "primary.dark" : colors[hash % colors.length],
         border: "1px solid",

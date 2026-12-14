@@ -1,3 +1,6 @@
+import useAuroraPhone from "@/hooks/useAuroraPhone";
+import MobileDisclosure from "@/components/shared/MobileDisclosure";
+import { AlternateEmail, LinkOutlined } from "@mui/icons-material";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -7,6 +10,7 @@ import {
   InputAdornment,
   MenuItem,
   Stack,
+  Switch,
   TextField,
   Typography,
 } from "@mui/material";
@@ -124,6 +128,7 @@ function PrimitiveField({
   value,
 }) {
   const { t } = useTranslation();
+  const phone = useAuroraPhone();
   const [revealed, setRevealed] = useState(false);
   const schema = resolveSchema(rootSchema, inputSchema);
   const type = inferType(schema, value);
@@ -135,6 +140,37 @@ function PrimitiveField({
       ?.map((entry) => entry.const)
       .filter((entry) => entry !== undefined);
 
+  if (phone && type === "boolean")
+    return (
+      <Stack
+        component="label"
+        direction="row"
+        sx={{
+          gap: 1,
+          alignItems: "center",
+          minHeight: 56,
+          borderBottom: "1px solid",
+          borderColor: "divider",
+          py: 1,
+        }}
+      >
+        <Box sx={{ flex: 1, minWidth: 0, fontWeight: 650, fontSize: 16 }}>
+          {label}
+          {help && (
+            <Box
+              sx={{ fontWeight: 400, color: "text.secondary", fontSize: 14 }}
+            >
+              {help}
+            </Box>
+          )}
+        </Box>
+        <Switch
+          checked={Boolean(value)}
+          disabled={disabled}
+          onChange={(_, checked) => onChange(checked)}
+        />
+      </Stack>
+    );
   if (type === "boolean") {
     return (
       <Box>
@@ -338,10 +374,10 @@ function KeyValueObjectField({
 
       <Stack spacing={1}>
         {entries.map(([key, entryValue]) => {
-          const complex =
-            entryValue !== null && typeof entryValue === "object";
+          const complex = entryValue !== null && typeof entryValue === "object";
           return (
-            <Box data-theme-surface="panel"
+            <Box
+              data-theme-surface="panel"
               key={key}
               sx={{
                 display: "grid",
@@ -365,7 +401,8 @@ function KeyValueObjectField({
                 sx={{ gridColumn: { xs: "1 / -1", sm: "auto" } }}
               />
               {complex ? (
-                <Box data-theme-surface="panel"
+                <Box
+                  data-theme-surface="panel"
                   sx={{
                     minWidth: 0,
                     p: 1,
@@ -411,7 +448,8 @@ function KeyValueObjectField({
         })}
 
         {entries.length === 0 && (
-          <Box data-theme-surface="panel"
+          <Box
+            data-theme-surface="panel"
             sx={{
               border: "1px dashed",
               borderColor: "divider",
@@ -439,9 +477,7 @@ function KeyValueObjectField({
             label={workbenchCopy.newKeyLabel}
             value={newKey}
             error={Boolean(newKeyError)}
-            helperText={
-              newKeyError || workbenchCopy.newKeyHelp
-            }
+            helperText={newKeyError || workbenchCopy.newKeyHelp}
             onChange={(event) => {
               setNewKey(event.target.value);
               setNewKeyError("");
@@ -503,7 +539,8 @@ function ConfigField({
         </Stack>
         <Stack spacing={1}>
           {items.map((item, index) => (
-            <Box data-theme-surface="panel"
+            <Box
+              data-theme-surface="panel"
               key={`${fieldKey}-${index}`}
               sx={{
                 display: "grid",
@@ -594,7 +631,8 @@ function ConfigField({
             </Box>
           ))}
           {items.length === 0 && (
-            <Box data-theme-surface="panel"
+            <Box
+              data-theme-surface="panel"
               sx={{
                 border: "1px dashed",
                 borderColor: "divider",
@@ -646,7 +684,8 @@ function ConfigField({
       )
     );
     return (
-      <Box data-theme-surface="panel"
+      <Box
+        data-theme-surface="panel"
         sx={{
           gridColumn: "1 / -1",
           border: "1px solid",
@@ -764,6 +803,7 @@ export default function IntegrationConfigEditor({
   schema,
 }) {
   const { t } = useTranslation();
+  const phone = useAuroraPhone();
   const properties = schema?.properties || {};
   const sections = useMemo(() => {
     const grouped = new Map();
@@ -777,7 +817,8 @@ export default function IntegrationConfigEditor({
   }, [command, properties]);
 
   return (
-    <Box data-theme-surface="panel"
+    <Box
+      data-theme-surface="panel"
       data-testid="integration-config-editor"
       sx={{
         display: "grid",
@@ -819,71 +860,115 @@ export default function IntegrationConfigEditor({
             borderColor: "divider",
           }}
         >
-          <Stack
-            direction="row"
-            spacing={1.25}
-            alignItems="flex-start"
-            sx={{ mb: 1.75 }}
+          {phone ? null : (
+            <Stack
+              direction="row"
+              spacing={1.25}
+              alignItems="flex-start"
+              sx={{ mb: 1.75 }}
+            >
+              <Box
+                data-theme-surface="control"
+                sx={{
+                  display: "grid",
+                  placeItems: "center",
+                  width: 26,
+                  height: 26,
+                  flex: "0 0 auto",
+                  border: "1px solid",
+                  borderColor: "primary.main",
+                  color: "primary.main",
+                  fontSize: 12,
+                  fontWeight: 800,
+                }}
+              >
+                {index + 1}
+              </Box>
+              <Box>
+                <Typography
+                  component="h3"
+                  variant="subtitle2"
+                  sx={{ textTransform: "uppercase", letterSpacing: "0.06em" }}
+                >
+                  {t(`settings.integrations.form.sections.${section.id}.title`)}
+                </Typography>
+                <Typography variant="caption" color="text.secondary">
+                  {t(
+                    `settings.integrations.form.sections.${section.id}.description`
+                  )}
+                </Typography>
+              </Box>
+            </Stack>
+          )}
+          <IntegrationSection
+            phone={phone}
+            id={section.id}
+            title={t(
+              "settings.integrations.form.sections." + section.id + ".title"
+            )}
+            count={section.fields.reduce(
+              (sum, key) =>
+                sum + (Array.isArray(data?.[key]) ? data[key].length : 0),
+              0
+            )}
           >
-            <Box data-theme-surface="control"
+            <Box
               sx={{
                 display: "grid",
-                placeItems: "center",
-                width: 26,
-                height: 26,
-                flex: "0 0 auto",
-                border: "1px solid",
-                borderColor: "primary.main",
-                color: "primary.main",
-                fontSize: 12,
-                fontWeight: 800,
+                gridTemplateColumns: {
+                  xs: "1fr",
+                  md:
+                    section.fields.length > 1
+                      ? "repeat(2, minmax(0, 1fr))"
+                      : "1fr",
+                },
+                gap: 1.5,
               }}
             >
-              {index + 1}
+              {section.fields.map((field) => (
+                <ConfigField
+                  key={field}
+                  disabled={disabled}
+                  fieldKey={field}
+                  rootSchema={schema}
+                  schema={properties[field]}
+                  value={data?.[field]}
+                  path={[field]}
+                  onChange={(value) =>
+                    onChange(setAtPath(data, [field], value))
+                  }
+                />
+              ))}
             </Box>
-            <Box>
-              <Typography
-                component="h3"
-                variant="subtitle2"
-                sx={{ textTransform: "uppercase", letterSpacing: "0.06em" }}
-              >
-                {t(`settings.integrations.form.sections.${section.id}.title`)}
-              </Typography>
-              <Typography variant="caption" color="text.secondary">
-                {t(
-                  `settings.integrations.form.sections.${section.id}.description`
-                )}
-              </Typography>
-            </Box>
-          </Stack>
-          <Box
-            sx={{
-              display: "grid",
-              gridTemplateColumns: {
-                xs: "1fr",
-                md:
-                  section.fields.length > 1
-                    ? "repeat(2, minmax(0, 1fr))"
-                    : "1fr",
-              },
-              gap: 1.5,
-            }}
-          >
-            {section.fields.map((field) => (
-              <ConfigField
-                key={field}
-                disabled={disabled}
-                fieldKey={field}
-                rootSchema={schema}
-                schema={properties[field]}
-                value={data?.[field]}
-                path={[field]}
-                onChange={(value) => onChange(setAtPath(data, [field], value))}
-              />
-            ))}
-          </Box>
+          </IntegrationSection>
         </Box>
       ))}
     </Box>
+  );
+}
+
+function IntegrationSection({ phone, id, title, count, children }) {
+  // A configured destination should not crowd out switches for events or commands.
+  if (phone && (id === "mentions" || id === "destinations")) {
+    return (
+      <MobileDisclosure
+        label={title}
+        active={count}
+        defaultExpanded={id === "destinations" && count === 0}
+        icon={id === "mentions" ? <AlternateEmail /> : <LinkOutlined />}
+      >
+        {children}
+      </MobileDisclosure>
+    );
+  }
+  return (
+    <>
+      {phone && (
+        <Typography sx={{ mb: 1.5, fontSize: 16, fontWeight: 700 }}>
+          {title}
+        </Typography>
+      )}
+      {children}
+    </>
   );
 }

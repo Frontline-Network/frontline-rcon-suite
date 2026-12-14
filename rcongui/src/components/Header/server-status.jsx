@@ -228,6 +228,10 @@ const ServerStatus = ({ compact = false, variant = "default" }) => {
           display: "grid",
           gridTemplateColumns: "minmax(0, 1fr) auto",
           gap: "1px 12px",
+          "& #server-rail-switcher-trigger": {
+            maxWidth: 185,
+            borderRadius: "10px !important",
+          },
           alignItems: "center",
         }}
       >

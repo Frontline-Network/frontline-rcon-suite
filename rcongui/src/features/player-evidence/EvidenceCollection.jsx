@@ -1,3 +1,5 @@
+import useAuroraPhone from "@/hooks/useAuroraPhone";
+import {PhoneSegments} from "@/components/shared/PhoneControls";
 import { copy, evidenceLocale, evidenceLabels } from './copy';
 import { useId, useMemo, useState } from 'react';
 import { Alert, Box, Button, Chip, Collapse, Divider, MenuItem, Stack, TextField, Typography } from '@mui/material';
@@ -19,6 +21,7 @@ export default function EvidenceCollection({ items, loading, error, quota, galle
   const [till, setTill] = useState('');
   const [expanded, setExpanded] = useState(false);
   const id = useId();
+  const phone=useAuroraPhone();
   const filtersActive = !!(search.trim() || type || author.trim() || from || till);
   const extraCount = [author.trim(), from, till].filter(Boolean).length;
   const invalidRange = !!(from && till && from > till);
@@ -36,11 +39,11 @@ export default function EvidenceCollection({ items, loading, error, quota, galle
             <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr)', gap: 2, maxWidth: 1120,
               '@container evidence-collection (min-width: 720px)': { gridTemplateColumns: 'minmax(0,1fr) 200px auto', alignItems: 'start' } }}>
               <TextField label={copy("Belege suchen")} value={search} onChange={event => setSearch(event.target.value)} fullWidth />
-              <TextField select label={copy("Dateityp")} value={type} onChange={event => setType(event.target.value)} fullWidth slotProps={{ inputLabel: { shrink: true } }}
+              {phone?<PhoneSegments label={copy("Dateityp")} value={type} onChange={setType} options={[{value:"",label:copy("Alle Typen (")+items.length+")"},...Object.entries(kinds).filter(([value])=>items.some(item=>item.kind===value)||type===value).map(([value,label])=>({value,label}))]}/>: <TextField select label={copy("Dateityp")} value={type} onChange={event => setType(event.target.value)} fullWidth slotProps={{ inputLabel: { shrink: true } }}
                 SelectProps={{ displayEmpty: true, MenuProps: { MenuListProps: { sx: recordMenuListSx } } }}>
                 <MenuItem value="">{copy("Alle Typen (")}{items.length})</MenuItem>
                 {Object.entries(kinds).map(([value, name]) => <MenuItem key={value} value={value}>{name} ({items.filter(item => item.kind === value).length})</MenuItem>)}
-              </TextField>
+              </TextField>}
               <Button startIcon={<FilterList />} endIcon={<ExpandMore sx={{ transform: expanded ? 'rotate(180deg)' : 'none' }} />}
                 aria-expanded={expanded} aria-controls={`${id}-filters`} onClick={() => setExpanded(open => !open)} sx={{ justifySelf: 'start', minHeight: 44 }}>{copy("Weitere Filter")}{extraCount ? ` (${extraCount})` : ''}
               </Button>

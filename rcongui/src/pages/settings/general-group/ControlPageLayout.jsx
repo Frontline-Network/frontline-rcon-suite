@@ -1,3 +1,4 @@
+import useAuroraPhone from "@/hooks/useAuroraPhone";
 import MobileSectionPicker from "@/components/shared/MobileSectionPicker";
 import React from "react";
 import {
@@ -21,6 +22,7 @@ export function ControlPageLayout({
   active,
   onChange,
   children,
+  phoneNavigation = true,
   navigationWidth = "190px",
 }) {
   const theme = useTheme();
@@ -28,7 +30,8 @@ export function ControlPageLayout({
   const compact = useMediaQuery(theme.breakpoints.down("md"));
 
   return (
-    <Box data-theme-surface="panel"
+    <Box
+      data-theme-surface="panel"
       className="wardogs-control-layout"
       sx={{
         display: { xs: "block", md: "grid" },
@@ -39,15 +42,17 @@ export function ControlPageLayout({
       }}
     >
       {compact && theme.frontline?.appearance?.preset === "wardogs" ? (
-        <MobileSectionPicker
-          value={active}
-          onSelect={onChange}
-          options={sections.map(({ label, key, disabled }) => ({
-            value: key,
-            label,
-            disabled,
-          }))}
-        />
+        phoneNavigation && (
+          <MobileSectionPicker
+            value={active}
+            onSelect={onChange}
+            options={sections.map(({ label, key, disabled }) => ({
+              value: key,
+              label,
+              disabled,
+            }))}
+          />
+        )
       ) : compact ? (
         <FormControl fullWidth size="small" sx={{ p: 1 }}>
           <InputLabel id="control-page-section-label" sx={{ ml: 1 }}>
@@ -196,8 +201,11 @@ export function ControlActionBar({
   saveDisabled,
 }) {
   const { t } = useTranslation();
+  const phone = useAuroraPhone();
+  if (phone && !dirtyCount && !saving) return null;
   return (
-    <Stack data-theme-surface="panel"
+    <Stack
+      data-theme-surface="panel"
       className="wardogs-action-bar"
       data-static={!dirtyCount || undefined}
       direction={{ xs: "column", sm: "row" }}

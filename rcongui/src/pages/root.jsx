@@ -99,7 +99,9 @@ export default function Root() {
                   md: "0px",
                 },
             "--wardogs-gutter": "clamp(24px, 3.2vw, 72px)",
-            "--mobile-bottom-nav-height": isWardogs ? "72px" : "64px",
+            "--mobile-bottom-nav-height": isWardogs
+              ? "clamp(60px,10dvh,85px)"
+              : "64px",
             "--mobile-action-offset": compact
               ? "calc(var(--mobile-bottom-nav-height) + env(safe-area-inset-bottom))"
               : "0px",
@@ -157,15 +159,18 @@ export default function Root() {
               }}
             >
               <React.Suspense fallback={null}>
-                {mobileAurora && !mobileLive && (
-                  <Box sx={{ width: "100%" }}>
-                    <MobileMatchHeader />
-                  </Box>
-                )}
+                {mobileAurora &&
+                  !mobileLive &&
+                  !/^\/views\/live-map\/?$/.test(pathname) && (
+                    <Box sx={{ width: "100%" }}>
+                      <MobileMatchHeader />
+                    </Box>
+                  )}
                 {!compact && (isWardogs ? <WardogsToolbar /> : <Header />)}
               </React.Suspense>
               <Container
                 data-mobile-aurora={mobileAurora || undefined}
+                data-phone-path={mobileAurora ? pathname : undefined}
                 data-mobile-live={mobileLive || undefined}
                 maxWidth={isWardogs ? false : widthMode}
                 sx={{
@@ -177,8 +182,8 @@ export default function Root() {
                   px: { xs: 1.5, md: 2.5 },
                   ...(mobileAurora &&
                     !mobileLive && {
-                      pl: "calc(16px + env(safe-area-inset-left))",
-                      pr: "calc(16px + env(safe-area-inset-right))",
+                      pl: "calc(18px + env(safe-area-inset-left))",
+                      pr: "calc(18px + env(safe-area-inset-right))",
                     }),
                   pt: { xs: 1, md: 1.25 },
                   maxWidth: widthMode === false ? "none" : undefined,

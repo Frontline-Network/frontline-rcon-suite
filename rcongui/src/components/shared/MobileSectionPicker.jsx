@@ -14,6 +14,7 @@ export default function MobileSectionPicker({
   value,
   onSelect,
   icon,
+  compact = false,
   sx,
 }) {
   const { t } = useTranslation();
@@ -39,19 +40,45 @@ export default function MobileSectionPicker({
           border: "1px solid",
           borderColor: "divider",
           borderRadius: "12px !important",
+          ...(compact && {
+            width: 44,
+            minWidth: 44,
+            minHeight: 44,
+            p: 0,
+            bgcolor: "transparent",
+            border: 0,
+          }),
           ...sx,
         }}
       >
         <Box sx={{ display: "flex", color: "primary.main" }}>
           {current?.icon ?? icon ?? <ViewListRounded />}
         </Box>
-        <Typography
-          component="span"
-          sx={{ flex: 1, minWidth: 0, fontWeight: 700, fontSize: 15 }}
-        >
-          {current?.label ?? title}
-        </Typography>
-        <ExpandMoreRounded color="primary" />
+        {compact && (
+          <Box
+            component="span"
+            sx={{
+              position: "absolute",
+              width: 1,
+              height: 1,
+              overflow: "hidden",
+              clipPath: "inset(50%)",
+            }}
+          >
+            {current?.label}
+          </Box>
+        )}
+        {!compact && (
+          <>
+            <Typography
+              component="span"
+              sx={{ flex: 1, minWidth: 0, fontWeight: 700, fontSize: 15 }}
+            >
+              {current?.label ?? title}
+            </Typography>
+            <ExpandMoreRounded color="primary" />
+          </>
+        )}
       </ButtonBase>
       <MobileSheet open={open} onClose={() => setOpen(false)} title={title}>
         {options.map((option) => {

@@ -1,5 +1,6 @@
 import useAuroraPhone from "@/hooks/useAuroraPhone";
-import MobileSectionPicker from "@/components/shared/MobileSectionPicker";
+import { PhoneSegments, PhoneRow } from "@/components/shared/PhoneControls";
+import PlayerInitials from "@/components/shared/PlayerInitials";
 import MobileDisclosure from "@/components/shared/MobileDisclosure";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -128,10 +129,67 @@ const MetricCard = ({ icon: Icon, label, value }) => (
 
 const IncidentCard = ({ incident, isSelected, onOpen }) => {
   const { t, i18n } = useTranslation();
+  const phone = useAuroraPhone();
   const subject = getSubject(incident);
   const target = subject?.name ?? incident.target_name;
   const reporter = incident.reporter_name || t("incidents.unknownReporter");
 
+  if (phone)
+    return (
+      <PhoneRow
+        onClick={() => onOpen(incident)}
+        aria-pressed={isSelected}
+        icon={
+          <PlayerInitials
+            player={{
+              name: target || reporter,
+              player_id: subject?.player_id || incident.id,
+            }}
+          />
+        }
+        title={
+          <Stack
+            component="span"
+            direction="row"
+            justifyContent="space-between"
+            gap={1}
+          >
+            <span>{target || t("incidents.generalReport")}</span>
+            <Box
+              component="span"
+              sx={{ color: "text.secondary", fontSize: 13, fontWeight: 400 }}
+            >
+              {formatAge(incident.created_at, i18n.language)}
+            </Box>
+          </Stack>
+        }
+        detail={
+          <>
+            <Box
+              component="span"
+              sx={{
+                display: "block",
+                fontSize: 15,
+                color: "text.primary",
+                mb: 0.75,
+              }}
+            >
+              {incident.reason ||
+                incident.raw_message ||
+                t("incidents.noReason")}
+            </Box>
+            {t("incidents.status." + incident.status)} ·{" "}
+            {incident.assigned_to || reporter} ·{" "}
+            {t("incidents.server", { number: incident.server_number })}
+          </>
+        }
+        sx={
+          isSelected
+            ? { bgcolor: "action.selected", borderRadius: "12px", p: 1.5 }
+            : undefined
+        }
+      />
+    );
   return (
     <Box
       data-theme-surface="panel"
@@ -642,6 +700,15 @@ export default function IncidentsPage() {
         title={t("incidents.title")}
         subtitle={t("incidents.subtitle")}
         titleId="incidents-title"
+        mobileAction={
+          <IconButton
+            disabled={query.isFetching}
+            aria-label={t("common.refresh")}
+            onClick={() => query.refetch()}
+          >
+            <SyncRoundedIcon />
+          </IconButton>
+        }
         actions={
           <Stack direction="row" spacing={1} alignItems="center">
             <Chip
@@ -672,6 +739,17 @@ export default function IncidentsPage() {
         }
         icon={<ReportProblemRoundedIcon color="warning" />}
       >
+        {phone && (
+          <PhoneSegments
+            label={t("incidents.filters")}
+            value={filter}
+            onChange={setFilter}
+            options={["done", "dismissed", "all"].map((value) => ({
+              value,
+              label: filterLabel(value),
+            }))}
+          />
+        )}
         <Box
           aria-label={t("incidents.summary")}
           sx={{
@@ -749,15 +827,15 @@ export default function IncidentsPage() {
             </Stack>
           )}
           {phone ? (
-            <MobileSectionPicker
+            <PhoneSegments
               label={t("incidents.filters")}
-              options={FILTERS.map((value) => ({
-                value,
-                label: filterLabel(value),
-              }))}
-              value={filter}
-              onSelect={setFilter}
-              sx={{ mb: 1.5 }}
+              value={["new", "claimed"].includes(filter) ? filter : "history"}
+              onChange={(v) => setFilter(v === "history" ? "all" : v)}
+              options={[
+                { value: "new", label: filterLabel("new") },
+                { value: "claimed", label: filterLabel("claimed") },
+                { value: "history", label: t("common.all") },
+              ]}
             />
           ) : isMobile ? (
             <FormControl fullWidth size="small" sx={{ mb: 1.5 }}>

@@ -104,7 +104,7 @@ export default function ConfigActionBar({
           alignItems="center"
           sx={{ minWidth: 0 }}
         >
-          {stateIcon && (
+          {stateIcon && !phone && (
             <Box
               sx={{
                 display: "grid",

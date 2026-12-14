@@ -29,7 +29,11 @@ import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useSearchParams } from "react-router-dom";
 import { getGameDuration } from "@/utils/lib";
-import { getMapIconSrc, resolveMapImageName } from "@/utils/map-images.mjs";
+import {
+  getMapImageSrc,
+  getMapIconSrc,
+  resolveMapImageName,
+} from "@/utils/map-images.mjs";
 import { getMapEnvironmentLabel, getMapModeLabel } from "@/utils/mapLabels";
 import NavPagination from "./nav-pagination";
 import { SavedGameViewsDialog } from "./saved-views-dialog";
@@ -49,7 +53,8 @@ function GameMapThumbnail({ game }) {
 
   if (!imageName || failed) {
     return (
-      <Box data-theme-surface="panel"
+      <Box
+        data-theme-surface="panel"
         aria-hidden="true"
         sx={{
           width: { xs: 68, sm: 88 },
@@ -69,7 +74,8 @@ function GameMapThumbnail({ game }) {
   }
 
   return (
-    <Box data-theme-surface="panel"
+    <Box
+      data-theme-surface="panel"
       component="img"
       src={getMapIconSrc(game?.map)}
       alt=""
@@ -274,7 +280,8 @@ export function GameListTable({
 
   return (
     <>
-      <Box data-theme-surface="panel"
+      <Box
+        data-theme-surface="panel"
         component="section"
         aria-label={t("stats.games.archive")}
         aria-busy={isFetching}
@@ -285,505 +292,575 @@ export function GameListTable({
           overflow: "hidden",
         }}
       >
-      <Stack
-        direction={{ xs: "column", lg: "row" }}
-        sx={{ borderBottom: "1px solid", borderColor: JOURNAL_BORDER }}
-      >
-        <DebouncedSearchInput
-          initialValue={search}
-          placeholder={t(phone ? "mobileLive.gameSearch" : "stats.games.searchPage")}
-          inputProps={{ "aria-label": t("stats.games.searchPage") }}
-          onChange={(value) => setSearch(String(value))}
-          sx={{
-            minHeight: 46,
-            width: "100%",
-            flex: { xs: "0 0 auto", lg: "1 1 320px" },
-            "& .MuiOutlinedInput-root": { borderRadius: 0, height: 46 },
-            "& fieldset": { border: 0 },
-          }}
-        />
-        <MobileDisclosure active={Number(period!=="all")+Number(environment!=="all")}>
-        <Stack direction={{ xs: "column", sm: "row" }} sx={{ flexShrink: 0 }}>
-          <FormControl
-            size="small"
-            sx={{
-              minWidth: { xs: "100%", sm: 190 },
-              "& .MuiOutlinedInput-root": { borderRadius: 0, height: 46 },
-            }}
-          >
-            <Select
-              value={period}
-              inputProps={{ "aria-label": t("stats.games.period") }}
-              renderValue={(value) =>
-                `${t("stats.games.period")}: ${
-                  value === "all"
-                    ? t("stats.games.allGames")
-                    : t("stats.games.lastDays", { count: Number(value) })
-                }`
-              }
-              onChange={(event) => setPeriod(event.target.value)}
-            >
-              <MenuItem value="all">{t("stats.games.allGames")}</MenuItem>
-              <MenuItem value="7">
-                {t("stats.games.lastDays", { count: 7 })}
-              </MenuItem>
-              <MenuItem value="30">
-                {t("stats.games.lastDays", { count: 30 })}
-              </MenuItem>
-            </Select>
-          </FormControl>
-          <FormControl
-            size="small"
-            sx={{
-              minWidth: { xs: "100%", sm: 190 },
-              "& .MuiOutlinedInput-root": { borderRadius: 0, height: 46 },
-            }}
-          >
-            <Select
-              value={environment}
-              inputProps={{ "aria-label": t("stats.games.environment") }}
-              renderValue={(value) =>
-                `${t("stats.games.environment")}: ${
-                  value === "all"
-                    ? t("stats.games.allEnvironments")
-                    : getMapEnvironmentLabel(t, value)
-                }`
-              }
-              onChange={(event) => setEnvironment(event.target.value)}
-            >
-              <MenuItem value="all">
-                {t("stats.games.allEnvironments")}
-              </MenuItem>
-              {environmentOptions.map((value) => (
-                <MenuItem key={value} value={value}>
-                  {getMapEnvironmentLabel(t, value)}
-                </MenuItem>
-              ))}
-            </Select>
-          </FormControl>
-          <Button
-            startIcon={<BookmarkBorderOutlinedIcon />}
-            aria-haspopup="dialog"
-            aria-expanded={savedViewsOpen}
-            onClick={() => setSavedViewsOpen(true)}
+        <Stack
+          direction={{ xs: "column", lg: "row" }}
+          sx={{ borderBottom: "1px solid", borderColor: JOURNAL_BORDER }}
+        >
+          <DebouncedSearchInput
+            initialValue={search}
+            placeholder={t(
+              phone ? "mobileLive.gameSearch" : "stats.games.searchPage"
+            )}
+            inputProps={{ "aria-label": t("stats.games.searchPage") }}
+            onChange={(value) => setSearch(String(value))}
             sx={{
               minHeight: 46,
-              minWidth: 154,
-              borderRadius: 0,
-              borderLeft: "1px solid",
-              borderColor: JOURNAL_BORDER,
+              width: "100%",
+              flex: { xs: "0 0 auto", lg: "1 1 320px" },
+              "& .MuiOutlinedInput-root": { borderRadius: 0, height: 46 },
+              "& fieldset": { border: 0 },
             }}
-          >
-            {activeSavedView
-              ? t("stats.games.activeSavedView", {
-                  name: activeSavedView.name,
-                })
-              : t("stats.games.savedViewsButton", {
-                  count: savedViews.length,
-                })}
-          </Button>
-          <Button
-            startIcon={<ReplayIcon />}
-            onClick={resetFilters}
-            disabled={!hasFilters}
-            sx={{
-              minHeight: 46,
-              minWidth: 178,
-              borderRadius: 0,
-              borderLeft: "1px solid",
-              borderColor: JOURNAL_BORDER,
-            }}
-          >
-            {t("stats.games.resetFilters")}
-          </Button>
-        </Stack>
-        </MobileDisclosure>
-      </Stack>
-
-      <Stack
-        direction="row"
-        alignItems="center"
-        sx={{
-          borderBottom: "1px solid",
-          borderColor: JOURNAL_BORDER,
-          minWidth: 0,
-        }}
-      >
-        {phone ? (
-          <MobileSectionPicker
-            label={t("stats.games.modeFilter")}
-            value={mode}
-            onSelect={setMode}
-            options={[
-              {
-                value: "all",
-                label: t("stats.games.allGames") + " · " + baseFilteredGames.length,
-              },
-              ...modeOptions.map((value) => ({
-                value,
-                label:
-                  getMapModeLabel(t, value) + " · " + (modeCounts.get(value) ?? 0),
-              })),
-            ]}
           />
-        ) : <Tabs
-          value={mode}
-          onChange={(_, value) => setMode(value)}
-          variant="scrollable"
-          scrollButtons="auto"
-          aria-label={t("stats.games.modeFilter")}
-          sx={{
-            flex: 1,
-            minHeight: 42,
-            "& .MuiTab-root": { minHeight: 42, borderRadius: 0, px: 2 },
-          }}
-        >
-          <Tab
-            value="all"
-            label={`${t("common.all")} ${baseFilteredGames.length}`}
-          />
-          {modeOptions.map((value) => (
-            <Tab
-              key={value}
-              value={value}
-              label={`${getMapModeLabel(t, value)} ${
-                modeCounts.get(value) ?? 0
-              }`}
-            />
-          ))}
-        </Tabs>}
-        <Typography
-          aria-live="polite"
-          variant="overline"
-          color="text.secondary"
-          sx={{
-            display: { xs: "none", md: "block" },
-            px: 2,
-            whiteSpace: "nowrap",
-          }}
-        >
-          {t("stats.games.pageMatches", { count: visibleGames.length })}
-        </Typography>
-      </Stack>
-
-      {isFetching && (
-        <LinearProgress
-          aria-label={t("stats.games.updating")}
-          sx={{ height: 2 }}
-        />
-      )}
-
-      {isError && (
-        <Alert
-          severity={safeGames.length ? "warning" : "error"}
-          action={
-            <Button color="inherit" size="small" onClick={onRetry}>
-              {t("stats.games.retry")}
-            </Button>
-          }
-          sx={{ borderRadius: 0 }}
-        >
-          {safeGames.length
-            ? t("stats.games.partialError")
-            : t("stats.games.loadError", { message: error?.message })}
-        </Alert>
-      )}
-
-      {isLoading ? (
-        <LoadingJournal />
-      ) : groups.length ? (
-        <Stack component="div">
-          {groups.map((group) => (
-            <Box
-              component="section"
-              aria-labelledby={`game-group-${group.key}`}
-              key={group.key}
+          <MobileDisclosure
+            active={Number(period !== "all") + Number(environment !== "all")}
+          >
+            <Stack
+              direction={{ xs: "column", sm: "row" }}
+              sx={{ flexShrink: 0 }}
             >
-              <Stack
-                direction="row"
-                alignItems="center"
-                justifyContent="space-between"
+              <FormControl
+                size="small"
                 sx={{
-                  minHeight: 36,
-                  px: 1.5,
-                  bgcolor: "action.hover",
-                  borderBottom: "1px solid",
-                  borderColor: JOURNAL_BORDER,
-                  position: { xs: "sticky", md: "static" },
-                  top: { xs: 0, md: "auto" },
-                  zIndex: 1,
+                  minWidth: { xs: "100%", sm: 190 },
+                  "& .MuiOutlinedInput-root": { borderRadius: 0, height: 46 },
                 }}
               >
-                <Typography
-                  component="h2"
-                  id={`game-group-${group.key}`}
-                  variant="overline"
-                  color="primary.main"
-                  sx={{ letterSpacing: "0.1em", fontWeight: 800 }}
+                <Select
+                  value={period}
+                  inputProps={{ "aria-label": t("stats.games.period") }}
+                  renderValue={(value) =>
+                    `${t("stats.games.period")}: ${
+                      value === "all"
+                        ? t("stats.games.allGames")
+                        : t("stats.games.lastDays", { count: Number(value) })
+                    }`
+                  }
+                  onChange={(event) => setPeriod(event.target.value)}
                 >
-                  {groupLabel(group)}
-                </Typography>
-                <Typography variant="overline" color="text.secondary">
-                  {t("stats.games.entries", { count: group.games.length })}
-                </Typography>
-              </Stack>
+                  <MenuItem value="all">{t("stats.games.allGames")}</MenuItem>
+                  <MenuItem value="7">
+                    {t("stats.games.lastDays", { count: 7 })}
+                  </MenuItem>
+                  <MenuItem value="30">
+                    {t("stats.games.lastDays", { count: 30 })}
+                  </MenuItem>
+                </Select>
+              </FormControl>
+              <FormControl
+                size="small"
+                sx={{
+                  minWidth: { xs: "100%", sm: 190 },
+                  "& .MuiOutlinedInput-root": { borderRadius: 0, height: 46 },
+                }}
+              >
+                <Select
+                  value={environment}
+                  inputProps={{ "aria-label": t("stats.games.environment") }}
+                  renderValue={(value) =>
+                    `${t("stats.games.environment")}: ${
+                      value === "all"
+                        ? t("stats.games.allEnvironments")
+                        : getMapEnvironmentLabel(t, value)
+                    }`
+                  }
+                  onChange={(event) => setEnvironment(event.target.value)}
+                >
+                  <MenuItem value="all">
+                    {t("stats.games.allEnvironments")}
+                  </MenuItem>
+                  {environmentOptions.map((value) => (
+                    <MenuItem key={value} value={value}>
+                      {getMapEnvironmentLabel(t, value)}
+                    </MenuItem>
+                  ))}
+                </Select>
+              </FormControl>
+              <Button
+                startIcon={<BookmarkBorderOutlinedIcon />}
+                aria-haspopup="dialog"
+                aria-expanded={savedViewsOpen}
+                onClick={() => setSavedViewsOpen(true)}
+                sx={{
+                  minHeight: 46,
+                  minWidth: 154,
+                  borderRadius: 0,
+                  borderLeft: "1px solid",
+                  borderColor: JOURNAL_BORDER,
+                }}
+              >
+                {activeSavedView
+                  ? t("stats.games.activeSavedView", {
+                      name: activeSavedView.name,
+                    })
+                  : t("stats.games.savedViewsButton", {
+                      count: savedViews.length,
+                    })}
+              </Button>
+              <Button
+                startIcon={<ReplayIcon />}
+                onClick={resetFilters}
+                disabled={!hasFilters}
+                sx={{
+                  minHeight: 46,
+                  minWidth: 178,
+                  borderRadius: 0,
+                  borderLeft: "1px solid",
+                  borderColor: JOURNAL_BORDER,
+                }}
+              >
+                {t("stats.games.resetFilters")}
+              </Button>
+            </Stack>
+          </MobileDisclosure>
+        </Stack>
 
-              {group.games.map((game) => {
-                const mapName =
-                  game?.map?.map?.pretty_name ??
-                  game?.map?.pretty_name ??
-                  t("stats.games.unknownMap");
-                const start = dayjs(game?.start);
-                const alliedScore = game?.result?.allied ?? "–";
-                const axisScore = game?.result?.axis ?? "–";
-                const modeLabel = getMapModeLabel(
-                  t,
-                  game?.map?.game_mode ?? t("common.unknown")
-                );
-                const environmentLabel = getMapEnvironmentLabel(
-                  t,
-                  game?.map?.environment ?? t("common.unknown")
-                );
-                const duration = getGameDuration(game?.start, game?.end);
-                const accessibleLabel = t("stats.games.openGameLabel", {
-                  map: mapName,
-                  mode: modeLabel,
-                  environment: environmentLabel,
-                  date: start.isValid()
-                    ? start.format("L LT")
-                    : t("stats.games.unknownDate"),
-                  allied: alliedScore,
-                  axis: axisScore,
-                  duration,
-                });
+        <Stack
+          direction="row"
+          alignItems="center"
+          sx={{
+            borderBottom: "1px solid",
+            borderColor: JOURNAL_BORDER,
+            minWidth: 0,
+          }}
+        >
+          {phone ? (
+            <MobileSectionPicker
+              label={t("stats.games.modeFilter")}
+              value={mode}
+              onSelect={setMode}
+              options={[
+                {
+                  value: "all",
+                  label:
+                    t("stats.games.allGames") +
+                    " · " +
+                    baseFilteredGames.length,
+                },
+                ...modeOptions.map((value) => ({
+                  value,
+                  label:
+                    getMapModeLabel(t, value) +
+                    " · " +
+                    (modeCounts.get(value) ?? 0),
+                })),
+              ]}
+            />
+          ) : (
+            <Tabs
+              value={mode}
+              onChange={(_, value) => setMode(value)}
+              variant="scrollable"
+              scrollButtons="auto"
+              aria-label={t("stats.games.modeFilter")}
+              sx={{
+                flex: 1,
+                minHeight: 42,
+                "& .MuiTab-root": { minHeight: 42, borderRadius: 0, px: 2 },
+              }}
+            >
+              <Tab
+                value="all"
+                label={`${t("common.all")} ${baseFilteredGames.length}`}
+              />
+              {modeOptions.map((value) => (
+                <Tab
+                  key={value}
+                  value={value}
+                  label={`${getMapModeLabel(t, value)} ${
+                    modeCounts.get(value) ?? 0
+                  }`}
+                />
+              ))}
+            </Tabs>
+          )}
+          <Typography
+            aria-live="polite"
+            variant="overline"
+            color="text.secondary"
+            sx={{
+              display: { xs: "none", md: "block" },
+              px: 2,
+              whiteSpace: "nowrap",
+            }}
+          >
+            {t("stats.games.pageMatches", { count: visibleGames.length })}
+          </Typography>
+        </Stack>
 
-                return (
-                  <ButtonBase
-                    component={Link}
-                    to={`/stats/games/${game.id}`}
-                    key={game.id}
-                    aria-label={accessibleLabel}
-                    sx={{
-                      width: "100%",
-                      minHeight: { xs: 84, md: 66 },
-                      display: "grid",
-                      gridTemplateColumns: {
-                        xs: "48px 68px minmax(92px, 1fr) auto 24px",
-                        sm: "64px 20px 88px minmax(170px, 1fr) minmax(150px, auto) 80px 28px",
-                        lg: "82px 22px 88px minmax(220px, 1fr) minmax(250px, auto) 100px minmax(88px, 118px) 32px",
-                      },
-                      alignItems: "center",
-                      columnGap: { xs: 0.75, md: 1.5 },
-                      px: 1.5,
-                      py: { xs: 0.75, md: 0.5 },
-                      textAlign: "left",
-                      borderBottom: "1px solid",
-                      borderColor: JOURNAL_BORDER,
-                      color: "text.primary",
-                      "&:hover": {
-                        bgcolor: "action.hover",
-                      },
-                      "&:focus-visible": {
-                        outline: "2px solid",
-                        outlineColor: "primary.main",
-                        outlineOffset: -2,
-                        bgcolor: "action.selected",
-                      },
-                    }}
+        {isFetching && (
+          <LinearProgress
+            aria-label={t("stats.games.updating")}
+            sx={{ height: 2 }}
+          />
+        )}
+
+        {isError && (
+          <Alert
+            severity={safeGames.length ? "warning" : "error"}
+            action={
+              <Button color="inherit" size="small" onClick={onRetry}>
+                {t("stats.games.retry")}
+              </Button>
+            }
+            sx={{ borderRadius: 0 }}
+          >
+            {safeGames.length
+              ? t("stats.games.partialError")
+              : t("stats.games.loadError", { message: error?.message })}
+          </Alert>
+        )}
+
+        {isLoading ? (
+          <LoadingJournal />
+        ) : groups.length ? (
+          <Stack component="div">
+            {groups.map((group) => (
+              <Box
+                component="section"
+                aria-labelledby={`game-group-${group.key}`}
+                key={group.key}
+              >
+                <Stack
+                  direction="row"
+                  alignItems="center"
+                  justifyContent="space-between"
+                  sx={{
+                    minHeight: 36,
+                    px: 1.5,
+                    bgcolor: "action.hover",
+                    borderBottom: "1px solid",
+                    borderColor: JOURNAL_BORDER,
+                    position: { xs: "sticky", md: "static" },
+                    top: { xs: 0, md: "auto" },
+                    zIndex: 1,
+                  }}
+                >
+                  <Typography
+                    component="h2"
+                    id={`game-group-${group.key}`}
+                    variant="overline"
+                    color="primary.main"
+                    sx={{ letterSpacing: "0.1em", fontWeight: 800 }}
                   >
-                    <Typography
-                      component="time"
-                      dateTime={
-                        start.isValid() ? start.toISOString() : undefined
-                      }
+                    {groupLabel(group)}
+                  </Typography>
+                  <Typography variant="overline" color="text.secondary">
+                    {t("stats.games.entries", { count: group.games.length })}
+                  </Typography>
+                </Stack>
+
+                {group.games.map((game, gameIndex) => {
+                  const mapName =
+                    game?.map?.map?.pretty_name ??
+                    game?.map?.pretty_name ??
+                    t("stats.games.unknownMap");
+                  const start = dayjs(game?.start);
+                  const alliedScore = game?.result?.allied ?? "–";
+                  const axisScore = game?.result?.axis ?? "–";
+                  const modeLabel = getMapModeLabel(
+                    t,
+                    game?.map?.game_mode ?? t("common.unknown")
+                  );
+                  const environmentLabel = getMapEnvironmentLabel(
+                    t,
+                    game?.map?.environment ?? t("common.unknown")
+                  );
+                  const duration = getGameDuration(game?.start, game?.end);
+                  const accessibleLabel = t("stats.games.openGameLabel", {
+                    map: mapName,
+                    mode: modeLabel,
+                    environment: environmentLabel,
+                    date: start.isValid()
+                      ? start.format("L LT")
+                      : t("stats.games.unknownDate"),
+                    allied: alliedScore,
+                    axis: axisScore,
+                    duration,
+                  });
+
+                  if (phone) {
+                    const poster =
+                      group === groups[0] &&
+                      gameIndex === 0 &&
+                      getMapImageSrc(game.map);
+                    return (
+                      <ButtonBase
+                        component={Link}
+                        to={`/stats/games/${game.id}`}
+                        aria-label={accessibleLabel}
+                        key={game.id}
+                        sx={{
+                          minHeight: poster ? 148 : 82,
+                          width: "100%",
+                          textAlign: "left",
+                          display: "flex",
+                          gap: 1.5,
+                          py: 1.5,
+                          px: poster ? 2 : 0.25,
+                          borderBottom: "1px solid",
+                          borderColor: "divider",
+                          alignItems: poster ? "end" : "center",
+                          ...(poster && {
+                            background: `linear-gradient(#0002,#040509e8),url("${poster}") center/cover`,
+                            color: "#fff",
+                            borderRadius: "14px !important",
+                          }),
+                        }}
+                      >
+                        {!poster && <GameMapThumbnail game={game} />}
+                        <Box sx={{ flex: 1, minWidth: 0 }}>
+                          <Box
+                            sx={{ fontSize: poster ? 21 : 17, fontWeight: 700 }}
+                          >
+                            {mapName}
+                          </Box>
+                          <Box sx={{ fontSize: 14 }}>
+                            {start.isValid() ? start.format("LT") : "–"} ·{" "}
+                            {duration}
+                          </Box>
+                          <Box sx={{ fontSize: 13 }}>
+                            {modeLabel} · {environmentLabel}
+                          </Box>
+                        </Box>
+                        <Box
+                          sx={{ fontWeight: 700, fontSize: poster ? 28 : 20 }}
+                        >
+                          {alliedScore} : {axisScore}
+                        </Box>
+                      </ButtonBase>
+                    );
+                  }
+                  return (
+                    <ButtonBase
+                      component={Link}
+                      to={`/stats/games/${game.id}`}
+                      key={game.id}
+                      aria-label={accessibleLabel}
                       sx={{
-                        fontFamily:
-                          '"Bahnschrift Condensed", "Arial Narrow", sans-serif',
-                        fontSize: { xs: "1rem", md: "1.15rem" },
-                        fontVariantNumeric: "tabular-nums",
-                        whiteSpace: "nowrap",
+                        width: "100%",
+                        minHeight: { xs: 84, md: 66 },
+                        display: "grid",
+                        gridTemplateColumns: {
+                          xs: "48px 68px minmax(92px, 1fr) auto 24px",
+                          sm: "64px 20px 88px minmax(170px, 1fr) minmax(150px, auto) 80px 28px",
+                          lg: "82px 22px 88px minmax(220px, 1fr) minmax(250px, auto) 100px minmax(88px, 118px) 32px",
+                        },
+                        alignItems: "center",
+                        columnGap: { xs: 0.75, md: 1.5 },
+                        px: 1.5,
+                        py: { xs: 0.75, md: 0.5 },
+                        textAlign: "left",
+                        borderBottom: "1px solid",
+                        borderColor: JOURNAL_BORDER,
+                        color: "text.primary",
+                        "&:hover": {
+                          bgcolor: "action.hover",
+                        },
+                        "&:focus-visible": {
+                          outline: "2px solid",
+                          outlineColor: "primary.main",
+                          outlineOffset: -2,
+                          bgcolor: "action.selected",
+                        },
                       }}
                     >
-                      {start.isValid() ? start.format("LT") : "–"}
-                    </Typography>
-                    <RadioButtonCheckedIcon
-                      aria-hidden="true"
-                      sx={{
-                        display: { xs: "none", sm: "block" },
-                        fontSize: 13,
-                        color: "text.disabled",
-                      }}
-                    />
-                    <GameMapThumbnail game={game} />
-                    <Box sx={{ minWidth: 0 }}>
-                      <Typography sx={{ fontWeight: 600 }} noWrap>
-                        {mapName}
-                      </Typography>
                       <Typography
-                        variant="caption"
-                        color="text.secondary"
-                        noWrap={!phone}
-                        sx={phone ? { display: "block", lineHeight: 1.3 } : undefined}
+                        component="time"
+                        dateTime={
+                          start.isValid() ? start.toISOString() : undefined
+                        }
+                        sx={{
+                          fontFamily:
+                            '"Bahnschrift Condensed", "Arial Narrow", sans-serif',
+                          fontSize: { xs: "1rem", md: "1.15rem" },
+                          fontVariantNumeric: "tabular-nums",
+                          whiteSpace: "nowrap",
+                        }}
                       >
-                        {modeLabel} · {environmentLabel}
+                        {start.isValid() ? start.format("LT") : "–"}
                       </Typography>
+                      <RadioButtonCheckedIcon
+                        aria-hidden="true"
+                        sx={{
+                          display: { xs: "none", sm: "block" },
+                          fontSize: 13,
+                          color: "text.disabled",
+                        }}
+                      />
+                      <GameMapThumbnail game={game} />
+                      <Box sx={{ minWidth: 0 }}>
+                        <Typography sx={{ fontWeight: 600 }} noWrap>
+                          {mapName}
+                        </Typography>
+                        <Typography
+                          variant="caption"
+                          color="text.secondary"
+                          noWrap={!phone}
+                          sx={
+                            phone
+                              ? { display: "block", lineHeight: 1.3 }
+                              : undefined
+                          }
+                        >
+                          {modeLabel} · {environmentLabel}
+                        </Typography>
+                        <Typography
+                          variant="caption"
+                          color="text.secondary"
+                          sx={{
+                            display: { xs: "block", sm: "none" },
+                            fontVariantNumeric: "tabular-nums",
+                          }}
+                        >
+                          {duration}
+                        </Typography>
+                      </Box>
+                      <Stack
+                        direction="row"
+                        alignItems="baseline"
+                        justifyContent="center"
+                        gap={{ xs: 0.5, lg: 1 }}
+                        aria-label={t("stats.games.scoreLabel", {
+                          allied: alliedScore,
+                          axis: axisScore,
+                        })}
+                      >
+                        <Typography
+                          variant="overline"
+                          color="info.light"
+                          sx={{ display: { xs: "none", lg: "block" } }}
+                        >
+                          {t("stats.games.allies")}
+                        </Typography>
+                        <Typography
+                          sx={{
+                            color: "info.light",
+                            fontSize: { xs: "1.1rem", md: "1.3rem" },
+                            fontWeight: 800,
+                            fontVariantNumeric: "tabular-nums",
+                          }}
+                        >
+                          {alliedScore}
+                        </Typography>
+                        <Typography color="text.secondary">:</Typography>
+                        <Typography
+                          sx={{
+                            color: "error.light",
+                            fontSize: { xs: "1.1rem", md: "1.3rem" },
+                            fontWeight: 800,
+                            fontVariantNumeric: "tabular-nums",
+                          }}
+                        >
+                          {axisScore}
+                        </Typography>
+                        <Typography
+                          variant="overline"
+                          color="error.light"
+                          sx={{ display: { xs: "none", lg: "block" } }}
+                        >
+                          {t("stats.games.axis")}
+                        </Typography>
+                      </Stack>
                       <Typography
-                        variant="caption"
                         color="text.secondary"
                         sx={{
-                          display: { xs: "block", sm: "none" },
+                          display: { xs: "none", sm: "block" },
                           fontVariantNumeric: "tabular-nums",
+                          whiteSpace: "nowrap",
                         }}
                       >
                         {duration}
                       </Typography>
-                    </Box>
-                    <Stack
-                      direction="row"
-                      alignItems="baseline"
-                      justifyContent="center"
-                      gap={{ xs: 0.5, lg: 1 }}
-                      aria-label={t("stats.games.scoreLabel", {
-                        allied: alliedScore,
-                        axis: axisScore,
-                      })}
-                    >
                       <Typography
-                        variant="overline"
-                        color="info.light"
-                        sx={{ display: { xs: "none", lg: "block" } }}
-                      >
-                        {t("stats.games.allies")}
-                      </Typography>
-                      <Typography
+                        variant="caption"
+                        color="text.disabled"
                         sx={{
-                          color: "info.light",
-                          fontSize: { xs: "1.1rem", md: "1.3rem" },
-                          fontWeight: 800,
-                          fontVariantNumeric: "tabular-nums",
+                          display: { xs: "none", lg: "block" },
+                          fontFamily: "monospace",
                         }}
+                        noWrap
                       >
-                        {alliedScore}
+                        {game.id}
                       </Typography>
-                      <Typography color="text.secondary">:</Typography>
-                      <Typography
-                        sx={{
-                          color: "error.light",
-                          fontSize: { xs: "1.1rem", md: "1.3rem" },
-                          fontWeight: 800,
-                          fontVariantNumeric: "tabular-nums",
-                        }}
-                      >
-                        {axisScore}
-                      </Typography>
-                      <Typography
-                        variant="overline"
-                        color="error.light"
-                        sx={{ display: { xs: "none", lg: "block" } }}
-                      >
-                        {t("stats.games.axis")}
-                      </Typography>
-                    </Stack>
-                    <Typography
-                      color="text.secondary"
-                      sx={{
-                        display: { xs: "none", sm: "block" },
-                        fontVariantNumeric: "tabular-nums",
-                        whiteSpace: "nowrap",
-                      }}
-                    >
-                      {duration}
-                    </Typography>
-                    <Typography
-                      variant="caption"
-                      color="text.disabled"
-                      sx={{
-                        display: { xs: "none", lg: "block" },
-                        fontFamily: "monospace",
-                      }}
-                      noWrap
-                    >
-                      {game.id}
-                    </Typography>
-                    <ChevronRightIcon
-                      aria-hidden="true"
-                      sx={{ color: "text.secondary" }}
-                    />
-                  </ButtonBase>
-                );
-              })}
-            </Box>
-          ))}
-        </Stack>
-      ) : (
-        <Stack
-          alignItems="center"
-          justifyContent="center"
-          gap={1}
-          sx={{ minHeight: 180, p: 3 }}
-        >
-          <Typography variant="h6">
-            {safeGames.length
-              ? t("stats.games.noMatchesOnPage")
-              : t("stats.games.noGames")}
-          </Typography>
-          {hasFilters && (
-            <Button onClick={resetFilters} sx={{ borderRadius: 0 }}>
-              {t("stats.games.resetFilters")}
-            </Button>
-          )}
-        </Stack>
-      )}
+                      <ChevronRightIcon
+                        aria-hidden="true"
+                        sx={{ color: "text.secondary" }}
+                      />
+                    </ButtonBase>
+                  );
+                })}
+              </Box>
+            ))}
+          </Stack>
+        ) : (
+          <Stack
+            alignItems="center"
+            justifyContent="center"
+            gap={1}
+            sx={{ minHeight: 180, p: 3 }}
+          >
+            <Typography variant="h6">
+              {safeGames.length
+                ? t("stats.games.noMatchesOnPage")
+                : t("stats.games.noGames")}
+            </Typography>
+            {hasFilters && (
+              <Button onClick={resetFilters} sx={{ borderRadius: 0 }}>
+                {t("stats.games.resetFilters")}
+              </Button>
+            )}
+          </Stack>
+        )}
 
-      <Stack
-        component="footer"
-        direction={{ xs: "column", sm: "row" }}
-        alignItems={{ xs: "stretch", sm: "center" }}
-        justifyContent="space-between"
-        gap={1}
-        sx={{
-          minHeight: 56,
-          px: 1.5,
-          py: 1,
-          borderTop: "1px solid",
-          borderColor: JOURNAL_BORDER,
-        }}
-      >
-        <Typography variant="caption" color="text.secondary">
-          {t("stats.games.range", {
-            from: rangeStart,
-            to: rangeEnd,
-            total,
-          })}
-        </Typography>
         <Stack
-          direction="row"
-          alignItems="center"
-          justifyContent="flex-end"
+          component="footer"
+          direction={{ xs: "column", sm: "row" }}
+          alignItems={{ xs: "stretch", sm: "center" }}
+          justifyContent="space-between"
           gap={1}
+          sx={{
+            minHeight: 56,
+            px: 1.5,
+            py: 1,
+            borderTop: "1px solid",
+            borderColor: JOURNAL_BORDER,
+          }}
         >
-          <NavPagination
-            page={page}
-            maxPages={maxPages}
-            disabled={isFetching}
-            compact={compact}
-          />
-          <FormControl size="small" sx={{ minWidth: 118 }}>
-            <Select
-              value={pageSize}
-              onChange={updatePageSize}
-              inputProps={{ "aria-label": t("stats.games.pageSize") }}
-              sx={{ height: 40, borderRadius: 0 }}
-            >
-              {[25, 50, 100].map((value) => (
-                <MenuItem key={value} value={value}>
-                  {t("stats.games.show", { count: value })}
-                </MenuItem>
-              ))}
-            </Select>
-          </FormControl>
+          <Typography variant="caption" color="text.secondary">
+            {t("stats.games.range", {
+              from: rangeStart,
+              to: rangeEnd,
+              total,
+            })}
+          </Typography>
+          <Stack
+            direction="row"
+            alignItems="center"
+            justifyContent="flex-end"
+            gap={1}
+          >
+            <NavPagination
+              page={page}
+              maxPages={maxPages}
+              disabled={isFetching}
+              compact={compact}
+            />
+            <FormControl size="small" sx={{ minWidth: 118 }}>
+              <Select
+                value={pageSize}
+                onChange={updatePageSize}
+                inputProps={{ "aria-label": t("stats.games.pageSize") }}
+                sx={{ height: 40, borderRadius: 0 }}
+              >
+                {[25, 50, 100].map((value) => (
+                  <MenuItem key={value} value={value}>
+                    {t("stats.games.show", { count: value })}
+                  </MenuItem>
+                ))}
+              </Select>
+            </FormControl>
+          </Stack>
         </Stack>
-      </Stack>
       </Box>
 
       <SavedGameViewsDialog

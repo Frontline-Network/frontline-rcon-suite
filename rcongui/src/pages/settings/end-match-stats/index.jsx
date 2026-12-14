@@ -1,3 +1,4 @@
+import MobileDisclosure from "@/components/shared/MobileDisclosure";
 import { useEffect, useMemo, useState } from "react";
 import { Alert, Box, Card, CardContent, Checkbox, Chip, FormControlLabel, FormGroup, MenuItem, Skeleton, Stack, Switch, TextField, Typography } from "@mui/material";
 import { get, execute } from "@/utils/fetchUtils";
@@ -132,7 +133,7 @@ export default function EndMatchStats() {
             <TextField select label={tr("Sprache der Nachricht")} value={config.language} disabled={disabled} onChange={(e) => change("language", e.target.value)} fullWidth>{Object.entries(languages).map(([key, value]) => <MenuItem key={key} value={key}>{value[0]}</MenuItem>)}</TextField>
             <TextField label={tr("Eigene Überschrift (optional)")} value={config.title} placeholder={languages[config.language][1]} disabled={disabled} inputProps={{ maxLength: 60 }} onChange={(e) => change("title", e.target.value)} helperText={tr("Optionaler eigener Text ersetzt die übersetzte Überschrift.")} fullWidth />
           </Section>
-          <Section title={tr("Ranglisten und Trupparten")} description={tr("Wähle, welche Ranglisten automatisch gesendet werden.")}>
+          <MobileDisclosure label={tr("Ranglisten und Trupparten")}><Section title={tr("Ranglisten und Trupparten")} description={tr("Wähle, welche Ranglisten automatisch gesendet werden.")}>
             <FormGroup sx={choicesGrid}>
               <FormControlLabel control={<Checkbox checked={config.include_players} disabled={disabled} onChange={(e) => change("include_players", e.target.checked)} />} label={tr("Spieler")} />
               <FormControlLabel control={<Checkbox checked={config.include_squads} disabled={disabled} onChange={(e) => change("include_squads", e.target.checked)} />} label={tr("Squads")} />
@@ -149,7 +150,7 @@ export default function EndMatchStats() {
               <FormGroup sx={{ ...choicesGrid, mt: 0.5 }}>{units.map(([key, label]) => <FormControlLabel key={key} control={<Checkbox checked={config.unit_types.includes(key)} disabled={disabled} onChange={(e) => change("unit_types", e.target.checked ? [...config.unit_types, key] : config.unit_types.filter((v) => v !== key))} />} label={tr(label)} />)}</FormGroup>
               {issues.includes("Bitte mindestens eine Truppart auswählen.") && <Alert severity="warning">{tr("Bitte mindestens eine Truppart auswählen.")}</Alert>}
             </Box>
-          </Section>
+          </Section></MobileDisclosure>
           <Section title={tr("Angezeigte Statistiken")} description={tr("Wähle mindestens eine Kategorie für den automatischen Versand.")}>
             <FormGroup sx={choicesGrid}>{stats.map(([key, label]) => <FormControlLabel key={key} control={<Checkbox checked={config[key]} disabled={disabled} onChange={(e) => change(key, e.target.checked)} />} label={tr(label)} />)}</FormGroup>
             {issues.includes("Bitte mindestens eine Statistik auswählen.") && <Alert severity="warning">{tr("Bitte mindestens eine Statistik auswählen.")}</Alert>}

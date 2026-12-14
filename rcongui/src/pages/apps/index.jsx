@@ -1,4 +1,6 @@
 import useAuroraPhone from "@/hooks/useAuroraPhone";
+import {PhoneRow} from "@/components/shared/PhoneControls";
+import {BookOutlined,HubOutlined} from "@mui/icons-material";
 import MobileHeading from "@/components/shared/MobileHeading";
 import MobileDisclosure from "@/components/shared/MobileDisclosure";
 import {
@@ -23,7 +25,7 @@ const FrontlineAppsPage = () => {
   return (
     <Box className="wardogs-app-page" sx={{ py: { xs: 2, md: 2.5 } }}>
       {phone ? (
-        <MobileHeading title={t("apps.title")} subtitle={t("apps.subtitle")} />
+        <MobileHeading title="Apps" subtitle={t("apps.subtitle")} />
       ) : (
         <>
           <Typography
@@ -52,7 +54,7 @@ const FrontlineAppsPage = () => {
         spacing={2}
         sx={{ mt: phone ? 1 : 2.5 }}
       >
-        <Grid size={{ xs: 12, lg: 6 }}>
+        <Grid size={{ xs: 12, lg: 6 }} sx={{order:phone?1:0}}>
           <Card
             sx={(theme) => ({
               height: "100%",
@@ -167,6 +169,7 @@ const FrontlineAppsPage = () => {
           </Card>
         </Grid>
       </Grid>
+      {phone&&<Box sx={{mt:2}}><PhoneRow component={RouterLink} to="/settings/integrations" title={t("mobileLive.modules")} icon={<HubOutlined/>}/><PhoneRow component={RouterLink} to="/documentation" title={t("documentation.title")} icon={<BookOutlined/>}/></Box>}
       <Box id="frontline-pairing" sx={{ mt: 3 }}>
         <CrconAppSettings showUtilities={false} frontlinePresentation />
       </Box>

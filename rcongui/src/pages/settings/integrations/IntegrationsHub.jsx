@@ -137,29 +137,43 @@ export default function IntegrationsHub({
     return (
       <Stack data-testid="integrations-hub" gap={1.5}>
         <MobileHeading
-          title={t("mobileLive.modules")}
+          title={t(active.nameKey)}
           subtitle={t(active.purposeKey)}
           trailing={
-            <Typography variant="caption" color="text.secondary">
-              {status}
-            </Typography>
+            <Box data-testid={`integration-module-${active.slug}`}>
+              <MobileSectionPicker
+                compact
+                label={t("mobileLive.modules")}
+                value={active.command}
+                options={visibleModules.map(
+                  ({ command, nameKey, icon: Icon }) => ({
+                    value: command,
+                    label: t(nameKey),
+                    icon: <Icon />,
+                  })
+                )}
+                onSelect={(value) =>
+                  openModule(
+                    visibleModules.find((module) => module.command === value)
+                  )
+                }
+              />
+            </Box>
           }
         />
-        <Box data-testid={`integration-module-${active.slug}`}>
-          <MobileSectionPicker
-            label={t("mobileLive.modules")}
-            value={active.command}
-            options={visibleModules.map(({ command, nameKey, icon: Icon }) => ({
-              value: command,
-              label: t(nameKey),
-              icon: <Icon />,
-            }))}
-            onSelect={(value) =>
-              openModule(
-                visibleModules.find((module) => module.command === value)
-              )
-            }
-          />
+        <Box sx={{ display: "flex", gap: 1.5, alignItems: "center", px: 0.5 }}>
+          <Box
+            sx={{
+              p: 1,
+              bgcolor: "action.selected",
+              color: "primary.main",
+              display: "grid",
+              borderRadius: "12px",
+            }}
+          >
+            <active.icon />
+          </Box>
+          <Box sx={{ fontWeight: 600, fontSize: 16 }}>{status}</Box>
         </Box>
         <Box data-testid="integration-inline-editor" sx={{ minWidth: 0 }}>
           {children}
@@ -284,6 +298,11 @@ export default function IntegrationsHub({
               sm: "repeat(4, minmax(0, 1fr))",
               md: "repeat(4, auto)",
             },
+            ...(phone && {
+              "@media (min-width:380px)": {
+                gridTemplateColumns: "repeat(4,minmax(0,1fr))",
+              },
+            }),
             gap: 0.75,
             minWidth: 0,
           }}
@@ -297,6 +316,15 @@ export default function IntegrationsHub({
               sx={{
                 minWidth: 0,
                 width: "100%",
+                ...(phone && {
+                  "&&&": {
+                    fontSize: "clamp(12px,3.55vw,15px)",
+                    bgcolor:
+                      filter === value ? "action.selected" : "background.paper",
+                    borderColor: filter === value ? "primary.main" : "divider",
+                    color: "text.primary",
+                  },
+                }),
                 px: phone ? 0.25 : { xs: 1, md: 2 },
               }}
             >
@@ -386,6 +414,23 @@ export default function IntegrationsHub({
                           gap: { xs: 1, md: 2 },
                           alignItems: "center",
                           minHeight: { xs: 74, md: 52 },
+                          ...(phone && {
+                            "&&": {
+                              bgcolor: "transparent",
+                              px: 0.25,
+                              "& .MuiTypography-body2": {
+                                fontSize: 16,
+                                fontWeight: 650,
+                              },
+                              "& [data-theme-surface]": {
+                                width: 42,
+                                height: 42,
+                                borderRadius: "11px !important",
+                                color: "info.light",
+                                bgcolor: "action.hover",
+                              },
+                            },
+                          }),
                           px: 1.5,
                           py: { xs: 1.1, md: 0.8 },
                           textAlign: "left",
@@ -467,9 +512,16 @@ export default function IntegrationsHub({
                           sx={{ justifySelf: { xs: "end", md: "start" } }}
                         >
                           <StatusIcon
-                            sx={{ fontSize: 18, color: statusColor[status] }}
+                            titleAccess={t(
+                              `settings.integrations.status.${status}`
+                            )}
+                            sx={{
+                              fontSize: phone ? 22 : 18,
+                              color: statusColor[status],
+                            }}
                           />
                           <Typography
+                            sx={{ display: phone ? "none" : undefined }}
                             variant="body2"
                             color={statusColor[status]}
                             noWrap

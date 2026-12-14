@@ -1,3 +1,4 @@
+import {PhoneMetrics} from "@/components/shared/PhoneControls";
 import useAuroraPhone from "@/hooks/useAuroraPhone";
 import MobileDisclosure from "@/components/shared/MobileDisclosure";
 import { useEffect, useMemo, useState } from "react";
@@ -308,6 +309,7 @@ export default function LiveGamePage() {
         }
       />
 
+      {phone&&<PhoneMetrics items={[[t("mobileLive.allies"),alliedPlayers.length],[t("stats.liveGame.score"),score.allied+" : "+score.axis],[t("mobileLive.axis"),axisPlayers.length]]}/>}
       <MobileDisclosure label={t("mobileLive.match")+" · "+score.allied+" : "+score.axis} icon={<MapOutlinedIcon color="primary"/>}>
       <Box data-theme-surface="panel" sx={{ position: "relative", border: "1px solid", borderColor: "divider", bgcolor: "background.paper" }}>
         {(statsQuery.isFetching || gameQuery.isFetching) && <LinearProgress sx={{ position: "absolute", zIndex: 2, inset: "0 0 auto", height: 2 }} />}

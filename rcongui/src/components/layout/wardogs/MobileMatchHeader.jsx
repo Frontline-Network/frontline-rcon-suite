@@ -1,48 +1,117 @@
-import { Box, IconButton, Stack } from "@mui/material";
+import { useQuery } from "@tanstack/react-query";
+import { gameQueryOptions } from "@/queries/game-query";
+import { ButtonBase, Stack, Box } from "@mui/material";
 import { ArrowBackIosNew } from "@mui/icons-material";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useMatches } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { useAppStore } from "@/stores/app-state";
 import ThemedBrandMark from "../ThemedBrandMark";
 import ServerStatus from "@/components/Header/server-status";
 import AuroraMapHeader from "@/components/shared/AuroraMapHeader";
 
-function parentPath(path) {
-  const match = path.match(
-    /^(\/records\/players|\/stats\/games|\/records\/blacklists|\/settings\/maps\/(?:rotation|votemap)|\/settings\/integrations|\/apps)\/(.+)/
-  );
-  if (!match) return null;
-  if (match[1] === "/records/players" && match[2].includes("/")) {
-    return `${match[1]}/${match[2].split("/")[0]}`;
-  }
-  return match[1];
+function parent(path) {
+  const player = path.match(/^(\/records\/players\/[^/]+)\/(.+)/);
+  if (player) return [player[1], "mobileLive.records"];
+  if (path === "/records/players") return;
+  if (path.startsWith("/records/players/"))
+    return ["/records/players", "mobileLive.records"];
+  if (path.startsWith("/settings/integrations/"))
+    return ["/settings/integrations", "mobileLive.modules"];
+  if (path.startsWith("/records/blacklists/"))
+    return ["/records/blacklists", "navigation.links.blacklist"];
+  if (path.startsWith("/stats/games/"))
+    return ["/stats/games", "navigation.links.games"];
+  if (path.startsWith("/administration/"))
+    return ["/administration", "mobileLive.admin"];
+  if (path.startsWith("/apps/"))
+    return ["/apps", "navigation.groups.appsSetup"];
+  if (path.startsWith("/settings/maps/rotation/"))
+    return ["/settings/maps/rotation", "navigation.links.rotation"];
+  if (path.startsWith("/settings/maps/votemap/"))
+    return ["/settings/maps/votemap", "navigation.links.votemap"];
+  if (path.startsWith("/settings/maps/")) return ["/", "mobileLive.server"];
+  if (/^\/views\/(team|live-map|autobalancer)/.test(path))
+    return ["/views/live", "navigation.workspaces.live"];
+  if (/^\/stats\//.test(path)) return [null, "navigation.groups.stats"];
+  if (/^\/records\/(blacklists|vips)|^\/settings\/profanity/.test(path))
+    return ["/records/players", "navigation.links.players"];
+  if (path.startsWith("/records/")) return [null, "navigation.groups.records"];
+  if (/^\/settings\/(templates|player-languages|broadcast|welcome)/.test(path))
+    return [null, "mobileLive.messages"];
+  if (
+    /^\/settings\/(automods|autosettings|others\/(?!game-server|crcon|steam|log-stream))/.test(
+      path
+    )
+  )
+    return [null, "navigation.groups.automation"];
+  if (path === "/settings/general") return ["/", "mobileLive.server"];
+  if (path.startsWith("/settings/") && path !== "/settings/integrations")
+    return ["/settings/general", "mobileLive.settings"];
+  if (["/updates", "/documentation"].includes(path))
+    return [null, "navigation.workspaces.system"];
 }
 
-export default function MobileMatchHeader(props) {
+export default function MobileMatchHeader({ viewedMap, ...props }) {
   const { pathname } = useLocation();
-  const back = parentPath(pathname);
+  const [to, key] = parent(pathname.replace(/\/$/, "")) ?? [];
   const { t } = useTranslation();
+  const open = useAppStore((s) => s.toggleMobileMenu);
+  const matches = useMatches();
+  // Observe the active detail query without starting a second request.
+  const archiveId = pathname.match(/^\/stats\/games\/([^/]+)/)?.[1];
+  const { data: archive } = useQuery({
+    ...gameQueryOptions.detail(archiveId),
+    enabled: false,
+  });
+  const name =
+    to?.startsWith("/records/players/") &&
+    matches
+      .map((m) => m.data?.profile)
+      .map((p) => p?.account?.name ?? p?.names?.[0]?.name ?? p?.soldier?.name)
+      .find(Boolean);
   return (
-    <AuroraMapHeader {...props}>
-      <Stack direction="row" gap={2} alignItems="start">
-        {back ? (
-          <IconButton
-            component={Link}
-            to={back}
-            aria-label={t("common.back")}
-            sx={{ width: 44, height: 44, color: "#fff", ml: -1 }}
+    <AuroraMapHeader
+      {...props}
+      archive={archiveId ? archive?.map ?? null : viewedMap}
+    >
+      {key ? (
+        <ButtonBase
+          data-banner=""
+          aria-label={t(to ? "common.back" : "navigation.openMenu")}
+          {...(to ? { component: Link, to } : { onClick: () => open(true) })}
+          sx={{
+            maxWidth: "100%",
+            minHeight: 48,
+            gap: 1.5,
+            fontSize: 18,
+            fontWeight: 600,
+            textShadow: "inherit",
+            textAlign: "left",
+          }}
+        >
+          <ArrowBackIosNew fontSize="small" />
+          <Box
+            component="span"
+            sx={{
+              overflow: "hidden",
+              whiteSpace: "nowrap",
+              textOverflow: "ellipsis",
+            }}
           >
-            <ArrowBackIosNew />
-          </IconButton>
-        ) : (
+            {name || t(key)}
+          </Box>
+        </ButtonBase>
+      ) : (
+        <Stack direction="row" gap={2} alignItems="start">
           <ThemedBrandMark
             alt="Frontline"
             sx={{ width: 36, height: 36, mt: 1, ml: 0.5 }}
           />
-        )}
-        <Box sx={{ flex: 1, minWidth: 0 }}>
-          <ServerStatus variant="banner" />
-        </Box>
-      </Stack>
+          <Box sx={{ flex: 1, minWidth: 0 }}>
+            <ServerStatus variant="banner" />
+          </Box>
+        </Stack>
+      )}
     </AuroraMapHeader>
   );
 }

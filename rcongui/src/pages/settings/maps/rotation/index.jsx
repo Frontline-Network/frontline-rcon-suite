@@ -61,25 +61,31 @@ function MapRotation() {
     >
       <PageHeader
         eyebrow={t("maps.rotationWorkbench.eyebrow")}
-        title={t("maps.rotation")}
+        title={
+          phone && activeHref !== tabs[0]?.href
+            ? tabs.find((tab) => tab.href === activeHref)?.label
+            : t("maps.rotation")
+        }
         subtitle={t("maps.rotationWorkbench.subtitle")}
+        mobileAction={
+          phone &&
+          tabs.length > 0 && (
+            <MobileSectionPicker
+              compact
+              label={t("maps.rotationWorkbench.navigation")}
+              value={activeHref}
+              options={tabs.map(({ href, label, icon, description }) => ({
+                value: href,
+                label,
+                icon,
+                description,
+              }))}
+              onSelect={navigate}
+            />
+          )
+        }
       />
-
-      {phone ? (
-        tabs.length > 0 && (
-          <MobileSectionPicker
-            label={t("maps.rotationWorkbench.navigation")}
-            value={activeHref}
-            options={tabs.map(({ href, label, icon, description }) => ({
-              value: href,
-              label,
-              icon,
-              description,
-            }))}
-            onSelect={navigate}
-          />
-        )
-      ) : (
+      {!phone && (
         <Box
           data-theme-surface="panel"
           component="nav"
@@ -148,7 +154,8 @@ function MapRotation() {
         </Box>
       )}
 
-      <Box data-theme-surface="panel"
+      <Box
+        data-theme-surface="panel"
         className="wardogs-map-workspace"
         sx={{
           mt: 1.25,

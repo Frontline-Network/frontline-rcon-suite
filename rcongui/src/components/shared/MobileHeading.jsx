@@ -14,7 +14,17 @@ export default function MobileHeading({
   const id = useId();
   const [show, setShow] = useState(false);
   return (
-    <Box sx={{ minWidth: 0 }}>
+    <Box
+      data-mobile-heading=""
+      data-actions={trailing && subtitle ? "both" : undefined}
+      data-long={
+        (typeof title === "string" &&
+          (title.length > 18 ||
+            title.split(/\s/).some((w) => w.length > 15))) ||
+        undefined
+      }
+      sx={{ minWidth: 0 }}
+    >
       <Stack direction="row" alignItems="center" gap={1} minHeight={44}>
         <Typography
           id={titleId}
@@ -26,7 +36,8 @@ export default function MobileHeading({
             letterSpacing: "-.02em",
             hyphens: "auto",
             ...(typeof title === "string" &&
-              title.split(/\s/).some((word) => word.length > 16) && {
+              (title.length > 18 ||
+                title.split(/\s/).some((word) => word.length > 15)) && {
                 "&&&&": { fontSize: "clamp(20px,6.45vw,26px)" },
               }),
           }}

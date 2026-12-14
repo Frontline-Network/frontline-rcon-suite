@@ -1,3 +1,4 @@
+import useAuroraPhone from "@/hooks/useAuroraPhone";
 import MobileDisclosure from "@/components/shared/MobileDisclosure";
 import { useEffect, useMemo, useState } from "react";
 import { Accordion, AccordionDetails, AccordionSummary, Alert, Autocomplete, Box, Button, Card, CardContent, Chip, Dialog, DialogActions, DialogContent, DialogTitle, Divider, FormControlLabel, LinearProgress, MenuItem, Stack, Switch, Tab, Tabs, TextField, Typography, createFilterOptions } from "@mui/material";
@@ -96,9 +97,10 @@ export default function PlayerLanguages() {
     setGroup("moderation"); setStatus("all"); setCreateOpen(false);
     await load("manual:" + id);
   });
+  const phone=useAuroraPhone();
   const missing = template?.source.trim() ? ["de", "en", "fr"].filter(language => !draft[language]?.trim()) : [];
 
-  return <Stack spacing={2.5} sx={{ minWidth: 0, maxWidth: 1600 }}>
+  return <Stack spacing={phone?1.25:2.5} sx={{ minWidth: 0, maxWidth: 1600, ...(phone&&{"& .MuiCard-root":{background:"transparent",border:0},"& .MuiCardContent-root":{px:0,py:1},"& .MuiTabs-root":{mb:0},"& .MuiTab-root":{flex:1,minWidth:0,px:.5}}) }}>
     <PageHeader title={tr("title")} subtitle={tr("subtitle")} />
     {error && !createOpen && <Alert severity="error" action={!data ? <Button onClick={() => run(() => load())} disabled={busy}>{tr("reload")}</Button> : undefined}>{error}</Alert>}
     {notice && <Alert severity="success">{notice}</Alert>}

@@ -1,3 +1,4 @@
+import { PhoneRow } from "@/components/shared/PhoneControls";
 import MobileSectionPicker from "@/components/shared/MobileSectionPicker";
 import React, { useMemo, useState } from "react";
 import {
@@ -382,23 +383,60 @@ export default function OperationsMatrix({ settings, autokickSettings }) {
   const copy =
     language === "fr"
       ? {
-          sections: ["Jeu", "Accès et places", "Équilibrage des équipes", "Votes"],
+          sections: [
+            "Jeu",
+            "Accès et places",
+            "Équilibrage des équipes",
+            "Votes",
+          ],
           sectionKeys: ["gameplay", "access", "balance", "voting"],
-          columnSetting: "Paramètre", columnValue: "Valeur", columnCurrent: "Dernière lecture",
-          columnRecommendation: "Recommandation", columnStatus: "État",
-          saved: "Enregistré", changed: "Modifié", saving: "Enregistrement", failed: "Échec",
-          active: "Actif", inactive: "Inactif", thresholds: "seuils", notDocumented: "Non documenté",
-          useRecommendation: "Appliquer la recommandation", edit: "Modifier", close: "Fermer",
-          reset: "Réinitialiser les valeurs", save: "Enregistrer les modifications", noChanges: "Aucune modification non enregistrée",
+          columnSetting: "Paramètre",
+          columnValue: "Valeur",
+          columnCurrent: "Dernière lecture",
+          columnRecommendation: "Recommandation",
+          columnStatus: "État",
+          saved: "Enregistré",
+          changed: "Modifié",
+          saving: "Enregistrement",
+          failed: "Échec",
+          active: "Actif",
+          inactive: "Inactif",
+          thresholds: "seuils",
+          notDocumented: "Non documenté",
+          useRecommendation: "Appliquer la recommandation",
+          edit: "Modifier",
+          close: "Fermer",
+          reset: "Réinitialiser les valeurs",
+          save: "Enregistrer les modifications",
+          noChanges: "Aucune modification non enregistrée",
           unsavedCount: "{{count}} modifications non enregistrées",
-          partial: "Certains paramètres n’ont pas pu être enregistrés et restent marqués comme modifiés.",
+          partial:
+            "Certains paramètres n’ont pas pu être enregistrés et restent marqués comme modifiés.",
           success: "Toutes les modifications ont été envoyées.",
-          blocked: "La connexion au serveur doit être en ligne pour envoyer les paramètres.",
-          unverified: "Valeurs non vérifiées", lastRead: "Dernière lecture", minimumPlayers: "Nombre minimum de joueurs",
-          requiredVotes: "Votes requis", from: "À partir de", votes: "votes", remove: "Retirer", addThreshold: "Ajouter un seuil",
-          autoVotekick: "Vote d’expulsion automatique", ingameModerators: "Modérateurs en jeu", onlineModerators: "Modérateurs CRCON en ligne",
-          ingameShort: "En jeu", onlineShort: "En ligne", logic: "Logique", recommendationRange: "1 à 2 places",
-          pending: "Application par le serveur en attente", unitLabels: { minutes: "min", milliseconds: "ms", players: "joueurs", slots: "places" },
+          blocked:
+            "La connexion au serveur doit être en ligne pour envoyer les paramètres.",
+          unverified: "Valeurs non vérifiées",
+          lastRead: "Dernière lecture",
+          minimumPlayers: "Nombre minimum de joueurs",
+          requiredVotes: "Votes requis",
+          from: "À partir de",
+          votes: "votes",
+          remove: "Retirer",
+          addThreshold: "Ajouter un seuil",
+          autoVotekick: "Vote d’expulsion automatique",
+          ingameModerators: "Modérateurs en jeu",
+          onlineModerators: "Modérateurs CRCON en ligne",
+          ingameShort: "En jeu",
+          onlineShort: "En ligne",
+          logic: "Logique",
+          recommendationRange: "1 à 2 places",
+          pending: "Application par le serveur en attente",
+          unitLabels: {
+            minutes: "min",
+            milliseconds: "ms",
+            players: "joueurs",
+            slots: "places",
+          },
         }
       : language === "en"
       ? {
@@ -515,6 +553,7 @@ export default function OperationsMatrix({ settings, autokickSettings }) {
   const [baseline, setBaseline] = useState(() => initialValues);
   const [draft, setDraft] = useState(() => deepClone(initialValues));
   const [activeSection, setActiveSection] = useState("gameplay");
+  const [phoneEdit, setPhoneEdit] = useState(null);
   const [expandedKey, setExpandedKey] = useState(null);
   const [pendingKeys, setPendingKeys] = useState([]);
   const [rowErrors, setRowErrors] = useState({});
@@ -669,9 +708,7 @@ export default function OperationsMatrix({ settings, autokickSettings }) {
   };
 
   const lastRead = actionContext.gameServer.lastSuccessAt
-    ? new Date(actionContext.gameServer.lastSuccessAt).toLocaleString(
-        language
-      )
+    ? new Date(actionContext.gameServer.lastSuccessAt).toLocaleString(language)
     : t("settingEffect.notAvailable");
 
   return (
@@ -746,7 +783,8 @@ export default function OperationsMatrix({ settings, autokickSettings }) {
         <Alert severity="warning">{copy.blocked}</Alert>
       )}
 
-      <Box data-theme-surface="panel"
+      <Box
+        data-theme-surface="panel"
         className="wardogs-control-layout"
         sx={{
           display: { xs: "block", md: "grid" },
@@ -875,6 +913,31 @@ export default function OperationsMatrix({ settings, autokickSettings }) {
             const expandable =
               row.kind === "thresholds" || row.kind === "autoVotekick";
             const expanded = expandedKey === row.key;
+            if (phone && phoneEdit !== row.key && !dirty && !rowErrors[row.key])
+              return (
+                <PhoneRow
+                  key={row.key}
+                  title={row.title}
+                  onClick={() => setPhoneEdit(row.key)}
+                  end={
+                    <Box
+                      sx={{
+                        maxWidth: "38%",
+                        fontSize: 14,
+                        color: "text.secondary",
+                      }}
+                    >
+                      {typeof draft[row.key] === "boolean"
+                        ? draft[row.key]
+                          ? copy.active
+                          : copy.inactive
+                        : typeof draft[row.key] !== "object"
+                        ? formatValue(draft[row.key], metadata?.unit, copy)
+                        : null}
+                    </Box>
+                  }
+                />
+              );
 
             return (
               <Box
@@ -905,6 +968,11 @@ export default function OperationsMatrix({ settings, autokickSettings }) {
                     <Typography variant="body2" fontWeight={800}>
                       {row.title}
                     </Typography>
+                    {phone && (
+                      <Button onClick={() => setPhoneEdit(null)}>
+                        {t("mobileLive.done")}
+                      </Button>
+                    )}
                     <Typography variant="caption" color="text.secondary">
                       {row.subtitle}
                     </Typography>
@@ -1063,14 +1131,18 @@ export default function OperationsMatrix({ settings, autokickSettings }) {
         </Box>
       </Box>
 
-      <Stack data-theme-surface="panel"
+      {(!phone || dirtyKeys.length > 0 || isSaving) && <Stack
+        data-theme-surface="panel"
         className="wardogs-action-bar"
         data-static={!dirtyKeys.length || undefined}
         direction={{ xs: "column", sm: "row" }}
         spacing={1}
         alignItems={{ sm: "center" }}
         sx={{
-          position: { xs: dirtyKeys.length ? "sticky" : "static", md: "sticky" },
+          position: {
+            xs: dirtyKeys.length ? "sticky" : "static",
+            md: "sticky",
+          },
           bottom: "var(--mobile-action-offset, 0px)",
           zIndex: 5,
           p: 1.5,
@@ -1129,7 +1201,7 @@ export default function OperationsMatrix({ settings, autokickSettings }) {
         >
           {isSaving ? copy.saving : copy.save}
         </Button>
-      </Stack>
+      </Stack>}
     </Stack>
   );
 }

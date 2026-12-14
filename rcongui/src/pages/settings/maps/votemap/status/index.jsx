@@ -1,3 +1,4 @@
+import useAuroraPhone from "@/hooks/useAuroraPhone";
 import MobileDisclosure from "@/components/shared/MobileDisclosure";
 import { useEffect, useMemo, useState } from "react";
 import { useLoaderData } from "react-router-dom";
@@ -164,6 +165,7 @@ function VoteRow({
   canRemove,
 }) {
   const { t } = useTranslation();
+  const phone = useAuroraPhone();
   const mapLayer = result.map;
   const votes = Number(result.votes_count) || 0;
   const share = totalVotes ? Math.round((votes / totalVotes) * 100) : 0;
@@ -184,6 +186,19 @@ function VoteRow({
         borderBottom: "1px solid",
         borderColor: "divider",
         bgcolor: isLeading ? "action.selected" : "transparent",
+        ...(phone && {
+          gridTemplateColumns: "minmax(0,1fr) 32px 88px",
+          py: 1.5,
+          gap: 0.5,
+          "& > div:first-child": { display: "none" },
+          "& img": {
+            display: "block",
+            width: "clamp(50px,16vw,76px)",
+            height: 56,
+            borderRadius: "10px",
+          },
+          "& > .MuiStack-root:nth-of-type(3)": { display: "none" },
+        }),
       }}
     >
       <Box sx={{ px: 1.25 }}>
@@ -221,14 +236,22 @@ function VoteRow({
             display: { xs: "none", sm: "block" },
           }}
         />
-        <Box sx={{ minWidth: 0 }}>
-          <Typography variant="body2" fontWeight={850} noWrap>
+        <Box sx={{ minWidth: 0, flex: 1 }}>
+          <Typography variant="body2" fontWeight={850} noWrap={!phone}>
             {mapLayer.map.pretty_name}
           </Typography>
           <Typography variant="caption" color="text.secondary" noWrap>
             {getMapModeLabel(t, mode)} ·{" "}
             {getMapEnvironmentLabel(t, mapLayer.environment)}
           </Typography>
+          {phone && (
+            <LinearProgress
+              variant="determinate"
+              value={share}
+              color={isLeading ? "primary" : "info"}
+              sx={{ mt: 0.75, borderRadius: 6, height: 7 }}
+            />
+          )}
           {isPlayerChoice && (
             <Typography
               variant="caption"

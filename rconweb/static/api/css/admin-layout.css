@@ -257,3 +257,93 @@ html[data-crcon-theme] .login input[type="submit"] { width: 100%; background: va
   html[data-crcon-theme="wardogs"] .crcon-form-sections .form-row { padding: 14px; }
   html[data-crcon-theme="wardogs"] :is(.help, .crcon-admin-card, .messagelist li) { overflow-wrap: anywhere; }
 }
+/* The React host owns the live map, page title, back link and bottom bar.
+   Keep the Django fields (including permission checks and formsets) intact. */
+@media (max-width: 899px) {
+  html[data-crcon-theme="wardogs"][data-crcon-embedded="true"] :is(body.model-user.change-list, body.model-user.change-form:has(.historylink), body.model-group.change-form:has(.historylink)) #content > h1 {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
+  }
+  html[data-crcon-theme="wardogs"] .model-user.change-list #content .object-tools a.addlink {
+    display: flex; justify-content: center; align-items: center;
+    background: var(--button-bg); color: var(--button-fg); border-radius: 12px;
+  }
+  html[data-crcon-theme="wardogs"] .model-user #changelist-form:not(:has(input.action-select:checked)) .actions {
+    display: none;
+  }
+  html[data-crcon-theme="wardogs"] .model-user #changelist .crcon-accounts .field-username a {
+    display: flex; align-items: center; gap: 12px; min-height: 48px;
+  }
+  html[data-crcon-theme="wardogs"] .model-user #changelist .crcon-accounts .field-username a::before {
+    content: attr(data-initials); display: grid; place-items: center; flex: 0 0 42px; height: 42px;
+    background: linear-gradient(140deg, #705243, #584026); border-radius: 50%; color: #fff; font-size: 15px;
+  }
+  html[data-crcon-theme="wardogs"] .model-user #changelist .crcon-accounts tr:nth-of-type(even) .field-username a::before {
+    background: linear-gradient(140deg, #39645e, #2d404a);
+  }
+  html[data-crcon-theme="wardogs"] :is(.model-user, .model-group) #content > h2 {
+    display: flex; gap: 12px; align-items: center; font-size: 21px; overflow-wrap: anywhere;
+  }
+  html[data-crcon-theme="wardogs"] .crcon-admin-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(46%, 190px), 1fr));
+    gap: 12px;
+  }
+  html[data-crcon-theme="wardogs"] .crcon-admin-card {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 14px;
+    gap: 4px;
+    border-radius: 15px;
+    background-image: linear-gradient(125deg, #ffffff08, transparent);
+  }
+  html[data-crcon-theme="wardogs"] .crcon-admin-card h3 {
+    font-size: 16px;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+  }
+  html[data-crcon-theme="wardogs"] .crcon-admin-card p { margin: 0 0 4px; font-size: 14px; }
+  html[data-crcon-theme="wardogs"] .crcon-card-actions { margin-top: auto; flex-wrap: wrap; }
+  html[data-crcon-theme="wardogs"] .crcon-form-sections { gap: 12px; }
+  html[data-crcon-theme="wardogs"] .crcon-form-sections fieldset {
+    background: var(--wd-panel);
+    border-radius: 14px;
+    overflow-wrap: anywhere;
+  }
+  html[data-crcon-theme="wardogs"] .crcon-form-sections label { font-size: 15px; }
+  html[data-crcon-theme="wardogs"] .crcon-form-sections .checkbox-row {
+    display: flex; gap: 12px; align-items: center; min-height: 44px;
+  }
+  html[data-crcon-theme="wardogs"] .crcon-form-sections .checkbox-row input {
+    flex-shrink: 0; width: 23px; height: 23px;
+  }
+  html[data-crcon-theme="wardogs"] .submit-row input.default {
+    width: 100%; min-height: 52px; border-radius: 12px; font-weight: bold;
+  }
+  html[data-crcon-theme="wardogs"] #changelist .results table.crcon-accounts,
+  html[data-crcon-theme="wardogs"] #changelist .crcon-accounts :is(thead,tbody) {
+    display: block; min-width: 0; width: 100%;
+  }
+  html[data-crcon-theme="wardogs"] #changelist .crcon-accounts thead tr {
+    display: flex; align-items: center; overflow-x: auto;
+  }
+  html[data-crcon-theme="wardogs"] #changelist .crcon-accounts tbody tr {
+    display: grid; align-items: center; padding: 6px;
+    grid-template-columns: 44px minmax(0, 1fr);
+    border-bottom: 1px solid var(--hairline-color);
+  }
+  html[data-crcon-theme="wardogs"] #changelist .crcon-accounts tbody :is(th,td) {
+    grid-column: 2; padding: 2px 6px; border: 0; white-space: normal;
+    min-width: 0; overflow-wrap: anywhere; font-size: 14px;
+  }
+  html[data-crcon-theme="wardogs"] #changelist .crcon-accounts tbody th a {
+    font-size: 17px; font-weight: bold; color: var(--body-loud-color);
+  }
+  html[data-crcon-theme="wardogs"] #changelist .crcon-accounts tbody td.action-checkbox {
+    grid-column: 1; grid-row: 1; min-width: 0;
+  }
+  html[data-crcon-theme="wardogs"] #changelist .crcon-accounts td[data-label]::before {
+    content: attr(data-label) "  "; color: var(--body-quiet-color); margin-right: 6px;
+  }
+  html[data-crcon-theme="wardogs"] #changelist .crcon-accounts td:empty { display: none; }
+}

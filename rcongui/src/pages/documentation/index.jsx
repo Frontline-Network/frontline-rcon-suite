@@ -1,3 +1,5 @@
+import useAuroraPhone from "@/hooks/useAuroraPhone";
+import { PhoneRow } from "@/components/shared/PhoneControls";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -26,12 +28,19 @@ import { frenchHelp } from "./content-fr";
 
 export default function Documentation() {
   const { t, i18n } = useTranslation();
+  const phone = useAuroraPhone();
   const code = (i18n.resolvedLanguage || "en").split("-")[0];
   const language = ["de", "en", "fr"].includes(code) ? code : "en";
   const localizedArticles = helpArticles.map((entry) => ({
     ...entry,
-    title: { ...entry.title, fr: frenchHelp[entry.id]?.title || entry.title.en },
-    summary: { ...entry.summary, fr: frenchHelp[entry.id]?.summary || entry.summary.en },
+    title: {
+      ...entry.title,
+      fr: frenchHelp[entry.id]?.title || entry.title.en,
+    },
+    summary: {
+      ...entry.summary,
+      fr: frenchHelp[entry.id]?.summary || entry.summary.en,
+    },
     body: { ...entry.body, fr: frenchHelp[entry.id]?.body || entry.body.en },
   }));
   const [params, setParams] = useSearchParams();
@@ -162,21 +171,54 @@ export default function Documentation() {
                       </ListItemButton>
                     ))}
                   </List>
-                  <Box sx={{ display: { xs: "block", md: "none" }, p: 2 }}>
-                    <TextField
-                      select
-                      fullWidth
-                      label={t("documentation.topics")}
-                      value={article.id}
-                      onChange={(event) => selectTopic(event.target.value)}
-                    >
+                  {phone ? (
+                    <Box sx={{ px: 1 }}>
                       {articles.map((item) => (
-                        <MenuItem key={item.id} value={item.id}>
-                          {item.title[language]}
-                        </MenuItem>
+                        <PhoneRow
+                          key={item.id}
+                          title={item.title[language]}
+                          detail={
+                            item.id === requested
+                              ? item.summary[language]
+                              : null
+                          }
+                          sx={
+                            item.id === requested
+                              ? {
+                                  bgcolor: "action.selected",
+                                  borderRadius: "12px",
+                                  p: 1.5,
+                                }
+                              : undefined
+                          }
+                          onClick={() => {
+                            selectTopic(item.id);
+                            requestAnimationFrame(() =>
+                              document
+                                .getElementById("documentation-article-title")
+                                ?.scrollIntoView({ block: "start" })
+                            );
+                          }}
+                        />
                       ))}
-                    </TextField>
-                  </Box>
+                    </Box>
+                  ) : (
+                    <Box sx={{ display: { xs: "block", md: "none" }, p: 2 }}>
+                      <TextField
+                        select
+                        fullWidth
+                        label={t("documentation.topics")}
+                        value={article.id}
+                        onChange={(event) => selectTopic(event.target.value)}
+                      >
+                        {articles.map((item) => (
+                          <MenuItem key={item.id} value={item.id}>
+                            {item.title[language]}
+                          </MenuItem>
+                        ))}
+                      </TextField>
+                    </Box>
+                  )}
                 </Box>
                 <Box
                   component="article"

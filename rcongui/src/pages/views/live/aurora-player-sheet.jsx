@@ -59,7 +59,7 @@ export function AuroraPlayerRow({ row, selecting, active, onOpen, children }) {
       data-player-row="true"
       sx={{
         borderBottom: "1px solid",
-        borderColor: (theme) => alpha(theme.palette.text.primary, 0.22),
+        borderColor: (theme) => alpha(theme.palette.text.primary, 0.14),
       }}
     >
       <ButtonBase
@@ -79,7 +79,7 @@ export function AuroraPlayerRow({ row, selecting, active, onOpen, children }) {
           gap: 1.5,
           py: 0.9,
           px: 0.5,
-          minHeight: 60,
+          minHeight: 62,
           textAlign: "left",
           borderRadius: "10px",
           justifyContent: "start",
@@ -88,6 +88,10 @@ export function AuroraPlayerRow({ row, selecting, active, onOpen, children }) {
           },
           "&:active, &[aria-pressed=true], &[aria-expanded=true]": {
             bgcolor: alpha(theme.palette.primary.main, 0.18),
+            boxShadow: `inset 0 0 0 1px ${alpha(
+              theme.palette.primary.main,
+              0.44
+            )}`,
           },
         })}
       >
@@ -117,7 +121,7 @@ export function AuroraPlayerRow({ row, selecting, active, onOpen, children }) {
           <Box
             component="span"
             sx={{
-              fontSize: 14,
+              fontSize: 15,
               display: "block",
               overflow: "hidden",
               whiteSpace: "nowrap",
@@ -128,7 +132,7 @@ export function AuroraPlayerRow({ row, selecting, active, onOpen, children }) {
             {assignment(player, t)}
           </Box>
         </Box>
-        <Box component="span" sx={{ fontSize: 14, whiteSpace: "nowrap" }}>
+        <Box component="span" sx={{ fontSize: 15, whiteSpace: "nowrap" }}>
           Lv. {player.level ?? "–"}
         </Box>
         {!selecting && (
@@ -186,7 +190,7 @@ export default function AuroraPlayerSheet({ player, onClose, onOpenProfile }) {
           overscrollBehavior: "contain",
           borderRadius: "26px 26px 0 0",
           borderTop: "1px solid",
-          borderColor: (theme) => alpha(theme.palette.text.primary, 0.22),
+          borderColor: (theme) => alpha(theme.palette.text.primary, 0.14),
           bgcolor:
             theme.palette.mode === "dark" ? "#19191c" : "background.paper",
         },
@@ -309,7 +313,7 @@ export default function AuroraPlayerSheet({ player, onClose, onOpenProfile }) {
           <Box
             sx={{
               borderBottom: "1px solid",
-              borderColor: (theme) => alpha(theme.palette.text.primary, 0.22),
+              borderColor: (theme) => alpha(theme.palette.text.primary, 0.14),
               mx: 1,
             }}
           />

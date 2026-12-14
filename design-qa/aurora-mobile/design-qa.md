@@ -1,6 +1,21 @@
 # Aurora auf dem Smartphone
 
-Die drei Ausgangsansichten des freigegebenen Entwurfs sind die Live-Liste, das hochziehbare Spielermenü und die Vorlagenauswahl. Die Screenshots zeigen die Umsetzung mit lokalen Beispieldaten. Die Namen, Spielstände und Texte stammen aus der Demo.
+Die 93 Ansichten sind mit lokalen Beispieldaten bei 390 × 844 Pixeln aufgenommen. Jede Nummer entspricht dem gleich nummerierten Entwurf. Die Übersicht enthält auch Dialogzustände und Unterseiten, die dieselbe Formularlogik verwenden. Namen, Serverstände und Versionsangaben im Update-Kanal sind Testdaten.
+
+| Bildübersicht | Enthaltene Ansichten |
+| --- | --- |
+| [01–06 · Spieleraktionen](views-01.jpg) | Live · Khe Sanh, Menü hochziehen, Nachricht auswählen, Live · Foy, Kickgrund auswählen, Text vor dem Kicken prüfen |
+| [07–12 · Live und Server](views-02.jpg) | Serverübersicht, Meldungen, Teams, Live-Karte, Autobalancer, Mobile Übersicht |
+| [13–24 · Moderation](views-03.jpg) | Spielerakten, Profil, Identitäten, Beweise, Moderationsverlauf, Vorfälle, Spielhistorie, Spielerprotokoll, Sperrlisten, Listen verwalten, VIP-Verwaltung, Wortfilter |
+| [25–31 · Statistiken](views-04.jpg) | Live-Statistik, Live-Sitzungen, Spiele, Spielverlauf, Spielprotokolle, Sitzungsereignisse, Audit-Protokolle |
+| [32–39 · Karten](views-05.jpg) | Karte wechseln, Rotation, Kartenfolge, Rotation einstellen, Sektoren, Abstimmung, Kartenpool, Abstimmung einstellen |
+| [40–47 · Nachrichten](views-06.jpg) | Nachrichtenvorlagen, Gründe, Sprachen und Übersetzungen, Servermeldungen, Begrüßung, Begrüßungsvorlagen, Meldungsvorlagen, Automatische Vorlagen |
+| [48–58 · Einstellungen](views-07.jpg) | Allgemein, Spiel, Servername, Admin-Kamera, App und Werkzeuge, Konsolen-Admins, Dienste, Spielserver, CRCON, Steam, Log-Stream |
+| [59–72 · Automatisierung](views-08.jpg) | Automatische Einstellungen, Level-Regeln, Truppführung, Seeding, Solo-Panzer, VAC, Teamkill, Namensfilter, Seeder-VIP, VIP-Belohnungen, Match-Statistiken, VIP-Bereinigung, Killrate, Autobalancer |
+| [73–86 · Integrationen](views-09.jpg) | Übersicht, Audit, Admin-Ruf, Beobachtung, Kamera, Chat, Kills, Log-Zeilen, Scoreboard, Chat-Befehle, RCON-Befehle, Hosting, Apps, Discord Report Bot |
+| [87–93 · Verwaltung](views-10.jpg) | Anmeldung, Administration, Benutzerliste, Benutzer bearbeiten, Gruppe bearbeiten, Update-Kanal, Dokumentation |
+
+## Moderation
 
 | Live-Spieler in Khe Sanh | Spieleraktionen | Nachrichtenvorlagen |
 | --- | --- | --- |
@@ -12,7 +27,7 @@ Die drei Ausgangsansichten des freigegebenen Entwurfs sind die Live-Liste, das h
 
 ## Gestaltung und Bedienung
 
-Der Kartenkopf zeigt Server, Belegung, Karte und Restzeit. Ein Wechsel zwischen HLL und HLL Vietnam wechselt auch das Motiv. Khe Sanh hat ein eigenes Hintergrundbild. Fehlen passende Kartendaten, bleibt der Farbverlauf sichtbar. Die Liste zeigt beim Antippen den ausgewählten Spieler. Vorhandene Warnungen, VIP- und Beobachtungsmarkierungen bleiben erhalten.
+Der Kartenkopf zeigt Server, Belegung, Karte und Restzeit. Ein Wechsel zwischen HLL und HLL Vietnam wechselt auch das Motiv. Khe Sanh und Foy bei Nacht haben eigene Hintergrundbilder. Für die anderen Karten nutzt Aurora die vorhandenen Motive des jeweiligen Spiels. In der Live-Karte folgt der Kopf dem angezeigten Bild der Runde, auch beim Abspielen eines älteren Ausschnitts. Das Archiv verwendet die Karte des gewählten Spiels. Auf der Anmeldeseite erscheint Foy ohne Abruf geschützter Serverdaten. Fehlen passende Kartendaten, bleibt der Farbverlauf sichtbar. Die Liste zeigt beim Antippen den ausgewählten Spieler. Vorhandene Warnungen, VIP- und Beobachtungsmarkierungen bleiben erhalten.
 
 Das Menü lässt sich am Griff öffnen und schließen. Ein zusätzlicher Textknopf öffnet die Details auch ohne Wischgeste. Der Zugriff auf Spieleraktionen richtet sich weiterhin nach den Berechtigungen. Die Bildschirmtastatur öffnet sich erst beim Tippen in ein Textfeld.
 
@@ -28,7 +43,7 @@ Die Smartphone-Ansicht von Aurora gilt unter 900 Pixeln Breite. Die Galerie umfa
 | Meldungen und Sperrlisten | Offene Meldungen sind direkt unter der Auswahl des Bearbeitungsstands zu sehen. Weitere Kennzahlen lassen sich aufklappen. In der Listenverwaltung bleiben Hinweise zu ausstehenden Prüfungen sichtbar. |
 | Akten und Profile | Die Suche, der Filter und der Einstieg in die Mehrfachauswahl stehen vor den Ergebnissen. Ein Antippen des Namens öffnet die Akte. Das Menü rechts öffnet die erlaubten Aktionen. Die Bereichswahl im Profil zeigt auch lange Namen vollständig an. |
 | Statistiken und Protokolle | Die Live-Statistik fasst Kills, Tode, Spielzeit, K/D und Teamkills pro Spieler zusammen. Bei Live-Sitzungen ist die Tabelle weiter verfügbar. Filter im Spielarchiv und im Spielerverlauf sind aufklappbar. |
-| Karten | Bei einem Wechsel sind die aktuelle und die nächste Karte nebeneinander zu sehen. Erst die Bestätigung löst die Aktion aus. Im Katalog sind Modus und Wetter über „Filter“ erreichbar. |
+| Karten | Die aktuelle und die nächste Karte stehen über dem Katalog. Antippen markiert die Auswahl. „Wechsel prüfen“ öffnet die Bestätigung. Erst die Bestätigung löst die Aktion aus. Im Katalog sind Modus und Wetter über „Filter“ erreichbar. |
 | Vorlagen und Kampagnen | Die Bibliothek zeigt eine Vorschau pro Eintrag. Ein Tipp auf einen Suchtreffer öffnet genau diesen Eintrag. Beim Rückweg bleibt die Suche erhalten. Zusammenfassungen von Kampagnen und der Begrüßung lassen sich aufklappen. |
 | Dienste und Regeln | Die Bereichsauswahl öffnet eine Liste von unten. Eingaben bleiben beim Wechsel zwischen Regelabschnitten erhalten. Bei einer offenen Änderung im Konfigurationseditor fragt die App vor dem Verlassen nach. |
 | Integrationen | Die Übersicht bietet Suche und Kategorien. Ein Modul öffnet seinen Editor mit eigenem Umschalter. Der Rückweg führt zur Übersicht. |
@@ -46,6 +61,13 @@ Die Smartphone-Ansicht von Aurora gilt unter 900 Pixeln Breite. Die Galerie umfa
 | --- | --- | --- |
 | ![Teamübersicht mit Filtern](team.jpg) | ![Warteschlange](incidents.jpg) | ![Spielerliste mit K/D und Tabellenumschaltung](sessions.jpg) |
 
+## Unterschiede zu den Entwürfen
+
+- Der Bildschirm zeigt vorhandene RCON-Daten und berechtigte Aktionen. Die Anzahl der Einträge, der Status von Diensten und die verfügbaren Bearbeitungsschritte hängen von Server, Benutzer und Spiel ab. Die Prüfung deckt keine Live-Daten ab.
+- Die Vorlagenauswahl übernimmt Text in den Entwurf. Die Bestätigung bleibt separat. Beim Kick eines einzelnen Spielers trägt die Taste den Spielernamen. Die Zurück-Taste im Kopf schließt den Entwurf ohne Ausführung.
+- Bei Integrationen bleiben die echten Webhook-Eingaben und die Diagnose anstelle beispielhafter Kanalnamen und Chat-Vorschauen verfügbar. Das Formular zeigt maskierte Ziele und die tatsächlich unterstützten Schalter. In der Administration bleiben die Django-Formulare für Zugriffsrechte, Gruppen und Konten erhalten.
+- Der Login bietet die vom Server unterstützte Anmeldung. Eine zusätzliche dauerhafte Sitzung lässt sich hier nicht aktivieren.
+
 ## Prüfschritte mit lokalen Daten
 
 1. Unter **Spielerakten** die Aktionen einer Person öffnen und schließen. Danach **Auswählen** antippen, eine Person markieren und die Auswahl mit **Fertig** beenden.
@@ -55,9 +77,9 @@ Die Smartphone-Ansicht von Aurora gilt unter 900 Pixeln Breite. Die Galerie umfa
 
 ## Prüfung und Grenzen
 
-- Der visuelle Vergleich im internen Browser bei 390 × 844 Pixeln umfasste beide Kartenmotive, Spieleraktionen, Vorlagen und den Kickdialog. Der ausgewählte Grund steht direkt über dem Textfeld. Die zusätzliche Empfängervorschau zeigt den Text, den der Spieler erhält.
-- Ein lokaler Durchlauf mit Testdaten prüfte 99 Routen einschließlich alter und neuer Integrationspfade bei 320 × 670, 360 × 800 und 844 × 390 Pixeln auf Seitenüberlauf, abgeschnittene Bedienelemente außerhalb lokaler Scrollbereiche und Laufzeitfehler. Dieser Durchlauf prüft das Layout. Er deckt keine vollständigen Schreibvorgänge für alle Einstellungen ab.
-- Die eingebettete Administration wurde separat mit der Django-Testdatenbank und gerenderten Ansichten für Übersicht, Benutzerliste, Benutzer und Gruppe bei 320, 360 und 844 Pixeln geprüft.
+- Der visuelle Vergleich im internen Browser bei 390 × 844 Pixeln umfasste beide Kartenmotive, Spieleraktionen, Vorlagen und den Kickdialog. Der ausgewählte Grund steht direkt über dem bearbeitbaren Text. Der Hinweis beim Kick erklärt, dass ein erneuter Beitritt möglich bleibt.
+- Ein lokaler Durchlauf mit Testdaten prüfte 99 Routen einschließlich alter und neuer Integrationspfade bei 320 × 670, 390 × 844 und 844 × 390 Pixeln auf Seitenüberlauf, abgeschnittene Bedienelemente außerhalb lokaler Scrollbereiche und Laufzeitfehler. Dieser Durchlauf prüft das Layout. Er deckt keine vollständigen Schreibvorgänge für alle Einstellungen ab.
+- Die eingebettete Administration wurde separat mit der Django-Testdatenbank und gerenderten Ansichten für Übersicht, Benutzerliste, Benutzer und Gruppe bei 320, 390 und 844 Pixeln geprüft.
 - Dauerhafte Regressionstests stehen in [aurora-mobile.spec.mjs](../../rcongui/e2e/aurora-mobile.spec.mjs), [aurora-pages.spec.mjs](../../rcongui/e2e/aurora-pages.spec.mjs), [aurora-workflows.spec.mjs](../../rcongui/e2e/aurora-workflows.spec.mjs) und [aurora-match-status.spec.mjs](../../rcongui/e2e/aurora-match-status.spec.mjs). Die ersten drei starten mit leeren Browserdaten. Der bestehende Playwright-Standard bildet eine gespeicherte Vanguard-Auswahl ab.
 - Das Manifest startet die Web-App in der Live-Ansicht. Der Betrieb setzt eine Verbindung zum RCON voraus. Es gibt keinen Offline-Speicher für Moderationsbefehle.
 - Vor der Freigabe auf iOS und Android vom Homescreen starten, die Tastatur mit langen Gründen öffnen und in beide Richtungen drehen. Auf einem Testserver Anmeldung, Passwortwiederherstellung und echte Rechteprofile prüfen. Es wurden keine Befehle an echte Spieler gesendet.

@@ -1,3 +1,4 @@
+import { PhoneSegments } from "@/components/shared/PhoneControls";
 import MobileSectionPicker from "@/components/shared/MobileSectionPicker";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
@@ -160,7 +161,9 @@ export default function LiveSessionsPage() {
   const [mobileInspectorOpen, setMobileInspectorOpen] = useState(false);
   const [activeFilter, setActiveFilter] = useState("all");
   const [globalFilter, setGlobalFilter] = useState("");
-  const [sorting, setSorting] = useState([{ id: "kdr", desc: true }]);
+  const [sorting, setSorting] = useState([
+    { id: phone ? "time" : "kdr", desc: true },
+  ]);
   const [selectedPlayerId, setSelectedPlayerId] = useState(null);
 
   const players = useMemo(() => flattenLiveSessionPlayers(data), [data]);
@@ -332,49 +335,68 @@ export default function LiveSessionsPage() {
           />
         </Box>
 
-        <Stack
-          direction="row"
-          alignItems="center"
-          gap={1}
-          sx={{
-            px: 1,
-            py: 0.75,
-            borderRight: { md: "1px solid" },
-            borderColor: "divider",
-          }}
-        >
-          <FilterListIcon sx={{ fontSize: 17, color: "text.secondary" }} />
-          <FormControl fullWidth size="small">
-            <Select
-              value={
-                sorting[0]?.id === "time"
-                  ? "time"
-                  : sorting[0]?.id === "kills"
-                  ? "kills"
-                  : sorting[0]?.id === "name"
-                  ? "name"
-                  : "kdr"
-              }
-              onChange={(event) => {
-                const id = event.target.value;
-                setSorting([{ id, desc: id !== "name" }]);
-              }}
-              inputProps={{ "aria-label": t("stats.liveSessions.sorting") }}
-              sx={{ borderRadius: 0 }}
-            >
-              <MenuItem value="kdr">{t("stats.liveSessions.sortKdr")}</MenuItem>
-              <MenuItem value="kills">
-                {t("stats.liveSessions.sortKills")}
-              </MenuItem>
-              <MenuItem value="time">
-                {t("stats.liveSessions.sortTime")}
-              </MenuItem>
-              <MenuItem value="name">
-                {t("stats.liveSessions.sortName")}
-              </MenuItem>
-            </Select>
-          </FormControl>
-        </Stack>
+        {phone ? (
+          <PhoneSegments
+            label={t("stats.liveSessions.sorting")}
+            options={[
+              { value: "time", label: t("mobileLive.timeLabel") },
+              { value: "kdr", label: t("stats.liveSessions.kdrShort") },
+              {
+                value: "kills",
+                label: t("stats.liveSessions.sortKills").split(" ")[0],
+              },
+              { value: "name", label: t("mobileLive.names") },
+            ]}
+            value={sorting[0]?.id}
+            onChange={(id) => setSorting([{ id, desc: id !== "name" }])}
+          />
+        ) : (
+          <Stack
+            direction="row"
+            alignItems="center"
+            gap={1}
+            sx={{
+              px: 1,
+              py: 0.75,
+              borderRight: { md: "1px solid" },
+              borderColor: "divider",
+            }}
+          >
+            <FilterListIcon sx={{ fontSize: 17, color: "text.secondary" }} />
+            <FormControl fullWidth size="small">
+              <Select
+                value={
+                  sorting[0]?.id === "time"
+                    ? "time"
+                    : sorting[0]?.id === "kills"
+                    ? "kills"
+                    : sorting[0]?.id === "name"
+                    ? "name"
+                    : "kdr"
+                }
+                onChange={(event) => {
+                  const id = event.target.value;
+                  setSorting([{ id, desc: id !== "name" }]);
+                }}
+                inputProps={{ "aria-label": t("stats.liveSessions.sorting") }}
+                sx={{ borderRadius: 0 }}
+              >
+                <MenuItem value="kdr">
+                  {t("stats.liveSessions.sortKdr")}
+                </MenuItem>
+                <MenuItem value="kills">
+                  {t("stats.liveSessions.sortKills")}
+                </MenuItem>
+                <MenuItem value="time">
+                  {t("stats.liveSessions.sortTime")}
+                </MenuItem>
+                <MenuItem value="name">
+                  {t("stats.liveSessions.sortName")}
+                </MenuItem>
+              </Select>
+            </FormControl>
+          </Stack>
+        )}
 
         <Stack
           direction="row"

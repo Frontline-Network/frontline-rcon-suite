@@ -76,6 +76,7 @@ export function getMobileMapBanner(layer, game) {
   const currentGame = normalizeGame(game);
   if (currentGame && vietnam !== (currentGame === "hllv")) return null;
   if (name === "wdev_g-day.webp") return "/backgrounds/aurora-khe-sanh.jpg";
+  if (name === "foy-night.webp") return "/backgrounds/aurora-foy.jpg";
   return `/maps/${name}`;
 }
 

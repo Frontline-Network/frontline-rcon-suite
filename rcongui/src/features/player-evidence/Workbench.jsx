@@ -1,3 +1,4 @@
+import useAuroraPhone from "@/hooks/useAuroraPhone";
 import { useTranslation } from 'react-i18next';
 import { copy, evidenceLocale, evidenceLabels, actionTypeLabel, logTypeLabel } from './copy';
 import { useEffect, useRef, useState } from 'react';
@@ -231,6 +232,7 @@ export function LogCaptureDialog({ caseId, playerId, cases, onClose, onSaved, lo
 }
 
 export default function Workbench({ section = 'overview' }) {
+  const phone = useAuroraPhone();
   useTranslation('playerEvidence');
   const { profile, evidenceCapabilities: capabilities } = useOutletContext();
   const rights = capabilities?.permissions || {};
@@ -268,9 +270,9 @@ export default function Workbench({ section = 'overview' }) {
     {evidence.map(e => <EvidenceCard key={e.id} item={e} rights={rights} collection={collection} showCase={section === 'evidence' && !collection} onOpen={setMedia} onRemove={item => setDialog({ remove: item })} onResume={item => setDialog({ resume: item })} />)}
   </Box> : <Empty title={copy("Noch keine Belege")}>{copy("Screenshots, Clips, Links und gesicherte Protokolle erscheinen hier.")}</Empty>;
   return <Stack gap={3} sx={section === 'overview' ? { width: '100%', minWidth: 0 } : recordContentSx}>
-    {section !== 'overview' && <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" gap={2} alignItems={{ sm: 'center' }}>
-      <Box>
-        <Typography component="h2" variant="h5" fontWeight={700}>{{ overview: copy("Alles Wichtige im Blick"), cases: copy("Vorfälle"), evidence: copy("Beweissammlung"), activity: copy("Moderationsverlauf"), history: copy("Spielhistorie"), identity: copy("Identität & Konten") }[section]}</Typography></Box>
+    {section !== 'overview' && (!phone || (rights.manage && section === 'cases')) && <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" gap={2} alignItems={{ sm: 'center' }}>
+      {!phone && <Box>
+        <Typography component="h2" variant="h5" fontWeight={700}>{{ overview: copy("Alles Wichtige im Blick"), cases: copy("Vorfälle"), evidence: copy("Beweissammlung"), activity: copy("Moderationsverlauf"), history: copy("Spielhistorie"), identity: copy("Identität & Konten") }[section]}</Typography></Box>}
       {rights.manage && section === 'cases' && <Button variant="outlined" startIcon={<Add />} onClick={() => setDialog('create')} sx={{ flexShrink: 0, whiteSpace: 'nowrap', px: 3, minHeight: 44 }}>{copy("Vorfall anlegen")}</Button>}
     </Stack>}
     {(error || (['overview', 'cases', 'evidence'].includes(section) && query.error)) && <Alert severity="error" onClose={() => setError('')}>{evidenceErrorMessage(error || query.error, copy)}</Alert>}

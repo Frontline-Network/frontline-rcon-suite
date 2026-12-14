@@ -73,16 +73,17 @@ export default function MobileBottomNavigation({
         ...(aurora && {
           "&&": {
             bgcolor: "background.paper",
-            borderRadius: "14px 14px 0 0",
-            backgroundImage: "none",
+            borderRadius: "17px 17px 0 0 !important",
+            backgroundImage: "linear-gradient(#ffffff04, #00000032)",
           },
-          "& .MuiSvgIcon-root": { fontSize: 24 },
+          "& .MuiSvgIcon-root": { fontSize: 26 },
+          "& .MuiBottomNavigationAction-root": { pb: 1 },
           "& .MuiBottomNavigationAction-root.Mui-selected": {
             color: "primary.main",
             "&::after": {
               content: '""',
               position: "absolute",
-              bottom: 4,
+              bottom: "clamp(3px,1.3dvh,11px)",
               height: 3,
               width: 40,
               bgcolor: "currentColor",
@@ -91,7 +92,7 @@ export default function MobileBottomNavigation({
           },
           "& .MuiBottomNavigationAction-root .MuiBottomNavigationAction-label":
             {
-              fontSize: "clamp(10px, 3.1vw, 13px)",
+              fontSize: "clamp(11px, 3.25vw, 13px)",
               fontWeight: 500,
               mt: 0.5,
             },

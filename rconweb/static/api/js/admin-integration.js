@@ -1,5 +1,28 @@
 (() => {
   if (document.documentElement.dataset.crconEmbedded !== "true") return;
+  // Preserve native sorting and action controls in the user list. Mobile
+  // rows keep a visible label when their column header scrolls out of view.
+  const table = document.querySelector("body.model-user #result_list");
+  if (table) {
+    table.classList.add("crcon-accounts");
+    const headers = Array.from(table.querySelectorAll("thead th"), (th) =>
+      th.querySelector(".text")?.textContent.trim()
+    );
+    for (const row of table.tBodies[0]?.rows || []) {
+      const account = row.querySelector("th.field-username a");
+      if (account) {
+        const name = account.textContent.trim();
+        account.dataset.initials = name.split(/[\s._-]+/u).filter(Boolean).map(part => Array.from(part)[0]).slice(0, 2).join("").toUpperCase();
+      }
+      for (const cell of row.cells) {
+        const label = headers[cell.cellIndex];
+        if (label && cell.matches("td:not(.action-checkbox)") &&
+            (cell.textContent.trim() || cell.querySelector("img,input"))) {
+          cell.dataset.label = label;
+        }
+      }
+    }
+  }
   const origin = location.origin;
   const language = new URL(location.href).searchParams.get("ui_language");
   const withEmbedding = (value) => {

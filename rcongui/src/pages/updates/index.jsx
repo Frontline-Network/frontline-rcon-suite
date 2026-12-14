@@ -1,3 +1,5 @@
+import useAuroraPhone from "@/hooks/useAuroraPhone";
+import MobileSectionPicker from "@/components/shared/MobileSectionPicker";
 import MobileDisclosure from "@/components/shared/MobileDisclosure";
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
@@ -96,6 +98,7 @@ export default function Updates() {
   const channel = useUpdateChannel();
   const openHighlights = useHighlightUI((state) => state.requestOpen);
   const [params, setParams] = useSearchParams();
+  const phone = useAuroraPhone();
   const [search, setSearch] = useState("");
   const words = search.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
   const entries = channel.releases.filter((entry) =>
@@ -288,22 +291,37 @@ export default function Updates() {
                       </ListItemButton>
                     ))}
                   </List>
-                  <Box sx={{ display: { xs: "block", md: "none" }, p: 2 }}>
-                    <TextField
-                      select
-                      fullWidth
+                  {phone ? (
+                    <MobileSectionPicker
                       label={t("updates.version")}
                       value={selected.tag_name}
-                      onChange={(event) => choose(event.target.value)}
-                    >
-                      {entries.map((entry) => (
-                        <MenuItem key={entry.tag_name} value={entry.tag_name}>
-                          {entry.tag_name}
-                          {entry.current ? ` · ${t("updates.current")}` : ""}
-                        </MenuItem>
-                      ))}
-                    </TextField>
-                  </Box>
+                      options={entries.map((entry) => ({
+                        value: entry.tag_name,
+                        label:
+                          entry.tag_name +
+                          (entry.current ? " · " + t("updates.current") : ""),
+                        description: date(entry.published_at),
+                      }))}
+                      onSelect={choose}
+                    />
+                  ) : (
+                    <Box sx={{ display: { xs: "block", md: "none" }, p: 2 }}>
+                      <TextField
+                        select
+                        fullWidth
+                        label={t("updates.version")}
+                        value={selected.tag_name}
+                        onChange={(event) => choose(event.target.value)}
+                      >
+                        {entries.map((entry) => (
+                          <MenuItem key={entry.tag_name} value={entry.tag_name}>
+                            {entry.tag_name}
+                            {entry.current ? ` · ${t("updates.current")}` : ""}
+                          </MenuItem>
+                        ))}
+                      </TextField>
+                    </Box>
+                  )}
                 </Box>
                 <Box
                   component="article"

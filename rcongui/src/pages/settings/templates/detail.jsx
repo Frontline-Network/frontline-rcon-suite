@@ -1,3 +1,8 @@
+import {
+  mobilePrimary,
+  mobileSearch,
+} from "@/components/shared/AuroraMapHeader";
+import { PhoneRow } from "@/components/shared/PhoneControls";
 import useDraftNavigationGuard from "@/hooks/useDraftNavigationGuard";
 import ArrowBackRounded from "@mui/icons-material/ArrowBackRounded";
 import { lazy, Suspense, useEffect, useState } from "react";
@@ -481,78 +486,119 @@ function MessageList({
         }
       >
         {messages.length ? (
-          messages.map((message) => (
-            <ListItem
-              key={message.id}
-              disablePadding
-              sx={compact ? { width: 244, flex: "0 0 244px" } : undefined}
-            >
-              <ListItemButton
-                onClick={() => onMessageClick(message)}
-                selected={selected !== undefined && message.id === selected}
-                sx={{
-                  minHeight: compact ? 76 : 82,
-                  px: 1.5,
-                  py: 1.25,
-                  border: compact ? "1px solid" : 0,
-                  borderBottom: compact ? undefined : "1px solid",
-                  borderLeft: "3px solid",
-                  borderColor:
-                    message.id === selected ? "primary.main" : "divider",
-                  alignItems: "flex-start",
-                  "&.Mui-selected": { bgcolor: "action.selected" },
-                  "&.Mui-selected:hover": { bgcolor: "action.selected" },
-                }}
-              >
-                <ListItemText
-                  disableTypography
-                  sx={{
-                    m: 0,
-                    minWidth: 0,
-                  }}
-                  primary={
-                    <Stack
-                      direction="row"
-                      gap={1}
-                      justifyContent="space-between"
-                    >
-                      <Typography
-                        variant="subtitle2"
-                        sx={{ overflow: "hidden", textOverflow: "ellipsis" }}
+          messages.map((message, index) =>
+            phone ? (
+              <ListItem disablePadding key={message.id}>
+                <PhoneRow
+                  onClick={() => onMessageClick(message)}
+                  title={message.title}
+                  detail={
+                    typeof message.content === "string" && message.content ? (
+                      <Box
+                        component="span"
+                        sx={{
+                          display: "-webkit-box",
+                          WebkitBoxOrient: "vertical",
+                          WebkitLineClamp: 2,
+                          overflow: "hidden",
+                        }}
                       >
-                        {message.title}
-                      </Typography>
-                      <Typography variant="overline" color="text.secondary">
-                        #{message.id}
-                      </Typography>
-                    </Stack>
+                        {message.content}
+                      </Box>
+                    ) : (
+                      t("settings.templates.lastUpdated", {
+                        date: dayjs(message.updated_at).format("LL"),
+                        user: message.updated_by,
+                      })
+                    )
                   }
-                  secondary={
-                    <Typography
-                      variant="caption"
-                      color="text.secondary"
-                      sx={{
-                        display: "-webkit-box",
-                        mt: 0.5,
-                        overflow: "hidden",
-                        WebkitBoxOrient: "vertical",
-                        WebkitLineClamp: 2,
-                      }}
-                    >
-                      {phone &&
-                      typeof message.content === "string" &&
-                      message.content
-                        ? message.content
-                        : t("settings.templates.lastUpdated", {
-                            date: dayjs(message.updated_at).format("LL"),
-                            user: message.updated_by,
-                          })}
-                    </Typography>
+                  sx={
+                    index === 0
+                      ? {
+                          p: 1.75,
+                          mb: 1,
+                          bgcolor: "action.selected",
+                          borderRadius: "13px !important",
+                          border: "1px solid",
+                          borderColor: "divider",
+                        }
+                      : { py: 1.7 }
                   }
                 />
-              </ListItemButton>
-            </ListItem>
-          ))
+              </ListItem>
+            ) : (
+              <ListItem
+                key={message.id}
+                disablePadding
+                sx={compact ? { width: 244, flex: "0 0 244px" } : undefined}
+              >
+                <ListItemButton
+                  onClick={() => onMessageClick(message)}
+                  selected={selected !== undefined && message.id === selected}
+                  sx={{
+                    minHeight: compact ? 76 : 82,
+                    px: 1.5,
+                    py: 1.25,
+                    border: compact ? "1px solid" : 0,
+                    borderBottom: compact ? undefined : "1px solid",
+                    borderLeft: "3px solid",
+                    borderColor:
+                      message.id === selected ? "primary.main" : "divider",
+                    alignItems: "flex-start",
+                    "&.Mui-selected": { bgcolor: "action.selected" },
+                    "&.Mui-selected:hover": { bgcolor: "action.selected" },
+                  }}
+                >
+                  <ListItemText
+                    disableTypography
+                    sx={{
+                      m: 0,
+                      minWidth: 0,
+                    }}
+                    primary={
+                      <Stack
+                        direction="row"
+                        gap={1}
+                        justifyContent="space-between"
+                      >
+                        <Typography
+                          variant="subtitle2"
+                          sx={{ overflow: "hidden", textOverflow: "ellipsis" }}
+                        >
+                          {message.title}
+                        </Typography>
+                        <Typography variant="overline" color="text.secondary">
+                          #{message.id}
+                        </Typography>
+                      </Stack>
+                    }
+                    secondary={
+                      <Typography
+                        variant="caption"
+                        color="text.secondary"
+                        sx={{
+                          display: "-webkit-box",
+                          mt: 0.5,
+                          overflow: "hidden",
+                          WebkitBoxOrient: "vertical",
+                          WebkitLineClamp: 2,
+                        }}
+                      >
+                        {phone &&
+                        typeof message.content === "string" &&
+                        message.content
+                          ? message.content
+                          : t("settings.templates.lastUpdated", {
+                              date: dayjs(message.updated_at).format("LL"),
+                              user: message.updated_by,
+                            })}
+                      </Typography>
+                    }
+                  />
+                </ListItemButton>
+              </ListItem>
+            )
+          )
         ) : (
           <ListItem>
             <ListItemText
@@ -668,7 +714,12 @@ const MessagesDetailPage = () => {
             minWidth: compact ? 0 : 360,
             width: compact ? "100%" : 360,
             borderRadius: 0,
-            overflow: "hidden",
+            overflow: phone ? "visible" : "hidden",
+            ...(phone && {
+              display: "flex",
+              flexDirection: "column",
+              minHeight: "calc(100dvh - 295px)",
+            }),
             flex: "0 0 auto",
           }}
         >
@@ -694,20 +745,23 @@ const MessagesDetailPage = () => {
                 })}
               </Typography>
             </Box>
-            <Button
-              variant="contained"
-              size="small"
-              startIcon={<AddIcon />}
-              onClick={handleCreate}
-              disabled={editor.mode !== MODE.READ}
-              sx={{ flex: "0 0 auto" }}
-            >
-              {t("settings.templates.createNew")}
-            </Button>
+            {!phone && (
+              <Button
+                variant="contained"
+                size="small"
+                startIcon={<AddIcon />}
+                onClick={handleCreate}
+                disabled={editor.mode !== MODE.READ}
+                sx={{ flex: "0 0 auto" }}
+              >
+                {t("settings.templates.createNew")}
+              </Button>
+            )}
           </Stack>
 
           <SearchWrapper
             sx={{
+              ...(phone && { ...mobileSearch, order: -1, mb: 1 }),
               px: 1.25,
               minHeight: 48,
               borderBottom: "1px solid",
@@ -731,6 +785,19 @@ const MessagesDetailPage = () => {
             compact={compact && !phone}
             phone={phone}
           />
+          {phone && (
+            <Box data-phone-footer="" sx={{ mt: "auto" }}>
+              <Button
+                variant="contained"
+                sx={mobilePrimary}
+                startIcon={<AddIcon />}
+                onClick={handleCreate}
+                disabled={editor.mode !== MODE.READ}
+              >
+                {t("settings.templates.createNew")}
+              </Button>
+            </Box>
+          )}
         </Paper>
       )}
 

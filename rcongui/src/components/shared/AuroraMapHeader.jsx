@@ -1,10 +1,11 @@
+import "@fontsource/montserrat/latin-700.css";
 import { Box, Stack, alpha } from "@mui/material";
 import { useGlobalStore } from "@/stores/global-state";
 import { getMobileMapBanner } from "@/utils/map-images.mjs";
 
 export const mobileGutters = {
-  pl: "calc(16px + env(safe-area-inset-left))",
-  pr: "calc(16px + env(safe-area-inset-right))",
+  pl: "calc(18px + env(safe-area-inset-left))",
+  pr: "calc(18px + env(safe-area-inset-right))",
 };
 
 // Aurora's desktop contained buttons are deliberately neutral. On touch
@@ -15,8 +16,9 @@ export const mobilePrimary = {
     color: "primary.contrastText",
     fontSize: 17,
     fontWeight: 700,
-    minHeight: 50,
-    borderRadius: "11px !important",
+    minHeight: 52,
+    borderRadius: "12px !important",
+    backgroundImage: "linear-gradient(112deg,transparent,#fff2)",
   },
 };
 
@@ -25,34 +27,48 @@ export const mobileSearch = {
   borderColor: (theme) => alpha(theme.palette.text.primary, 0.23),
   borderRadius: "10px",
   bgcolor: (theme) => alpha(theme.palette.text.primary, 0.055),
+  minHeight: 47,
   "& input::placeholder": { opacity: 0.8 },
   "& input": { fontSize: 16 },
 };
 
-export default function AuroraMapHeader({ children, title, action, id }) {
+export default function AuroraMapHeader({
+  children,
+  title,
+  action,
+  id,
+  archive,
+}) {
   const layer = useGlobalStore((state) => state.gameState?.current_map);
   const game = useGlobalStore(
     (state) => state.serverState?.game ?? state.status?.game
   );
-  const banner = getMobileMapBanner(layer, game);
+  const banner =
+    archive === undefined
+      ? getMobileMapBanner(layer, game)
+      : getMobileMapBanner(archive);
   return (
     <Box
+      data-aurora-banner=""
       sx={(theme) => ({
         ...mobileGutters,
         position: "relative",
         isolation: "isolate",
-        pt: "calc(8px + env(safe-area-inset-top))",
+        pt: "calc(10px + env(safe-area-inset-top))",
+        flexShrink: 0,
+        "--fade": title ? "0px" : "clamp(38px, 8dvh, 68px)",
+        "&:not(:has(img:not([hidden])))": { backgroundColor: "#1d2b37" },
         pb: 1,
         background: "linear-gradient(160deg, #18212c, #394757 50%, #1b2532)",
         "&::after": {
           content: '""',
           position: "absolute",
-          inset: 0,
+          inset: "0 0 calc(-1 * var(--fade))",
           zIndex: -1,
-          background: `linear-gradient(180deg, rgba(6,10,16,.68), rgba(6,10,16,.08) 49%, ${alpha(
+          background: `linear-gradient(180deg, rgba(6,10,16,.54), rgba(6,10,16,.02) 49%, ${alpha(
             theme.palette.background.default,
-            0.9
-          )} 80%, ${theme.palette.background.default})`,
+            0.5
+          )} 74%, ${theme.palette.background.default})`,
         },
       })}
     >
@@ -69,9 +85,9 @@ export default function AuroraMapHeader({ children, title, action, id }) {
             position: "absolute",
             inset: 0,
             zIndex: -2,
-            objectPosition: "center 40%",
+            objectPosition: "center",
             width: "100%",
-            height: "100%",
+            height: "calc(100% + var(--fade))",
             objectFit: "cover",
           }}
         />
@@ -81,8 +97,8 @@ export default function AuroraMapHeader({ children, title, action, id }) {
           color: "#fff",
           textShadow: "0 1px 5px #000",
           minHeight: title
-            ? "clamp(72px, 13dvh, 108px)"
-            : "clamp(78px, 12dvh, 104px)",
+            ? "clamp(64px, 13dvh, 110px)"
+            : "clamp(61px, 12.5dvh, 106px)",
         }}
       >
         {children}
@@ -98,7 +114,11 @@ export default function AuroraMapHeader({ children, title, action, id }) {
             component="h1"
             id={id}
             sx={{
-              fontSize: "clamp(24px, 7.6vw, 30px)",
+              fontFamily: "Montserrat,Roboto,sans-serif",
+              fontSize: "clamp(24px, 7.95vw, 31px)",
+              letterSpacing: "-.035em",
+              overflowWrap: "anywhere",
+              color: "text.primary",
               lineHeight: 1.15,
               fontWeight: 750,
               m: 0,

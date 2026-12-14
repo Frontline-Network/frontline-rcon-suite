@@ -1,3 +1,5 @@
+import useAuroraPhone from "@/hooks/useAuroraPhone";
+import { phonePanel } from "@/components/shared/PhoneControls";
 import {
   Box,
   Chip,
@@ -37,6 +39,7 @@ function SortableRotationItem({
     transition,
     isDragging,
   } = useSortable({ id: item.selectionId });
+  const phone = useAuroraPhone();
   const mode = unifiedGamemodeName(item.game_mode);
   const style = {
     transform: CSS.Transform.toString(transform),
@@ -62,6 +65,39 @@ function SortableRotationItem({
         borderColor: "divider",
         bgcolor: isNext ? "action.selected" : "transparent",
         boxShadow: isDragging ? 6 : 0,
+        ...(phone && {
+          ...phonePanel,
+          gridTemplateColumns: "44px minmax(0,1fr) 44px",
+          p: 1.25,
+          mb: 1.5,
+          gap: 1,
+          alignItems: "center",
+          "& > img": {
+            gridColumn: 1,
+            width: 52,
+            height: 55,
+            borderRadius: "9px",
+            minHeight: 55,
+          },
+          "& > button": { gridColumn: 3, gridRow: 1, border: 0 },
+          "& > .MuiStack-root:last-child": {
+            gridColumn: "1/-1",
+            borderLeft: 0,
+            borderTop: "1px solid",
+            borderColor: "divider",
+            justifyContent: "space-around",
+          },
+          "& .MuiTypography-body2": {
+            fontSize: 17,
+            fontWeight: 700,
+            whiteSpace: "normal",
+          },
+          "& .MuiTypography-caption": { whiteSpace: "normal" },
+          "& .MuiTypography-overline": {
+            color: "primary.main",
+            fontWeight: 700,
+          },
+        }),
         "&:hover": { bgcolor: "action.hover" },
       }}
     >
@@ -87,11 +123,21 @@ function SortableRotationItem({
         component="img"
         src={getMapLayerImageSrc(item)}
         alt=""
-        sx={{ width: "100%", height: "100%", minHeight: 72, objectFit: "cover" }}
+        sx={{
+          width: "100%",
+          height: "100%",
+          minHeight: 72,
+          objectFit: "cover",
+        }}
       />
 
       <Stack justifyContent="center" sx={{ px: 1.5, minWidth: 0 }}>
-        <Stack direction="row" spacing={1} alignItems="center" sx={{ minWidth: 0 }}>
+        <Stack
+          direction="row"
+          spacing={1}
+          alignItems="center"
+          sx={{ minWidth: 0 }}
+        >
           <Typography variant="overline" color="text.secondary">
             {String(index + 1).padStart(2, "0")}
           </Typography>
@@ -109,8 +155,10 @@ function SortableRotationItem({
         </Stack>
         <Typography variant="caption" color="text.secondary" noWrap>
           {getMapModeLabel(t, mode)}
-          {mode === "offensive" && item.attackers ? ` (${item.attackers})` : ""} ·{" "}
-          {getMapEnvironmentLabel(t, item.environment)}
+          {mode === "offensive" && item.attackers
+            ? ` (${item.attackers})`
+            : ""}{" "}
+          · {getMapEnvironmentLabel(t, item.environment)}
         </Typography>
       </Stack>
 

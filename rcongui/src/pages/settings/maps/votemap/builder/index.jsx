@@ -1,3 +1,5 @@
+import { ButtonBase as LayerButton } from "@mui/material";
+import useAuroraPhone from "@/hooks/useAuroraPhone";
 import MobileDisclosure from "@/components/shared/MobileDisclosure";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLoaderData } from "react-router-dom";
@@ -55,10 +57,57 @@ const sameIdSet = (left = [], right = []) =>
 function MapPoolRow({ mapLayer, action, selected = false }) {
   const { t } = useTranslation();
   const mode = unifiedGamemodeName(mapLayer.game_mode);
+  if (useAuroraPhone())
+    return (
+      <LayerButton
+        type="button"
+        aria-label={action.props["aria-label"]}
+        onClick={action.props.onClick}
+        disabled={action.props.disabled}
+        sx={{
+          width: "100%",
+          borderRadius: "13px !important",
+          border: "1px solid",
+          borderColor: selected ? "primary.main" : "divider",
+          minHeight: 122,
+          position: "relative",
+          alignItems: "end",
+          justifyContent: "start",
+          p: 1.25,
+          color: "#fff",
+          textAlign: "left",
+          background: `linear-gradient(180deg,#0a0b0f11,#05060af2),url("${getMapLayerImageSrc(
+            mapLayer
+          )}") center/cover`,
+        }}
+      >
+        <Box
+          sx={{
+            position: "absolute",
+            top: 6,
+            right: 6,
+            bgcolor: "#0c0d10ab",
+            borderRadius: "50%",
+            p: 0.4,
+            display: "grid",
+          }}
+        >
+          {selected ? <CloseIcon /> : <AddIcon />}
+        </Box>
+        <Box>
+          <Box sx={{ fontSize: 17, fontWeight: 700 }}>
+            {mapLayer.map.pretty_name}
+          </Box>
+          {getMapModeLabel(t, mode)} ·{" "}
+          {getMapEnvironmentLabel(t, mapLayer.environment)}
+        </Box>
+      </LayerButton>
+    );
 
   return (
     <Box
       component="article"
+      data-pool-layer=""
       sx={{
         display: "grid",
         gridTemplateColumns: "88px minmax(0, 1fr) auto",
@@ -134,6 +183,7 @@ export default function VotemapBuilderPage() {
   const queryClient = useQueryClient();
   const theme = useTheme();
   const mobile = useMediaQuery(theme.breakpoints.down("md"));
+  const phone = useAuroraPhone();
   const { permissions } = useAuth();
   const fakeMode = isFakeMode();
   const [view, setView] = useState("available");
@@ -475,6 +525,13 @@ export default function VotemapBuilderPage() {
               <Box
                 sx={{
                   maxHeight: { xs: "none", md: 580 },
+                  ...(phone && {
+                    display: "grid",
+                    gridTemplateColumns: "repeat(2,minmax(0,1fr))",
+                    p: 1,
+                    gap: 1.25,
+                    "& > :not(button)": { gridColumn: "1/-1" },
+                  }),
                   overflowY: { xs: "visible", md: "auto" },
                   scrollbarWidth: "thin",
                 }}
@@ -535,6 +592,13 @@ export default function VotemapBuilderPage() {
               <Box
                 sx={{
                   maxHeight: { xs: "none", md: 580 },
+                  ...(phone && {
+                    display: "grid",
+                    gridTemplateColumns: "repeat(2,minmax(0,1fr))",
+                    p: 1,
+                    gap: 1.25,
+                    "& > :not(button)": { gridColumn: "1/-1" },
+                  }),
                   overflowY: { xs: "visible", md: "auto" },
                   scrollbarWidth: "thin",
                 }}
@@ -586,6 +650,7 @@ export default function VotemapBuilderPage() {
                 {selectedMaps.length ? (
                   selectedMaps.map((mapLayer) => (
                     <MapPoolRow
+                      selected
                       key={mapLayer.id}
                       mapLayer={mapLayer}
                       action={
@@ -650,7 +715,7 @@ export default function VotemapBuilderPage() {
       </Box>
 
       <ConfigActionBar
-        mobileSticky={false}
+        mobileSticky={phone}
         dirty={hasChanges}
         dirtyLabel={t("maps.votemapWorkbench.unsavedChanges")}
         stateIcon={

@@ -1,3 +1,4 @@
+import { PhoneSegments } from "@/components/shared/PhoneControls";
 import useAuroraPhone from "@/hooks/useAuroraPhone";
 import MobileSectionPicker from "@/components/shared/MobileSectionPicker";
 import { useMemo, useState } from "react";
@@ -422,18 +423,35 @@ export default function GameLogsFilters({
         {isMobile ? (
           <Box sx={{ p: 1, pt: 0, display: "grid", gap: 0.75 }}>
             {phone ? (
-              <MobileSectionPicker
-                label={t("records.gameLogs.timeline.eventCategories")}
-                value={category}
-                onSelect={onCategoryChange}
-                options={EVENT_CATEGORIES.map((item) => ({
-                  value: item.id,
-                  label:
-                    t("records.gameLogs.timeline.categories." + item.labelKey) +
-                    " · " +
-                    (categoryCounts[item.id] || 0),
-                }))}
-              />
+              <>
+                <PhoneSegments
+                  label={t("records.gameLogs.timeline.eventCategories")}
+                  value={category}
+                  onChange={onCategoryChange}
+                  options={EVENT_CATEGORIES.filter((item) =>
+                    ["all", "chat", "kills", "round"].includes(item.id)
+                  ).map((item) => ({
+                    value: item.id,
+                    label: t(
+                      "records.gameLogs.timeline.categories." + item.labelKey
+                    ),
+                  }))}
+                />
+                <MobileSectionPicker
+                  label={t("records.gameLogs.timeline.eventCategories")}
+                  value={category}
+                  onSelect={onCategoryChange}
+                  options={EVENT_CATEGORIES.map((item) => ({
+                    value: item.id,
+                    label:
+                      t(
+                        "records.gameLogs.timeline.categories." + item.labelKey
+                      ) +
+                      " · " +
+                      (categoryCounts[item.id] || 0),
+                  }))}
+                />
+              </>
             ) : (
               <FormControl size="small" fullWidth>
                 <InputLabel id="game-log-mobile-category-label">

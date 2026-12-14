@@ -89,25 +89,31 @@ function VotemapPage() {
     >
       <PageHeader
         eyebrow={t("maps.votemapWorkbench.eyebrow")}
-        title={t("maps.votemap")}
+        title={
+          phone && activeHref !== tabs[0]?.href
+            ? tabs.find((tab) => tab.href === activeHref)?.label
+            : t("maps.votemap")
+        }
         subtitle={t("maps.votemapWorkbench.subtitle")}
+        mobileAction={
+          phone &&
+          tabs.length > 0 && (
+            <MobileSectionPicker
+              compact
+              label={t("maps.votemapWorkbench.navigation")}
+              value={activeHref}
+              options={tabs.map(({ href, label, icon, description }) => ({
+                value: href,
+                label,
+                icon,
+                description,
+              }))}
+              onSelect={navigate}
+            />
+          )
+        }
       />
-
-      {phone ? (
-        tabs.length > 0 && (
-          <MobileSectionPicker
-            label={t("maps.votemapWorkbench.navigation")}
-            value={activeHref}
-            options={tabs.map(({ href, label, icon, description }) => ({
-              value: href,
-              label,
-              icon,
-              description,
-            }))}
-            onSelect={navigate}
-          />
-        )
-      ) : (
+      {!phone && (
         <Box
           data-theme-surface="panel"
           component="nav"
@@ -189,7 +195,8 @@ function VotemapPage() {
         </Box>
       )}
 
-      <Box data-theme-surface="panel"
+      <Box
+        data-theme-surface="panel"
         className="wardogs-map-workspace"
         sx={{
           mt: 1.25,

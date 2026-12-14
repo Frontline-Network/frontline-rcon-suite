@@ -245,11 +245,44 @@ const ProfanityFilter = () => {
             minWidth: 0,
           }}
         >
+          {phone && (
+            <Box sx={{ py: 1.75 }}>
+              <Stack direction="row" gap={1} alignItems="start">
+                <TextField
+                  autoComplete="off"
+                  value={newProfanity}
+                  onChange={(event) => setNewProfanity(event.target.value)}
+                  onKeyDown={(event) =>
+                    event.key === "Enter" && handleAddProfanity()
+                  }
+                  fullWidth
+                  label={t("settings.profanity.newEntry")}
+                  error={duplicateEntry}
+                  helperText={
+                    duplicateEntry
+                      ? t("settings.profanity.duplicateEntry")
+                      : t("settings.profanity.entryHint")
+                  }
+                />
+                <Button
+                  onClick={handleAddProfanity}
+                  variant="contained"
+                  aria-label={t("settings.profanity.add")}
+                  disabled={!normalizedNewProfanity || duplicateEntry}
+                  sx={{ minHeight: 48, minWidth: 48 }}
+                >
+                  <AddIcon />
+                </Button>
+              </Stack>
+            </Box>
+          )}
           <MobileDisclosure
             label={
-              t("settings.profanity.addSection") +
-              " · " +
-              t("records.vips.importExport")
+              phone
+                ? t("records.vips.importExport")
+                : t("settings.profanity.addSection") +
+                  " · " +
+                  t("records.vips.importExport")
             }
           >
             <Stack
@@ -276,33 +309,35 @@ const ProfanityFilter = () => {
                 </Typography>
               </Box>
 
-              <Stack spacing={1}>
-                <TextField
-                  autoComplete="off"
-                  value={newProfanity}
-                  onChange={(event) => setNewProfanity(event.target.value)}
-                  onKeyDown={(event) =>
-                    event.key === "Enter" && handleAddProfanity()
-                  }
-                  fullWidth
-                  label={t("settings.profanity.newEntry")}
-                  error={duplicateEntry}
-                  helperText={
-                    duplicateEntry
-                      ? t("settings.profanity.duplicateEntry")
-                      : t("settings.profanity.entryHint")
-                  }
-                />
-                <Button
-                  onClick={handleAddProfanity}
-                  variant="contained"
-                  startIcon={<AddIcon />}
-                  disabled={!normalizedNewProfanity || duplicateEntry}
-                  sx={{ minHeight: 44 }}
-                >
-                  {t("settings.profanity.add")}
-                </Button>
-              </Stack>
+              {!phone && (
+                <Stack spacing={1}>
+                  <TextField
+                    autoComplete="off"
+                    value={newProfanity}
+                    onChange={(event) => setNewProfanity(event.target.value)}
+                    onKeyDown={(event) =>
+                      event.key === "Enter" && handleAddProfanity()
+                    }
+                    fullWidth
+                    label={t("settings.profanity.newEntry")}
+                    error={duplicateEntry}
+                    helperText={
+                      duplicateEntry
+                        ? t("settings.profanity.duplicateEntry")
+                        : t("settings.profanity.entryHint")
+                    }
+                  />
+                  <Button
+                    onClick={handleAddProfanity}
+                    variant="contained"
+                    startIcon={<AddIcon />}
+                    disabled={!normalizedNewProfanity || duplicateEntry}
+                    sx={{ minHeight: 44 }}
+                  >
+                    {t("settings.profanity.add")}
+                  </Button>
+                </Stack>
+              )}
 
               <Box
                 sx={{ borderTop: "1px solid", borderColor: "divider", pt: 2 }}

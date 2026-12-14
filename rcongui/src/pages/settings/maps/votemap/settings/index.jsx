@@ -242,6 +242,7 @@ function NumberStepper({
           <RemoveIcon fontSize="small" />
         </IconButton>
         <StableNumberField
+          withStepper={false}
           variant="outlined"
           value={value}
           requiredValue
@@ -1221,6 +1222,7 @@ function VotemapSettingsPage() {
                         <Emoji emoji={item.flag || "❓"} />
                       </Button>
                       <StableNumberField
+                        withStepper={false}
                         label={t("maps.votemapAdvanced.voteCount")}
                         slotProps={{ htmlInput: { min: 1, max: 100 } }}
                         value={item.vote_count}

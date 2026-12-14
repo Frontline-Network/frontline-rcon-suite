@@ -1,3 +1,4 @@
+import useAuroraPhone from "@/hooks/useAuroraPhone";
 import { Fragment, useEffect, useMemo, useState } from "react";
 import {
   Avatar,
@@ -511,6 +512,7 @@ const CaseFile = ({ view, onEdit, onExpire, onDelete }) => {
 
 const BlacklistRecordGrid = ({ blacklists, records, onRefresh }) => {
   const { t, i18n } = useTranslation();
+  const phone=useAuroraPhone();
   const [expandedId, setExpandedId] = useState(null);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
   const [editDialogInitialValues, setEditDialogInitialValues] = useState();
@@ -526,9 +528,9 @@ const BlacklistRecordGrid = ({ blacklists, records, onRefresh }) => {
       return;
     }
     if (!records.some((record) => record.get("id") === expandedId)) {
-      setExpandedId(records.getIn([0, "id"]));
+      setExpandedId(phone?null:records.getIn([0, "id"]));
     }
-  }, [expandedId, records]);
+  }, [expandedId, records,phone]);
 
   const editRecord = (record) => {
     setEditDialogInitialValues({

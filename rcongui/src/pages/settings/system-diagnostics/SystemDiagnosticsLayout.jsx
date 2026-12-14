@@ -1,3 +1,4 @@
+import MobileSectionPicker from "@/components/shared/MobileSectionPicker";
 import React from "react";
 import { Box } from "@mui/material";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -51,12 +52,23 @@ export default function SystemDiagnosticsLayout({ children }) {
       <PageHeader
         eyebrow={t("navigation.groups.systemDiagnostics")}
         title={activeSection.label}
+        mobileAction={
+          <MobileSectionPicker
+            compact
+            value={active}
+            options={sections.map((item) => ({
+              value: item.key,
+              label: item.label,
+            }))}
+            onSelect={navigate}
+          />
+        }
         subtitle={
           language === "fr"
             ? "Surveillez les services, les connexions et les données de diagnostic dans un même espace."
             : language === "en"
-              ? "Monitor services, connections and diagnostic data in one workspace."
-              : "Dienste, Verbindungen und Diagnosedaten in einem Arbeitsbereich verwalten."
+            ? "Monitor services, connections and diagnostic data in one workspace."
+            : "Dienste, Verbindungen und Diagnosedaten in einem Arbeitsbereich verwalten."
         }
       />
       <Box
@@ -67,6 +79,7 @@ export default function SystemDiagnosticsLayout({ children }) {
         }}
       >
         <ControlPageLayout
+          phoneNavigation={false}
           sections={sections}
           active={active}
           onChange={(path) => navigate(path)}

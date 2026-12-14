@@ -1,3 +1,6 @@
+import useAuroraPhone from "@/hooks/useAuroraPhone";
+import { PhoneMetrics } from "@/components/shared/PhoneControls";
+import { LinearProgress as ServiceProgress } from "@mui/material";
 import {
   Accordion,
   AccordionActions,
@@ -112,7 +115,8 @@ const getStateLabel = (service, t) => {
 
 function StatusMetric({ label, value, hint, tone = "text.primary" }) {
   return (
-    <Box data-theme-surface="panel"
+    <Box
+      data-theme-surface="panel"
       sx={{
         minWidth: 0,
         p: 1.25,
@@ -149,7 +153,8 @@ function ServiceDependencyFlow({ services }) {
   const { t } = useTranslation();
 
   return (
-    <Box data-theme-surface="panel"
+    <Box
+      data-theme-surface="panel"
       component="section"
       aria-labelledby="service-dependency-title"
       sx={{
@@ -191,7 +196,8 @@ function ServiceDependencyFlow({ services }) {
           const running = isRunning(service);
           return (
             <Box key={role.id} sx={{ display: "contents" }}>
-              <Stack data-theme-surface="panel"
+              <Stack
+                data-theme-surface="panel"
                 direction="row"
                 alignItems="center"
                 spacing={1}
@@ -204,7 +210,8 @@ function ServiceDependencyFlow({ services }) {
                     service && !running ? "action.hover" : "background.default",
                 }}
               >
-                <Box data-theme-surface="control"
+                <Box
+                  data-theme-surface="control"
                   sx={{
                     width: 36,
                     height: 36,
@@ -284,7 +291,8 @@ function ServiceControl({ service }) {
           minWidth={0}
           width="100%"
         >
-          <Box data-theme-surface="control"
+          <Box
+            data-theme-surface="control"
             sx={{
               width: 36,
               height: 36,
@@ -330,7 +338,8 @@ function ServiceControl({ service }) {
             </Alert>
           )}
 
-          <Box data-theme-surface="panel"
+          <Box
+            data-theme-surface="panel"
             sx={{
               display: "grid",
               gridTemplateColumns: {
@@ -445,6 +454,7 @@ const Services = () => {
     return { running, affected, healthy };
   }, [operationalHealth?.overall_state, services]);
 
+  const phone = useAuroraPhone();
   const refreshOperationalHealth = async (windowMinutes) => {
     setHealthWindow(windowMinutes);
     try {
@@ -481,10 +491,12 @@ const Services = () => {
 
   return (
     <SystemDiagnosticsLayout>
-      <ControlSectionHeader
-        title={t("settings.services.title")}
-        description={t("settings.services.subtitle")}
-      />
+      {!phone && (
+        <ControlSectionHeader
+          title={t("settings.services.title")}
+          description={t("settings.services.subtitle")}
+        />
+      )}
       <Stack
         spacing={1.25}
         sx={{
@@ -499,41 +511,72 @@ const Services = () => {
           "& .MuiButton-root, & .MuiChip-root": { borderRadius: 0 },
         }}
       >
-        <Box
-          component="section"
-          aria-label={t("settings.services.health.title")}
-          sx={{
-            display: "grid",
-            gridTemplateColumns: {
-              xs: "repeat(3, minmax(0, 1fr))",
-              lg: "repeat(3, minmax(0, 1fr))",
-            },
-            gap: 0.75,
-          }}
-        >
-          <StatusMetric
-            label={t("settings.services.health.title")}
-            value={`${summary.running}/${services.length}`}
-            hint={t("settings.services.subtitle")}
-            tone={summary.healthy ? "success.main" : "error.main"}
-          />
-          <StatusMetric
-            label={t("settings.services.error")}
-            value={summary.affected}
-            hint={t("settings.services.hint")}
-            tone={summary.affected ? "error.main" : "success.main"}
-          />
-          <StatusMetric
-            label={t("settings.services.health.components.discord_outbox")}
-            value={deadLetters.length}
-            hint={t("settings.services.webhooks.hint", {
-              count: deadLetters.length,
-            })}
-            tone={deadLetters.length ? "warning.main" : "text.primary"}
-          />
-        </Box>
+        {phone ? (
+          <Stack gap={1.5}>
+            <PhoneMetrics
+              items={[
+                [
+                  t("settings.services.health.title"),
+                  summary.running + "/" + services.length,
+                ],
+                [t("settings.services.error"), summary.affected],
+                [
+                  t("settings.services.health.components.discord_outbox"),
+                  deadLetters.length,
+                ],
+              ]}
+            />
+            {services.length > 0 && (
+              <ServiceProgress
+                variant="determinate"
+                value={(100 * summary.running) / services.length}
+                color={summary.healthy ? "success" : "warning"}
+                sx={{ height: 8, borderRadius: 6 }}
+              />
+            )}
+            {services.map((service) => (
+              <ServiceControl key={service.name} service={service} />
+            ))}
+          </Stack>
+        ) : (
+          <>
+            <Box
+              component="section"
+              aria-label={t("settings.services.health.title")}
+              sx={{
+                display: "grid",
+                gridTemplateColumns: {
+                  xs: "repeat(3, minmax(0, 1fr))",
+                  lg: "repeat(3, minmax(0, 1fr))",
+                },
+                gap: 0.75,
+              }}
+            >
+              <StatusMetric
+                label={t("settings.services.health.title")}
+                value={`${summary.running}/${services.length}`}
+                hint={t("settings.services.subtitle")}
+                tone={summary.healthy ? "success.main" : "error.main"}
+              />
+              <StatusMetric
+                label={t("settings.services.error")}
+                value={summary.affected}
+                hint={t("settings.services.hint")}
+                tone={summary.affected ? "error.main" : "success.main"}
+              />
+              <StatusMetric
+                label={t("settings.services.health.components.discord_outbox")}
+                value={deadLetters.length}
+                hint={t("settings.services.webhooks.hint", {
+                  count: deadLetters.length,
+                })}
+                tone={deadLetters.length ? "warning.main" : "text.primary"}
+              />
+            </Box>
 
-        <ServiceDependencyFlow services={services} />
+            <ServiceDependencyFlow services={services} />
+          </>
+        )}
 
         {operationalHealth && (
           <Alert
@@ -631,7 +674,8 @@ const Services = () => {
                 >
                   <Typography variant="body2">
                     {entry.server_number} · {entry.message_type} ·{" "}
-                    {entry.reason} · {dayjs(entry.created_at ?? entry.failed_at).format("LLL")}
+                    {entry.reason} ·{" "}
+                    {dayjs(entry.created_at ?? entry.failed_at).format("LLL")}
                   </Typography>
                   <Button
                     size="small"
@@ -669,11 +713,13 @@ const Services = () => {
           </Button>
         </Box>
 
-        <Stack spacing={0.75}>
-          {services.map((service) => (
-            <ServiceControl key={service.name} service={service} />
-          ))}
-        </Stack>
+        {!phone && (
+          <Stack spacing={0.75}>
+            {services.map((service) => (
+              <ServiceControl key={service.name} service={service} />
+            ))}
+          </Stack>
+        )}
 
         <Alert severity="info">{t("settings.services.hint")}</Alert>
       </Stack>
