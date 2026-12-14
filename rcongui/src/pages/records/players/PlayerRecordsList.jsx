@@ -211,7 +211,7 @@ const MobilePlayerRecordsListRow = memo(function MobilePlayerRecordsListRow({
     player.names?.[0]?.name ??
     player?.soldier?.name ??
     "???";
-  const avatar = player?.steaminfo?.profile?.avatar ?? name;
+  const avatar = player?.steaminfo?.profile?.avatar;
   const level = player?.level ?? player?.soldier?.level;
   const platform = player?.platform ?? player?.soldier?.platform;
   const lastSeenRelative = dayjs(player.last_seen_timestamp_ms)
@@ -232,6 +232,7 @@ const MobilePlayerRecordsListRow = memo(function MobilePlayerRecordsListRow({
         display: "grid",
         gridTemplateColumns: "44px 36px minmax(0, 1fr) 44px",
         minHeight: 72,
+        py: 1,
         px: 0.5,
         "&:last-child": { borderBottom: 0 },
       }}
@@ -284,30 +285,25 @@ const MobilePlayerRecordsListRow = memo(function MobilePlayerRecordsListRow({
         </Stack>
         <Stack
           direction="row"
-          spacing={0.75}
+          gap={0.75}
           alignItems="center"
-          divider={
-            <Box component="span" sx={{ color: "text.disabled" }}>
-              ·
-            </Box>
-          }
           sx={{ minWidth: 0, mt: 0.25 }}
         >
           <Typography variant="caption" color="text.secondary" noWrap>
             {t("views.table.level")} {level ?? "–"}
           </Typography>
           <Typography variant="caption" color="text.secondary" noWrap>
-            {getPlatformLabel(platform) || t("common.unknown")}
-          </Typography>
-          <Typography
-            variant="caption"
-            color={player.is_online ? "success.main" : "text.secondary"}
-            noWrap
-            sx={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }}
-          >
-            {lastSeen}
+            · {getPlatformLabel(platform) || t("common.unknown")}
           </Typography>
         </Stack>
+        <Typography
+          variant="caption"
+          color={player.is_online ? "success.main" : "text.secondary"}
+          noWrap
+          sx={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }}
+        >
+          {lastSeen}
+        </Typography>
         {hasLinkedAccounts ? (
           <LinkedAccounts
             player={player}
@@ -334,7 +330,8 @@ export default function PlayerRecordsList({ players, selectedIds, onSelect }) {
 
   if (compact) {
     return (
-      <Box data-theme-surface="table-body"
+      <Box
+        data-theme-surface="table-body"
         component="ul"
         aria-label={t("records.players.listLabel")}
         sx={{

@@ -7,7 +7,6 @@ import {
   Dialog,
   DialogActions,
   DialogContent,
-  Drawer,
   IconButton,
   Stack,
   Toolbar,
@@ -18,6 +17,8 @@ import {
 import CloseIcon from "@mui/icons-material/Close";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { mobilePrimary } from "@/components/shared/AuroraMapHeader";
+import { useVisibleViewport } from "./useVisibleViewport";
 import { ActionForm } from "./ActionForm";
 import { useActionDialog } from "@/hooks/useActionDialog";
 import { ClientError } from "@/components/shared/ClientError";
@@ -26,8 +27,33 @@ import {
   requiresSecondConfirmation,
 } from "./action-contracts.mjs";
 
-const ActionHeader = ({ title, onClose }) => {
+const ActionHeader = ({ title, onClose, compact }) => {
   const { t } = useTranslation();
+  if (compact)
+    return (
+      <Stack
+        direction="row"
+        alignItems="center"
+        justifyContent="space-between"
+        gap={1}
+        sx={{ pl: 2, pr: 1, pt: 1, pb: 0.5 }}
+      >
+        <Box
+          component="h2"
+          id="player-action-dialog-title"
+          sx={{ m: 0, fontSize: 22, fontWeight: 700, overflowWrap: "anywhere" }}
+        >
+          {title}
+        </Box>
+        <IconButton
+          aria-label={t("common.close")}
+          onClick={onClose}
+          sx={{ width: 44, height: 44 }}
+        >
+          <CloseIcon />
+        </IconButton>
+      </Stack>
+    );
   return (
     <AppBar color="transparent" elevation={0} position="relative">
       <Toolbar sx={{ minHeight: 56 }}>
@@ -68,6 +94,7 @@ export const ActionDialog = () => {
   const compact = useMediaQuery(theme.breakpoints.down("md"));
   const { open, action, recipients } = state;
 
+  const viewport = useVisibleViewport(compact && open);
   const title = action
     ? action.translationKey
       ? t(`${action.translationKey}.name`)
@@ -77,8 +104,20 @@ export const ActionDialog = () => {
     action?.safety,
     recipientCount
   );
+  const mobileLabel = {
+    kick: "mobileLive.kick",
+    punish: "mobileLive.punish",
+    add_blacklist_record: "mobileLive.ban",
+    message_player: "actions.sendMessage.name",
+  }[action?.safety?.command];
+  const singleTarget = compact && recipients?.length === 1;
+  const description = action?.translationKey
+    ? t(`${action.translationKey}.description`)
+    : action?.description;
   const isCritical = action?.safety?.risk === ADMIN_ACTION_RISK.CRITICAL;
 
+  const danger =
+    isCritical || (compact && action?.safety?.risk === ADMIN_ACTION_RISK.HIGH);
   const handleClose = () => {
     setError(null);
     setSuccess(false);
@@ -149,24 +188,23 @@ export const ActionDialog = () => {
           ) : null}
           {confirmationStep ? (
             <Alert severity={isCritical ? "error" : "warning"} sx={{ mb: 1.5 }}>
-              <AlertTitle>
-                {t("actions.secondConfirmationTitle")}
-              </AlertTitle>
+              <AlertTitle>{t("actions.secondConfirmationTitle")}</AlertTitle>
               {t("actions.secondConfirmationBody", {
                 count: recipientCount,
               })}
             </Alert>
           ) : null}
-          <Typography
-            id="player-action-dialog-description"
-            variant="subtitle1"
-            sx={{ mb: 1 }}
-          >
-            {action.translationKey
-              ? t(`${action.translationKey}.description`)
-              : action.description}
-          </Typography>
+          {!singleTarget && (
+            <Typography
+              id="player-action-dialog-description"
+              variant="subtitle1"
+              sx={{ mb: 1 }}
+            >
+              {description}
+            </Typography>
+          )}
           <ActionForm
+            targetDescription={singleTarget ? description : null}
             actionHandlers={actionHandlers}
             locked={confirmationStep || loading}
             onTranslationChange={setTranslationMode}
@@ -181,14 +219,22 @@ export const ActionDialog = () => {
   const actions = (
     <Stack
       direction="row"
-      spacing={1}
+      gap={1}
       sx={{
         bgcolor: "background.paper",
         borderTop: "1px solid",
         borderColor: "divider",
         flexWrap: "wrap",
+        width: "100%",
         justifyContent: "flex-end",
-        p: 1.25,
+        p: compact ? 2 : 1.25,
+        ...(compact && {
+          "& .MuiButton-root": {
+            minHeight: 50,
+            fontSize: 16,
+            borderRadius: "11px !important",
+          },
+        }),
         pb: compact ? "calc(10px + env(safe-area-inset-bottom))" : 1.25,
         position: compact ? "sticky" : "static",
         bottom: 0,
@@ -201,7 +247,7 @@ export const ActionDialog = () => {
           variant="contained"
           color="primary"
           onClick={handleClose}
-          sx={{ flex: { xs: "1 1 100%", sm: "0 0 auto" }, minHeight: 44 }}
+          sx={{ flex: { xs: "1 1 auto", sm: "0 0 auto" }, minHeight: 44 }}
         >
           {t("common.close")}
         </Button>
@@ -218,18 +264,22 @@ export const ActionDialog = () => {
               }
               handleClose();
             }}
-            sx={{ flex: { xs: "1 1 100%", sm: "0 0 auto" }, minHeight: 44 }}
+            sx={{ flex: { xs: "1 1 auto", sm: "0 0 auto" }, minHeight: 44 }}
           >
-            {confirmationStep
-              ? t("common.back")
-              : t("common.cancel")}
+            {confirmationStep ? t("common.back") : t("common.cancel")}
           </Button>
           <Button
-            variant={confirmationStep ? "contained" : "outlined"}
-            color={isCritical ? "error" : "primary"}
-            disabled={loading || !recipients || translationMode === "blocked"}
+            variant={compact || confirmationStep ? "contained" : "outlined"}
+            color={danger ? "error" : "primary"}
+            disabled={
+              loading || !recipientCount || translationMode === "blocked"
+            }
             onClick={handleConfirm}
-            sx={{ flex: { xs: "1 1 100%", sm: "0 0 auto" }, minHeight: 44 }}
+            sx={{
+              ...(compact && !danger && mobilePrimary),
+              flex: { xs: "1 1 auto", sm: "0 0 auto" },
+              minHeight: 44,
+            }}
           >
             {loading
               ? t("common.processing")
@@ -239,6 +289,8 @@ export const ActionDialog = () => {
               ? t("common.continue")
               : translationMode === "ready"
               ? t("playerLanguages.draft.send")
+              : compact && mobileLabel
+              ? t(mobileLabel)
               : action.submitLabelKey
               ? t(action.submitLabelKey)
               : t("common.confirm")}
@@ -248,42 +300,37 @@ export const ActionDialog = () => {
     </Stack>
   );
 
-  if (compact) {
-    return (
-      <Drawer
-        anchor="bottom"
-        open={open}
-        onClose={handleClose}
-        SlideProps={{ onEntered: () => cancelRef.current?.focus() }}
-        PaperProps={{
-          role: "dialog",
-          "aria-modal": "true",
-          "aria-labelledby": "player-action-dialog-title",
-          "aria-describedby": "player-action-dialog-description",
-        }}
-        sx={(theme) => ({
-          zIndex: theme.zIndex.modal + 1,
-          "& .MuiDrawer-paper": {
-            backgroundImage: "none",
-            bgcolor: "background.paper",
-            borderTop: `1px solid ${theme.palette.primary.dark}`,
-            maxHeight: "94dvh",
-            pl: "env(safe-area-inset-left)",
-            pr: "env(safe-area-inset-right)",
-          },
-        })}
-      >
-        <ActionHeader title={title} onClose={handleClose} />
-        <Box sx={{ flex: "1 1 auto", overflowY: "auto", p: 1.5 }}>
-          {content}
-        </Box>
-        {actions}
-      </Drawer>
-    );
-  }
-
+  // Keep the same form mounted across rotations. MUI menus and the nested
+  // template dialog share the modal layer and paint above their parent.
   return (
     <Dialog
+      style={viewport}
+      sx={
+        compact
+          ? {
+              "& .MuiDialog-container": { alignItems: "flex-end" },
+              "&& .MuiDialog-paper.MuiPaper-root": {
+                width: "100%",
+                maxWidth: "100%",
+                m: 0,
+                maxHeight: "calc(100% - env(safe-area-inset-top) - 6px)",
+                pl: "env(safe-area-inset-left)",
+                pr: "env(safe-area-inset-right)",
+                borderRadius: "24px 24px 0 0 !important",
+                bgcolor: "background.paper",
+              },
+              "& .MuiDialogContent-root": {
+                p: 2,
+                border: 0,
+                overscrollBehavior: "contain",
+              },
+              "& .MuiInputBase-root, & input, & textarea": { fontSize: 16 },
+              "& .MuiButton-root, & .MuiIconButton-root": { minHeight: 44 },
+              "& .MuiToolbar-root": { minHeight: 48 },
+              "& .MuiDialogActions-root": { border: 0 },
+            }
+          : undefined
+      }
       fullWidth
       maxWidth="sm"
       open={open}
@@ -292,9 +339,13 @@ export const ActionDialog = () => {
       aria-labelledby="player-action-dialog-title"
       aria-describedby="player-action-dialog-description"
     >
-      <ActionHeader title={title} onClose={handleClose} />
+      <ActionHeader compact={compact} title={title} onClose={handleClose} />
       <DialogContent dividers>{content}</DialogContent>
-      <DialogActions sx={{ p: 0 }}>{actions}</DialogActions>
+      <DialogActions
+        sx={{ p: 0, ...(compact && { maxHeight: "40%", overflowY: "auto" }) }}
+      >
+        {actions}
+      </DialogActions>
     </Dialog>
   );
 };

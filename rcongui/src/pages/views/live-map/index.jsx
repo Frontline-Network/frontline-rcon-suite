@@ -1,3 +1,4 @@
+import MobileDisclosure from "@/components/shared/MobileDisclosure";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -68,6 +69,8 @@ export default function LiveMapPage() {
   const { permissions } = useAuth();
   const theme = useTheme();
   const mobile = useMediaQuery(theme.breakpoints.down("lg"));
+  const small = useMediaQuery(theme.breakpoints.down("md"));
+  const phone = small && theme.frontline?.appearance?.preset === "wardogs";
   const client = useQueryClient();
   const queryKey = ["live-map", window.location.origin];
   const allowed = canUse(permissions, "can_view_live_map");
@@ -704,13 +707,14 @@ export default function LiveMapPage() {
           {notice.text}
         </Alert>
       )}
-      <Stack data-theme-surface="panel"
+      <Stack
+        data-theme-surface="panel"
         direction="row"
         useFlexGap
         flexWrap="wrap"
         alignItems="center"
-        gap={2}
-        sx={{ ...panel, p: 1.5, mb: 1.5 }}
+        gap={phone ? 0.75 : 2}
+        sx={{ ...panel, p: phone ? 1 : 1.5, mb: phone ? 0.5 : 1.5 }}
       >
         <Typography fontWeight={800}>
           S{capabilities.data?.server_number ?? "–"} ·{" "}
@@ -722,7 +726,12 @@ export default function LiveMapPage() {
         >
           {t(replay === null ? "live" : "replay")}
         </Typography>
-        <Typography variant="body2">
+        <Typography
+          variant="body2"
+          sx={{
+            display: phone && tab === 0 && replay === null ? "none" : "block",
+          }}
+        >
           {frame
             ? new Date(frame.captured_at * 1000).toLocaleString(i18n.language)
             : t("collecting")}
@@ -736,7 +745,7 @@ export default function LiveMapPage() {
             {t("seconds")}
           </Typography>
         )}
-        {canManage && (
+        {canManage && (!phone || tab === 1) && (
           <Stack direction="row" useFlexGap flexWrap="wrap" sx={{ ml: "auto" }}>
             <FormControlLabel
               label={t("enabled")}
@@ -768,13 +777,14 @@ export default function LiveMapPage() {
           </Stack>
         )}
       </Stack>
-      <Box data-theme-surface="control"
+      <Box
+        data-theme-surface="control"
         data-testid="live-map-status"
         role="status"
         aria-live="polite"
         sx={{
           ...panel,
-          height: 44,
+          minHeight: phone ? 32 : 44,
           boxSizing: "border-box",
           px: 1.5,
           mb: 1.5,
@@ -834,113 +844,129 @@ export default function LiveMapPage() {
         <Box
           sx={{ minWidth: 0, display: mobile && tab !== 0 ? "none" : "block" }}
         >
-          <Stack data-theme-surface="panel"
-            direction="row"
-            useFlexGap
-            flexWrap="wrap"
-            gap={1}
-            sx={{ ...panel, p: 1.5, mb: 1 }}
+          <MobileDisclosure
+            active={
+              [
+                search,
+                team !== "all",
+                squad !== "all",
+                !showPlayers,
+                !showTrails,
+                showEvents,
+              ].filter(Boolean).length
+            }
           >
-            <TextField
-              size="small"
-              label={t("search")}
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              sx={{ flex: "1 1 180px" }}
-            />
-            <TextField
-              size="small"
-              select
-              label={t("team")}
-              value={team}
-              onChange={(e) => {
-                setTeam(e.target.value);
-                setSquad("all");
-              }}
-              sx={{ minWidth: 140 }}
+            <Stack
+              data-theme-surface="panel"
+              direction="row"
+              useFlexGap
+              flexWrap="wrap"
+              gap={1}
+              sx={{ ...panel, p: 1.5, mb: 1 }}
             >
-              <MenuItem value="all">{t("all")}</MenuItem>
-              <MenuItem value="allies">
-                {t(normalizeGame(frame?.game) === "hllv" ? "south" : "allies")}
-              </MenuItem>
-              <MenuItem value="axis">
-                {t(normalizeGame(frame?.game) === "hllv" ? "north" : "axis")}
-              </MenuItem>
-            </TextField>
-            <TextField
-              size="small"
-              select
-              label={t("squad")}
-              value={squad}
-              onChange={(e) => setSquad(e.target.value)}
-              sx={{ minWidth: 125 }}
-            >
-              <MenuItem value="all">{t("all")}</MenuItem>
-              {[
-                ...new Set(
-                  players
-                    .filter((p) => team === "all" || p.team === team)
-                    .map((p) => p.unit_name)
-                    .filter(Boolean)
-                ),
-              ]
-                .sort()
-                .map((s) => (
-                  <MenuItem key={s} value={s}>
-                    {s}
-                  </MenuItem>
-                ))}
-            </TextField>
-          </Stack>
-          <Stack direction="row" useFlexGap flexWrap="wrap" sx={{ px: 1 }}>
-            <FormControlLabel
-              control={
-                <Checkbox
-                  checked={showPlayers}
-                  onChange={(_, v) => setShowPlayers(v)}
-                />
-              }
-              label={t("players")}
-            />
-            <FormControlLabel
-              control={
-                <Checkbox
-                  checked={showTrails}
-                  onChange={(_, v) => setShowTrails(v)}
-                />
-              }
-              label={t("trails")}
-            />
-            <FormControlLabel
-              control={
-                <Checkbox
-                  checked={showEvents}
-                  onChange={(_, v) => setShowEvents(v)}
-                />
-              }
-              label={t("killConnections")}
-            />
-            {showEvents && selected && (
+              <TextField
+                size="small"
+                label={t("search")}
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                sx={{ flex: "1 1 180px" }}
+              />
+              <TextField
+                size="small"
+                select
+                label={t("team")}
+                value={team}
+                onChange={(e) => {
+                  setTeam(e.target.value);
+                  setSquad("all");
+                }}
+                sx={{ minWidth: 140 }}
+              >
+                <MenuItem value="all">{t("all")}</MenuItem>
+                <MenuItem value="allies">
+                  {t(
+                    normalizeGame(frame?.game) === "hllv" ? "south" : "allies"
+                  )}
+                </MenuItem>
+                <MenuItem value="axis">
+                  {t(normalizeGame(frame?.game) === "hllv" ? "north" : "axis")}
+                </MenuItem>
+              </TextField>
+              <TextField
+                size="small"
+                select
+                label={t("squad")}
+                value={squad}
+                onChange={(e) => setSquad(e.target.value)}
+                sx={{ minWidth: 125 }}
+              >
+                <MenuItem value="all">{t("all")}</MenuItem>
+                {[
+                  ...new Set(
+                    players
+                      .filter((p) => team === "all" || p.team === team)
+                      .map((p) => p.unit_name)
+                      .filter(Boolean)
+                  ),
+                ]
+                  .sort()
+                  .map((s) => (
+                    <MenuItem key={s} value={s}>
+                      {s}
+                    </MenuItem>
+                  ))}
+              </TextField>
+            </Stack>
+            <Stack direction="row" useFlexGap flexWrap="wrap" sx={{ px: 1 }}>
               <FormControlLabel
                 control={
                   <Checkbox
-                    checked={showAllKillConnections}
-                    onChange={(_, v) => setShowAllKillConnections(v)}
+                    checked={showPlayers}
+                    onChange={(_, v) => setShowPlayers(v)}
                   />
                 }
-                label={t("allKillConnections")}
+                label={t("players")}
               />
+              <FormControlLabel
+                control={
+                  <Checkbox
+                    checked={showTrails}
+                    onChange={(_, v) => setShowTrails(v)}
+                  />
+                }
+                label={t("trails")}
+              />
+              <FormControlLabel
+                control={
+                  <Checkbox
+                    checked={showEvents}
+                    onChange={(_, v) => setShowEvents(v)}
+                  />
+                }
+                label={t("killConnections")}
+              />
+              {showEvents && selected && (
+                <FormControlLabel
+                  control={
+                    <Checkbox
+                      checked={showAllKillConnections}
+                      onChange={(_, v) => setShowAllKillConnections(v)}
+                    />
+                  }
+                  label={t("allKillConnections")}
+                />
+              )}
+            </Stack>
+            {showEvents && (
+              <Typography
+                variant="caption"
+                color="text.secondary"
+                sx={{ display: "block", px: 2, pb: 1 }}
+              >
+                {t("killConnectionHelp")}
+              </Typography>
             )}
-          </Stack>
-          {showEvents && (
-            <Typography
-              variant="caption"
-              color="text.secondary"
-              sx={{ display: "block", px: 2, pb: 1 }}
-            >
-              {t("killConnectionHelp")}
-            </Typography>
-          )}
+          </MobileDisclosure>
           <TacticalMap
             encounter={focusedEncounter}
             frame={frame}

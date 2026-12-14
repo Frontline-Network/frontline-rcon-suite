@@ -1,17 +1,27 @@
-import { Link, Navigate, Outlet, useLocation } from "react-router-dom";
+import {
+  Link,
+  Navigate,
+  Outlet,
+  useLocation,
+  useNavigate,
+} from "react-router-dom";
 import {
   Box,
+  FormControl,
+  InputLabel,
+  MenuItem,
+  Select,
   ButtonBase,
   Stack,
   Typography,
   useMediaQuery,
   useTheme,
 } from "@mui/material";
-import ChatIcon from '@mui/icons-material/Chat';
-import WavingHandIcon from '@mui/icons-material/WavingHand';
-import AnnouncementIcon from '@mui/icons-material/Announcement';
-import PodcastsIcon from '@mui/icons-material/Podcasts';
-import SettingsSuggestIcon from '@mui/icons-material/SettingsSuggest';
+import ChatIcon from "@mui/icons-material/Chat";
+import WavingHandIcon from "@mui/icons-material/WavingHand";
+import AnnouncementIcon from "@mui/icons-material/Announcement";
+import PodcastsIcon from "@mui/icons-material/Podcasts";
+import SettingsSuggestIcon from "@mui/icons-material/SettingsSuggest";
 import { useTranslation } from "react-i18next";
 import PageHeader from "@/components/shared/PageHeader";
 
@@ -50,6 +60,7 @@ const categories = [
 
 const MessagesRoot = () => {
   const location = useLocation();
+  const navigate = useNavigate();
   const { t } = useTranslation();
   const theme = useTheme();
   const compact = useMediaQuery(theme.breakpoints.down("md"));
@@ -70,7 +81,25 @@ const MessagesRoot = () => {
         subtitle={t("settings.templates.subtitle")}
       />
 
-      {compact ? (
+      {compact && theme.frontline?.appearance?.preset === "wardogs" ? (
+        <FormControl size="small" fullWidth sx={{ mb: 2 }}>
+          <InputLabel id="template-category">
+            {t("settings.templates.categories")}
+          </InputLabel>
+          <Select
+            labelId="template-category"
+            label={t("settings.templates.categories")}
+            value={activeCategory.href}
+            onChange={(event) => navigate(event.target.value)}
+          >
+            {categories.map((category) => (
+              <MenuItem key={category.href} value={category.href}>
+                {t(category.label)}
+              </MenuItem>
+            ))}
+          </Select>
+        </FormControl>
+      ) : compact ? (
         <Stack
           component="nav"
           className="wardogs-page-tabs"
@@ -89,7 +118,8 @@ const MessagesRoot = () => {
           {categories.map((category) => {
             const selected = category.href === activeCategory.href;
             return (
-              <ButtonBase data-theme-surface="control"
+              <ButtonBase
+                data-theme-surface="control"
                 key={category.href}
                 component={Link}
                 to={category.href}
@@ -115,7 +145,8 @@ const MessagesRoot = () => {
           })}
         </Stack>
       ) : (
-        <Box data-theme-surface="panel"
+        <Box
+          data-theme-surface="panel"
           component="nav"
           className="wardogs-page-tabs"
           aria-label={t("settings.templates.categories")}
@@ -162,7 +193,13 @@ const MessagesRoot = () => {
                   },
                 }}
               >
-                <Box sx={{ display: "grid", placeItems: "center", flex: "0 0 auto" }}>
+                <Box
+                  sx={{
+                    display: "grid",
+                    placeItems: "center",
+                    flex: "0 0 auto",
+                  }}
+                >
                   {category.icon}
                 </Box>
                 <Typography

@@ -188,12 +188,13 @@ export function ControlActionBar({
   return (
     <Stack data-theme-surface="panel"
       className="wardogs-action-bar"
+      data-static={!dirtyCount || undefined}
       direction={{ xs: "column", sm: "row" }}
       spacing={1}
       alignItems={{ sm: "center" }}
       sx={{
-        position: "sticky",
-        bottom: 0,
+        position: { xs: dirtyCount ? "sticky" : "static", md: "sticky" },
+        bottom: "var(--mobile-action-offset, 0px)",
         zIndex: 5,
         mt: 1.5,
         p: 1.5,

@@ -1,3 +1,4 @@
+import MobileDisclosure from "@/components/shared/MobileDisclosure";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -200,12 +201,23 @@ const BlacklistRecords = () => {
           minWidth: 0,
         }}
       >
-        <BlacklistRecordsSearch
-          blacklists={blacklists}
-          onSearch={handleSearch}
-          disabled={isLoading || isFetching}
-          totalRecords={totalRecords}
-        />
+        <MobileDisclosure
+          active={
+            [
+              searchQuery.player_id,
+              searchQuery.reason,
+              searchQuery.blacklist_id != null,
+              searchQuery.expired_only || searchQuery.exclude_expired,
+            ].filter(Boolean).length
+          }
+        >
+          <BlacklistRecordsSearch
+            blacklists={blacklists}
+            onSearch={handleSearch}
+            disabled={isLoading || isFetching}
+            totalRecords={totalRecords}
+          />
+        </MobileDisclosure>
 
         <Box sx={{ minWidth: 0 }}>
           {isFetching && !isLoading ? <LinearProgress sx={{ mb: 1 }} /> : null}

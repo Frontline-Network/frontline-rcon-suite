@@ -1,9 +1,10 @@
-import { Box, Stack, Typography } from "@mui/material";
+import { Box, Stack, Typography, useMediaQuery } from "@mui/material";
 import { useLocation } from "react-router-dom";
 import NavbarBreadcrumbs from "../NavbarBreadcrumbs";
 import ServerRailSwitcher from "../navigation/ServerRailSwitcher";
 
 export default function WardogsPageFrame({ children, active = true }) {
+  const compact = useMediaQuery((theme) => theme.breakpoints.down("md"));
   const { pathname } = useLocation();
   const family = pathname.startsWith("/settings/maps")
     ? "maps"
@@ -30,7 +31,7 @@ export default function WardogsPageFrame({ children, active = true }) {
         position: "relative",
       }}
     >
-      {active && (
+      {active && !compact && (
         <Stack
           className="wardogs-page-context"
           direction={{ xs: "column", sm: "row" }}
@@ -42,14 +43,19 @@ export default function WardogsPageFrame({ children, active = true }) {
           <Box sx={{ minWidth: 0 }}>
             <NavbarBreadcrumbs />
           </Box>
-          {!pathname.startsWith("/administration") && !pathname.startsWith("/documentation") && !pathname.startsWith("/updates") && !pathname.startsWith("/account/") && <Box
-            sx={{
-              width: { xs: "100%", sm: 248 },
-              flexShrink: 0,
-            }}
-          >
-            <ServerRailSwitcher variant="select" />
-          </Box>}
+          {!pathname.startsWith("/administration") &&
+            !pathname.startsWith("/documentation") &&
+            !pathname.startsWith("/updates") &&
+            !pathname.startsWith("/account/") && (
+              <Box
+                sx={{
+                  width: { xs: "100%", sm: 248 },
+                  flexShrink: 0,
+                }}
+              >
+                <ServerRailSwitcher variant="select" />
+              </Box>
+            )}
         </Stack>
       )}
       <Box
@@ -58,7 +64,7 @@ export default function WardogsPageFrame({ children, active = true }) {
       >
         {children}
       </Box>
-      {active && (
+      {active && !compact && (
         <Stack
           component="footer"
           direction="row"

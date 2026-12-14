@@ -19,7 +19,10 @@ export default function RecoveryLayout({
       sx={{
         minHeight: "100dvh",
         bgcolor: "background.default",
-        py: { xs: 2, md: 5 },
+        pt: { xs: "calc(16px + env(safe-area-inset-top))", md: 5 },
+        pb: { xs: "calc(16px + env(safe-area-inset-bottom))", md: 5 },
+        pl: "env(safe-area-inset-left)",
+        pr: "env(safe-area-inset-right)",
       }}
     >
       <Container maxWidth={wide ? "lg" : "sm"}>

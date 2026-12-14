@@ -134,6 +134,7 @@ const StatusItem = ({
 
 const ServerStatus = ({ compact = false, variant = "default" }) => {
   const toolbar = variant === "toolbar";
+  const banner = variant === "banner";
   const { t } = useTranslation();
   const serverStatus = useGlobalStore((state) => state.status);
   const serverConnection = useGlobalStore((state) => state.serverState);
@@ -169,7 +170,9 @@ const ServerStatus = ({ compact = false, variant = "default" }) => {
     }
     if (health.state === CONNECTION_STATE.ONLINE) return value;
     if (health.state === CONNECTION_STATE.STALE) {
-      return toolbar ? value : `${value} · ${t("connectionStates.stale")}`;
+      return toolbar || banner
+        ? value
+        : `${value} · ${t("connectionStates.stale")}`;
     }
     return t("common.unknown");
   };
@@ -206,6 +209,82 @@ const ServerStatus = ({ compact = false, variant = "default" }) => {
     gameState?.time_remaining != null &&
     gameState.time_remaining !== "" &&
     Number.isFinite(Number(gameState.time_remaining));
+
+  if (banner) {
+    const stale = [
+      connectionHealth.gameServer,
+      connectionHealth.gameState,
+    ].some((health) => health.state === CONNECTION_STATE.STALE);
+    const shortName =
+      gameState?.current_map?.map?.pretty_name || currentMapName;
+    return (
+      <Box
+        role="status"
+        data-banner
+        aria-live="off"
+        data-testid="global-match-status"
+        data-connection-state={gameDataState}
+        sx={{
+          display: "grid",
+          gridTemplateColumns: "minmax(0, 1fr) auto",
+          gap: "1px 12px",
+          alignItems: "center",
+        }}
+      >
+        <ServerRailSwitcher variant="banner" />
+        <Stack
+          direction="row"
+          alignItems="center"
+          gap={1}
+          data-status-field="players"
+          sx={{ fontSize: 16, fontWeight: 600 }}
+        >
+          <Box
+            component="span"
+            aria-label={t(`connectionStates.${gameDataState}`)}
+            sx={{
+              width: 11,
+              height: 11,
+              borderRadius: "50%",
+              bgcolor: stateTones[gameDataState],
+            }}
+          />
+          {players}
+        </Stack>
+        <Stack
+          direction="row"
+          alignItems="center"
+          gap={1}
+          sx={{ gridColumn: "1 / -1", minWidth: 0, fontSize: 14 }}
+        >
+          <Box
+            data-status-field="map"
+            title={mapName}
+            sx={{
+              textOverflow: "ellipsis",
+              whiteSpace: "nowrap",
+              overflow: "hidden",
+            }}
+          >
+            {displayLiveValue(shortName, connectionHealth.gameState)}
+          </Box>
+          ·
+          <Box
+            data-status-field="time"
+            sx={{ fontVariantNumeric: "tabular-nums", flexShrink: 0 }}
+          >
+            {displayLiveValue(
+              hasTimeData ? formatRemainingTime(timeRemaining) : null,
+              connectionHealth.gameState
+            )}
+          </Box>
+          {stale && (
+            <Box sx={{ fontWeight: 700 }}>{t("connectionStates.stale")}</Box>
+          )}
+        </Stack>
+      </Box>
+    );
+  }
 
   return (
     <Box

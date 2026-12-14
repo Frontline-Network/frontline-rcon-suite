@@ -119,12 +119,12 @@ test("failed translation requires an explicit return to the original on mobile",
   await dialog.getByLabel("Nachricht", { exact: true }).fill(source);
   await button(dialog, "Übersetzen").click();
   await expect(dialog.getByText(/Übersetzung nicht verfügbar/)).toBeVisible();
-  await expect(button(dialog, "Bestätigen")).toBeDisabled();
+  await expect(button(dialog, "Nachricht senden")).toBeDisabled();
   await expectNoHorizontalPageOverflow(page);
   await page.screenshot({ path: test.info().outputPath("failure-mobile.png") });
   await button(dialog, "Original verwenden").click();
   expect((await calls(page)).sends).toEqual([]);
-  await button(dialog, "Bestätigen").click();
+  await button(dialog, "Nachricht senden").click();
   await expect.poll(async () => (await calls(page)).sends.length).toBe(1);
   const [send] = (await calls(page)).sends;
   expect(send.message).toBe(source);

@@ -71,6 +71,11 @@ export const useAppStore = create(
       openDrawer: true,
       setDrawerOpen: (open) => set({ openDrawer: Boolean(open) }),
       toggleDrawer: () => set({ openDrawer: !get().openDrawer }),
+      // Only persist the desktop rail. A phone starts with its modal closed,
+      // including after rotation or returning from a different device.
+      mobileMenuOpen: false,
+      setMobileMenuOpen: (open) => set({ mobileMenuOpen: Boolean(open) }),
+      toggleMobileMenu: () => set({ mobileMenuOpen: !get().mobileMenuOpen }),
       wardogsDrawerOpen: true,
       setWardogsDrawerOpen: (open) => set({ wardogsDrawerOpen: Boolean(open) }),
       toggleWardogsDrawer: () => set({ wardogsDrawerOpen: !get().wardogsDrawerOpen }),

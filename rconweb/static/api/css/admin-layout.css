@@ -192,3 +192,51 @@ html[data-crcon-theme] .login input[type="submit"] { width: 100%; background: va
   html[data-crcon-theme] .submit-row > a.deletelink { margin-left: 0; }
   html[data-crcon-theme] .crcon-admin-footer { padding: 12px 16px 24px; }
 }
+
+/* The embedded admin has its own document and cannot inherit the mobile shell. */
+@media (max-width: 899px) {
+  html[data-crcon-theme="wardogs"] {
+    --admin-control-radius: 10px;
+  }
+  html[data-crcon-theme="wardogs"] .crcon-admin-card { padding: 14px; }
+  html[data-crcon-theme="wardogs"] .crcon-admin-card p { margin-bottom: 12px; }
+  html[data-crcon-theme="wardogs"] .crcon-card-actions { padding-top: 6px; gap: 6px 12px; }
+  html[data-crcon-theme="wardogs"] .crcon-card-actions a {
+    display: inline-flex;
+    align-items: center;
+    font-size: 14px;
+    min-height: 44px;
+  }
+  html[data-crcon-theme="wardogs"] :is(.results, .inline-group .tabular) {
+    max-width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+  }
+  html[data-crcon-theme="wardogs"] #content :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+    font-size: 16px;
+    max-width: 100%;
+    min-height: 44px;
+  }
+  html[data-crcon-theme="wardogs"] #content :is(.button, .submit-row a, .object-tools a) {
+    min-height: 44px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  html[data-crcon-theme="wardogs"] #changelist .actions {
+    box-sizing: border-box;
+    width: 100%;
+    flex-wrap: wrap;
+  }
+  html[data-crcon-theme="wardogs"] #changelist .actions label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    max-width: 100%;
+    flex: 1 1 220px;
+  }
+  html[data-crcon-theme="wardogs"] #changelist .actions select { width: auto; min-width: 0; flex: 1 1 0; }
+  html[data-crcon-theme="wardogs"] #changelist .actions .button { min-height: 44px; margin: 0; }
+  html[data-crcon-theme="wardogs"] .crcon-form-sections .form-row { padding: 14px; }
+  html[data-crcon-theme="wardogs"] :is(.help, .crcon-admin-card, .messagelist li) { overflow-wrap: anywhere; }
+}

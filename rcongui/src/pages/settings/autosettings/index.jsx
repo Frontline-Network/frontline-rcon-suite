@@ -318,7 +318,7 @@ const Autosettings = () => {
           elevation={6}
           spacing={1}
           sx={{
-            bottom: "calc(64px + env(safe-area-inset-bottom, 0px))",
+            bottom: "var(--mobile-action-offset, 0px)",
             border: (themeValue) => `1px solid ${themeValue.palette.divider}`,
             p: 1,
             position: "sticky",

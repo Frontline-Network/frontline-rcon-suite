@@ -1,10 +1,9 @@
 import * as React from "react";
-import { Container, Box, Stack, useTheme } from "@mui/material";
-import AppNavbar from "@/components/layout/AppNavbar";
-import Header from "@/components/layout/Header";
+import { Container, Box, Stack, useMediaQuery, useTheme } from "@mui/material";
+import MobileBottomNavigation from "@/components/layout/MobileBottomNavigation";
 import SideMenu from "@/components/layout/SideMenu";
 import { ToastContainer } from "react-toastify";
-import { Outlet, redirect } from "react-router-dom";
+import { Outlet, redirect, useLocation } from "react-router-dom";
 import { cmd } from "@/utils/fetchUtils";
 import "react-toastify/dist/ReactToastify.css";
 import { ActionDialogProvider } from "@/hooks/useActionDialog";
@@ -17,8 +16,17 @@ import { SystemUsageProvider } from "@/features/system-usage/SystemUsageProvider
 import AppearanceSettingsHost from "@/components/layout/AppearanceSettingsHost";
 import ReleaseHighlightsHost from "@/features/updates/ReleaseHighlightsHost";
 import { themeBackground } from "@/themes/background";
-const WardogsToolbar = React.lazy(() => import("@/components/layout/wardogs/WardogsToolbar"));
-const WardogsPageFrame = React.lazy(() => import("@/components/layout/wardogs/WardogsPageFrame"));
+const AppNavbar = React.lazy(() => import("@/components/layout/AppNavbar"));
+const Header = React.lazy(() => import("@/components/layout/Header"));
+const MobileMatchHeader = React.lazy(() =>
+  import("@/components/layout/wardogs/MobileMatchHeader")
+);
+const WardogsToolbar = React.lazy(() =>
+  import("@/components/layout/wardogs/WardogsToolbar")
+);
+const WardogsPageFrame = React.lazy(() =>
+  import("@/components/layout/wardogs/WardogsPageFrame")
+);
 
 export const loader = async () => {
   return null;
@@ -40,116 +48,161 @@ export default function Root() {
   const widthMode = useAppStore((state) => state.widthMode);
   const isWardogs = useTheme().frontline?.appearance?.preset === "wardogs";
   const { t } = useTranslation();
+  const compact = useMediaQuery((theme) => theme.breakpoints.down("md"));
+  const { pathname } = useLocation();
+  const mobileAurora = isWardogs && compact;
+  const mobileLive =
+    mobileAurora && pathname.replace(/\/$/, "") === "/views/live";
+  const openMenu = useAppStore((state) => state.toggleMobileMenu);
+  const menuOpen = useAppStore((state) => state.mobileMenuOpen);
 
   return (
     <SystemUsageProvider>
       <TitleManager />
-      <AppearanceSettingsHost />
-      <ReleaseHighlightsHost />
-      <NavigationProgress />
-      <Box
-        component="a"
-        href="#main-content"
-        sx={(theme) => ({
-          position: "fixed",
-          top: 8,
-          left: 8,
-          zIndex: theme.zIndex.tooltip + 1,
-          px: 2,
-          py: 1,
-          borderRadius: 1,
-          bgcolor: "background.paper",
-          color: "text.primary",
-          border: "2px solid",
-          borderColor: "primary.main",
-          boxShadow: theme.shadows[8],
-          transform: "translateY(-160%)",
-          transition: theme.transitions.create("transform", {
-            duration: theme.transitions.duration.shortest,
-          }),
-          "&:focus": {
-            transform: "translateY(0)",
-          },
-        })}
-      >
-        {t("common.skipToContent")}
-      </Box>
-      <Box
-        sx={{
-          "--app-header-height": {
-            xs: isWardogs ? "112px" : "108px",
-            sm: isWardogs ? "112px" : "108px",
-            md: "0px",
-          },
-          "--wardogs-gutter": "clamp(24px, 3.2vw, 72px)",
-          "--mobile-bottom-nav-height": isWardogs ? "0px" : "64px",
-          display: "flex",
-          minHeight: "100dvh",
-        }}
-      >
-        <SideMenu />
-        {!isWardogs && <AppNavbar />}
-        {/* Main content */}
+      <AppearanceSettingsHost>
+        <ReleaseHighlightsHost />
+        <NavigationProgress />
         <Box
-          component="main"
-          id="main-content"
-          tabIndex={-1}
+          component="a"
+          href="#main-content"
           sx={(theme) => ({
-            flexGrow: 1,
-            backgroundColor: theme.palette.background.default,
-            ...themeBackground(theme),
-            overflow: "auto",
-            height: "100dvh",
-            scrollPaddingTop: "var(--app-header-height)",
+            position: "fixed",
+            top: 8,
+            left: 8,
+            zIndex: theme.zIndex.tooltip + 1,
+            px: 2,
+            py: 1,
+            borderRadius: 1,
+            bgcolor: "background.paper",
+            color: "text.primary",
+            border: "2px solid",
+            borderColor: "primary.main",
+            boxShadow: theme.shadows[8],
+            transform: "translateY(-160%)",
+            transition: theme.transitions.create("transform", {
+              duration: theme.transitions.duration.shortest,
+            }),
+            "&:focus": {
+              transform: "translateY(0)",
+            },
           })}
         >
-          <Stack
-            sx={{
-              alignItems: "center",
-              mx: 0,
-              pb: {
-                xs: isWardogs
-                  ? "env(safe-area-inset-bottom)"
-                  : "calc(var(--mobile-bottom-nav-height) + env(safe-area-inset-bottom) + 16px)",
-                md: 4,
-              },
-              // The compact navbar has two rows (navigation + live server state).
-              // Keep the first page heading below the fixed bar at every mobile width.
-              pt: {
-                xs: "calc(var(--app-header-height) + env(safe-area-inset-top))",
-                md: 0,
-              },
-              minHeight: "100%",
-            }}
+          {t("common.skipToContent")}
+        </Box>
+        <Box
+          sx={{
+            "--app-header-height": mobileAurora
+              ? "0px"
+              : {
+                  xs: isWardogs ? "112px" : "108px",
+                  sm: isWardogs ? "112px" : "108px",
+                  md: "0px",
+                },
+            "--wardogs-gutter": "clamp(24px, 3.2vw, 72px)",
+            "--mobile-bottom-nav-height": isWardogs ? "72px" : "64px",
+            "--mobile-action-offset": compact
+              ? "calc(var(--mobile-bottom-nav-height) + env(safe-area-inset-bottom))"
+              : "0px",
+            display: "flex",
+            minHeight: "100dvh",
+          }}
+        >
+          <SideMenu />
+          {!isWardogs && compact && (
+            <React.Suspense fallback={null}>
+              <AppNavbar />
+            </React.Suspense>
+          )}
+          {isWardogs && compact && (
+            <MobileBottomNavigation
+              aurora
+              onOpenMore={openMenu}
+              moreOpen={menuOpen}
+            />
+          )}
+          {/* Main content */}
+          <Box
+            component="main"
+            id="main-content"
+            tabIndex={-1}
+            sx={(theme) => ({
+              flexGrow: 1,
+              backgroundColor: theme.palette.background.default,
+              ...(!mobileAurora && themeBackground(theme)),
+              scrollPaddingBottom: compact
+                ? "calc(var(--mobile-bottom-nav-height) + env(safe-area-inset-bottom) + 12px)"
+                : 0,
+              minWidth: 0,
+              overflow: "auto",
+              height: "100dvh",
+              scrollPaddingTop: "var(--app-header-height)",
+            })}
           >
-            {isWardogs ? <React.Suspense fallback={null}><WardogsToolbar /></React.Suspense> : <Header />}
-            <Container
-              maxWidth={isWardogs ? false : widthMode}
+            <Stack
               sx={{
-                display: "flex",
-                flexDirection: "column",
-                flexGrow: 1,
-                position: "relative",
+                alignItems: "center",
+                mx: 0,
+                pb: {
+                  xs: "calc(var(--mobile-bottom-nav-height) + env(safe-area-inset-bottom) + 16px)",
+                  md: 4,
+                },
+                // Vanguard has a fixed two-row header. Aurora's banner scrolls with the page.
+                pt: {
+                  xs: mobileAurora
+                    ? 0
+                    : "calc(var(--app-header-height) + env(safe-area-inset-top))",
+                  md: 0,
+                },
                 minHeight: "100%",
-                px: { xs: 1.5, md: 2.5 },
-                pt: { xs: 1, md: 1.25 },
-                maxWidth: widthMode === false ? "none" : undefined,
               }}
             >
-              <ActionDialogProvider>
-                <PlayerSidebarProvider>
-                  {isWardogs ? (
-                    <React.Suspense fallback={null}>
-                      <WardogsPageFrame><Outlet /></WardogsPageFrame>
-                    </React.Suspense>
-                  ) : <Outlet />}
-                </PlayerSidebarProvider>
-              </ActionDialogProvider>
-            </Container>
-          </Stack>
+              <React.Suspense fallback={null}>
+                {mobileAurora && !mobileLive && (
+                  <Box sx={{ width: "100%" }}>
+                    <MobileMatchHeader />
+                  </Box>
+                )}
+                {!compact && (isWardogs ? <WardogsToolbar /> : <Header />)}
+              </React.Suspense>
+              <Container
+                data-mobile-aurora={mobileAurora || undefined}
+                data-mobile-live={mobileLive || undefined}
+                maxWidth={isWardogs ? false : widthMode}
+                sx={{
+                  display: "flex",
+                  flexDirection: "column",
+                  flexGrow: 1,
+                  position: "relative",
+                  minHeight: "100%",
+                  px: { xs: 1.5, md: 2.5 },
+                  ...(mobileAurora &&
+                    !mobileLive && {
+                      pl: "calc(16px + env(safe-area-inset-left))",
+                      pr: "calc(16px + env(safe-area-inset-right))",
+                    }),
+                  pt: { xs: 1, md: 1.25 },
+                  maxWidth: widthMode === false ? "none" : undefined,
+                }}
+              >
+                <ActionDialogProvider>
+                  <PlayerSidebarProvider>
+                    {isWardogs ? (
+                      <React.Suspense fallback={null}>
+                        <WardogsPageFrame active={!mobileLive}>
+                          <Outlet />
+                        </WardogsPageFrame>
+                      </React.Suspense>
+                    ) : (
+                      <Outlet />
+                    )}
+                  </PlayerSidebarProvider>
+                </ActionDialogProvider>
+              </Container>
+            </Stack>
+          </Box>
         </Box>
-      </Box>
-      <ToastContainer />
+        <ToastContainer />
+      </AppearanceSettingsHost>
     </SystemUsageProvider>
   );
 }

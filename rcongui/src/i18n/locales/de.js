@@ -5,6 +5,31 @@ import { sharedOperationsDe } from "./shared-operations.js";
 import { operatorMessagesDe } from "./operator-messages.js";
 
 const de = {
+  mobileLive: {
+    sheetHandle: "Spielerdetails ein- oder ausklappen",
+    table: "Tabelle",
+    filters: "Filter",
+    matchDetails: "Spielstand und Balance",
+    axis: "Achse",
+    allies: "Alliierte",
+    players: "Live-Spieler",
+    server: "Server",
+    search: "Spieler suchen",
+    tools: "Filter und Live-Ansicht",
+    select: "Mehrere auswählen",
+    message: "Nachricht schreiben",
+    watch: "Beobachten",
+    punish: "Bestrafen",
+    kick: "Kicken",
+    ban: "Bannen",
+    templates: "Vorlagen",
+    recipient: "Nachricht an {{name}}",
+    findTemplate: "Vorlage suchen",
+    editHint: "Du kannst den Text noch bearbeiten.",
+    apply: "Vorlage übernehmen",
+    noTemplates: "Keine Vorlagen gespeichert.",
+    moreDetails: "Spielerdetails und weitere Aktionen",
+  },
   logEvents: logEventsDe,
   playerLanguages: playerLanguagesDe,
   themeLoading: {
@@ -6471,7 +6496,7 @@ const deMasterFallback = {
     "accessibilityHint": "Farben vermitteln niemals allein den Zustand. Die Oberfläche nutzt zusätzlich Symbole, Beschriftungen und sichtbare Fokusrahmen.",
     "unsaved": "Nicht gespeicherte Änderungen",
     "restoreSaved": "Gespeicherte Werte",
-    "restoreDefault": "Vanguard-Standard",
+    "restoreDefault": "Aurora-Standard",
     "apply": "Änderungen übernehmen",
     "saved": "Darstellung wurde für deinen Benutzer gespeichert.",
     "savedLocally": "Der Server war nicht erreichbar. Die Darstellung wurde vorübergehend in diesem Browser gespeichert."

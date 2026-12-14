@@ -1,3 +1,4 @@
+import MobileDisclosure from "@/components/shared/MobileDisclosure";
 import { useCallback, useMemo, useState } from "react";
 import {
   Box,
@@ -323,15 +324,19 @@ const TeamViewPage = () => {
         subtitle={t("views.team.subtitle")}
       />
 
-      <BattleSummary gameData={gameData} teams={summaryTeams} />
-      <AutobalancerCard
-        teams={teams}
-        gameState={gameState}
-        onHighlightPlayers={setAutobalancerHighlights}
-      />
+      <MobileDisclosure label={t("mobileLive.matchDetails")}>
+        <BattleSummary gameData={gameData} teams={summaryTeams} />
+        <AutobalancerCard
+          teams={teams}
+          gameState={gameState}
+          onHighlightPlayers={setAutobalancerHighlights}
+        />
+      </MobileDisclosure>
 
       <StickyContainer
         sx={{
+          position: { xs: "static", md: "sticky" },
+          mx: { xs: 0, md: -2, lg: 0 },
           mb: 1.5,
           p: 1,
           border: "1px solid",
@@ -353,61 +358,69 @@ const TeamViewPage = () => {
               onChange={setSearchTerm}
             />
           </Box>
-          <FormControl size="small" sx={{ minWidth: { md: 170 } }}>
-            <InputLabel id="team-role-filter-label">
-              {t("views.team.roleFilter")}
-            </InputLabel>
-            <Select
-              labelId="team-role-filter-label"
-              value={roleFilter}
-              label={t("views.team.roleFilter")}
-              onChange={(event) => setRoleFilter(event.target.value)}
-            >
-              <MenuItem value="all">{t("views.team.allRoles")}</MenuItem>
-              {availableRoles.map((role) => (
-                <MenuItem key={role} value={role}>
-                  {t(`settings.configForms.roles.${role}`, {
-                    defaultValue: role,
-                  })}
-                </MenuItem>
-              ))}
-            </Select>
-          </FormControl>
-          <FormControl size="small" sx={{ minWidth: { md: 170 } }}>
-            <InputLabel id="team-squad-filter-label">
-              {t("views.team.squadFilter")}
-            </InputLabel>
-            <Select
-              labelId="team-squad-filter-label"
-              value={squadFilter}
-              label={t("views.team.squadFilter")}
-              onChange={(event) => setSquadFilter(event.target.value)}
-            >
-              <MenuItem value="all">{t("views.team.allSquads")}</MenuItem>
-              {availableSquads.map((squad) => (
-                <MenuItem key={squad} value={squad}>
-                  {squad === UNASSIGNED ? t("views.team.noPlatoon") : squad}
-                </MenuItem>
-              ))}
-            </Select>
-          </FormControl>
-          <FormControl size="small" sx={{ minWidth: { md: 170 } }}>
-            <InputLabel id="team-status-filter-label">
-              {t("views.team.statusFilter")}
-            </InputLabel>
-            <Select
-              labelId="team-status-filter-label"
-              value={filterMode}
-              label={t("views.team.statusFilter")}
-              onChange={(event) => setFilterMode(event.target.value)}
-            >
-              {FILTERS.map((filter) => (
-                <MenuItem key={filter} value={filter}>
-                  {t(`views.team.filters.${filter}`)}
-                </MenuItem>
-              ))}
-            </Select>
-          </FormControl>
+          <MobileDisclosure
+            active={
+              [roleFilter, squadFilter, filterMode].filter(
+                (value) => value !== "all"
+              ).length
+            }
+          >
+            <FormControl size="small" sx={{ minWidth: { md: 170 } }}>
+              <InputLabel id="team-role-filter-label">
+                {t("views.team.roleFilter")}
+              </InputLabel>
+              <Select
+                labelId="team-role-filter-label"
+                value={roleFilter}
+                label={t("views.team.roleFilter")}
+                onChange={(event) => setRoleFilter(event.target.value)}
+              >
+                <MenuItem value="all">{t("views.team.allRoles")}</MenuItem>
+                {availableRoles.map((role) => (
+                  <MenuItem key={role} value={role}>
+                    {t(`settings.configForms.roles.${role}`, {
+                      defaultValue: role,
+                    })}
+                  </MenuItem>
+                ))}
+              </Select>
+            </FormControl>
+            <FormControl size="small" sx={{ minWidth: { md: 170 } }}>
+              <InputLabel id="team-squad-filter-label">
+                {t("views.team.squadFilter")}
+              </InputLabel>
+              <Select
+                labelId="team-squad-filter-label"
+                value={squadFilter}
+                label={t("views.team.squadFilter")}
+                onChange={(event) => setSquadFilter(event.target.value)}
+              >
+                <MenuItem value="all">{t("views.team.allSquads")}</MenuItem>
+                {availableSquads.map((squad) => (
+                  <MenuItem key={squad} value={squad}>
+                    {squad === UNASSIGNED ? t("views.team.noPlatoon") : squad}
+                  </MenuItem>
+                ))}
+              </Select>
+            </FormControl>
+            <FormControl size="small" sx={{ minWidth: { md: 170 } }}>
+              <InputLabel id="team-status-filter-label">
+                {t("views.team.statusFilter")}
+              </InputLabel>
+              <Select
+                labelId="team-status-filter-label"
+                value={filterMode}
+                label={t("views.team.statusFilter")}
+                onChange={(event) => setFilterMode(event.target.value)}
+              >
+                {FILTERS.map((filter) => (
+                  <MenuItem key={filter} value={filter}>
+                    {t(`views.team.filters.${filter}`)}
+                  </MenuItem>
+                ))}
+              </Select>
+            </FormControl>
+          </MobileDisclosure>
           <Divider
             flexItem
             orientation="vertical"
@@ -517,7 +530,9 @@ const TeamViewPage = () => {
             position: "fixed",
             left: { xs: 8, lg: openDrawer ? 268 : 16 },
             right: { xs: 8, sm: 16 },
-            bottom: { xs: 8, sm: 12 },
+            bottom: { xs: "calc(var(--mobile-action-offset) + 8px)", md: 12 },
+            maxHeight: { xs: "40dvh", md: "none" },
+            overflowY: "auto",
             zIndex: (theme) => theme.zIndex.drawer + 1,
             mx: "auto",
             width: "auto",

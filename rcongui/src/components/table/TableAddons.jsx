@@ -7,6 +7,8 @@ const TableAddons = ({ children }) => {
         <ButtonGroup
           style={{ marginLeft: 0 }}
           sx={{
+            flexWrap: { xs: "wrap", md: "nowrap" },
+            rowGap: 0.5,
             "& .MuiButton-root": {
               borderRadius: 0,
             },
@@ -14,7 +16,7 @@ const TableAddons = ({ children }) => {
           variant="outlined"
           size="small"
         >
-            {children}
+          {children}
         </ButtonGroup>
       </Stack>
     </Box>

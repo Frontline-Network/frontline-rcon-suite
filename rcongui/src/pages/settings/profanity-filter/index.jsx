@@ -503,8 +503,10 @@ const ProfanityFilter = () => {
           justifyContent="space-between"
           gap={1.5}
           sx={{
-            position: "sticky",
-            bottom: 0,
+            position: { xs: hasChanges ? "sticky" : "static", md: "sticky" },
+            bottom: "var(--mobile-action-offset, 0px)",
+            maxHeight: { xs: hasChanges ? "44dvh" : "none", md: "none" },
+            overflowY: { xs: "auto", md: "visible" },
             zIndex: 2,
             px: 2,
             py: 1.5,

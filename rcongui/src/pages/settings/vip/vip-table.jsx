@@ -356,7 +356,9 @@ const VipTable = memo(function VipTable({
           gap={1}
           sx={{
             position: "sticky",
-            bottom: 0,
+            bottom: "var(--mobile-action-offset, 0px)",
+            maxHeight: { xs: "44dvh", md: "none" },
+            overflowY: { xs: "auto", md: "visible" },
             zIndex: 5,
             px: 1.5,
             py: 1,

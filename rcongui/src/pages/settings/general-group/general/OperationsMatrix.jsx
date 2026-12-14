@@ -1047,12 +1047,13 @@ export default function OperationsMatrix({ settings, autokickSettings }) {
 
       <Stack data-theme-surface="panel"
         className="wardogs-action-bar"
+        data-static={!dirtyKeys.length || undefined}
         direction={{ xs: "column", sm: "row" }}
         spacing={1}
         alignItems={{ sm: "center" }}
         sx={{
-          position: "sticky",
-          bottom: 0,
+          position: { xs: dirtyKeys.length ? "sticky" : "static", md: "sticky" },
+          bottom: "var(--mobile-action-offset, 0px)",
           zIndex: 5,
           p: 1.5,
           border: "1px solid",

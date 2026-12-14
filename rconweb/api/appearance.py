@@ -6,7 +6,7 @@ from django.views.decorators.csrf import csrf_exempt
 from .auth import api_response, login_required
 from .decorators import require_content_type, require_http_methods
 from .models import UserAppearancePreference, default_user_appearance
-from .wardogs_styles import normalize_wardogs_style
+from .wardogs_styles import DEFAULT_WARDOGS_STYLE, normalize_wardogs_style
 
 APPEARANCE_VERSION = 1
 MODES = {"light", "dark", "system"}
@@ -42,6 +42,8 @@ def normalize_appearance(value):
         raise ValueError("Appearance preferences must be a JSON object.")
 
     defaults = default_user_appearance()
+    # Aurora preferences saved before colour selection used Rose.
+    style = DEFAULT_WARDOGS_STYLE if value.get("preset") == "wardogs" else defaults["wardogsStyle"]
     mode = value.get("mode", defaults["mode"])
     preset = value.get("preset", defaults["preset"])
     custom_accent = value.get("customAccent", defaults["customAccent"])
@@ -62,7 +64,7 @@ def normalize_appearance(value):
         "preset": preset,
         "customAccent": custom_accent.lower(),
         "colorVision": color_vision,
-        "wardogsStyle": normalize_wardogs_style(value.get("wardogsStyle", defaults["wardogsStyle"])),
+        "wardogsStyle": normalize_wardogs_style(value.get("wardogsStyle", style)),
         "wardogsShortcuts": normalize_wardogs_shortcuts(
             value.get("wardogsShortcuts", defaults["wardogsShortcuts"])
         ),

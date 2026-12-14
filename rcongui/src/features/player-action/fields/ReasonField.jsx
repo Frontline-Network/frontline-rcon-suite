@@ -1,61 +1,59 @@
+import { Stack, useMediaQuery } from "@mui/material";
 import { ControlledTextInput } from "@/components/form/core/ControlledTextInput";
-import { MenuItem, Select } from "@mui/material";
+import { TemplatePicker } from "./TemplatePicker";
 import { useTemplates } from "@/hooks/useTemplates";
-import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
-export const ReasonField = ({ control, errors, setValue, helperText, ...props }) => {
+export const ReasonField = ({
+  control,
+  errors,
+  setValue,
+  recipientName,
+  helperText,
+}) => {
   const { t } = useTranslation();
-  const templates = useTemplates("reason");
-  const [selectedTemplate, setSelectedTemplate] = useState("");
-  const error = errors["reason"];
+  const compact = useMediaQuery((theme) => theme.breakpoints.down("md"));
+  const options = useTemplates("reason");
+  const error = errors.reason;
   const hasError = !!error;
-
-  const handleOnSelectChange = (event) => {
-    const value = event.target.value ?? "";
-    if (value === "") {
-      setSelectedTemplate(value);
-    } else {
-      const template = templates[value];
-      setSelectedTemplate(String(value));
-      setValue("reason", template.content, { shouldTouch: true });
-    }
-  };
 
   return (
     <>
-      <ControlledTextInput
-        error={hasError}
-        name={"reason"}
-        label={t("fields.reason")}
-        control={control}
-        rules={{ required: t("fields.reasonRequired") }}
-        helperText={
-          hasError ? error.message : (helperText ?? t("fields.messageHelp"))
-        }
-        multiline
-        minRows={5}
-        fullWidth
-      />
-      <Select
-        id="saved-reasons-select"
-        value={selectedTemplate}
-        onChange={handleOnSelectChange}
-        inputProps={{ "aria-label": t("fields.savedReasons") }}
-        fullWidth
-        displayEmpty
+      <Stack
+        gap={compact ? 2 : 1}
+        direction={compact ? "column-reverse" : "column"}
       >
-        <MenuItem value="">
-          <em>{t("fields.savedReasons")}</em>
-        </MenuItem>
-        {templates.map((template, i) => {
-          return (
-            <MenuItem key={template.id} value={String(i)}>
-              {template.title}
-            </MenuItem>
-          );
-        })}
-      </Select>
+        <ControlledTextInput
+          error={hasError}
+          name={"reason"}
+          label={t("fields.reason")}
+          control={control}
+          rules={{ required: t("fields.reasonRequired") }}
+          helperText={
+            hasError ? error.message : helperText ?? t("fields.messageHelp")
+          }
+          multiline
+          minRows={compact ? 3 : 5}
+          maxRows={compact ? 6 : undefined}
+          sx={{
+            "& .MuiInputBase-root": { fontSize: { xs: 16, md: "inherit" } },
+          }}
+          fullWidth
+        />
+        <TemplatePicker
+          {...options}
+          id="saved-reasons-select"
+          label={t("fields.savedReasons")}
+          heading={recipientName && `${t("fields.reason")} · ${recipientName}`}
+          onChange={(content) => {
+            setValue("reason", content, {
+              shouldTouch: true,
+              shouldDirty: true,
+              shouldValidate: true,
+            });
+          }}
+        />
+      </Stack>
     </>
   );
 };

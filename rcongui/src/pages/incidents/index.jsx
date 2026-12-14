@@ -105,9 +105,9 @@ const MetricCard = ({ icon: Icon, label, value }) => (
       display: "grid",
       gap: 1,
       gridTemplateColumns: "auto minmax(0, 1fr)",
-      minHeight: 72,
-      px: 1.5,
-      py: 1.25,
+      minHeight: { xs: 56, md: 72 },
+      px: { xs: 1, md: 1.5 },
+      py: { xs: 0.5, md: 1.25 },
     }}
   >
     <Icon color="primary" sx={{ fontSize: 22 }} />

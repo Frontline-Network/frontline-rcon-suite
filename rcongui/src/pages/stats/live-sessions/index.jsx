@@ -12,7 +12,9 @@ import {
   Stack,
   Typography,
   useMediaQuery,
+  useTheme,
 } from "@mui/material";
+import MobileSessions from "./MobileSessions";
 import FilterListIcon from "@mui/icons-material/FilterList";
 import CloseIcon from "@mui/icons-material/Close";
 import GroupIcon from "@mui/icons-material/Group";
@@ -121,6 +123,11 @@ const FilterButton = ({ active, label, count, onClick, color }) => (
 export default function LiveSessionsPage() {
   const { t } = useTranslation();
   const wideInspector = useMediaQuery("(min-width:1280px)");
+  const theme = useTheme();
+  const compact = useMediaQuery(theme.breakpoints.down("md"));
+  const phone = compact && theme.frontline?.appearance?.preset === "wardogs";
+  const [showTable, setShowTable] = useState(false);
+  const listMode = phone && !showTable;
   const { data, isLoading, isFetching, error, dataUpdatedAt } = teamsLiveQuery({
     refetchInterval: 15 * 1000,
   });
@@ -295,7 +302,8 @@ export default function LiveSessionsPage() {
         }
       />
 
-      <Box data-theme-surface="panel"
+      <Box
+        data-theme-surface="panel"
         sx={{
           display: "grid",
           gridTemplateColumns: {
@@ -377,17 +385,25 @@ export default function LiveSessionsPage() {
             scrollbarWidth: "thin",
           }}
         >
-          <SummaryItem
-            label={t("stats.liveSessions.summary.allies")}
-            value={counts.allies}
-            color="info.main"
-          />
-          <Divider orientation="vertical" flexItem />
-          <SummaryItem
-            label={t("stats.liveSessions.summary.axis")}
-            value={counts.axis}
-            color="error.main"
-          />
+          {phone ? (
+            <Button onClick={() => setShowTable(!showTable)} sx={{ flex: 1 }}>
+              {t(listMode ? "mobileLive.table" : "records.players.listView")}
+            </Button>
+          ) : (
+            <>
+              <SummaryItem
+                label={t("stats.liveSessions.summary.allies")}
+                value={counts.allies}
+                color="info.main"
+              />
+              <Divider orientation="vertical" flexItem />
+              <SummaryItem
+                label={t("stats.liveSessions.summary.axis")}
+                value={counts.axis}
+                color="error.main"
+              />
+            </>
+          )}
           <Divider orientation="vertical" flexItem />
           <ActionMenuButton
             actions={generatePlayerActions({
@@ -410,28 +426,32 @@ export default function LiveSessionsPage() {
               </Button>
             )}
           />
-          <Divider orientation="vertical" flexItem />
-          <TableColumnSelection
-            table={table}
-            onColumnVisibilityChange={setColumnVisibility}
-            renderButton={(props) => (
-              <Button
-                {...props}
-                startIcon={<ViewColumnIcon />}
-                sx={{ height: "100%", borderRadius: 0, px: 1.25 }}
+          {!listMode && (
+            <>
+              <Divider orientation="vertical" flexItem />
+              <TableColumnSelection
+                table={table}
+                onColumnVisibilityChange={setColumnVisibility}
+                renderButton={(props) => (
+                  <Button
+                    {...props}
+                    startIcon={<ViewColumnIcon />}
+                    sx={{ height: "100%", borderRadius: 0, px: 1.25 }}
+                  >
+                    {t("stats.liveSessions.columns")}
+                  </Button>
+                )}
+              />
+              <Divider orientation="vertical" flexItem />
+              <IconButton
+                aria-label={t("stats.liveSessions.tableSettings")}
+                onClick={() => setTableConfigDrawerOpen(true)}
+                sx={{ borderRadius: 0, px: 1.25 }}
               >
-                {t("stats.liveSessions.columns")}
-              </Button>
-            )}
-          />
-          <Divider orientation="vertical" flexItem />
-          <IconButton
-            aria-label={t("stats.liveSessions.tableSettings")}
-            onClick={() => setTableConfigDrawerOpen(true)}
-            sx={{ borderRadius: 0, px: 1.25 }}
-          >
-            <SettingsIcon fontSize="small" />
-          </IconButton>
+                <SettingsIcon fontSize="small" />
+              </IconButton>
+            </>
+          )}
         </Stack>
       </Box>
 
@@ -482,28 +502,37 @@ export default function LiveSessionsPage() {
             },
           }}
         >
-          <Table
-            table={table}
-            config={tableConfig}
-            isLoading={isLoading}
-            isFetching={isFetching}
-            rowProps={(row) => ({
-              "data-interactive": "true",
-              "data-inspected": String(
-                getLiveSessionRowId(row.original) === selectedPlayerId
-              ),
-              tabIndex: 0,
-              onClick: () => handlePlayerSelect(row.original),
-              onKeyDown: (event) => {
-                if (event.key === "Enter" || event.key === " ") {
-                  event.preventDefault();
-                  handlePlayerSelect(row.original);
-                }
-              },
-            })}
-          />
+          {listMode ? (
+            <MobileSessions
+              table={table}
+              loading={isLoading}
+              onInspect={handlePlayerSelect}
+            />
+          ) : (
+            <Table
+              table={table}
+              config={tableConfig}
+              isLoading={isLoading}
+              isFetching={isFetching}
+              rowProps={(row) => ({
+                "data-interactive": "true",
+                "data-inspected": String(
+                  getLiveSessionRowId(row.original) === selectedPlayerId
+                ),
+                tabIndex: 0,
+                onClick: () => handlePlayerSelect(row.original),
+                onKeyDown: (event) => {
+                  if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault();
+                    handlePlayerSelect(row.original);
+                  }
+                },
+              })}
+            />
+          )}
 
-          <Stack data-theme-surface="control"
+          <Stack
+            data-theme-surface="control"
             direction={{ xs: "column", sm: "row" }}
             alignItems={{ xs: "stretch", sm: "center" }}
             justifyContent="space-between"
@@ -529,6 +558,7 @@ export default function LiveSessionsPage() {
               direction="row"
               alignItems="center"
               justifyContent="flex-end"
+              flexWrap="wrap"
               gap={0.5}
             >
               <IconButton
@@ -596,14 +626,24 @@ export default function LiveSessionsPage() {
       </Box>
 
       <Drawer
-        anchor="right"
+        anchor={phone ? "bottom" : "right"}
         open={!wideInspector && mobileInspectorOpen}
         onClose={() => setMobileInspectorOpen(false)}
         PaperProps={{
+          role: "dialog",
+          "aria-label": t("stats.liveSessions.sessionDetails"),
           sx: {
-            width: { xs: "100%", sm: 390 },
-            maxWidth: "100%",
             p: 1,
+            width: phone ? "100%" : { xs: "100%", sm: 390 },
+            ...(phone && {
+              maxHeight: "calc(95dvh - env(safe-area-inset-top))",
+              borderRadius: "22px 22px 0 0",
+              overscrollBehavior: "contain",
+              paddingBottom: "calc(8px + env(safe-area-inset-bottom))",
+              paddingLeft: "calc(12px + env(safe-area-inset-left))",
+              paddingRight: "calc(12px + env(safe-area-inset-right))",
+            }),
+            maxWidth: "100%",
             bgcolor: "background.default",
           },
         }}

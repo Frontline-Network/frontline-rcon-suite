@@ -1,4 +1,4 @@
-import { DesktopDateTimePicker } from '@mui/x-date-pickers/DesktopDateTimePicker';
+import { DateTimePicker } from '@mui/x-date-pickers/DateTimePicker';
 import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
 import LocalizationProvider from '@/components/shared/LocalizedDateProvider';
 import { Controller } from 'react-hook-form';
@@ -20,7 +20,7 @@ export const ControlledDesktopDateTimePicker = ({
       control={control}
       render={({ field }) => (
         <LocalizationProvider dateAdapter={AdapterDayjs}>
-          <DesktopDateTimePicker
+          <DateTimePicker
             onChange={field.onChange} // send value to hook form
             onBlur={field.onBlur} // notify when input is touched/blur
             value={field.value} // input value

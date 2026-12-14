@@ -1,4 +1,4 @@
-import { Box, Card, CardActionArea, CardContent, Grid, Stack, Typography } from "@mui/material";
+import { useTheme, Box, Card, CardActionArea, CardContent, Grid, Stack, Typography } from "@mui/material";
 import GroupsRoundedIcon from "@mui/icons-material/GroupsRounded";
 import MapRoundedIcon from "@mui/icons-material/MapRounded";
 import BalanceRoundedIcon from "@mui/icons-material/BalanceRounded";
@@ -20,15 +20,16 @@ const destinations = [
 
 export default function MobileOperationsHub() {
   const { t } = useTranslation();
+  const aurora = useTheme().frontline?.appearance?.preset === "wardogs";
 
   return (
     <Box component="section" aria-labelledby="mobile-operations-title" sx={{ pb: 2 }}>
       <Stack spacing={0.5} sx={{ mb: 2 }}>
-        <Typography color="primary.light" variant="overline">
+        {!aurora && <Typography color="primary.light" variant="overline">
           {t("mobileOperations.eyebrow")}
-        </Typography>
+        </Typography>}
         <Typography id="mobile-operations-title" component="h1" variant="h4">
-          {t("mobileOperations.title")}
+          {t(aurora ? "mobileLive.server" : "mobileOperations.title")}
         </Typography>
         <Typography color="text.secondary" variant="body2">
           {t("mobileOperations.subtitle")}
@@ -42,7 +43,7 @@ export default function MobileOperationsHub() {
               <CardActionArea
                 component={Link}
                 to={to}
-                sx={{ height: "100%", minHeight: { xs: 82, sm: 96 }, p: 0 }}
+                sx={{ height: "100%", minHeight: aurora ? 72 : { xs: 82, sm: 96 }, p: 0 }}
               >
                 <CardContent
                   sx={{
@@ -60,9 +61,11 @@ export default function MobileOperationsHub() {
                       alignItems: "center",
                       border: "1px solid",
                       borderColor: "divider",
-                      color: tone,
+                      color: aurora ? "primary.main" : tone,
+                      bgcolor: aurora ? "action.selected" : undefined,
                       display: "flex",
                       flex: "0 0 auto",
+                      ...(aurora && { border: 0 }),
                       height: 44,
                       justifyContent: "center",
                       width: 44,
@@ -71,7 +74,7 @@ export default function MobileOperationsHub() {
                     <Icon />
                   </Box>
                   <Box sx={{ flexGrow: 1, minWidth: 0 }}>
-                    <Typography component="h2" variant="subtitle1">
+                    <Typography component="h2" variant="subtitle1" sx={aurora ? { "&&&": { fontWeight: 700, fontSize: 17 } } : undefined}>
                       {t(`mobileOperations.cards.${key}.title`)}
                     </Typography>
                     <Typography

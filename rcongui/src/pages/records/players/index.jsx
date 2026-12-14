@@ -273,7 +273,9 @@ function PlayerResults({ data }) {
             position: { xs: "fixed", md: "static" },
             left: { xs: 0, md: "auto" },
             right: { xs: 0, md: "auto" },
-            bottom: { xs: 64, md: "auto" },
+            bottom: { xs: "var(--mobile-action-offset)", md: "auto" },
+            maxHeight: { xs: "44dvh", md: "none" },
+            overflowY: { xs: "auto", md: "visible" },
             zIndex: (theme) => theme.zIndex.appBar + 1,
             border: "1px solid",
             borderColor: "primary.dark",
@@ -367,6 +369,7 @@ function PlayerResults({ data }) {
             justifyContent="space-between"
           >
             <NavPagination
+              compact={isCompactViewport}
               page={page}
               maxPages={total_pages}
               disabled={navigation.state === "loading"}
@@ -427,6 +430,7 @@ function PlayerResults({ data }) {
         <Box sx={{ flexGrow: 1 }} />
         <Stack direction="row" justifyContent="flex-end">
           <NavPagination
+            compact={isCompactViewport}
             page={page}
             maxPages={total_pages}
             disabled={navigation.state === "loading"}

@@ -3,6 +3,7 @@ import { readdirSync } from "node:fs";
 import test from "node:test";
 
 import {
+  getMobileMapBanner,
   getLiveMapArtwork,
   getMapIconSrc,
   getMapImageSrc,
@@ -10,6 +11,21 @@ import {
   resolveMapImageName,
   resolveTacticalMapImageName,
 } from "./map-images.mjs";
+
+test("mobile headers follow the current game, map and environment", () => {
+  const kheSanh = { map: { id: "WDEV_G" } };
+  const foy = { id: "foy_warfare_night", environment: "night" };
+  assert.equal(getMobileMapBanner(kheSanh, "hll_vietnam"), "/backgrounds/aurora-khe-sanh.jpg");
+  for (const suffix of "abcdef") {
+    assert.equal(getMobileMapBanner({ id: `wdev${suffix}_warfare_day` }, "hllv"), `/maps/wdev_${suffix}-day.webp`);
+  }
+  assert.equal(getMobileMapBanner(foy, "hll"), "/maps/foy-night.webp");
+  assert.equal(getMobileMapBanner({ image_name: "carentan-rain.webp" }, "hll"), "/maps/carentan-rain.webp");
+  assert.equal(getMobileMapBanner(foy, "hllv"), null);
+  assert.equal(getMobileMapBanner(kheSanh, "hll"), null);
+  assert.equal(getMobileMapBanner({ image_name: "unknown-day.webp" }), null);
+  assert.equal(getMobileMapBanner(undefined), null);
+});
 
 test('announced Lake Balaton layers use real placeholder files without inventing tactical artwork', () => {
   for (const id of ['lakebalaton_warfare_day', 'lakebalaton_offensiverus_dawn', 'lakebalaton_conquest_day']) {

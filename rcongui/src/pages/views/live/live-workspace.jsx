@@ -20,6 +20,7 @@ export const LiveCommandBar = ({
   onLayoutModeChange,
   splitDisabled,
   settingsControl,
+  mobileLive,
 }) => {
   const { t } = useTranslation();
   const theme = useTheme();
@@ -36,7 +37,7 @@ export const LiveCommandBar = ({
         mb: isWardogs ? 3 : 1,
       })}
     >
-      {isWardogs ? (
+      {mobileLive ? settingsControl : isWardogs ? (
         <PageHeader
           titleId="live-operations-title"
           title={t("views.live.title")}

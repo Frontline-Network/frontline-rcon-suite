@@ -2,6 +2,7 @@
 
 from django.core.exceptions import ObjectDoesNotExist
 from django.utils.translation import get_language
+from .models import default_user_appearance
 from .wardogs_styles import DEFAULT_WARDOGS_STYLE, WARDOGS_STYLES, normalize_wardogs_style
 
 
@@ -15,6 +16,9 @@ def admin_appearance(request):
             pass
     if not isinstance(preferences, dict):
         preferences = {}
+    defaults = default_user_appearance()
+    preset = preferences.get("preset", defaults["preset"])
+    style = DEFAULT_WARDOGS_STYLE if preferences.get("preset") == "wardogs" else defaults["wardogsStyle"]
     mode = preferences.get("mode", "dark")
     if mode not in {"dark", "light", "system"}:
         mode = "dark"
@@ -22,14 +26,14 @@ def admin_appearance(request):
     def copy(de, en, fr):
         return {"de": de, "fr": fr}.get(language, en)
     try:
-        color_style = normalize_wardogs_style(preferences.get("wardogsStyle", DEFAULT_WARDOGS_STYLE))
+        color_style = normalize_wardogs_style(preferences.get("wardogsStyle", style))
     except ValueError:
         color_style = DEFAULT_WARDOGS_STYLE
     return {
-        "crcon_admin_wardogs": preferences.get("preset") == "wardogs",
+        "crcon_admin_wardogs": preset == "wardogs",
         "crcon_admin_appearance": {
             "authenticated": authenticated,
-            "preset": preferences.get("preset", "frontline-gold"),
+            "preset": preset,
             "mode": mode,
             "customAccent": preferences.get("customAccent", "#c59a4a"),
             "wardogsStyle": color_style,

@@ -6,17 +6,16 @@ from django.contrib.auth.models import User
 from django.db import models
 
 from .live_view_preferences import default_user_live_view
-from .wardogs_styles import DEFAULT_WARDOGS_STYLE
 
 
 def default_user_appearance():
     return {
         "version": 1,
         "mode": "dark",
-        "preset": "frontline-gold",
+        "preset": "wardogs",
         "customAccent": "#c59a4a",
         "colorVision": "standard",
-        "wardogsStyle": DEFAULT_WARDOGS_STYLE,
+        "wardogsStyle": "amber",
         "wardogsShortcuts": ["/settings/broadcast-message", "/records/players"],
     }
 

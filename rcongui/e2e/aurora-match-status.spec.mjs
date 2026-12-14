@@ -31,6 +31,28 @@ for (const [name, viewport] of Object.entries({
     await page.setViewportSize(viewport);
     await openDemoPage(page, "/views/live");
 
+    if (viewport.width < 900) {
+      const status = page.locator("[data-banner]");
+      await expect(status).toBeVisible();
+      await expect(status).toHaveAttribute("data-connection-state", "online");
+      await expect(field(status, "players")).toContainText("98/100");
+      await expect(field(status, "map")).toHaveText("Foy");
+      await expect(field(status, "map")).toHaveAttribute(
+        "title",
+        "Foy · Warfare · Nacht"
+      );
+      await expect(field(status, "time")).toContainText(/00:5[0-7]:\d{2}/);
+      for (const key of ["players", "map", "time"]) {
+        await expect(field(status, key)).toBeInViewport();
+        expect(
+          await field(status, key).evaluate(
+            (el) => el.scrollWidth <= el.clientWidth + 1
+          )
+        ).toBe(true);
+      }
+      await expectNoHorizontalPageOverflow(page);
+      return;
+    }
     const toolbar = page.getByTestId("wardogs-toolbar");
     const status = toolbar.getByTestId("global-match-status");
     await expect(status).toBeVisible();
@@ -93,22 +115,15 @@ test("marks cached values and freezes stale time", async ({ page }) => {
   await openDemoPage(page, "/", {
     query: { demo_connection: "game_state_stale" },
   });
-  const status = page
-    .getByTestId("wardogs-toolbar")
-    .getByTestId("global-match-status");
+  const status = page.locator("[data-banner]");
   await expect(status).toHaveAttribute("data-connection-state", "partial");
   await expect(field(status, "players")).toContainText("98/100");
-  await expect(field(status, "map")).toContainText("Foy · Warfare · Nacht");
-  await expect(
-    field(status, "map").getByRole("img", { name: "Daten veraltet" })
-  ).toBeVisible();
-  await expect(
-    field(status, "time").getByRole("img", { name: "Daten veraltet" })
-  ).toBeVisible();
-  const time = field(status, "time").locator(".MuiTypography-body2");
-  await expect(time).toHaveText("00:57:07");
+  await expect(field(status, "map")).toContainText("Foy");
+  await expect(status).toContainText(/veraltet/i);
+  const time = field(status, "time");
+  await expect(time).toContainText("00:57:07");
   await page.waitForTimeout(1200);
-  await expect(time).toHaveText("00:57:07");
+  await expect(time).toContainText("00:57:07");
 });
 
 test("does not invent live values while the game server is offline", async ({

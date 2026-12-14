@@ -51,16 +51,24 @@ class UserAppearancePreferenceTests(TestCase):
             {
                 "version": 1,
                 "mode": "dark",
-                "preset": "frontline-gold",
+                "preset": "wardogs",
                 "customAccent": "#c59a4a",
                 "colorVision": "standard",
-                "wardogsStyle": "rose",
+                "wardogsStyle": "amber",
                 "wardogsShortcuts": ["/settings/broadcast-message", "/records/players"],
             },
         )
         self.assertEqual(
             UserAppearancePreference.objects.get().user_id, self.first_user.pk
         )
+
+    def test_saved_vanguard_is_kept(self):
+        UserAppearancePreference.objects.create(
+            user=self.first_user, preferences={"preset": "frontline-gold", "mode": "light"}
+        )
+        saved = self.client.get("/api/get_own_user_appearance").json()["result"]
+        self.assertEqual(saved["preset"], "frontline-gold")
+        self.assertEqual(saved["mode"], "light")
 
     def test_preferences_do_not_leak_between_users(self):
         payload = {
@@ -84,7 +92,7 @@ class UserAppearancePreferenceTests(TestCase):
         other_client.force_login(self.second_user)
         other = other_client.get("/api/get_own_user_appearance")
         self.assertEqual(other.status_code, 200)
-        self.assertEqual(other.json()["result"]["preset"], "frontline-gold")
+        self.assertEqual(other.json()["result"]["preset"], "wardogs")
         self.assertEqual(other.json()["result"]["colorVision"], "standard")
         self.assertEqual(other.json()["result"]["wardogsShortcuts"], ["/settings/broadcast-message", "/records/players"])
 

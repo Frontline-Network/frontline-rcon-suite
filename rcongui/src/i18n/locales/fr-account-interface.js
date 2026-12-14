@@ -10,7 +10,7 @@ export const accountInterfaceFr = {
     colorVision: { title: "Mode de vision des couleurs", standard: "Standard", deuteranopia: "Deutéranopie (déficience du vert)", protanopia: "Protanopie (déficience du rouge)", tritanopia: "Tritanopie (déficience du bleu)", description: "Les couleurs d'état sont adaptées ; les icônes, libellés et contours restent disponibles." },
     preview: { title: "Aperçu en direct", primary: "Action principale", selected: "Sélectionné", info: "Information", success: "Réussite", warning: "Avertissement", error: "Erreur" },
     accessibilityHint: "La couleur seule ne communique jamais un état. L'interface utilise également des icônes, des libellés et des contours de focus visibles.",
-    unsaved: "Modifications non enregistrées", restoreSaved: "Valeurs enregistrées", restoreDefault: "Valeurs Vanguard par défaut", apply: "Appliquer les modifications", saved: "L'apparence a été enregistrée pour votre compte.", savedLocally: "Le serveur était indisponible. L'apparence a été enregistrée temporairement dans ce navigateur.",
+    unsaved: "Modifications non enregistrées", restoreSaved: "Valeurs enregistrées", restoreDefault: "Valeurs Aurora par défaut", apply: "Appliquer les modifications", saved: "L'apparence a été enregistrée pour votre compte.", savedLocally: "Le serveur était indisponible. L'apparence a été enregistrée temporairement dans ce navigateur.",
   },
   themeLoading: { loading: "Chargement de l'apparence…", failed: "Impossible de charger l'apparence", help: "Vérifiez votre connexion et rechargez la page. Vos paramètres enregistrés seront conservés.", reload: "Recharger la page" },
   selection: {

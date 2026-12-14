@@ -613,8 +613,11 @@ function TimelinePagination({
       <Stack
         direction="row"
         alignItems="center"
-        justifyContent="flex-end"
-        spacing={0.25}
+        justifyContent={{ xs: "center", sm: "flex-end" }}
+        flexWrap="wrap"
+        useFlexGap
+        gap={0.25}
+        rowGap={1}
       >
         <IconButton
           size="small"
@@ -658,7 +661,7 @@ function TimelinePagination({
         >
           <KeyboardDoubleArrowRightIcon />
         </IconButton>
-        <FormControl size="small" sx={{ minWidth: 112, ml: 0.5 }}>
+        <FormControl size="small" sx={{ minWidth: 112, ml: { sm: 0.5 }, width: { xs: "100%", sm: "auto" } }}>
           <InputLabel id="game-log-page-size-label">
             {t("records.gameLogs.timeline.perPage")}
           </InputLabel>

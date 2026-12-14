@@ -1470,8 +1470,10 @@ export default function VipRewards() {
           {section !== "journal" && (
             <Box
               sx={{
-                position: "sticky",
-                bottom: 0,
+                position: { xs: changed ? "sticky" : "static", md: "sticky" },
+                bottom: "var(--mobile-action-offset, 0px)",
+                maxHeight: { xs: changed ? "44dvh" : "none", md: "none" },
+                overflowY: { xs: "auto", md: "visible" },
                 zIndex: 5,
                 bgcolor: "background.paper",
                 borderTop: 1,

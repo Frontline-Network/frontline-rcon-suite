@@ -54,21 +54,16 @@ export default function ConfigActionBar({
   metaItems = [],
 }) {
   return (
-    <Box data-theme-surface="panel"
+    <Box
+      data-theme-surface="panel"
       component="footer"
       className="wardogs-action-bar"
+      data-static={!sticky || !mobileSticky || (!dirty && !result) || undefined}
       sx={{
         position: sticky
           ? { xs: mobileSticky ? "sticky" : "static", md: "sticky" }
           : "static",
-        bottom: sticky
-          ? {
-              xs: mobileSticky
-                ? "calc(var(--mobile-bottom-nav-height, 0px) + env(safe-area-inset-bottom))"
-                : "auto",
-              md: 0,
-            }
-          : "auto",
+        bottom: sticky ? "var(--mobile-action-offset, 0px)" : "auto",
         zIndex: (theme) => theme.zIndex.appBar - 1,
         mt: 0,
         mx: { xs: -1, sm: 0 },

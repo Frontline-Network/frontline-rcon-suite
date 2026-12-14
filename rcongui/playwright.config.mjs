@@ -36,6 +36,20 @@ export default defineConfig({
       ],
   use: {
     baseURL,
+    // Existing navigation and visual baselines represent returning
+    // Vanguard users. Fresh-account tests opt out of this saved preference.
+    storageState: {
+      cookies: [],
+      origins: [
+        {
+          origin: new URL(baseURL).origin,
+          localStorage: ["admin", "viewer"].map((role) => ({
+            name: `crcon.demo.appearance.${role}`,
+            value: JSON.stringify({ preset: "frontline-gold", mode: "dark" }),
+          })),
+        },
+      ],
+    },
     locale: "de-DE",
     timezoneId: "Europe/Berlin",
     colorScheme: "dark",

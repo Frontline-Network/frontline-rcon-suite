@@ -183,7 +183,7 @@ function EditorActions({ editor, actions, compact = false }) {
         bgcolor: theme.palette.background.default,
         ...(compact && {
           position: "sticky",
-          bottom: "calc(64px + env(safe-area-inset-bottom))",
+          bottom: "var(--mobile-action-offset, 0px)",
           zIndex: theme.zIndex.appBar,
           boxShadow: theme.shadows[8],
         }),

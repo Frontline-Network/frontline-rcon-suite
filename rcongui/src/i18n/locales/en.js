@@ -5,6 +5,31 @@ import { sharedOperationsEn } from "./shared-operations.js";
 import { operatorMessagesEn } from "./operator-messages.js";
 
 const en = {
+  mobileLive: {
+    sheetHandle: "Expand or collapse player details",
+    table: "Table",
+    filters: "Filters",
+    matchDetails: "Score and balance",
+    axis: "Axis",
+    allies: "Allies",
+    players: "Live players",
+    server: "Server",
+    search: "Search players",
+    tools: "Filters and live view",
+    select: "Select multiple",
+    message: "Write message",
+    watch: "Watch",
+    punish: "Punish",
+    kick: "Kick",
+    ban: "Ban",
+    templates: "Templates",
+    recipient: "Message to {{name}}",
+    findTemplate: "Search templates",
+    editHint: "You can still edit the text.",
+    apply: "Use template",
+    noTemplates: "No templates saved.",
+    moreDetails: "Player details and more actions",
+  },
   logEvents: logEventsEn,
   playerLanguages: playerLanguagesEn,
   themeLoading: {
@@ -6425,7 +6450,7 @@ const enMasterFallback = {
     "accessibilityHint": "Color never communicates state on its own. The interface also uses icons, labels and visible focus outlines.",
     "unsaved": "Unsaved changes",
     "restoreSaved": "Saved values",
-    "restoreDefault": "Vanguard default",
+    "restoreDefault": "Aurora default",
     "apply": "Apply changes",
     "saved": "Appearance was saved for your account.",
     "savedLocally": "The server was unavailable. Appearance was temporarily saved in this browser."

@@ -199,7 +199,7 @@ export default function PlayerLogs() {
           <Grid container spacing={2} sx={{ p: 2 }}>
             {/* Action and Exact Switch */}
             <Grid size={{ xs: 12, sm: 6 }}>
-              <Stack direction="row" alignItems="center" spacing={1}>
+              <Stack direction={{ xs: "column", md: "row" }} alignItems={{ xs: "stretch", md: "center" }} spacing={1}>
                 <Autocomplete
                   openText={t("common.openOptions")}
                   closeText={t("common.closeOptions")}

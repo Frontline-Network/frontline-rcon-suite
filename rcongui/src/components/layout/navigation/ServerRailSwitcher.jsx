@@ -49,7 +49,11 @@ export default function ServerRailSwitcher({
     setAnchorEl(event.currentTarget);
     // Refresh on demand only if the permitted observer is active and stale.
     void queryClient.refetchQueries(
-      { queryKey: [{ queryIdentifier: "get_server_list" }], type: "active", stale: true },
+      {
+        queryKey: [{ queryIdentifier: "get_server_list" }],
+        type: "active",
+        stale: true,
+      },
       { cancelRefetch: false }
     );
   };
@@ -69,8 +73,9 @@ export default function ServerRailSwitcher({
     .join(", ");
   const isStatusTrigger = variant === "status";
 
+  const banner = variant === "banner";
   const trigger =
-    variant === "select" ? (
+    variant === "select" || banner ? (
       <ButtonBase
         id="wardogs-server-switcher-trigger"
         aria-label={triggerLabel}
@@ -80,32 +85,49 @@ export default function ServerRailSwitcher({
         onClick={openMenu}
         sx={{
           width: "100%",
-          minHeight: 42,
+          minHeight: 44,
           px: 1.5,
           gap: 2,
           justifyContent: "space-between",
           border: "1px solid",
           borderColor: "divider",
           borderRadius: "6px",
-          color: "text.primary",
+          ...(banner
+            ? {
+                color: "#fff",
+                bgcolor: "rgba(10,12,16,.48)",
+                borderColor: "#ffffff52",
+                borderRadius: "9px",
+              }
+            : { color: "text.primary" }),
         }}
       >
-        <Box
-          aria-hidden
+        {!banner && (
+          <Box
+            aria-hidden
+            sx={{
+              width: 6,
+              height: 6,
+              borderRadius: "50%",
+              flexShrink: 0,
+              bgcolor:
+                state === CONNECTION_STATE.ONLINE
+                  ? "success.main"
+                  : state === CONNECTION_STATE.OFFLINE
+                  ? "error.main"
+                  : "warning.main",
+            }}
+          />
+        )}
+        <Typography
+          variant="body2"
+          noWrap
           sx={{
-            width: 6,
-            height: 6,
-            borderRadius: "50%",
-            flexShrink: 0,
-            bgcolor:
-              state === CONNECTION_STATE.ONLINE
-                ? "success.main"
-                : state === CONNECTION_STATE.OFFLINE
-                ? "error.main"
-                : "warning.main",
+            flex: 1,
+            textAlign: "left",
+            ...(banner && { fontSize: 16, fontWeight: 600 }),
           }}
-        />
-        <Typography variant="body2" noWrap sx={{ flex: 1, textAlign: "left" }}>
+        >
           {currentName}
         </Typography>
         <KeyboardArrowDownRoundedIcon sx={{ fontSize: 18 }} />
@@ -340,7 +362,7 @@ export default function ServerRailSwitcher({
         anchorEl={anchorEl}
         onClose={() => setAnchorEl(null)}
         anchorOrigin={
-          isStatusTrigger
+          isStatusTrigger || banner
             ? { vertical: "bottom", horizontal: "left" }
             : { vertical: "top", horizontal: "right" }
         }

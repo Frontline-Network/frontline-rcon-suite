@@ -35,6 +35,7 @@ import AddIcon from "@mui/icons-material/Add";
 import PaletteOutlinedIcon from "@mui/icons-material/PaletteOutlined";
 import MenuBookOutlinedIcon from "@mui/icons-material/MenuBookOutlined";
 import { NavLink, useLocation } from "react-router-dom";
+import WardogsToolbar from "../wardogs/WardogsToolbar";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "@/hooks/useAuth";
 import { useUpdateChannel } from "@/hooks/useUpdateChannel";
@@ -63,8 +64,13 @@ export default function WardogsNavigation() {
   const desktop = useMediaQuery("(min-width: 1280px)");
   const wide = useMediaQuery("(min-width: 1920px)");
   const panelWidth = wide ? 344 : 272;
-  const open = useAppStore((state) => state.wardogsDrawerOpen);
-  const setOpen = useAppStore((state) => state.setWardogsDrawerOpen);
+  const open = useAppStore((state) =>
+    desktop ? state.wardogsDrawerOpen : state.mobileMenuOpen
+  );
+  const setOpen = useAppStore((state) =>
+    desktop ? state.setWardogsDrawerOpen : state.setMobileMenuOpen
+  );
+  const closeMobile = useAppStore((state) => state.setMobileMenuOpen);
   const setAppearanceOpen = useAppStore(
     (state) => state.setAppearanceDialogOpen
   );
@@ -125,17 +131,17 @@ export default function WardogsNavigation() {
   }, [currentId]);
 
   useEffect(() => {
-    if (!desktop) setOpen(false);
-  }, [desktop, setOpen]);
+    closeMobile(false);
+  }, [desktop, pathname, closeMobile]);
 
   const panel = (
     <Stack
       data-testid="wardogs-navigation-panel"
       sx={{
-        width: panelWidth,
-        maxWidth: "calc(100vw - 32px)",
-        height: "100%",
-        minHeight: 0,
+        width: railVisible ? panelWidth : "100%",
+        maxWidth: railVisible ? "calc(100vw - 32px)" : "100%",
+        height: desktop ? "100%" : "auto",
+        ...(!desktop && { minHeight: "100%", flexShrink: 0 }),
         bgcolor: "background.paper",
         borderRight: "1px solid",
         borderColor: "divider",
@@ -162,10 +168,21 @@ export default function WardogsNavigation() {
           </IconButton>
         )}
       </Stack>
+      {!railVisible && (
+        <Box sx={{ px: 2 }}>
+          <WardogsToolbar inline />
+        </Box>
+      )}
       <List
         component="nav"
         aria-label={t("navigation.primary")}
-        sx={{ flex: 1, overflowY: "auto", px: 1.5, py: 0, minHeight: 0 }}
+        sx={{
+          flex: desktop ? 1 : "1 0 auto",
+          overflowY: desktop ? "auto" : "visible",
+          px: 1.5,
+          py: 0,
+          minHeight: 0,
+        }}
       >
         {workspaces.map((workspace) => {
           const isExpanded = Boolean(expanded[workspace.id]);
@@ -239,57 +256,65 @@ export default function WardogsNavigation() {
                             {t(section.labelTranslationKey)}
                           </Typography>
                         )}
-                        {section.links.filter((link) => !["/documentation", "/updates"].includes(link.to)).map((link) => (
-                          <Tooltip
-                            key={link.to}
-                            title={
-                              link.locked
-                                ? t("navigation.permissionMissing")
-                                : ""
-                            }
-                            placement="right"
-                          >
-                            <ListItemButton
-                              {...(!link.locked
-                                ? {
-                                    component: NavLink,
-                                    to: link.to,
-                                    end: link.to === "/" || link.to === "/apps",
-                                  }
-                                : {})}
-                              aria-disabled={link.locked || undefined}
-                              aria-current={
-                                currentLink === link.to ? "page" : undefined
+                        {section.links
+                          .filter(
+                            (link) =>
+                              !["/documentation", "/updates"].includes(link.to)
+                          )
+                          .map((link) => (
+                            <Tooltip
+                              key={link.to}
+                              title={
+                                link.locked
+                                  ? t("navigation.permissionMissing")
+                                  : ""
                               }
-                              selected={currentLink === link.to}
-                              onClick={() =>
-                                !link.locked && !desktop && setOpen(false)
-                              }
-                              sx={{
-                                minHeight: 34,
-                                px: 1.25,
-                                py: 0.5,
-                                color: link.locked
-                                  ? "text.disabled"
-                                  : currentLink === link.to
-                                  ? "primary.light"
-                                  : "text.secondary",
-                                cursor: link.locked ? "not-allowed" : "pointer",
-                              }}
+                              placement="right"
                             >
-                              <ListItemText
-                                primary={
-                                  link.translationKey
-                                    ? t(link.translationKey)
-                                    : link.name
+                              <ListItemButton
+                                {...(!link.locked
+                                  ? {
+                                      component: NavLink,
+                                      to: link.to,
+                                      end:
+                                        link.to === "/" || link.to === "/apps",
+                                    }
+                                  : {})}
+                                aria-disabled={link.locked || undefined}
+                                aria-current={
+                                  currentLink === link.to ? "page" : undefined
                                 }
-                              />
-                              {link.locked && (
-                                <LockOutlinedIcon sx={{ fontSize: 14 }} />
-                              )}
-                            </ListItemButton>
-                          </Tooltip>
-                        ))}
+                                selected={currentLink === link.to}
+                                onClick={() =>
+                                  !link.locked && !desktop && setOpen(false)
+                                }
+                                sx={{
+                                  minHeight: 34,
+                                  px: 1.25,
+                                  py: 0.5,
+                                  color: link.locked
+                                    ? "text.disabled"
+                                    : currentLink === link.to
+                                    ? "primary.light"
+                                    : "text.secondary",
+                                  cursor: link.locked
+                                    ? "not-allowed"
+                                    : "pointer",
+                                }}
+                              >
+                                <ListItemText
+                                  primary={
+                                    link.translationKey
+                                      ? t(link.translationKey)
+                                      : link.name
+                                  }
+                                />
+                                {link.locked && (
+                                  <LockOutlinedIcon sx={{ fontSize: 14 }} />
+                                )}
+                              </ListItemButton>
+                            </Tooltip>
+                          ))}
                       </Box>
                     ))}
                   </List>
@@ -308,12 +333,28 @@ export default function WardogsNavigation() {
           borderColor: "divider",
         }}
       >
-        <ListItemButton component={NavLink} to="/updates" selected={pathname === "/updates"} onClick={() => !desktop && setOpen(false)}>
-          <ListItemIcon sx={{ minWidth: 30 }}><Badge color="primary" variant="dot" invisible={!unreadCount}><NewReleasesOutlinedIcon fontSize="small" /></Badge></ListItemIcon>
+        <ListItemButton
+          component={NavLink}
+          to="/updates"
+          selected={pathname === "/updates"}
+          onClick={() => !desktop && setOpen(false)}
+        >
+          <ListItemIcon sx={{ minWidth: 30 }}>
+            <Badge color="primary" variant="dot" invisible={!unreadCount}>
+              <NewReleasesOutlinedIcon fontSize="small" />
+            </Badge>
+          </ListItemIcon>
           <ListItemText primary={t("updates.title")} />
         </ListItemButton>
-        <ListItemButton component={NavLink} to="/documentation" selected={pathname === "/documentation"} onClick={() => !desktop && setOpen(false)}>
-          <ListItemIcon sx={{ minWidth: 30 }}><MenuBookOutlinedIcon fontSize="small" /></ListItemIcon>
+        <ListItemButton
+          component={NavLink}
+          to="/documentation"
+          selected={pathname === "/documentation"}
+          onClick={() => !desktop && setOpen(false)}
+        >
+          <ListItemIcon sx={{ minWidth: 30 }}>
+            <MenuBookOutlinedIcon fontSize="small" />
+          </ListItemIcon>
           <ListItemText primary={t("documentation.title")} />
         </ListItemButton>
         <ListItemButton
@@ -324,7 +365,12 @@ export default function WardogsNavigation() {
           </ListItemIcon>
           <ListItemText primary={t("sidebar.system")} />
         </ListItemButton>
-        <ListItemButton onClick={() => setAppearanceOpen(true)}>
+        <ListItemButton
+          onClick={() => {
+            if (!desktop) setOpen(false);
+            setAppearanceOpen(true);
+          }}
+        >
           <ListItemIcon sx={{ minWidth: 30 }}>
             <PaletteOutlinedIcon fontSize="small" />
           </ListItemIcon>
@@ -447,9 +493,27 @@ export default function WardogsNavigation() {
         open && panel
       ) : (
         <Drawer
+          anchor={railVisible ? "left" : "bottom"}
           open={open}
+          sx={{ pointerEvents: open ? "auto" : "none" }}
           onClose={() => setOpen(false)}
-          ModalProps={{ keepMounted: true }}
+          PaperProps={{
+            id: "mobile-primary-navigation",
+            sx: {
+              ...(!railVisible && {
+                maxHeight: "calc(94dvh - env(safe-area-inset-top))",
+                borderRadius: "24px 24px 0 0",
+                overscrollBehavior: "contain",
+                pr: "env(safe-area-inset-right)",
+              }),
+              pt: railVisible ? "env(safe-area-inset-top)" : 0,
+              pb: "env(safe-area-inset-bottom)",
+              pl: "env(safe-area-inset-left)",
+              "& .MuiListItemButton-root, & .MuiIconButton-root": {
+                minHeight: 44,
+              },
+            },
+          }}
         >
           {panel}
         </Drawer>

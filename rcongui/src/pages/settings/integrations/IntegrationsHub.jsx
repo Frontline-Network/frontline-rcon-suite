@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useRevalidator } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
@@ -9,6 +9,8 @@ import {
   Stack,
   TextField,
   Typography,
+  useMediaQuery,
+  useTheme,
 } from "@mui/material";
 import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircleOutline";
 import ChevronRightIcon from "@mui/icons-material/ChevronRight";
@@ -59,6 +61,13 @@ export default function IntegrationsHub({
   const { permissions } = useAuth();
   const navigate = useNavigate();
   const revalidator = useRevalidator();
+  const theme = useTheme();
+  const compact = useMediaQuery(theme.breakpoints.down("md"));
+  const phone = compact && theme.frontline?.appearance?.preset === "wardogs";
+  const activeHeader = useRef(null);
+  useEffect(() => {
+    if (phone && activeCommand) activeHeader.current?.scrollIntoView({ block: "start" });
+  }, [phone, activeCommand]);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("all");
   const [knownStatuses, setKnownStatuses] = useState({});
@@ -305,6 +314,7 @@ export default function IntegrationsHub({
                         component="button"
                         type="button"
                         data-testid={`integration-module-${module.slug}`}
+                        ref={active ? activeHeader : undefined}
                         aria-expanded={active}
                         onClick={() => openModule(module)}
                         sx={{

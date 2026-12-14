@@ -1,6 +1,12 @@
 import { useMemo } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { BottomNavigation, BottomNavigationAction, Paper } from "@mui/material";
+import {
+  Sensors,
+  ChatBubbleOutline,
+  PeopleOutline,
+  DnsOutlined,
+} from "@mui/icons-material";
 import BoltRoundedIcon from "@mui/icons-material/BoltRounded";
 import ReportProblemRoundedIcon from "@mui/icons-material/ReportProblemRounded";
 import PeopleAltRoundedIcon from "@mui/icons-material/PeopleAltRounded";
@@ -9,6 +15,13 @@ import MoreHorizRoundedIcon from "@mui/icons-material/MoreHorizRounded";
 import { useTranslation } from "react-i18next";
 import { getContextNavigationSurface } from "./navigation/navigation-surfaces";
 import { getMobileNavigationValue } from "./mobile-navigation.mjs";
+
+const AURORA_ICONS = {
+  operations: Sensors,
+  incidents: ChatBubbleOutline,
+  players: PeopleOutline,
+  "server-operations": DnsOutlined,
+};
 
 const NAV_ITEMS = [
   { value: "operations", to: "/views/live", icon: BoltRoundedIcon },
@@ -28,6 +41,7 @@ const NAV_ITEMS = [
  */
 export default function MobileBottomNavigation({
   onOpenMore,
+  aurora = false,
   moreOpen = false,
 }) {
   const { t } = useTranslation();
@@ -54,6 +68,34 @@ export default function MobileBottomNavigation({
         borderTop: `1px solid ${theme.palette.divider}`,
         ...getContextNavigationSurface(theme),
         pb: "env(safe-area-inset-bottom)",
+        pl: "env(safe-area-inset-left)",
+        pr: "env(safe-area-inset-right)",
+        ...(aurora && {
+          "&&": {
+            bgcolor: "background.paper",
+            borderRadius: "14px 14px 0 0",
+            backgroundImage: "none",
+          },
+          "& .MuiSvgIcon-root": { fontSize: 24 },
+          "& .MuiBottomNavigationAction-root.Mui-selected": {
+            color: "primary.main",
+            "&::after": {
+              content: '""',
+              position: "absolute",
+              bottom: 4,
+              height: 3,
+              width: 40,
+              bgcolor: "currentColor",
+              borderRadius: 2,
+            },
+          },
+          "& .MuiBottomNavigationAction-root .MuiBottomNavigationAction-label":
+            {
+              fontSize: "clamp(10px, 3.1vw, 13px)",
+              fontWeight: 500,
+              mt: 0.5,
+            },
+        }),
       })}
     >
       <BottomNavigation
@@ -80,15 +122,24 @@ export default function MobileBottomNavigation({
           "& .Mui-selected": { color: "primary.light" },
         }}
       >
-        {NAV_ITEMS.map(({ value: itemValue, icon: Icon }) => (
-          <BottomNavigationAction
-            key={itemValue}
-            value={itemValue}
-            label={t(`mobileNav.${itemValue}`)}
-            icon={<Icon fontSize="small" />}
-            aria-current={value === itemValue ? "page" : undefined}
-          />
-        ))}
+        {NAV_ITEMS.map(({ value: itemValue, icon }) => {
+          const Icon = aurora ? AURORA_ICONS[itemValue] : icon;
+          const label =
+            aurora && itemValue === "operations"
+              ? "Live"
+              : aurora && itemValue === "server-operations"
+              ? t("mobileLive.server")
+              : t(`mobileNav.${itemValue}`);
+          return (
+            <BottomNavigationAction
+              key={itemValue}
+              value={itemValue}
+              label={label}
+              icon={<Icon fontSize="small" />}
+              aria-current={value === itemValue ? "page" : undefined}
+            />
+          );
+        })}
         <BottomNavigationAction
           value="more"
           label={t("mobileNav.more")}

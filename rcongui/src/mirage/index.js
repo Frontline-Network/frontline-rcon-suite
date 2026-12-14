@@ -186,7 +186,7 @@ export function makeServer({ environment = "development" } = {}) {
   ];
   const update22 = !isVietnamDemo && new URLSearchParams(window.location.search).get('demo_hll_update22') === '1';
   const mapLayers = update22 ? getDemoMapLayers() : isVietnamDemo ? demoVietnamMapLayers : ww2MapLayers;
-  const currentLayer = update22 ? getDemoGameState().current_map : isVietnamDemo ? demoVietnamMapLayers[4] : ww2CurrentLayer;
+  const currentLayer = update22 || isVietnamDemo ? getDemoGameState().current_map : ww2CurrentLayer;
   const nextLayer = isVietnamDemo ? demoVietnamMapLayers[3] : ww2NextLayer;
   const collectPlayers = () => ["axis", "allies"].flatMap((team) => [
     ...(gameState[team].commander ? [gameState[team].commander] : []),
@@ -854,14 +854,21 @@ export function makeServer({ environment = "development" } = {}) {
       });
       this.get("/get_ban", () => ok([]));
       const languageStore = registerPlayerLanguages(this, ok, demoPlayerRecords);
-      this.get("/get_message_templates", () => ok([
-        {
-          id: 1,
-          title: "Regelhinweis",
-          category: "MESSAGE",
-          content: "Bitte beachte die Serverregeln.",
-        },
-      ]));
+      this.get("/get_message_templates", (_schema, request) => {
+        const category = request.queryParams.category || "MESSAGE";
+        const entries = category === "REASON" ? [
+          ["Teamkill", "Wiederholtes absichtliches Teamkilling."],
+          ["Beleidigung", "Beleidigung anderer Spieler im Chat."],
+          ["Regelverstoß", "Wiederholter Verstoß gegen die Serverregeln."],
+        ] : [
+          ["Regelhinweis", "Bitte beachte die Serverregeln."],
+          ["Mikrofonpflicht", "Bitte aktiviere dein Mikrofon."],
+          ["Teamwork", "Spiele bitte im Team und unterstütze deinen Squad."],
+          ["Squad beitreten", "Bitte tritt einem Squad bei."],
+          ["Willkommen", "Willkommen auf dem Server! Viel Spaß!"],
+        ];
+        return ok(entries.map(([title, content], index) => ({ id: index + 1, title, content, category })));
+      });
       this.post("/post_player_comment", (schema, request) => {
         const payload = JSON.parse(request.requestBody || "{}");
         if (!payload.player_id || !payload.comment?.trim()) {
@@ -1082,6 +1089,7 @@ export function makeServer({ environment = "development" } = {}) {
         }] : [] });
       });
       this.get("/get_vip_rewards_progress", () => ok({ total: 0, round: 0, days: {} }));
+      this.get("/get_chat_webhook_diagnostics", () => ok([]));
       this.get("/get_chat_commands_config", () => ok(autoMod(true, true)));
       this.get("/get_rcon_chat_commands_config", () => ok(autoMod(true)));
 
