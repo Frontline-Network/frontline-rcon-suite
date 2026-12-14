@@ -1166,7 +1166,8 @@ class Maps(Base):
 
     player_stats: Mapped[list["PlayerStats"]] = relationship(back_populates="map")
 
-    def to_dict(self, with_stats=False) -> MapsType:
+    def scoreboard_header(self):
+        """Fields shared by the scoreboard list and full round detail."""
         from rcon.round_stats_state import recording_complete
 
         return {
@@ -1185,6 +1186,11 @@ class Maps(Base):
                 if self.result is not None and self.result.get("Allied") is not None
                 else None
             ),
+        }
+
+    def to_dict(self, with_stats=False) -> MapsType:
+        return {
+            **self.scoreboard_header(),
             "game_layout": self.game_layout,
             "cap_flips": self.cap_flips,
             "match_time": self.match_time,

@@ -11,9 +11,12 @@ import {
   EMPTY_CONNECTION_HEALTH,
 } from "@/utils/connectionHealth";
 import { useLocation } from "react-router-dom";
+import { useAuth } from "@/hooks/useAuth";
 import {
+  canDiscoverServers,
   getGameStatePollingInterval,
   getGlobalLiveRosterPollingInterval,
+  peerServerInterval,
   shouldPollLiveRoster,
   shouldPollModeratorPresence,
 } from "@/queries/polling-policy";
@@ -143,6 +146,9 @@ const globalQueries = [
   }),
   queryOptions({
     queryKey: [{ queryIdentifier: "get_server_list" }],
+    staleTime: 30_000,
+    refetchInterval: peerServerInterval,
+    refetchIntervalInBackground: false,
     queryFn:
       import.meta.env.MODE === "fake"
         ? () => Promise.resolve(getDemoServerList())
@@ -167,6 +173,8 @@ const globalQueries = [
 
 export const GlobalState = () => {
   const location = useLocation();
+  const { permissions } = useAuth();
+  const pollPeers = canDiscoverServers(permissions);
   const gameStateRefetchInterval = getGameStatePollingInterval(
     location.pathname
   );
@@ -206,6 +214,13 @@ export const GlobalState = () => {
   const queryResults = useQueries({
     queries: globalQueries.map((query) => {
       const queryIdentifier = query.queryKey?.[0]?.queryIdentifier;
+      if (queryIdentifier === "get_server_list") {
+        return queryOptions({
+          ...query,
+          queryKey: [...query.queryKey, permissions?.user_name],
+          enabled: canQueryGameServer && pollPeers,
+        });
+      }
       const routeAllowsQuery =
         queryIdentifier === "get_team_view"
           ? pollLiveRoster
@@ -250,7 +265,7 @@ export const GlobalState = () => {
       serverState: crconQuery.data ?? null,
       status: statusQuery?.data ?? null,
       gameState: gameStateQuery?.data ?? null,
-      servers: serversQuery?.data ?? [],
+      servers: pollPeers && !serversQuery?.isError ? serversQuery?.data ?? [] : [],
       onlineIngameMods: pollModeratorPresence
         ? ingameModsQuery?.data ?? []
         : [],
@@ -287,6 +302,8 @@ export const GlobalState = () => {
     gameStateQuery?.dataUpdatedAt,
     gameStateQuery?.errorUpdatedAt,
     serversQuery?.data,
+    serversQuery?.isError,
+    pollPeers,
     ingameModsQuery?.data,
     crconModsQuery?.data,
     pollLiveRoster,

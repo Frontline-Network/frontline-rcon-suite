@@ -7,8 +7,10 @@ import {
 } from "../src/utils/connectionHealth.js";
 import {
   GAME_STATE_POLLING,
+  canDiscoverServers,
   getGameStatePollingInterval,
   getGlobalLiveRosterPollingInterval,
+  peerServerInterval,
   shouldPollLiveRoster,
   shouldPollModeratorPresence,
   shouldUseGlobalLiveRosterPolling,
@@ -172,6 +174,15 @@ test.describe("game-state polling policy", () => {
     expect(getGameStatePollingInterval("/settings/general")).toBe(
       GAME_STATE_POLLING.defaultIntervalMs
     );
+  });
+
+  test("restricts peer discovery and backs off healthy cross-server queries", () => {
+    expect(canDiscoverServers(undefined)).toBe(false);
+    expect(canDiscoverServers({ permissions: [{ permission: "can_view_connection_info" }] })).toBe(false);
+    expect(canDiscoverServers({ is_superuser: true })).toBe(true);
+    expect(canDiscoverServers({ permissions: [{ permission: "can_view_other_crcon_servers" }] })).toBe(true);
+    expect(peerServerInterval({ state: { status: "success" } })).toBe(120_000);
+    expect(peerServerInterval({ state: { status: "error" } })).toBe(30_000);
   });
 
   test("loads expensive roster and moderator presence only where visible", () => {
