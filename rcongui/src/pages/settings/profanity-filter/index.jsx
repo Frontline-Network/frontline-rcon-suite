@@ -81,6 +81,15 @@ const ProfanityFilter = () => {
   const [profanities, setProfanities] = useState(serverProfanities);
   const [checked, setChecked] = useState([]);
   const [searched, setSearched] = useState("");
+  const [sample, setSample] = useState("");
+  const matches = useMemo(() => {
+    const text = sample.toLocaleLowerCase();
+    return text
+      ? profanities.filter(
+          (term) => term && text.includes(term.toLocaleLowerCase())
+        )
+      : [];
+  }, [sample, profanities]);
   const [newProfanity, setNewProfanity] = useState("");
   const submit = useSubmit();
   const theme = useTheme();
@@ -189,43 +198,45 @@ const ProfanityFilter = () => {
         subtitle={t("settings.profanity.subtitle")}
       />
 
-      <Box
-        data-theme-surface="panel"
-        component="section"
-        aria-label={t("settings.profanity.summary")}
-        className="wardogs-summary-strip"
-        sx={{
-          display: "grid",
-          gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
-          mb: 1.5,
-          border: "1px solid",
-          borderColor: "divider",
-          bgcolor: "background.paper",
-          "& > *:not(:last-child)": {
-            borderRight: "1px solid",
+      {!phone && (
+        <Box
+          data-theme-surface="panel"
+          component="section"
+          aria-label={t("settings.profanity.summary")}
+          className="wardogs-summary-strip"
+          sx={{
+            display: "grid",
+            gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
+            mb: 1.5,
+            border: "1px solid",
             borderColor: "divider",
-          },
-        }}
-      >
-        <SummaryMetric
-          label={t("settings.profanity.totalTerms")}
-          value={profanities.length}
-        />
-        <SummaryMetric
-          label={t("settings.profanity.selectedTerms")}
-          value={checked.length}
-          tone={checked.length ? "primary.main" : "text.primary"}
-        />
-        <SummaryMetric
-          label={t("settings.profanity.changeStatus")}
-          value={t(
-            hasChanges
-              ? "settings.profanity.unsaved"
-              : "settings.profanity.saved"
-          )}
-          tone={hasChanges ? "warning.main" : "success.main"}
-        />
-      </Box>
+            bgcolor: "background.paper",
+            "& > *:not(:last-child)": {
+              borderRight: "1px solid",
+              borderColor: "divider",
+            },
+          }}
+        >
+          <SummaryMetric
+            label={t("settings.profanity.totalTerms")}
+            value={profanities.length}
+          />
+          <SummaryMetric
+            label={t("settings.profanity.selectedTerms")}
+            value={checked.length}
+            tone={checked.length ? "primary.main" : "text.primary"}
+          />
+          <SummaryMetric
+            label={t("settings.profanity.changeStatus")}
+            value={t(
+              hasChanges
+                ? "settings.profanity.unsaved"
+                : "settings.profanity.saved"
+            )}
+            tone={hasChanges ? "warning.main" : "success.main"}
+          />
+        </Box>
+      )}
 
       <Box
         data-theme-surface="panel"
@@ -247,6 +258,14 @@ const ProfanityFilter = () => {
         >
           {phone && (
             <Box sx={{ py: 1.75 }}>
+              <Box sx={{ mb: 2 }}>
+                <SearchInput
+                  value={searched}
+                  onChange={(event) => setSearched(event.target.value)}
+                  placeholder={t("settings.profanity.search")}
+                  sx={{ width: "100%" }}
+                />
+              </Box>
               <Stack direction="row" gap={1} alignItems="start">
                 <TextField
                   autoComplete="off"
@@ -275,6 +294,31 @@ const ProfanityFilter = () => {
                 </Button>
               </Stack>
             </Box>
+          )}
+          {phone && (
+            <MobileDisclosure label={t("mobileLive.testPhrase")}>
+              <TextField
+                fullWidth
+                multiline
+                minRows={2}
+                maxRows={5}
+                label={t("mobileLive.testPhrase")}
+                value={sample}
+                onChange={(event) => setSample(event.target.value)}
+                helperText={t("mobileLive.localOnly")}
+              />
+              <Box
+                role="status"
+                sx={{
+                  mb: 1,
+                  overflowWrap: "anywhere",
+                  color: matches.length ? "warning.main" : "text.secondary",
+                }}
+              >
+                {sample.trim() &&
+                  (matches.join(" · ") || t("common.noResults"))}
+              </Box>
+            </MobileDisclosure>
           )}
           <MobileDisclosure
             label={
@@ -402,12 +446,14 @@ const ProfanityFilter = () => {
                   })}
                 </Typography>
               </Box>
-              <SearchInput
-                value={searched}
-                onChange={(event) => setSearched(event.target.value)}
-                placeholder={t("settings.profanity.search")}
-                sx={{ width: { xs: "100%", sm: 280 } }}
-              />
+              {!phone && (
+                <SearchInput
+                  value={searched}
+                  onChange={(event) => setSearched(event.target.value)}
+                  placeholder={t("settings.profanity.search")}
+                  sx={{ width: { xs: "100%", sm: 280 } }}
+                />
+              )}
             </Stack>
 
             <Box

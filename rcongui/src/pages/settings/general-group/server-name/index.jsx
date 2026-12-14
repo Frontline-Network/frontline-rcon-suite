@@ -1,3 +1,9 @@
+import useAuroraPhone from "@/hooks/useAuroraPhone";
+import { phonePanel } from "@/components/shared/PhoneControls";
+import { getMapImageSrc } from "@/utils/map-images.mjs";
+import { useGlobalStore } from "@/stores/global-state";
+import RestoreRounded from "@mui/icons-material/RestoreRounded";
+import { Button } from "@mui/material";
 import React, { useState } from "react";
 import { Alert, Box, Stack, TextField, Typography } from "@mui/material";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -14,7 +20,113 @@ import {
   RowStatus,
 } from "../ControlPageLayout";
 
+function NamePreview({ form, saved, error, disabled }) {
+  const { t } = useTranslation();
+  const map = useGlobalStore((s) => s.gameState?.current_map);
+  const image = getMapImageSrc(map);
+  const value = form.watch("serverName");
+  return (
+    <Stack gap={2.25} sx={{ mt: 1.5 }}>
+      <Box>
+        <Stack
+          direction="row"
+          alignItems="center"
+          justifyContent="space-between"
+          sx={{ mb: 1 }}
+        >
+          <Box
+            component="label"
+            htmlFor="mobile-server-name"
+            sx={{ fontWeight: 600 }}
+          >
+            {t("mobileLive.nameNew")}
+          </Box>
+          {form.formState.isDirty && (
+            <Typography color="primary.main" variant="body2">
+              {t("mobileLive.draftLabel")}
+            </Typography>
+          )}
+        </Stack>
+        <TextField
+          id="mobile-server-name"
+          {...form.register("serverName")}
+          disabled={disabled}
+          fullWidth
+          placeholder={t("settings.serverName.placeholder")}
+          error={!!error}
+          helperText={error}
+          inputProps={{ "aria-label": t("settings.serverName.title") }}
+          sx={{
+            "& .MuiOutlinedInput-root": {
+              minHeight: 62,
+              borderRadius: "12px !important",
+            },
+          }}
+        />
+      </Box>
+      <Box>
+        <Typography sx={{ mb: 1, fontWeight: 500 }}>
+          {t("mobileLive.namePreview")}
+        </Typography>
+        <Stack
+          direction="row"
+          gap={1.5}
+          alignItems="center"
+          sx={{ ...phonePanel, p: 1.25 }}
+        >
+          {image && (
+            <Box
+              component="img"
+              src={image}
+              alt=""
+              sx={{
+                width: 80,
+                height: 58,
+                objectFit: "cover",
+                borderRadius: "10px",
+              }}
+            />
+          )}
+          <Box sx={{ minWidth: 0, overflowWrap: "anywhere" }}>
+            <Box
+              data-testid="mobile-name-preview"
+              sx={{ fontSize: 17, fontWeight: 700 }}
+            >
+              {value?.trim() || "—"}
+            </Box>
+            <Typography variant="body2" color="text.secondary">
+              {map?.map?.pretty_name || map?.pretty_name}
+            </Typography>
+          </Box>
+        </Stack>
+      </Box>
+      <Stack gap={0.75} sx={{ ...phonePanel, p: 1.75 }}>
+        <Typography color="text.secondary">
+          {t("mobileLive.namePrevious")}
+        </Typography>
+        <Box sx={{ fontSize: 18, fontWeight: 700, overflowWrap: "anywhere" }}>
+          {saved || "—"}
+        </Box>
+        <Button
+          type="button"
+          variant="outlined"
+          disabled={disabled || !form.formState.isDirty}
+          onClick={() => form.reset({ serverName: saved ?? "" })}
+          startIcon={<RestoreRounded />}
+          sx={{ mt: 1 }}
+        >
+          {t("mobileLive.nameRestore")}
+        </Button>
+      </Stack>
+      <Typography variant="body2" color="text.secondary">
+        {t("mobileLive.nameScope")}
+      </Typography>
+    </Stack>
+  );
+}
+
 function ServerNameSettings() {
+  const phone = useAuroraPhone();
   const { t } = useTranslation();
   const loaderData = useLoaderData();
   const queryClient = useQueryClient();
@@ -115,7 +227,15 @@ function ServerNameSettings() {
         active={active}
         onChange={setActive}
       >
-        {active === "name" && (
+        {active === "name" && phone && (
+          <NamePreview
+            form={nameForm}
+            saved={serverName}
+            error={errors.name}
+            disabled={saving}
+          />
+        )}
+        {active === "name" && !phone && (
           <>
             <ControlSectionHeader
               title={t("settings.serverName.title")}

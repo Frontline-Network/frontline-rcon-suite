@@ -1,3 +1,4 @@
+import { mobilePrimary } from "@/components/shared/AuroraMapHeader";
 import { PhoneSegments } from "@/components/shared/PhoneControls";
 import useAuroraPhone from "@/hooks/useAuroraPhone";
 import MobileSectionPicker from "@/components/shared/MobileSectionPicker";
@@ -7,6 +8,7 @@ import {
   Box,
   Button,
   ButtonBase,
+  IconButton,
   Collapse,
   Dialog,
   DialogActions,
@@ -626,6 +628,16 @@ const VipPageContent = () => {
         eyebrow={t("records.vips.eyebrow")}
         title={t("records.vips.title")}
         subtitle={t("records.vips.subtitle")}
+        mobileAction={
+          phone && (
+            <IconButton
+              aria-label={t("records.vips.importExport")}
+              onClick={() => setTransferOpen(true)}
+            >
+              <ImportExportOutlinedIcon />
+            </IconButton>
+          )
+        }
         actions={headerActions}
       />
 
@@ -638,6 +650,18 @@ const VipPageContent = () => {
             placeholder={t("records.vips.search")}
             inputProps={{ "aria-label": t("records.vips.search") }}
             InputProps={{
+              endAdornment: (
+                <InputAdornment position="end">
+                  <IconButton
+                    aria-label={t("records.vips.filters")}
+                    aria-expanded={mobileFiltersOpen}
+                    color={durationFilter !== "all" ? "primary" : "default"}
+                    onClick={() => setMobileFiltersOpen((open) => !open)}
+                  >
+                    <FilterAltOutlinedIcon />
+                  </IconButton>
+                </InputAdornment>
+              ),
               startAdornment: (
                 <InputAdornment position="start">
                   <SearchOutlinedIcon />
@@ -721,17 +745,18 @@ const VipPageContent = () => {
 
       {isFetching ? <LinearProgress sx={{ height: 2, mb: 0.5 }} /> : null}
 
-      <Button
-        variant="outlined"
-        startIcon={<FilterAltOutlinedIcon />}
-        onClick={() => setMobileFiltersOpen((current) => !current)}
-        sx={{ display: { xs: "inline-flex", md: "none" }, mb: 1 }}
-      >
-        {phone && durationFilter !== "all" && "• "}
-        {mobileFiltersOpen
-          ? t("records.vips.hideFilters")
-          : t("records.vips.showFilters")}
-      </Button>
+      {!phone && (
+        <Button
+          variant="outlined"
+          startIcon={<FilterAltOutlinedIcon />}
+          onClick={() => setMobileFiltersOpen((current) => !current)}
+          sx={{ display: { xs: "inline-flex", md: "none" }, mb: 1 }}
+        >
+          {mobileFiltersOpen
+            ? t("records.vips.hideFilters")
+            : t("records.vips.showFilters")}
+        </Button>
+      )}
       <Collapse in={mobileFiltersOpen} sx={{ display: { md: "none" }, mb: 1 }}>
         {phone && (
           <MobileSectionPicker
@@ -780,6 +805,23 @@ const VipPageContent = () => {
         />
       </Box>
 
+      {phone && (
+        <Box data-phone-footer="" sx={{ mt: "auto" }}>
+          <Button
+            type="button"
+            variant="contained"
+            fullWidth
+            startIcon={<AddOutlinedIcon />}
+            sx={mobilePrimary}
+            onClick={() => {
+              setEditingVip(null);
+              setEditorOpen(true);
+            }}
+          >
+            {t("records.vips.addVip")}
+          </Button>
+        </Box>
+      )}
       <VipEditorDialog
         open={editorOpen}
         initialVip={editingVip}

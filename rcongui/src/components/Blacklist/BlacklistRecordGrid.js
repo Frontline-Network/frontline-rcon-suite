@@ -1,3 +1,4 @@
+import { PhoneRow } from "@/components/shared/PhoneControls";
 import useAuroraPhone from "@/hooks/useAuroraPhone";
 import { Fragment, useEffect, useMemo, useState } from "react";
 import {
@@ -213,6 +214,56 @@ const groupRecords = (records, t, language) => {
 
 const JournalRow = ({ view, expanded, onToggle, onCopyId, onOpenProfile }) => {
   const { t } = useTranslation();
+  if (useAuroraPhone())
+    return (
+      <>
+        <PhoneRow
+          data-blacklist-row=""
+          aria-expanded={expanded}
+          onClick={onToggle}
+          icon={
+            <Avatar
+              src={view.avatar}
+              sx={{ width: 40, height: 40, fontSize: 16 }}
+            >
+              {view.name.slice(0, 1).toUpperCase()}
+            </Avatar>
+          }
+          title={view.name}
+          detail={view.reason || view.blacklistName}
+          end={
+            <Box
+              component="span"
+              sx={{
+                maxWidth: "33%",
+                fontSize: 13,
+                color: view.isExpired ? "text.secondary" : "primary.main",
+                overflowWrap: "anywhere",
+              }}
+            >
+              {view.statusLabel}
+            </Box>
+          }
+          sx={{
+            px: 1,
+            bgcolor: expanded ? "action.selected" : "transparent",
+            "& > svg:last-child": {
+              transform: expanded ? "rotate(90deg)" : "none",
+            },
+          }}
+        />
+        {expanded && (
+          <Stack direction="row" sx={{ gap: 1, p: 1, flexWrap: "wrap" }}>
+            <Button startIcon={<PersonOutlineIcon />} onClick={onOpenProfile}>
+              {t("records.blacklists.openPlayerProfile")}
+            </Button>
+            <Button startIcon={<ContentCopyIcon />} onClick={onCopyId}>
+              {t("records.blacklists.copyPlayerId")}
+            </Button>
+          </Stack>
+        )}
+      </>
+    );
   const statusIcon = view.isExpired ? (
     <BlockIcon fontSize="inherit" />
   ) : view.isPermanent ? (

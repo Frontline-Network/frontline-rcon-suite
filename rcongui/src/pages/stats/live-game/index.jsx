@@ -1,4 +1,4 @@
-import {PhoneMetrics} from "@/components/shared/PhoneControls";
+import { PhoneSegments } from "@/components/shared/PhoneControls";
 import useAuroraPhone from "@/hooks/useAuroraPhone";
 import MobileDisclosure from "@/components/shared/MobileDisclosure";
 import { useEffect, useMemo, useState } from "react";
@@ -295,12 +295,42 @@ export default function LiveGamePage() {
       ? t("stats.liveGame.staleAge", { seconds: Math.round(snapshotAge / 1000) })
       : t("stats.liveGame.liveUpdated");
 
+  const pageSelector = (
+    <FormControl size="small" sx={{ minWidth: 82 }}>
+      <Select
+        value={pageSize}
+        onChange={(event) => setPageSize(Number(event.target.value))}
+        inputProps={{ "aria-label": t("stats.liveGame.pageSize") }}
+        sx={{ minHeight: 42, borderRadius: 0, "& fieldset": { border: 0 } }}
+      >
+        {[17, 25, 50, 100].map((size) => (
+          <MenuItem key={size} value={size}>
+            {t("stats.liveGame.showCount", { count: size })}
+          </MenuItem>
+        ))}
+      </Select>
+    </FormControl>
+  );
+  const teamTabs = phone && (
+    <PhoneSegments
+      label={t("stats.liveGame.title")}
+      value={activeMobileTeam}
+      onChange={setActiveMobileTeam}
+      options={[
+        { value: "allies", label: t("mobileLive.allies") + " " + alliedPlayers.length },
+        { value: "axis", label: t("mobileLive.axis") + " " + axisPlayers.length },
+      ]}
+    />
+  );
   return (
     <Stack className="wardogs-live-statistics" spacing={1.25} sx={{ width: "100%", maxWidth: "none", minWidth: 0, pb: 2 }}>
       <PageHeader
         eyebrow={t("stats.liveGame.eyebrow")}
         title={t("stats.liveGame.title")}
         subtitle={t("stats.liveGame.subtitle")}
+        mobileAction={<IconButton aria-label={t("stats.liveGame.exportCsv")} onClick={() => downloadGame(filteredPlayers)}>
+          <DownloadIcon />
+        </IconButton>}
         actions={
           <Stack direction="row" alignItems="center" gap={0.7}>
             <Box component="span" sx={{ width: 7, height: 7, bgcolor: statsQuery.error ? "error.main" : stale ? "warning.main" : "success.main" }} />
@@ -309,8 +339,53 @@ export default function LiveGamePage() {
         }
       />
 
-      {phone&&<PhoneMetrics items={[[t("mobileLive.allies"),alliedPlayers.length],[t("stats.liveGame.score"),score.allied+" : "+score.axis],[t("mobileLive.axis"),axisPlayers.length]]}/>}
-      <MobileDisclosure label={t("mobileLive.match")+" · "+score.allied+" : "+score.axis} icon={<MapOutlinedIcon color="primary"/>}>
+      <MobileDisclosure
+        label={
+          <Box
+            component="span"
+            sx={{
+              display: "flex",
+              alignItems: "center",
+              flex: 1,
+              minWidth: 0,
+              gap: 1,
+              justifyContent: "space-between",
+              py: 0.75,
+            }}
+          >
+            <Box component="span" sx={{ display: "grid", fontSize: 13, fontWeight: 500 }}>
+              {getLayerLabel(game.current_map)}
+              <Box
+                component="span"
+                sx={{
+                  color: statsQuery.error ? "error.main" : stale ? "warning.main" : "text.secondary",
+                  fontSize: 12,
+                }}
+              >
+                {updatedLabel} · {formatMatchDuration(game.time_remaining)}
+              </Box>
+            </Box>
+            <Box
+              component="span"
+              aria-label={t("stats.liveGame.score")}
+              sx={{
+                whiteSpace: "nowrap",
+                fontWeight: 800,
+                fontSize: 32,
+                lineHeight: 1.2,
+                fontVariantNumeric: "tabular-nums",
+              }}
+            >
+              <Box component="span" color="info.main">
+                {score.allied}
+              </Box>{" "}
+              :{" "}
+              <Box component="span" color="error.main">
+                {score.axis}
+              </Box>
+            </Box>
+          </Box>
+        }>
       <Box data-theme-surface="panel" sx={{ position: "relative", border: "1px solid", borderColor: "divider", bgcolor: "background.paper" }}>
         {(statsQuery.isFetching || gameQuery.isFetching) && <LinearProgress sx={{ position: "absolute", zIndex: 2, inset: "0 0 auto", height: 2 }} />}
         <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr 1fr", md: "1.35fr .8fr .72fr .8fr 1.35fr" } }}>
@@ -322,6 +397,7 @@ export default function LiveGamePage() {
         </Box>
       </Box>
       </MobileDisclosure>
+      {teamTabs}
 
       <Box data-theme-surface="panel"
         sx={{
@@ -333,10 +409,26 @@ export default function LiveGamePage() {
           bgcolor: "background.paper",
         }}
       >
-        <Box sx={{ p: 0.65, borderRight: { lg: "1px solid" }, borderBottom: { xs: "1px solid", lg: 0 }, borderColor: "divider" }}>
-          <DebouncedSearchInput placeholder={t("stats.liveGame.searchPlayer")} initialValue={search} onChange={setSearch} sx={{ width: "100%", maxWidth: "none" }} />
-        </Box>
-        <MobileDisclosure active={Number(filter!=="all")+Number(sortKey!=="kill_death_ratio" || !sortDescending)}>
+        <MobileDisclosure
+          leading={
+            <Box
+              sx={{
+                minWidth: 0,
+                p: phone ? 0 : 0.65,
+                borderRight: { lg: "1px solid" },
+                borderBottom: { xs: "1px solid", lg: 0 },
+                borderColor: "divider",
+              }}
+            >
+              <DebouncedSearchInput
+                placeholder={t("stats.liveGame.searchPlayer")}
+                initialValue={search}
+                onChange={setSearch}
+                sx={{ width: "100%", maxWidth: "none" }}
+              />
+            </Box>
+          }
+          active={Number(filter !== "all") + Number(sortKey !== "kill_death_ratio" || !sortDescending)}>
         <ToggleButtonGroup
           exclusive
           value={filter}
@@ -376,12 +468,13 @@ export default function LiveGamePage() {
             {sortDescending ? <ArrowDownwardIcon sx={{ fontSize: 17 }} /> : <ArrowUpwardIcon sx={{ fontSize: 17 }} />}
           </Button>
         </Stack>
+        {phone && pageSelector}
         </MobileDisclosure>
         <Stack
           direction="row"
           alignItems="stretch"
           flexWrap={phone ? "wrap" : "nowrap"}
-          sx={{ minWidth: 0, overflowX: "auto" }}
+          sx={{ minWidth: 0, overflowX: "auto",display: phone && !selectedRecipients.length ? "none" : "flex" }}
         >
           {(!phone || selectedRecipients.length > 0) && (
             <ActionMenuButton
@@ -406,19 +499,8 @@ export default function LiveGamePage() {
               )}
             />
           )}
-          <Divider orientation="vertical" flexItem />
-          <FormControl size="small" sx={{ minWidth: 82 }}>
-            <Select
-              value={pageSize}
-              onChange={(event) => setPageSize(Number(event.target.value))}
-              inputProps={{ "aria-label": t("stats.liveGame.pageSize") }}
-              sx={{ minHeight: 42, borderRadius: 0, "& fieldset": { border: 0 } }}
-            >
-              {[17, 25, 50, 100].map((size) => (
-                <MenuItem key={size} value={size}>{t("stats.liveGame.showCount", { count: size })}</MenuItem>
-              ))}
-            </Select>
-          </FormControl>
+          {!phone && (<><Divider orientation="vertical" flexItem />
+          {pageSelector}
           <Divider orientation="vertical" flexItem />
           <Button
             startIcon={<DownloadIcon />}
@@ -426,7 +508,7 @@ export default function LiveGamePage() {
             sx={{ minHeight: 42, px: 1.25, borderRadius: 0, whiteSpace: "nowrap" }}
           >
             {t("stats.liveGame.exportCsv")}
-          </Button>
+          </Button></>)}
         </Stack>
       </Box>
 
@@ -440,7 +522,7 @@ export default function LiveGamePage() {
         <LoadingBoard />
       ) : (
         <>
-          {!desktopTeams && (
+          {!desktopTeams && !phone && (
             <ToggleButtonGroup
               exclusive
               fullWidth

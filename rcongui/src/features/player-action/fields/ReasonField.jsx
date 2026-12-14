@@ -12,6 +12,7 @@ export const ReasonField = ({
   setFocus,
   action,
   recipientName,
+  ban = false,
   helperText,
 }) => {
   const { t } = useTranslation();
@@ -79,6 +80,13 @@ export const ReasonField = ({
             <Box sx={{ mb: 1, fontWeight: 500 }}>{t("fields.reason")}</Box>
           )}
           <TemplatePicker
+            reasonTitle={
+              kick
+                ? "mobileLive.kickReasonTitle"
+                : phone && ban
+                ? "mobileLive.banReasonTitle"
+                : undefined
+            }
             {...options}
             id="saved-reasons-select"
             label={t("fields.savedReasons")}

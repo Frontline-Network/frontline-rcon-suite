@@ -718,7 +718,8 @@ const MessagesDetailPage = () => {
             ...(phone && {
               display: "flex",
               flexDirection: "column",
-              minHeight: "calc(100dvh - 295px)",
+              minHeight:
+                "calc(100dvh - 268px - env(safe-area-inset-bottom)) !important",
             }),
             flex: "0 0 auto",
           }}
@@ -786,7 +787,7 @@ const MessagesDetailPage = () => {
             phone={phone}
           />
           {phone && (
-            <Box data-phone-footer="" sx={{ mt: "auto" }}>
+            <Box data-phone-footer="" sx={{ mt: "auto !important" }}>
               <Button
                 variant="contained"
                 sx={mobilePrimary}

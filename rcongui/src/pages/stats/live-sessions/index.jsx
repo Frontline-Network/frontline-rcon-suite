@@ -397,99 +397,105 @@ export default function LiveSessionsPage() {
             </FormControl>
           </Stack>
         )}
-
-        <Stack
-          direction="row"
-          alignItems="stretch"
-          sx={{
-            minWidth: 0,
-            width: "100%",
-            overflowX: "auto",
-            scrollbarWidth: "thin",
-          }}
-        >
-          {phone ? (
-            <Button onClick={() => setShowTable(!showTable)} sx={{ flex: 1 }}>
-              {t(listMode ? "mobileLive.table" : "records.players.listView")}
-            </Button>
-          ) : (
-            <>
-              <SummaryItem
-                label={t("stats.liveSessions.summary.allies")}
-                value={counts.allies}
-                color="info.main"
-              />
-              <Divider orientation="vertical" flexItem />
-              <SummaryItem
-                label={t("stats.liveSessions.summary.axis")}
-                value={counts.axis}
-                color="error.main"
-              />
-            </>
-          )}
-          <Divider orientation="vertical" flexItem />
-          {(!phone || selectedRecipients.length > 0) && (
-            <ActionMenuButton
-              actions={generatePlayerActions({
-                multiAction: true,
-                onlineAction: true,
-              })}
-              recipients={selectedRecipients}
-              renderButton={(props) => (
-                <Button
-                  {...props}
-                  disabled={!selectedRecipients.length}
-                  startIcon={<GroupIcon />}
-                  sx={{ height: "100%", minWidth: 118, borderRadius: 0 }}
-                >
-                  {selectedRecipients.length
-                    ? t("stats.liveSessions.selected", {
-                        count: selectedRecipients.length,
-                      })
-                    : t("stats.liveSessions.noneSelected")}
-                </Button>
-              )}
-            />
-          )}
-          {!listMode && (
-            <>
-              <Divider orientation="vertical" flexItem />
-              <TableColumnSelection
-                table={table}
-                onColumnVisibilityChange={setColumnVisibility}
+        {(!listMode || selectedRecipients.length > 0) && (
+          <Stack
+            direction="row"
+            alignItems="stretch"
+            sx={{
+              minWidth: 0,
+              width: "100%",
+              overflowX: "auto",
+              scrollbarWidth: "thin",
+            }}
+          >
+            {!phone && (
+              <>
+                <SummaryItem
+                  label={t("stats.liveSessions.summary.allies")}
+                  value={counts.allies}
+                  color="info.main"
+                />
+                <Divider orientation="vertical" flexItem />
+                <SummaryItem
+                  label={t("stats.liveSessions.summary.axis")}
+                  value={counts.axis}
+                  color="error.main"
+                />
+              </>
+            )}
+            <Divider orientation="vertical" flexItem />
+            {(!phone || selectedRecipients.length > 0) && (
+              <ActionMenuButton
+                actions={generatePlayerActions({
+                  multiAction: true,
+                  onlineAction: true,
+                })}
+                recipients={selectedRecipients}
                 renderButton={(props) => (
                   <Button
                     {...props}
-                    startIcon={<ViewColumnIcon />}
-                    sx={{ height: "100%", borderRadius: 0, px: 1.25 }}
+                    disabled={!selectedRecipients.length}
+                    startIcon={<GroupIcon />}
+                    sx={{ height: "100%", minWidth: 118, borderRadius: 0 }}
                   >
-                    {t("stats.liveSessions.columns")}
+                    {selectedRecipients.length
+                      ? t("stats.liveSessions.selected", {
+                          count: selectedRecipients.length,
+                        })
+                      : t("stats.liveSessions.noneSelected")}
                   </Button>
                 )}
               />
-              <Divider orientation="vertical" flexItem />
-              <IconButton
-                aria-label={t("stats.liveSessions.tableSettings")}
-                onClick={() => setTableConfigDrawerOpen(true)}
-                sx={{ borderRadius: 0, px: 1.25 }}
-              >
-                <SettingsIcon fontSize="small" />
-              </IconButton>
-            </>
-          )}
-        </Stack>
+            )}
+            {!listMode && (
+              <>
+                <Divider orientation="vertical" flexItem />
+                <TableColumnSelection
+                  table={table}
+                  onColumnVisibilityChange={setColumnVisibility}
+                  renderButton={(props) => (
+                    <Button
+                      {...props}
+                      startIcon={<ViewColumnIcon />}
+                      sx={{ height: "100%", borderRadius: 0, px: 1.25 }}
+                    >
+                      {t("stats.liveSessions.columns")}
+                    </Button>
+                  )}
+                />
+                <Divider orientation="vertical" flexItem />
+                <IconButton
+                  aria-label={t("stats.liveSessions.tableSettings")}
+                  onClick={() => setTableConfigDrawerOpen(true)}
+                  sx={{ borderRadius: 0, px: 1.25 }}
+                >
+                  <SettingsIcon fontSize="small" />
+                </IconButton>
+              </>
+            )}
+          </Stack>
+        )}
       </Box>
-
       {phone ? (
-        <MobileSectionPicker
-          label={t("mobileLive.filters")}
-          value={activeFilter}
-          onSelect={setActiveFilter}
-          options={filterOptions.map(([value, label, count]) => ({
-            value,
-            label: label + " · " + count,
-          }))}
-        />
+        <Stack direction="row" gap={1} alignItems="stretch">
+          <MobileSectionPicker
+            sx={{ flex: 1, minWidth: 0 }}
+            label={t("mobileLive.filters")}
+            value={activeFilter}
+            onSelect={setActiveFilter}
+            options={filterOptions.map(([value, label, count]) => ({
+              value,
+              label: label + " · " + count,
+            }))}
+          />
+          <Button
+            onClick={() => setShowTable(!showTable)}
+            variant="outlined"
+            sx={{ px: 2 }}
+          >
+            {t(listMode ? "mobileLive.table" : "records.players.listView")}
+          </Button>
+        </Stack>
       ) : (
         <Stack
           direction="row"

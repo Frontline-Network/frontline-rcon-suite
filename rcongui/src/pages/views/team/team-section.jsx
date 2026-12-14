@@ -1,7 +1,8 @@
 import useAuroraPhone from "@/hooks/useAuroraPhone";
 import { PhoneRow, phonePanel } from "@/components/shared/PhoneControls";
 import PlayerInitials from "@/components/shared/PlayerInitials";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
+import { Button } from "@mui/material";
 import {
   Box,
   Checkbox,
@@ -158,7 +159,15 @@ const PlayerRowWrapper = ({
                   defaultValue: player.role || t("common.unknown"),
                 })
           }
-          end={balanceRecommendation ? "⚖" : player.level}
+          end={
+            balanceRecommendation ? (
+              "⚖"
+            ) : player.is_vip ? (
+              <StarIcon color="primary" fontSize="small" />
+            ) : (
+              player.level
+            )
+          }
           aria-haspopup="menu"
           aria-expanded={activePlayerActionId === player.player_id}
           onClick={(event) =>
@@ -284,7 +293,11 @@ const SquadRow = ({
   const hasProblem = problemLabels.length > 0;
   if (useAuroraPhone())
     return (
-      <Box sx={expanded ? { ...phonePanel, mb: 1.5 } : undefined}>
+      <Box
+        sx={
+          expanded ? { ...phonePanel, mb: 1.5, px: 0.75, py: 0.5 } : undefined
+        }
+      >
         <Box sx={{ display: "flex", alignItems: "center", px: 0.5 }}>
           <Checkbox
             size="small"
@@ -294,7 +307,7 @@ const SquadRow = ({
             inputProps={{ "aria-label": squad.name }}
           />
           <PhoneRow
-            title={squad.name}
+            title={squad.name.charAt(0).toUpperCase() + squad.name.slice(1)}
             detail={problemLabels.join(" · ") || leader?.name}
             end={
               <Chip
@@ -464,6 +477,8 @@ export const TeamSection = ({
 }) => {
   const { t } = useTranslation();
   const isLobby = team.name === "lobby";
+  const phone = useAuroraPhone();
+  const [selectMode, setSelectMode] = useState(false);
 
   const {
     commander,
@@ -541,6 +556,9 @@ export const TeamSection = ({
     };
   }, [commanderAvailable, filterMode, isLobby, team]);
 
+  const showChecks =
+    selectMode ||
+    visiblePlayers.some((player) => selectedPlayers.has(player.player_id));
   const allSelected =
     visiblePlayers.length > 0 &&
     visiblePlayers.every((player) => selectedPlayers.has(player.player_id));
@@ -589,86 +607,167 @@ export const TeamSection = ({
   };
 
   return (
-    <TeamBox teamName={team.name} data-testid={`team-panel-${team.name}`}>
-      <TeamHeaderRow>
-        <Checkbox
-          size="small"
-          checked={allSelected}
-          indeterminate={partlySelected}
-          onChange={(event) =>
-            onToggleAll(visiblePlayers, event.target.checked)
-          }
-          inputProps={{
-            "aria-label": t("views.team.selectTeam", { name: title }),
+    <TeamBox
+      teamName={team.name}
+      data-testid={`team-panel-${team.name}`}
+      sx={
+        phone
+          ? {
+              "&&": {
+                border: 0,
+                background: "transparent",
+                overflow: "visible",
+              },
+              ...(!showChecks && {
+                "& .MuiCheckbox-root": { display: "none" },
+              }),
+            }
+          : undefined
+      }
+    >
+      {phone ? (
+        <Box
+          sx={{
+            display: "flex",
+            gap: 0.5,
+            alignItems: "center",
+            flexWrap: "wrap",
+            mb: 0.75,
           }}
-        />
-        <Box className="team-title">
-          <Typography
-            variant="h6"
-            component="h2"
+        >
+          {showChecks && (
+            <Checkbox
+              size="small"
+              checked={allSelected}
+              indeterminate={partlySelected}
+              onChange={(event) =>
+                onToggleAll(visiblePlayers, event.target.checked)
+              }
+              inputProps={{
+                "aria-label": t("views.team.selectTeam", { name: title }),
+              }}
+            />
+          )}
+          <Box
             sx={{
-              fontWeight: 800,
-              color:
-                team.name === "allies"
-                  ? "info.light"
-                  : team.name === "axis"
-                  ? "error.light"
-                  : "text.primary",
+              flex: 1,
+              minWidth: 74,
+              fontWeight: 600,
+              fontSize: 14,
+              color: issueCount ? "warning.main" : "text.secondary",
             }}
           >
-            {title}
-          </Typography>
-          <Typography variant="caption" color="text.secondary">
-            {t("views.team.totalPlayers", { count: team.count })}
-          </Typography>
-        </Box>
-        <Box className="team-summary">
-          <Typography variant="caption" className="optional-summary">
-            {t("views.team.squadsCount", { count: renderedSquadCount })}
-          </Typography>
-          <Typography variant="caption" className="optional-summary">
-            Ø {team.avg_level ?? 0}
-          </Typography>
-          <Chip
-            size="small"
-            color={issueCount ? "warning" : "success"}
-            variant="outlined"
-            label={t("views.team.problemsCount", { count: issueCount })}
-          />
-          <Tooltip
-            disableInteractive
-            title={
-              anySquadCollapsed
-                ? t("views.team.expandTeam")
-                : t("views.team.collapseTeam")
-            }
+            {issueCount
+              ? t("views.team.problemsCount", { count: issueCount })
+              : t("views.team.squadsCount", { count: renderedSquadCount })}
+          </Box>
+          <Button
+            type="button"
+            aria-pressed={showChecks}
+            onClick={() => {
+              if (showChecks) onToggleAll(visiblePlayers, false);
+              setSelectMode(!showChecks);
+            }}
           >
-            <IconButton
-              onClick={anySquadCollapsed ? onTeamExpand : onTeamCollapse}
-              aria-label={
-                anySquadCollapsed
-                  ? t("views.team.expandTeamNamed", { name: title })
-                  : t("views.team.collapseTeamNamed", { name: title })
-              }
-              sx={{ minWidth: 44, minHeight: 44 }}
-            >
-              {anySquadCollapsed ? <UnfoldMoreIcon /> : <UnfoldLessIcon />}
-            </IconButton>
-          </Tooltip>
+            {t(showChecks ? "mobileLive.done" : "mobileLive.select")}
+          </Button>
+          <IconButton
+            onClick={anySquadCollapsed ? onTeamExpand : onTeamCollapse}
+            aria-label={t(
+              anySquadCollapsed
+                ? "views.team.expandTeamNamed"
+                : "views.team.collapseTeamNamed",
+              { name: title }
+            )}
+          >
+            {anySquadCollapsed ? <UnfoldMoreIcon /> : <UnfoldLessIcon />}
+          </IconButton>
         </Box>
-      </TeamHeaderRow>
+      ) : (
+        <TeamHeaderRow>
+          <Checkbox
+            size="small"
+            checked={allSelected}
+            indeterminate={partlySelected}
+            onChange={(event) =>
+              onToggleAll(visiblePlayers, event.target.checked)
+            }
+            inputProps={{
+              "aria-label": t("views.team.selectTeam", { name: title }),
+            }}
+          />
+          <Box className="team-title">
+            <Typography
+              variant="h6"
+              component="h2"
+              sx={{
+                fontWeight: 800,
+                color:
+                  team.name === "allies"
+                    ? "info.light"
+                    : team.name === "axis"
+                    ? "error.light"
+                    : "text.primary",
+              }}
+            >
+              {title}
+            </Typography>
+            <Typography variant="caption" color="text.secondary">
+              {t("views.team.totalPlayers", { count: team.count })}
+            </Typography>
+          </Box>
+          <Box className="team-summary">
+            <Typography variant="caption" className="optional-summary">
+              {t("views.team.squadsCount", { count: renderedSquadCount })}
+            </Typography>
+            <Typography variant="caption" className="optional-summary">
+              Ø {team.avg_level ?? 0}
+            </Typography>
+            <Chip
+              size="small"
+              color={issueCount ? "warning" : "success"}
+              variant="outlined"
+              label={t("views.team.problemsCount", { count: issueCount })}
+            />
+            <Tooltip
+              disableInteractive
+              title={
+                anySquadCollapsed
+                  ? t("views.team.expandTeam")
+                  : t("views.team.collapseTeam")
+              }
+            >
+              <IconButton
+                onClick={anySquadCollapsed ? onTeamExpand : onTeamCollapse}
+                aria-label={
+                  anySquadCollapsed
+                    ? t("views.team.expandTeamNamed", { name: title })
+                    : t("views.team.collapseTeamNamed", { name: title })
+                }
+                sx={{ minWidth: 44, minHeight: 44 }}
+              >
+                {anySquadCollapsed ? <UnfoldMoreIcon /> : <UnfoldLessIcon />}
+              </IconButton>
+            </Tooltip>
+          </Box>
+        </TeamHeaderRow>
+      )}
 
       <ScrollContainer>
         <ContentWrapper>
-          <HeaderRow aria-hidden>
-            <Box />
-            <Box>
-              {isLobby ? t("views.table.name") : t("views.team.squadOrPlayer")}
-            </Box>
-            <Box className="leader-cell">{t("views.team.leaderOrRole")}</Box>
-            <Box className="level-cell">{t("views.table.level")}</Box>
-            <Box>{t("views.team.statusOrKd")}</Box>
-          </HeaderRow>
+          {!phone && (
+            <HeaderRow aria-hidden>
+              <Box />
+              <Box>
+                {isLobby
+                  ? t("views.table.name")
+                  : t("views.team.squadOrPlayer")}
+              </Box>
+              <Box className="leader-cell">{t("views.team.leaderOrRole")}</Box>
+              <Box className="level-cell">{t("views.table.level")}</Box>
+              <Box>{t("views.team.statusOrKd")}</Box>
+            </HeaderRow>
+          )}
 
           {!isLobby &&
             (filterMode === "all" || filterMode === "issues") &&

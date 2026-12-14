@@ -1069,6 +1069,22 @@ export function makeServer({ environment = "development" } = {}) {
       });
       this.get("/get_vip_rewards_config", () => ok(vipRewards));
       this.get("/get_end_match_stats_config", () => ok(endMatchStats));
+      // Only the player-count scenario in the demonstration fixture is simulated.
+      this.post("/preview_auto_settings", (_, request) => {
+        const { settings, scenario } = JSON.parse(request.requestBody);
+        const { rules } = JSON.parse(settings);
+        const limit = rules?.[0]?.conditions?.player_count;
+        const supported = rules?.length === 1 && limit &&
+          Object.keys(rules[0].conditions).length === 1 &&
+          Number.isInteger(limit.min) && Number.isInteger(limit.max) &&
+          limit.min <= limit.max && !limit.not;
+        return ok({
+          valid: Boolean(supported),
+          simulation_complete: Boolean(supported),
+          matched_rule_indexes: supported && scenario.player_count >= limit.min &&
+            scenario.player_count <= limit.max ? [0] : [],
+        });
+      });
       this.post("/validate_end_match_stats_config", () => ok(true));
       this.post("/set_end_match_stats_config", (_schema, request) => {
         endMatchStats = JSON.parse(request.requestBody).config;

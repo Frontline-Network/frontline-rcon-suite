@@ -253,3 +253,138 @@ test("rule summary and section menu preserve edits without submitting", async ({
   await leave;
   await expect(value).toHaveValue("28");
 });
+
+test("team selection can be entered and cancelled without opening a player", async ({
+  page,
+}) => {
+  const main = await openDemoPage(page, "/views/team");
+  await button(main, "Mehrere auswählen").tap();
+  const team = main
+    .getByRole("checkbox", { name: "Team Alliierte auswählen" })
+    .first();
+  await team.tap();
+  await expect(team).toBeChecked();
+  await button(main, "Fertig").tap();
+  await expect(team).toBeHidden();
+  await button(main, "Mehrere auswählen").tap();
+  await expect(team).not.toBeChecked();
+});
+
+test("voting tiles toggle the same map in place without saving", async ({
+  page,
+}) => {
+  const main = await openDemoPage(page, "/settings/maps/votemap/whitelist");
+  const map = button(main.getByTestId("votemap-available-maps"), /Kursk/);
+  await expect(map).toHaveAttribute("aria-pressed", "false");
+  await map.tap();
+  await expect(map).toHaveAttribute("aria-pressed", "true");
+  await map.tap();
+  await expect(map).toHaveAttribute("aria-pressed", "false");
+});
+
+test("server name preview restores the saved value", async ({ page }) => {
+  const main = await openDemoPage(page, "/settings/server-name");
+  const name = main.locator("#mobile-server-name");
+  const saved = await name.inputValue();
+  await name.fill("Testserver Sonnenuntergang");
+  await expect(
+    main.getByText("Testserver Sonnenuntergang", { exact: true })
+  ).toBeVisible();
+  await button(main, "Namen wiederherstellen").tap();
+  await expect(name).toHaveValue(saved);
+  await expect(button(main, "Namen wiederherstellen")).toBeDisabled();
+});
+
+test("the word filter tests the local draft without adding the sample", async ({
+  page,
+}) => {
+  const main = await openDemoPage(page, "/settings/profanity-filter");
+  await button(main, "Filter testen").tap();
+  const sample = main.getByRole("textbox", { name: "Filter testen" });
+  await sample.fill("Das ist SPAM-demo.");
+  await expect(
+    main.getByRole("status").filter({ hasText: "spam-demo" })
+  ).toBeVisible();
+  await sample.fill("abc");
+  await expect(
+    main.getByText("Keine Ergebnisse", { exact: true })
+  ).toBeVisible();
+});
+
+test("the rule check respects player thresholds and clears stale results", async ({
+  page,
+}) => {
+  const main = await openDemoPage(page, "/settings/autosettings");
+  const players = main.getByRole("spinbutton", { name: "Spielerzahl" });
+  await players.fill("40");
+  await button(main, "Ablauf prüfen").tap();
+  await expect(main.getByText("Passende Regeln · #1")).toBeVisible();
+  await players.fill("39");
+  await expect(main.getByText("Passende Regeln · #1")).toBeHidden();
+  await button(main, "Ablauf prüfen").tap();
+  await expect(main.getByText("Passende Regeln · 0")).toBeVisible();
+  await players.fill("-1");
+  await expect(button(main, "Ablauf prüfen")).toBeDisabled();
+});
+
+test("log type filters preserve the draft and other selections", async ({
+  page,
+}) => {
+  const main = await openDemoPage(page, "/settings/integrations/log-line");
+  const search = main.getByRole("searchbox", { name: /Ereignistypen/ });
+  await search.fill("connected");
+  const connected = main.getByRole("checkbox", {
+    name: "CONNECTED",
+    exact: true,
+  });
+  await connected.tap();
+  await search.fill("");
+  await expect(connected).toBeChecked();
+  await expect(
+    main.getByRole("checkbox", { name: "CHAT", exact: true })
+  ).toBeChecked();
+  await connected.tap();
+  await expect(connected).not.toBeChecked();
+});
+
+test("the scoreboard preview follows the header switch without publishing", async ({
+  page,
+}) => {
+  const main = await openDemoPage(page, "/settings/integrations/scoreboard");
+  const preview = main.getByTestId("phone-scoreboard-preview");
+  await expect(preview).toContainText("Foy");
+  await main.getByText("Kopfbereich aktiv", { exact: true }).tap();
+  await expect(preview).toBeHidden();
+  await main.getByText("Kopfbereich aktiv", { exact: true }).tap();
+  await expect(preview).toBeVisible();
+});
+
+test("moving a rotation card only changes the draft", async ({ page }) => {
+  const main = await openDemoPage(page, "/settings/maps/rotation");
+  const cards = main.locator("article:visible");
+  const first = cards.filter({ hasText: "Foy" }).first();
+  const down = button(main, "Foy eine Position nach unten verschieben");
+  await expect(down).toBeHidden();
+  await first.locator("button[aria-expanded]").tap();
+  await down.tap();
+  await expect(cards.first()).toContainText("Carentan");
+  await expect(cards.nth(1)).toContainText("Foy");
+});
+
+for (const path of ["/records/game-logs", "/records/audit-logs"]) {
+  test(
+    "compact log filters stay reachable after rotation on " + path,
+    async ({ page }) => {
+      const main = await openDemoPage(page, path);
+      await page.setViewportSize({ width: 320, height: 670 });
+      await button(main, /^Filtern/).tap();
+      const sheet = page.getByRole("dialog", { name: "Filtern" });
+      await expect(sheet).toBeVisible();
+      await page.setViewportSize({ width: 844, height: 390 });
+      await expect(sheet).toBeVisible();
+      await button(sheet, "Schließen").tap();
+      await expect(sheet).toBeHidden();
+      await expectNoHorizontalPageOverflow(page);
+    }
+  );
+}

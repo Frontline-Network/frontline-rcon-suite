@@ -709,6 +709,26 @@ export default function LiveMapPage() {
         <CircularProgress aria-label={t("collecting")} />
       </>
     );
+  const sections = phone ? (
+    <PhoneSegments
+      label={t("title")}
+      value={tab}
+      onChange={setTab}
+      options={[
+        { value: 0, label: t("map") },
+        { value: 1, label: t("details") },
+      ]}
+    />
+  ) : null;
+  const receiving =
+    !capabilities.error &&
+    !live.error &&
+    replay === null &&
+    capabilities.data?.enabled &&
+    current &&
+    !stale &&
+    current.quality?.round_confirmed !== false;
+
   return (
     <Box
       data-testid="live-map-page"
@@ -832,6 +852,16 @@ export default function LiveMapPage() {
         sx={{
           ...panel,
           minHeight: phone ? 32 : 44,
+          ...(phone &&
+            tab === 0 &&
+            receiving && {
+              position: "absolute",
+              clipPath: "inset(50%)",
+              width: 1,
+              height: 1,
+              minHeight: 0,
+              p: 0,
+            }),
           boxSizing: "border-box",
           px: 1.5,
           mb: 1.5,
@@ -871,24 +901,18 @@ export default function LiveMapPage() {
             : t("receiving")}
         </Typography>
       </Box>
-      {phone ? (
-        <PhoneSegments
-          label={t("title")}
-          value={tab}
-          onChange={setTab}
-          options={[
-            { value: 0, label: t("map") },
-            { value: 1, label: t("details") },
-          ]}
-        />
-      ) : (
-        mobile && (
-          <Tabs value={tab} onChange={(_, v) => setTab(v)} variant="fullWidth">
-            <Tab label={t("map")} />
-            <Tab label={t("details")} />
-          </Tabs>
-        )
-      )}
+      {phone
+        ? tab !== 0 && sections
+        : mobile && (
+            <Tabs
+              value={tab}
+              onChange={(_, v) => setTab(v)}
+              variant="fullWidth"
+            >
+              <Tab label={t("map")} />
+              <Tab label={t("details")} />
+            </Tabs>
+          )}
       <Box
         sx={{
           display: "grid",
@@ -904,6 +928,7 @@ export default function LiveMapPage() {
           sx={{ minWidth: 0, display: mobile && tab !== 0 ? "none" : "block" }}
         >
           <MobileDisclosure
+            leading={tab === 0 ? sections : null}
             active={
               [
                 search,

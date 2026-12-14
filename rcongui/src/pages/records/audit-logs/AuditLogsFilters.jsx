@@ -1,3 +1,4 @@
+import useAuroraPhone from "@/hooks/useAuroraPhone";
 import { useEffect, useState } from "react";
 import {
   Autocomplete,
@@ -49,7 +50,9 @@ export default function AuditLogsFilters({
 }) {
   const { t } = useTranslation();
   const navigation = useNavigation();
-  const isMobile = useMediaQuery("(max-width: 599px)");
+  const phone = useAuroraPhone();
+  const narrow = useMediaQuery("(max-width: 599px)");
+  const isMobile = narrow || phone;
   const [advancedOpen, setAdvancedOpen] = useState(false);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [formFields, setFormFields] = useState({
@@ -231,15 +234,21 @@ export default function AuditLogsFilters({
 
   return (
     <Form id={formId} method="GET" onSubmit={onSubmit}>
-      <Box data-theme-surface="panel" className="wardogs-filter-panel" sx={shellSx}>
+      <Box
+        data-theme-surface="panel"
+        className="wardogs-filter-panel"
+        sx={shellSx}
+      >
         <Box
           sx={{
             display: "grid",
-            gridTemplateColumns: {
-              xs: "minmax(0, 1fr) auto",
-              sm: "minmax(240px, 1.4fr) minmax(180px, .8fr)",
-              xl: "minmax(300px, 1.5fr) minmax(190px, .8fr) minmax(175px, .7fr) minmax(160px, .65fr) auto auto",
-            },
+            gridTemplateColumns: phone
+              ? "minmax(0,1fr) 46px"
+              : {
+                  xs: "minmax(0, 1fr) auto",
+                  sm: "minmax(240px, 1.4fr) minmax(180px, .8fr)",
+                  xl: "minmax(300px, 1.5fr) minmax(190px, .8fr) minmax(175px, .7fr) minmax(160px, .65fr) auto auto",
+                },
             gap: 1,
             p: 1,
             alignItems: "stretch",
@@ -261,7 +270,26 @@ export default function AuditLogsFilters({
             }}
           />
 
-          {isMobile ? (
+          {phone ? (
+            <IconButton
+              type="button"
+              aria-haspopup="dialog"
+              aria-label={
+                t("records.auditLogs.filter") +
+                (activeFilterCount ? " · " + activeFilterCount : "")
+              }
+              onClick={() => setMobileFiltersOpen(true)}
+              color={activeFilterCount ? "primary" : "default"}
+              sx={{
+                border: "1px solid",
+                borderColor: "divider",
+                borderRadius: "12px !important",
+                minWidth: 46,
+              }}
+            >
+              <TuneIcon />
+            </IconButton>
+          ) : isMobile ? (
             <Button
               type="button"
               variant="outlined"
@@ -309,6 +337,7 @@ export default function AuditLogsFilters({
           useFlexGap
           flexWrap={isMobile ? "nowrap" : "wrap"}
           sx={{
+            display: phone && !activeFilterCount ? "none" : "flex",
             minHeight: 42,
             px: 1,
             py: 0.75,

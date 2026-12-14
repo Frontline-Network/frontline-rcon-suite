@@ -356,158 +356,186 @@ const TeamViewPage = () => {
           )}
         />
       )}
-      <MobileDisclosure label={t("mobileLive.matchDetails")}>
-        <BattleSummary gameData={gameData} teams={summaryTeams} />
-        <AutobalancerCard
-          teams={teams}
-          gameState={gameState}
-          onHighlightPlayers={setAutobalancerHighlights}
-        />
-      </MobileDisclosure>
-
-      <MobileDisclosure>
-        <StickyContainer
-          sx={{
-            position: { xs: "static", md: "sticky" },
-            mx: { xs: 0, md: -2, lg: 0 },
-            mb: 1.5,
-            p: 1,
-            border: "1px solid",
-            borderColor: "divider",
-            borderRadius: 1,
-            backgroundColor: "background.paper",
-            "& .MuiIconButton-root": { minWidth: 44, minHeight: 44 },
-          }}
-        >
-          <Stack
-            direction={{ xs: "column", md: "row" }}
-            spacing={1}
-            alignItems={{ md: "center" }}
-          >
-            <Box sx={{ minWidth: { md: 260 }, flex: 1 }}>
-              <DebouncedSearchInput
-                placeholder={t("views.team.searchPlayer")}
-                initialValue={searchTerm}
-                onChange={setSearchTerm}
-              />
-            </Box>
-            <MobileDisclosure
-              label={t("views.team.roleFilter")}
-              active={
-                [roleFilter, squadFilter, filterMode].filter(
-                  (value) => value !== "all"
-                ).length
+      <Box
+        sx={
+          phone
+            ? {
+                display: "grid",
+                gridTemplateColumns: "minmax(0,1.5fr) minmax(0,1fr)",
+                gap: 1,
+                mt: 1.5,
+                "& > button": { fontSize: 14, px: 1, mb: 0 },
+                "& > div": { gridColumn: "1/-1", order: 1 },
               }
-            >
-              <FormControl size="small" sx={{ minWidth: { md: 170 } }}>
-                <InputLabel id="team-role-filter-label">
-                  {t("views.team.roleFilter")}
-                </InputLabel>
-                <Select
-                  labelId="team-role-filter-label"
-                  value={roleFilter}
-                  label={t("views.team.roleFilter")}
-                  onChange={(event) => setRoleFilter(event.target.value)}
-                >
-                  <MenuItem value="all">{t("views.team.allRoles")}</MenuItem>
-                  {availableRoles.map((role) => (
-                    <MenuItem key={role} value={role}>
-                      {t(`settings.configForms.roles.${role}`, {
-                        defaultValue: role,
-                      })}
-                    </MenuItem>
-                  ))}
-                </Select>
-              </FormControl>
-              <FormControl size="small" sx={{ minWidth: { md: 170 } }}>
-                <InputLabel id="team-squad-filter-label">
-                  {t("views.team.squadFilter")}
-                </InputLabel>
-                <Select
-                  labelId="team-squad-filter-label"
-                  value={squadFilter}
-                  label={t("views.team.squadFilter")}
-                  onChange={(event) => setSquadFilter(event.target.value)}
-                >
-                  <MenuItem value="all">{t("views.team.allSquads")}</MenuItem>
-                  {availableSquads.map((squad) => (
-                    <MenuItem key={squad} value={squad}>
-                      {squad === UNASSIGNED ? t("views.team.noPlatoon") : squad}
-                    </MenuItem>
-                  ))}
-                </Select>
-              </FormControl>
-              <FormControl size="small" sx={{ minWidth: { md: 170 } }}>
-                <InputLabel id="team-status-filter-label">
-                  {t("views.team.statusFilter")}
-                </InputLabel>
-                <Select
-                  labelId="team-status-filter-label"
-                  value={filterMode}
-                  label={t("views.team.statusFilter")}
-                  onChange={(event) => setFilterMode(event.target.value)}
-                >
-                  {FILTERS.map((filter) => (
-                    <MenuItem key={filter} value={filter}>
-                      {t(`views.team.filters.${filter}`)}
-                    </MenuItem>
-                  ))}
-                </Select>
-              </FormControl>
-            </MobileDisclosure>
-            <Divider
-              flexItem
-              orientation="vertical"
-              sx={{ display: { xs: "none", md: "block" } }}
-            />
+            : { display: "contents" }
+        }
+      >
+        <MobileDisclosure label={t("mobileLive.matchDetails")}>
+          <BattleSummary gameData={gameData} teams={summaryTeams} />
+          <AutobalancerCard
+            teams={teams}
+            gameState={gameState}
+            onHighlightPlayers={setAutobalancerHighlights}
+          />
+        </MobileDisclosure>
+
+        <MobileDisclosure
+          active={
+            [
+              !!searchTerm,
+              roleFilter !== "all",
+              squadFilter !== "all",
+              filterMode !== "all",
+            ].filter(Boolean).length
+          }
+        >
+          <StickyContainer
+            sx={{
+              position: { xs: "static", md: "sticky" },
+              mx: { xs: 0, md: -2, lg: 0 },
+              mb: 1.5,
+              p: 1,
+              border: "1px solid",
+              borderColor: "divider",
+              borderRadius: 1,
+              backgroundColor: "background.paper",
+              "& .MuiIconButton-root": { minWidth: 44, minHeight: 44 },
+            }}
+          >
             <Stack
-              direction="row"
-              spacing={0.5}
-              alignItems="center"
-              sx={{ justifyContent: { xs: "space-around", md: "flex-start" } }}
+              direction={{ xs: "column", md: "row" }}
+              spacing={1}
+              alignItems={{ md: "center" }}
             >
-              <MessageAllDialog />
-              <DisbandSquadDialog />
-              <Tooltip disableInteractive title={t("common.selectAll")}>
-                <IconButton
-                  aria-label={t("common.selectAll")}
-                  onClick={selectAllVisible}
-                  sx={{ minWidth: 44, minHeight: 44 }}
-                >
-                  <PlaylistAddCheckIcon />
-                </IconButton>
-              </Tooltip>
-              <Tooltip
-                disableInteractive
-                title={
-                  anySquadCollapsed
-                    ? t("views.team.expandAll")
-                    : t("views.team.collapseAll")
+              <Box sx={{ minWidth: { md: 260 }, flex: 1 }}>
+                <DebouncedSearchInput
+                  placeholder={t("views.team.searchPlayer")}
+                  initialValue={searchTerm}
+                  onChange={setSearchTerm}
+                />
+              </Box>
+              <MobileDisclosure
+                label={t("views.team.roleFilter")}
+                active={
+                  [roleFilter, squadFilter, filterMode].filter(
+                    (value) => value !== "all"
+                  ).length
                 }
               >
-                <IconButton
-                  aria-label={
+                <FormControl size="small" sx={{ minWidth: { md: 170 } }}>
+                  <InputLabel id="team-role-filter-label">
+                    {t("views.team.roleFilter")}
+                  </InputLabel>
+                  <Select
+                    labelId="team-role-filter-label"
+                    value={roleFilter}
+                    label={t("views.team.roleFilter")}
+                    onChange={(event) => setRoleFilter(event.target.value)}
+                  >
+                    <MenuItem value="all">{t("views.team.allRoles")}</MenuItem>
+                    {availableRoles.map((role) => (
+                      <MenuItem key={role} value={role}>
+                        {t(`settings.configForms.roles.${role}`, {
+                          defaultValue: role,
+                        })}
+                      </MenuItem>
+                    ))}
+                  </Select>
+                </FormControl>
+                <FormControl size="small" sx={{ minWidth: { md: 170 } }}>
+                  <InputLabel id="team-squad-filter-label">
+                    {t("views.team.squadFilter")}
+                  </InputLabel>
+                  <Select
+                    labelId="team-squad-filter-label"
+                    value={squadFilter}
+                    label={t("views.team.squadFilter")}
+                    onChange={(event) => setSquadFilter(event.target.value)}
+                  >
+                    <MenuItem value="all">{t("views.team.allSquads")}</MenuItem>
+                    {availableSquads.map((squad) => (
+                      <MenuItem key={squad} value={squad}>
+                        {squad === UNASSIGNED
+                          ? t("views.team.noPlatoon")
+                          : squad}
+                      </MenuItem>
+                    ))}
+                  </Select>
+                </FormControl>
+                <FormControl size="small" sx={{ minWidth: { md: 170 } }}>
+                  <InputLabel id="team-status-filter-label">
+                    {t("views.team.statusFilter")}
+                  </InputLabel>
+                  <Select
+                    labelId="team-status-filter-label"
+                    value={filterMode}
+                    label={t("views.team.statusFilter")}
+                    onChange={(event) => setFilterMode(event.target.value)}
+                  >
+                    {FILTERS.map((filter) => (
+                      <MenuItem key={filter} value={filter}>
+                        {t(`views.team.filters.${filter}`)}
+                      </MenuItem>
+                    ))}
+                  </Select>
+                </FormControl>
+              </MobileDisclosure>
+              <Divider
+                flexItem
+                orientation="vertical"
+                sx={{ display: { xs: "none", md: "block" } }}
+              />
+              <Stack
+                direction="row"
+                spacing={0.5}
+                alignItems="center"
+                sx={{
+                  justifyContent: { xs: "space-around", md: "flex-start" },
+                }}
+              >
+                <MessageAllDialog />
+                <DisbandSquadDialog />
+                <Tooltip disableInteractive title={t("common.selectAll")}>
+                  <IconButton
+                    aria-label={t("common.selectAll")}
+                    onClick={selectAllVisible}
+                    sx={{ minWidth: 44, minHeight: 44 }}
+                  >
+                    <PlaylistAddCheckIcon />
+                  </IconButton>
+                </Tooltip>
+                <Tooltip
+                  disableInteractive
+                  title={
                     anySquadCollapsed
                       ? t("views.team.expandAll")
                       : t("views.team.collapseAll")
                   }
-                  onClick={() => setAllCollapsed(!anySquadCollapsed)}
-                  sx={{ minWidth: 44, minHeight: 44 }}
                 >
-                  {anySquadCollapsed ? (
-                    <UnfoldMoreDoubleIcon />
-                  ) : (
-                    <UnfoldLessDoubleIcon />
-                  )}
-                </IconButton>
-              </Tooltip>
+                  <IconButton
+                    aria-label={
+                      anySquadCollapsed
+                        ? t("views.team.expandAll")
+                        : t("views.team.collapseAll")
+                    }
+                    onClick={() => setAllCollapsed(!anySquadCollapsed)}
+                    sx={{ minWidth: 44, minHeight: 44 }}
+                  >
+                    {anySquadCollapsed ? (
+                      <UnfoldMoreDoubleIcon />
+                    ) : (
+                      <UnfoldLessDoubleIcon />
+                    )}
+                  </IconButton>
+                </Tooltip>
+              </Stack>
             </Stack>
-          </Stack>
-          <Box sx={{ height: 2, mx: -1, mb: -1, mt: 0.75 }}>
-            {isFetching && <LinearProgress sx={{ height: 2 }} />}
-          </Box>
-        </StickyContainer>
-      </MobileDisclosure>
+            <Box sx={{ height: 2, mx: -1, mb: -1, mt: 0.75 }}>
+              {isFetching && <LinearProgress sx={{ height: 2 }} />}
+            </Box>
+          </StickyContainer>
+        </MobileDisclosure>
+      </Box>
 
       {singlePanel && !phone && (
         <Tabs

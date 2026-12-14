@@ -1,6 +1,4 @@
-import { PhoneSegments } from "@/components/shared/PhoneControls";
 import useAuroraPhone from "@/hooks/useAuroraPhone";
-import MobileDisclosure from "@/components/shared/MobileDisclosure";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -192,7 +190,7 @@ const BlacklistRecords = () => {
         eyebrow={t("records.blacklists.eyebrow")}
         title={t("records.blacklists.title")}
         subtitle={t("records.blacklists.subtitle")}
-        actions={headerActions}
+        actions={phone ? null : headerActions}
       />
 
       <Box
@@ -208,47 +206,12 @@ const BlacklistRecords = () => {
           minWidth: 0,
         }}
       >
-        {phone && (
-          <PhoneSegments
-            label={t("records.vips.status")}
-            value={
-              searchQuery.expired_only
-                ? "expired"
-                : searchQuery.exclude_expired
-                ? "active"
-                : "all"
-            }
-            onChange={(value) =>
-              handleSearch({
-                ...searchQuery,
-                expired_only: value === "expired",
-                exclude_expired: value === "active",
-              })
-            }
-            options={[
-              { value: "all", label: t("common.all") },
-              { value: "active", label: t("records.vips.active") },
-              { value: "expired", label: t("records.vips.expired") },
-            ]}
-          />
-        )}
-        <MobileDisclosure
-          active={
-            [
-              searchQuery.player_id,
-              searchQuery.reason,
-              searchQuery.blacklist_id != null,
-              searchQuery.expired_only || searchQuery.exclude_expired,
-            ].filter(Boolean).length
-          }
-        >
-          <BlacklistRecordsSearch
-            blacklists={blacklists}
-            onSearch={handleSearch}
-            disabled={isLoading || isFetching}
-            totalRecords={totalRecords}
-          />
-        </MobileDisclosure>
+        <BlacklistRecordsSearch
+          blacklists={blacklists}
+          onSearch={handleSearch}
+          disabled={isLoading || isFetching}
+          totalRecords={totalRecords}
+        />
 
         <Box sx={{ minWidth: 0 }}>
           {isFetching && !isLoading ? <LinearProgress sx={{ mb: 1 }} /> : null}
@@ -302,6 +265,7 @@ const BlacklistRecords = () => {
           </Stack>
         </Box>
       </Box>
+      {phone && <Box data-phone-footer="">{headerActions}</Box>}
     </Stack>
   );
 };

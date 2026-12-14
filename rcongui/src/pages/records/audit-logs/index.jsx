@@ -249,7 +249,12 @@ export default function AuditLogsPage() {
           value={status}
           options={["all", "failed", "success"].map((value) => ({
             value,
-            label: t("records.auditLogs.statuses." + value),
+            label:
+              value === "all"
+                ? t("common.all")
+                : value === "failed"
+                ? t("common.error")
+                : t("common.success"),
           }))}
           onChange={setStatus}
         />

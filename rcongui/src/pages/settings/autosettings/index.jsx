@@ -1,6 +1,7 @@
 import MobileDisclosure from "@/components/shared/MobileDisclosure";
-import { phonePanel } from "@/components/shared/PhoneControls";
-import { SettingsOutlined } from "@mui/icons-material";
+import PhoneRules from "./PhoneRules";
+import { HelpOutline } from "@mui/icons-material";
+import { IconButton } from "@mui/material";
 import Padlock from "@/components/shared/Padlock";
 import SplitButton from "@/components/shared/SplitButton";
 import ConfirmButton from "@/components/shared/ConfirmButton";
@@ -45,7 +46,20 @@ export const loader = async () => {
   if (isFakeMode()) {
     return defer({
       service: { name: "auto_settings", statename: "RUNNING" },
-      autosettings: { version: 1, enabled: true, rules: [] },
+      autosettings: {
+        always_apply_defaults: false,
+        can_invoke_multiple_rules: false,
+        defaults: {},
+        rules: [
+          {
+            conditions: { player_count: { min: 40, max: 100 } },
+            commands: {
+              set_team_switch_cooldown: { minutes: 15 },
+              set_welcome_message: { message: "Welcome!" },
+            },
+          },
+        ],
+      },
       templates: Promise.resolve([]),
     });
   }
@@ -125,15 +139,6 @@ const Autosettings = () => {
   const compact = useMediaQuery(theme.breakpoints.down("md"));
   const phone = compact && theme.frontline?.appearance?.preset === "wardogs";
 
-  let mobileRules = null;
-  if (phone && editorContent) {
-    try {
-      const parsed = JSON.parse(editorContent);
-      if (Array.isArray(parsed?.rules)) mobileRules = parsed.rules;
-    } catch {
-      /* Keep the editable draft visible during incomplete JSON input. */
-    }
-  }
   const handleApplyClick = (intent) => () => {
     setSubmitting(true);
     const formData = new FormData();
@@ -225,11 +230,23 @@ const Autosettings = () => {
         eyebrow={t("settings.autosettings.eyebrow")}
         title={t("settings.autosettings.title")}
         subtitle={t("settings.autosettings.subtitle")}
+        mobileAction={
+          <IconButton
+            href="https://github.com/MarechJ/hll_rcon_tool/wiki/User-Guide-%E2%80%90-Main-interface-%E2%80%90-Settings-%E2%80%90-Autosettings"
+            aria-label={t("settings.autosettings.readDocs")}
+          >
+            <HelpOutline />
+          </IconButton>
+        }
       />
       <Stack
         component={Paper}
         sx={{ p: { xs: 1.25, md: 1 }, mb: { xs: 0, md: 1 } }}
-        direction={{ xs: "column", sm: phone ? "row" : "column", md: "row" }}
+        direction={{
+          xs: phone ? "row" : "column",
+          sm: phone ? "row" : "column",
+          md: "row",
+        }}
         justifyContent={"space-between"}
         gap={1}
       >
@@ -241,15 +258,17 @@ const Autosettings = () => {
           handleChange={handleToggleService}
         />
         <Stack direction={{ xs: "column", md: "row" }} gap={1}>
-          <Button
-            variant={compact ? "outlined" : "contained"}
-            color="secondary"
-            href="https://github.com/MarechJ/hll_rcon_tool/wiki/User-Guide-%E2%80%90-Main-interface-%E2%80%90-Settings-%E2%80%90-Autosettings"
-            component={"a"}
-            sx={{ minHeight: 44 }}
-          >
-            {t("settings.autosettings.readDocs")}
-          </Button>
+          {!phone && (
+            <Button
+              variant={compact ? "outlined" : "contained"}
+              color="secondary"
+              href="https://github.com/MarechJ/hll_rcon_tool/wiki/User-Guide-%E2%80%90-Main-interface-%E2%80%90-Settings-%E2%80%90-Autosettings"
+              component={"a"}
+              sx={{ minHeight: 44 }}
+            >
+              {t("settings.autosettings.readDocs")}
+            </Button>
+          )}
           {!compact ? (
             <SplitButton
               disabled={submitting}
@@ -281,10 +300,11 @@ const Autosettings = () => {
       {compact ? templatePicker : null}
       <Box
         component="section"
-        aria-labelledby="autosettings-editor-title"
+        aria-label={phone ? t("settings.autosettings.title") : undefined}
+        aria-labelledby={phone ? undefined : "autosettings-editor-title"}
         sx={{ minWidth: 0 }}
       >
-        {compact ? (
+        {compact && !phone ? (
           <Stack spacing={0.25} sx={{ mb: 0.75 }}>
             <Typography
               id="autosettings-editor-title"
@@ -309,38 +329,11 @@ const Autosettings = () => {
         >
           {phone ? (
             <>
-              {mobileRules && (
-                <Box sx={{ p: 1.5 }}>
-                  <Box sx={{ fontWeight: 700, fontSize: 17, mb: 1 }}>
-                    {t("navigation.contextSections.rules")} ·{" "}
-                    {mobileRules.length}
-                  </Box>
-                  {mobileRules.map((rule, i) => (
-                    <Stack
-                      key={i}
-                      direction="row"
-                      gap={1.5}
-                      alignItems="center"
-                      sx={{ ...phonePanel, p: 1.5, mb: 1 }}
-                    >
-                      <SettingsOutlined color="primary" />
-                      <Box sx={{ fontWeight: 600 }}>
-                        {typeof rule?.name === "string"
-                          ? rule.name
-                          : "#" + (i + 1)}
-                      </Box>
-                      {typeof rule?.enabled === "boolean" && (
-                        <Box sx={{ ml: "auto", fontSize: 14 }}>
-                          {t(
-                            rule.enabled ? "common.enabled" : "common.disabled"
-                          )}
-                        </Box>
-                      )}
-                    </Stack>
-                  ))}
-                </Box>
-              )}
+              <PhoneRules draft={editorContent} />
               <MobileDisclosure label={t("settings.autosettings.editorTitle")}>
+                <Typography color="text.secondary" variant="caption">
+                  {t("settings.autosettings.editorHint")}
+                </Typography>
                 <TextField
                   id="auto-rule-editor"
                   multiline
@@ -350,7 +343,7 @@ const Autosettings = () => {
                   value={editorContent ?? ""}
                   onChange={(event) => setEditorContent(event.target.value)}
                   inputProps={{
-                    "aria-labelledby": "autosettings-editor-title",
+                    "aria-label": t("settings.autosettings.editorTitle"),
                     spellCheck: false,
                     autoCorrect: "off",
                     autoCapitalize: "off",

@@ -184,7 +184,7 @@ const IncidentCard = ({ incident, isSelected, onOpen }) => {
           </>
         }
         sx={
-          isSelected
+          isSelected || incident.status === "new"
             ? { bgcolor: "action.selected", borderRadius: "12px", p: 1.5 }
             : undefined
         }
@@ -693,6 +693,64 @@ export default function IncidentsPage() {
     />
   );
 
+  const summary = (
+    <MobileDisclosure
+      label={
+        (phone ? "" : t("incidents.summary") + " · ") +
+        t("incidents.metrics.open") +
+        " " +
+        activeIncidents.length
+      }
+      icon={<ReportProblemRoundedIcon color="warning" />}
+    >
+      {phone && (
+        <PhoneSegments
+          label={t("incidents.filters")}
+          value={filter}
+          onChange={setFilter}
+          options={["done", "dismissed", "all"].map((value) => ({
+            value,
+            label: filterLabel(value),
+          }))}
+        />
+      )}
+      <Box
+        aria-label={t("incidents.summary")}
+        sx={{
+          display: "grid",
+          gap: 1,
+          gridTemplateColumns: {
+            xs: "repeat(2, minmax(0, 1fr))",
+            sm: "repeat(4, minmax(0, 1fr))",
+          },
+          mb: 2,
+        }}
+      >
+        <MetricCard
+          icon={ReportProblemRoundedIcon}
+          label={t("incidents.metrics.open")}
+          value={activeIncidents.length}
+        />
+        <MetricCard
+          icon={PersonOffRoundedIcon}
+          label={t("incidents.metrics.unassigned")}
+          value={unassigned}
+        />
+        <MetricCard
+          icon={DnsRoundedIcon}
+          label={t("incidents.metrics.servers")}
+          value={affectedServers}
+        />
+        <MetricCard
+          icon={ScheduleRoundedIcon}
+          label={t("incidents.metrics.oldest")}
+          value={
+            oldestOpen ? formatAge(oldestOpen.created_at, i18n.language) : "–"
+          }
+        />
+      </Box>
+    </MobileDisclosure>
+  );
   return (
     <Box component="section" aria-labelledby="incidents-title" sx={{ pb: 2 }}>
       <PageHeader
@@ -728,65 +786,7 @@ export default function IncidentsPage() {
           </Stack>
         }
       />
-
-      <MobileDisclosure
-        label={
-          t("incidents.summary") +
-          " · " +
-          t("incidents.metrics.open") +
-          " " +
-          activeIncidents.length
-        }
-        icon={<ReportProblemRoundedIcon color="warning" />}
-      >
-        {phone && (
-          <PhoneSegments
-            label={t("incidents.filters")}
-            value={filter}
-            onChange={setFilter}
-            options={["done", "dismissed", "all"].map((value) => ({
-              value,
-              label: filterLabel(value),
-            }))}
-          />
-        )}
-        <Box
-          aria-label={t("incidents.summary")}
-          sx={{
-            display: "grid",
-            gap: 1,
-            gridTemplateColumns: {
-              xs: "repeat(2, minmax(0, 1fr))",
-              sm: "repeat(4, minmax(0, 1fr))",
-            },
-            mb: 2,
-          }}
-        >
-          <MetricCard
-            icon={ReportProblemRoundedIcon}
-            label={t("incidents.metrics.open")}
-            value={activeIncidents.length}
-          />
-          <MetricCard
-            icon={PersonOffRoundedIcon}
-            label={t("incidents.metrics.unassigned")}
-            value={unassigned}
-          />
-          <MetricCard
-            icon={DnsRoundedIcon}
-            label={t("incidents.metrics.servers")}
-            value={affectedServers}
-          />
-          <MetricCard
-            icon={ScheduleRoundedIcon}
-            label={t("incidents.metrics.oldest")}
-            value={
-              oldestOpen ? formatAge(oldestOpen.created_at, i18n.language) : "–"
-            }
-          />
-        </Box>
-      </MobileDisclosure>
-
+      {!phone && summary}
       <Box
         sx={{
           display: "grid",
@@ -834,7 +834,7 @@ export default function IncidentsPage() {
               options={[
                 { value: "new", label: filterLabel("new") },
                 { value: "claimed", label: filterLabel("claimed") },
-                { value: "history", label: t("common.all") },
+                { value: "history", label: filterLabel("all") },
               ]}
             />
           ) : isMobile ? (
@@ -887,7 +887,8 @@ export default function IncidentsPage() {
               actionLabel={t("common.retry")}
               onAction={() => query.refetch()}
             />
-          ) : filtered.length === 0 ? (
+          ) : filtered.length === 0 &&
+            !(phone && filter === "new" && counts.claimed) ? (
             <PageState
               kind="empty"
               title={t("incidents.emptyTitle")}
@@ -903,6 +904,26 @@ export default function IncidentsPage() {
                   onOpen={setSelected}
                 />
               ))}
+              {phone && filter === "new" && counts.claimed > 0 && (
+                <>
+                  <Typography
+                    component="h2"
+                    sx={{ pt: 1.25, fontSize: 15, fontWeight: 600 }}
+                  >
+                    {filterLabel("claimed")}
+                  </Typography>
+                  {incidents
+                    .filter((item) => item.status === "claimed")
+                    .map((incident) => (
+                      <IncidentCard
+                        key={incident.id}
+                        incident={incident}
+                        isSelected={detailIncident?.id === incident.id}
+                        onOpen={setSelected}
+                      />
+                    ))}
+                </>
+              )}
             </Stack>
           )}
         </Box>
@@ -917,7 +938,7 @@ export default function IncidentsPage() {
           </Box>
         ) : null}
       </Box>
-
+      {phone && <Box sx={{ mt: 2 }}>{summary}</Box>}
       <Dialog
         fullScreen
         open={isMobile && Boolean(selected)}

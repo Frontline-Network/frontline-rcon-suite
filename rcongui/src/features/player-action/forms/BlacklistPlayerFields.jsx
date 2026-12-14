@@ -134,6 +134,7 @@ export const BlacklistPlayerFormFields = ({
         </Button>
       </Box>
       <ReasonField
+        ban
         recipientName={recipientName}
         control={control}
         errors={errors}

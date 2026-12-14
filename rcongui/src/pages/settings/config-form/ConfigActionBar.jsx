@@ -55,6 +55,12 @@ export default function ConfigActionBar({
   metaItems = [],
 }) {
   const phone = useAuroraPhone();
+  const compactStatus =
+    phone &&
+    stateLabel &&
+    !dirty &&
+    !result &&
+    (stateDescription || metaItems.length > 0);
   return (
     <Box
       data-theme-surface="panel"
@@ -120,56 +126,73 @@ export default function ConfigActionBar({
             </Box>
           )}
           <Box sx={{ minWidth: 0 }}>
-            {dirty && dirtyLabel && (
-              <Typography
-                variant="overline"
-                color="warning.main"
-                data-testid="config-dirty-indicator"
-                sx={{ display: "block", textTransform: "none" }}
-              >
-                {dirtyLabel}
-              </Typography>
-            )}
-            {stateLabel && (
-              <Typography variant="body2" fontWeight={800}>
-                {stateLabel}
-              </Typography>
-            )}
-            {stateDescription && (
-              <Typography variant="caption" color="text.secondary">
-                {stateDescription}
-              </Typography>
-            )}
-            {metaItems.length > 0 && (
-              <Stack
-                direction="row"
-                spacing={1}
-                useFlexGap
-                flexWrap="wrap"
-                sx={{ mt: 0.5 }}
-              >
-                {metaItems.map((item) => (
-                  <Stack
-                    key={item.id || item.label}
-                    direction="row"
-                    spacing={0.5}
-                    alignItems="baseline"
-                    sx={{ minWidth: 0 }}
-                  >
-                    <Typography variant="overline" color="text.secondary">
-                      {item.label}
-                    </Typography>
-                    <Typography
-                      variant="caption"
-                      color={item.color || "text.primary"}
-                      fontWeight={800}
+            <Box component={compactStatus ? "details" : "div"}>
+              {dirty && dirtyLabel && (
+                <Typography
+                  variant="overline"
+                  color="warning.main"
+                  data-testid="config-dirty-indicator"
+                  sx={{ display: "block", textTransform: "none" }}
+                >
+                  {dirtyLabel}
+                </Typography>
+              )}
+              {stateLabel && (
+                <Typography
+                  component={compactStatus ? "summary" : "div"}
+                  variant="body2"
+                  fontWeight={800}
+                  sx={
+                    compactStatus
+                      ? {
+                          cursor: "pointer",
+                          minHeight: 44,
+                          display: "list-item",
+                          listStylePosition: "inside",
+                          lineHeight: "44px",
+                        }
+                      : undefined
+                  }
+                >
+                  {stateLabel}
+                </Typography>
+              )}
+              {stateDescription && (
+                <Typography variant="caption" color="text.secondary">
+                  {stateDescription}
+                </Typography>
+              )}
+              {metaItems.length > 0 && (
+                <Stack
+                  direction="row"
+                  spacing={1}
+                  useFlexGap
+                  flexWrap="wrap"
+                  sx={{ mt: 0.5 }}
+                >
+                  {metaItems.map((item) => (
+                    <Stack
+                      key={item.id || item.label}
+                      direction="row"
+                      spacing={0.5}
+                      alignItems="baseline"
+                      sx={{ minWidth: 0 }}
                     >
-                      {item.value}
-                    </Typography>
-                  </Stack>
-                ))}
-              </Stack>
-            )}
+                      <Typography variant="overline" color="text.secondary">
+                        {item.label}
+                      </Typography>
+                      <Typography
+                        variant="caption"
+                        color={item.color || "text.primary"}
+                        fontWeight={800}
+                      >
+                        {item.value}
+                      </Typography>
+                    </Stack>
+                  ))}
+                </Stack>
+              )}
+            </Box>
             {leading}
           </Box>
         </Stack>

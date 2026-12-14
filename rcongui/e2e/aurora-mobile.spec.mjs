@@ -142,7 +142,7 @@ test.describe("touch", () => {
       );
       await input.fill("Ungesendeter Text");
       await button(page, label).tap();
-      const picker = page.getByRole("dialog", { name: "Vorlagen" });
+      const picker = page.getByRole("dialog", { name: message ? "Vorlagen" : ban ? "Banngrund wählen" : "Kickgrund wählen" });
       await expect(picker).toBeVisible();
       await expect(picker.locator("img").first()).toHaveAttribute(
         "src",
@@ -157,13 +157,13 @@ test.describe("touch", () => {
       await button(picker, "Zurück").tap();
       await expect(input).toHaveValue("Ungesendeter Text");
       await button(page, label).tap();
-      const search = picker.getByPlaceholder("Vorlage suchen");
+      const search = picker.getByPlaceholder(message ? "Vorlage suchen" : "Gründe durchsuchen");
       await search.fill(message ? "aktivier" : "absichtlich");
       await search.press("Enter");
       await choice.tap();
       await expect(choice).toHaveAttribute("aria-pressed", "true");
       expect(await commands(page)).toEqual([]);
-      await button(picker, "Vorlage übernehmen").tap();
+      await button(picker, message ? "Vorlage übernehmen" : "Grund übernehmen").tap();
       await expect(input).toHaveValue(content);
       if (cmd === "kick") {
         await button(page, "Bearbeiten").tap();

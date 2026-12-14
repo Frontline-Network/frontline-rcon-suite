@@ -1,3 +1,4 @@
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import { ButtonBase as LayerButton } from "@mui/material";
 import useAuroraPhone from "@/hooks/useAuroraPhone";
 import MobileDisclosure from "@/components/shared/MobileDisclosure";
@@ -54,12 +55,13 @@ const sameIdSet = (left = [], right = []) =>
   new Set(left).size === new Set(right).size &&
   left.every((id) => right.includes(id));
 
-function MapPoolRow({ mapLayer, action, selected = false }) {
+function MapPoolRow({ mapLayer, action, selected = false, pickable = false }) {
   const { t } = useTranslation();
   const mode = unifiedGamemodeName(mapLayer.game_mode);
   if (useAuroraPhone())
     return (
       <LayerButton
+        aria-pressed={pickable ? selected : undefined}
         type="button"
         aria-label={action.props["aria-label"]}
         onClick={action.props.onClick}
@@ -92,7 +94,15 @@ function MapPoolRow({ mapLayer, action, selected = false }) {
             display: "grid",
           }}
         >
-          {selected ? <CloseIcon /> : <AddIcon />}
+          {selected ? (
+            pickable ? (
+              <CheckCircleIcon color="primary" />
+            ) : (
+              <CloseIcon />
+            )
+          ) : (
+            <AddIcon />
+          )}
         </Box>
         <Box>
           <Box sx={{ fontSize: 17, fontWeight: 700 }}>
@@ -140,37 +150,41 @@ function MapPoolRow({ mapLayer, action, selected = false }) {
 }
 
 function PoolPanel({ title, subtitle, count, children, testId }) {
+  const phone = useAuroraPhone();
   return (
     <Box
       data-theme-surface="panel"
       component="section"
       data-testid={testId}
+      aria-label={phone ? title : undefined}
       sx={{ border: "1px solid", borderColor: "divider", minWidth: 0 }}
     >
-      <Stack
-        direction="row"
-        justifyContent="space-between"
-        alignItems="center"
-        sx={{
-          px: 2,
-          py: 1.5,
-          borderBottom: "1px solid",
-          borderColor: "divider",
-          bgcolor: "background.default",
-        }}
-      >
-        <Box sx={{ minWidth: 0 }}>
-          <Typography component="h2" variant="h6" fontWeight={850}>
-            {title}
+      {!phone && (
+        <Stack
+          direction="row"
+          justifyContent="space-between"
+          alignItems="center"
+          sx={{
+            px: 2,
+            py: 1.5,
+            borderBottom: "1px solid",
+            borderColor: "divider",
+            bgcolor: "background.default",
+          }}
+        >
+          <Box sx={{ minWidth: 0 }}>
+            <Typography component="h2" variant="h6" fontWeight={850}>
+              {title}
+            </Typography>
+            <Typography variant="caption" color="text.secondary">
+              {subtitle}
+            </Typography>
+          </Box>
+          <Typography variant="overline" color="primary.main">
+            {count}
           </Typography>
-          <Typography variant="caption" color="text.secondary">
-            {subtitle}
-          </Typography>
-        </Box>
-        <Typography variant="overline" color="primary.main">
-          {count}
-        </Typography>
-      </Stack>
+        </Stack>
+      )}
       {children}
     </Box>
   );
@@ -244,7 +258,7 @@ export default function VotemapBuilderPage() {
   const availableMaps = useMemo(() => {
     const normalizedSearch = search.trim().toLowerCase();
     return maps.filter((map) => {
-      if (selectedSet.has(map.id)) return false;
+      if (!phone && selectedSet.has(map.id)) return false;
       if (
         normalizedSearch &&
         !`${map.map.pretty_name} ${map.id}`
@@ -259,7 +273,7 @@ export default function VotemapBuilderPage() {
         return false;
       return true;
     });
-  }, [environment, maps, mode, search, selectedSet]);
+  }, [environment, maps, mode, search, selectedSet, phone]);
 
   const invalidMapIds = useMemo(
     () => draftIds.filter((id) => !maps.some((map) => map.id === id)),
@@ -401,9 +415,11 @@ export default function VotemapBuilderPage() {
             }}
           >
             <ToggleButton value="available">
-              {t("maps.votemapWorkbench.availableMaps", {
-                count: availableMaps.length,
-              })}
+              {phone
+                ? t("common.all") + " · " + availableMaps.length
+                : t("maps.votemapWorkbench.availableMaps", {
+                    count: availableMaps.length,
+                  })}
             </ToggleButton>
             <ToggleButton value="pool">
               {t("maps.votemapWorkbench.activePool", {
@@ -445,27 +461,29 @@ export default function VotemapBuilderPage() {
                     gap: 1,
                   }}
                 >
-                  <TextField
-                    value={search}
-                    onChange={(event) => setSearch(event.target.value)}
-                    label={t("maps.votemapWorkbench.searchMaps")}
-                    size="small"
-                    fullWidth
-                    sx={{
-                      gridColumn: "1 / -1",
-                      "& .MuiInputBase-root": { minHeight: 44 },
-                    }}
-                    slotProps={{
-                      input: {
-                        startAdornment: (
-                          <InputAdornment position="start">
-                            <SearchOutlinedIcon fontSize="small" />
-                          </InputAdornment>
-                        ),
-                      },
-                    }}
-                  />
                   <MobileDisclosure
+                    leading={
+                      <TextField
+                        value={search}
+                        onChange={(event) => setSearch(event.target.value)}
+                        label={t("maps.votemapWorkbench.searchMaps")}
+                        size="small"
+                        fullWidth
+                        sx={{
+                          gridColumn: phone ? "auto" : "1 / -1",
+                          "& .MuiInputBase-root": { minHeight: 44 },
+                        }}
+                        slotProps={{
+                          input: {
+                            startAdornment: (
+                              <InputAdornment position="start">
+                                <SearchOutlinedIcon fontSize="small" />
+                              </InputAdornment>
+                            ),
+                          },
+                        }}
+                      />
+                    }
                     active={
                       Number(mode !== "all") + Number(environment !== "all")
                     }
@@ -539,17 +557,28 @@ export default function VotemapBuilderPage() {
                 {availableMaps.length ? (
                   availableMaps.map((mapLayer) => (
                     <MapPoolRow
+                      pickable={phone}
+                      selected={phone && selectedSet.has(mapLayer.id)}
                       key={mapLayer.id}
                       mapLayer={mapLayer}
                       action={
                         <Button
                           variant="text"
                           color="success"
-                          aria-label={t("maps.votemapWorkbench.addMap", {
-                            map: mapLayer.map.pretty_name,
-                          })}
+                          aria-label={t(
+                            phone && selectedSet.has(mapLayer.id)
+                              ? "maps.votemapWorkbench.removeMap"
+                              : "maps.votemapWorkbench.addMap",
+                            {
+                              map: mapLayer.map.pretty_name,
+                            }
+                          )}
                           disabled={isSaving || isResetting}
-                          onClick={() => addMap(mapLayer.id)}
+                          onClick={() =>
+                            phone && selectedSet.has(mapLayer.id)
+                              ? removeMap(mapLayer.id)
+                              : addMap(mapLayer.id)
+                          }
                           startIcon={<AddIcon />}
                           sx={{ minHeight: 44, minWidth: 44 }}
                         >

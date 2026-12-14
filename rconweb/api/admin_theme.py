@@ -50,6 +50,8 @@ def admin_appearance(request):
             "empty": copy("Keine Verwaltungsbereiche verfügbar.", "No administration areas available.", "Aucune section d'administration disponible."),
             "recent": copy("Letzte Änderungen", "Recent changes", "Modifications récentes"),
             "no_recent": copy("Deine Änderungen erscheinen hier, sobald du einen Eintrag bearbeitest.", "Your changes appear here after you edit an entry.", "Vos modifications apparaîtront ici après la modification d'une entrée."),
+            "search": copy("Suchen", "Search", "Rechercher"),
+            "inactive": copy("Inaktiv", "Inactive", "Inactif"),
             "overview": copy("Verwaltungsübersicht", "Administration overview", "Vue d'ensemble de l'administration"),
         },
     }

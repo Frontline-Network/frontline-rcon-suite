@@ -1,3 +1,4 @@
+import { EventTypeList, ScoreboardPreview } from "./PhoneIntegrationFields";
 import useAuroraPhone from "@/hooks/useAuroraPhone";
 import MobileDisclosure from "@/components/shared/MobileDisclosure";
 import { AlternateEmail, LinkOutlined } from "@mui/icons-material";
@@ -512,6 +513,7 @@ function ConfigField({
   schema: inputSchema,
   value,
 }) {
+  const phone = useAuroraPhone();
   const { t, i18n } = useTranslation();
   const workbenchCopy = getIntegrationWorkbenchCopy(i18n.resolvedLanguage);
   const schema = resolveSchema(rootSchema, inputSchema);
@@ -522,6 +524,24 @@ function ConfigField({
     const itemSchema = resolveSchema(rootSchema, schema.items || {});
     const items = Array.isArray(value) ? value : [];
     const itemType = inferType(itemSchema, items[0]);
+    if (
+      phone &&
+      fieldKey === "log_types" &&
+      itemSchema.enum?.length &&
+      [...itemSchema.enum, ...items].every((item) => typeof item === "string")
+    ) {
+      return (
+        <EventTypeList
+          label={label}
+          options={itemSchema.enum}
+          items={items}
+          onChange={onChange}
+          disabled={disabled}
+        />
+      );
+    }
+    const logTargets =
+      phone && fieldKey === "webhooks" && itemSchema.properties?.log_types;
     return (
       <Box sx={{ gridColumn: "1 / -1" }}>
         <Stack
@@ -544,7 +564,9 @@ function ConfigField({
               key={`${fieldKey}-${index}`}
               sx={{
                 display: "grid",
-                gridTemplateColumns: "minmax(0, 1fr) auto",
+                gridTemplateColumns: logTargets
+                  ? "minmax(0,1fr)"
+                  : "minmax(0, 1fr) auto",
                 gap: 1,
                 alignItems: "start",
                 border: "1px solid",
@@ -565,25 +587,38 @@ function ConfigField({
                   }}
                 >
                   {Object.entries(itemSchema.properties || {}).map(
-                    ([childKey, childSchema]) => (
-                      <ConfigField
-                        key={childKey}
-                        disabled={disabled}
-                        fieldKey={childKey}
-                        rootSchema={rootSchema}
-                        schema={childSchema}
-                        value={item?.[childKey]}
-                        path={[...path, index, childKey]}
-                        onChange={(nextValue) => {
-                          const nextItems = [...items];
-                          nextItems[index] = {
-                            ...(nextItems[index] || {}),
-                            [childKey]: nextValue,
-                          };
-                          onChange(nextItems);
-                        }}
-                      />
-                    )
+                    ([childKey, childSchema]) => {
+                      const field = (
+                        <ConfigField
+                          key={childKey}
+                          disabled={disabled}
+                          fieldKey={childKey}
+                          rootSchema={rootSchema}
+                          schema={childSchema}
+                          value={item?.[childKey]}
+                          path={[...path, index, childKey]}
+                          onChange={(nextValue) => {
+                            const nextItems = [...items];
+                            nextItems[index] = {
+                              ...(nextItems[index] || {}),
+                              [childKey]: nextValue,
+                            };
+                            onChange(nextItems);
+                          }}
+                        />
+                      );
+                      return logTargets && childKey === "webhook" ? (
+                        <MobileDisclosure
+                          key={childKey}
+                          label={getFieldLabel(t, childKey, childSchema)}
+                          icon={<LinkOutlined />}
+                        >
+                          {field}
+                        </MobileDisclosure>
+                      ) : (
+                        field
+                      );
+                    }
                   )}
                   {!Object.keys(itemSchema.properties || {}).length && (
                     <KeyValueObjectField
@@ -828,6 +863,9 @@ export default function IntegrationConfigEditor({
         bgcolor: "background.paper",
       }}
     >
+      {phone && command === "scoreboard_config" && (
+        <ScoreboardPreview data={data} />
+      )}
       {sections.map((section, index) => (
         <Box
           component="section"
@@ -902,6 +940,7 @@ export default function IntegrationConfigEditor({
           )}
           <IntegrationSection
             phone={phone}
+            command={command}
             id={section.id}
             title={t(
               "settings.integrations.form.sections." + section.id + ".title"
@@ -947,9 +986,16 @@ export default function IntegrationConfigEditor({
   );
 }
 
-function IntegrationSection({ phone, id, title, count, children }) {
+function IntegrationSection({ phone, command, id, title, count, children }) {
   // A configured destination should not crowd out switches for events or commands.
-  if (phone && (id === "mentions" || id === "destinations")) {
+  if (phone && command === "log_line_webhook_config" && id === "destinations")
+    return children;
+  if (
+    phone &&
+    ((id === "mentions" && count > 0) ||
+      id === "destinations" ||
+      ["mapRotation", "playerStats", "appearance", "advanced"].includes(id))
+  ) {
     return (
       <MobileDisclosure
         label={title}

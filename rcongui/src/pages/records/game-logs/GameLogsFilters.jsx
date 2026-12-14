@@ -352,11 +352,13 @@ export default function GameLogsFilters({
         <Box
           sx={{
             display: "grid",
-            gridTemplateColumns: {
-              xs: "minmax(0, 1fr) auto",
-              sm: "minmax(220px, 1.5fr) minmax(170px, .8fr)",
-              lg: "minmax(260px, 1.4fr) minmax(180px, .8fr) minmax(190px, 1fr) auto auto",
-            },
+            gridTemplateColumns: phone
+              ? "minmax(0,1fr) 46px"
+              : {
+                  xs: "minmax(0, 1fr) auto",
+                  sm: "minmax(220px, 1.5fr) minmax(170px, .8fr)",
+                  lg: "minmax(260px, 1.4fr) minmax(180px, .8fr) minmax(190px, 1fr) auto auto",
+                },
             gap: 1,
             p: 1,
             alignItems: "stretch",
@@ -380,7 +382,26 @@ export default function GameLogsFilters({
             }}
           />
 
-          {isMobile ? (
+          {phone ? (
+            <IconButton
+              type="button"
+              aria-haspopup="dialog"
+              aria-label={
+                t("records.gameLogs.timeline.filter") +
+                (activeFilterCount ? " · " + activeFilterCount : "")
+              }
+              onClick={() => setMobileFiltersOpen(true)}
+              color={activeFilterCount ? "primary" : "default"}
+              sx={{
+                border: "1px solid",
+                borderColor: "divider",
+                borderRadius: "12px !important",
+                minWidth: 46,
+              }}
+            >
+              <TuneIcon />
+            </IconButton>
+          ) : isMobile ? (
             <Button
               type="button"
               variant="outlined"
@@ -423,13 +444,19 @@ export default function GameLogsFilters({
         {isMobile ? (
           <Box sx={{ p: 1, pt: 0, display: "grid", gap: 0.75 }}>
             {phone ? (
-              <>
+              <Box
+                sx={{
+                  display: "grid",
+                  gridTemplateColumns: "minmax(0,1fr) 46px",
+                  gap: 1,
+                }}
+              >
                 <PhoneSegments
                   label={t("records.gameLogs.timeline.eventCategories")}
                   value={category}
                   onChange={onCategoryChange}
                   options={EVENT_CATEGORIES.filter((item) =>
-                    ["all", "chat", "kills", "round"].includes(item.id)
+                    ["all", "chat", "kills"].includes(item.id)
                   ).map((item) => ({
                     value: item.id,
                     label: t(
@@ -438,6 +465,12 @@ export default function GameLogsFilters({
                   }))}
                 />
                 <MobileSectionPicker
+                  compact
+                  sx={{
+                    bgcolor: "background.paper",
+                    border: "1px solid",
+                    borderColor: "divider",
+                  }}
                   label={t("records.gameLogs.timeline.eventCategories")}
                   value={category}
                   onSelect={onCategoryChange}
@@ -451,7 +484,7 @@ export default function GameLogsFilters({
                       (categoryCounts[item.id] || 0),
                   }))}
                 />
-              </>
+              </Box>
             ) : (
               <FormControl size="small" fullWidth>
                 <InputLabel id="game-log-mobile-category-label">
@@ -529,6 +562,7 @@ export default function GameLogsFilters({
           useFlexGap
           flexWrap={isMobile ? "nowrap" : "wrap"}
           sx={{
+            display: phone && !activeFilterCount ? "none" : "flex",
             minHeight: 42,
             px: 1,
             py: 0.75,
@@ -551,6 +585,17 @@ export default function GameLogsFilters({
               `records.gameLogs.timeline.presets.${formFields.time_preset}`
             )}`}
           />
+          {phone && !["all", "chat", "kills"].includes(category) && (
+            <Chip
+              color="primary"
+              label={t(
+                "records.gameLogs.timeline.categories." +
+                  EVENT_CATEGORIES.find((item) => item.id === category)
+                    ?.labelKey
+              )}
+              onDelete={() => onCategoryChange("all")}
+            />
+          )}
           {formFields.action && (
             <Chip
               variant="outlined"

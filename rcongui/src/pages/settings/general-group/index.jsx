@@ -166,12 +166,30 @@ function SettingsPage() {
           ))}
         </Tabs>
       )}
-      <Box sx={{ mt: 1 }}>
+      <Box
+        sx={{
+          mt: 1,
+          ...(phone && {
+            display: "flex",
+            flexDirection: "column",
+            minWidth: 0,
+          }),
+        }}
+      >
         {showAlert && activeTab !== 0 && (
           <Alert
             severity="info"
             onClose={() => setShowAlert(false)}
-            sx={{ mb: 1.5, borderRadius: 0, py: 0.25 }}
+            sx={{
+              mb: 1.5,
+              borderRadius: 0,
+              py: 0.25,
+              ...(phone && {
+                order: 1,
+                mt: 1.75,
+                borderRadius: "12px !important",
+              }),
+            }}
           >
             {t("settings.generalTabs.notice")}
           </Alert>

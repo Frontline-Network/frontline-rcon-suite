@@ -1,3 +1,6 @@
+import MobileDisclosure from "@/components/shared/MobileDisclosure";
+import { useGlobalStore } from "@/stores/global-state";
+import { phonePanel } from "@/components/shared/PhoneControls";
 import useAuroraPhone from "@/hooks/useAuroraPhone";
 import { Link } from "react-router-dom";
 import {
@@ -93,6 +96,7 @@ function WelcomeSummary({ message }) {
 }
 
 function MessageEditor({ message, onMessageChange }) {
+  const phone = useAuroraPhone();
   const { t } = useTranslation();
 
   return (
@@ -122,46 +126,57 @@ function MessageEditor({ message, onMessageChange }) {
           onChange={(event) => onMessageChange(event.target.value)}
           placeholder={t("settings.templates.messageContent")}
           multiline
-          minRows={12}
+          minRows={phone ? 4 : 12}
+          maxRows={phone ? 10 : undefined}
           fullWidth
-          helperText={t(`${ROOT}.editorHint`)}
+          helperText={
+            phone
+              ? message.trim()
+                ? undefined
+                : t(`${ROOT}.disableHint`)
+              : t(`${ROOT}.editorHint`)
+          }
           slotProps={{ htmlInput: { "data-testid": "welcome-message-input" } }}
         />
 
-        <Stack
-          data-theme-surface="panel"
-          spacing={1.5}
-          className="wardogs-writing-guide"
-          sx={{
-            p: 2,
-            border: "1px solid",
-            borderColor: "divider",
-            bgcolor: "background.default",
-          }}
-        >
-          <Typography variant="overline" color="primary.main">
-            {t(`${ROOT}.writingGuideTitle`)}
-          </Typography>
-          {["short", "clear", "lineBreaks"].map((key) => (
-            <Stack
-              key={key}
-              direction="row"
-              spacing={1}
-              alignItems="flex-start"
-            >
-              <CheckCircleOutlineIcon
-                color="success"
-                sx={{ fontSize: 18, mt: 0.15 }}
-              />
-              <Typography variant="body2" color="text.secondary">
-                {t(`${ROOT}.writingGuide.${key}`)}
-              </Typography>
-            </Stack>
-          ))}
-          <Alert severity={message.trim() ? "info" : "warning"}>
-            {t(message.trim() ? `${ROOT}.saveHint` : `${ROOT}.disableHint`)}
-          </Alert>
-        </Stack>
+        {phone && <Preview message={message} />}
+        <MobileDisclosure label={t(`${ROOT}.writingGuideTitle`)}>
+          {" "}
+          <Stack
+            data-theme-surface="panel"
+            spacing={1.5}
+            className="wardogs-writing-guide"
+            sx={{
+              p: 2,
+              border: "1px solid",
+              borderColor: "divider",
+              bgcolor: "background.default",
+            }}
+          >
+            <Typography variant="overline" color="primary.main">
+              {t(`${ROOT}.writingGuideTitle`)}
+            </Typography>
+            {["short", "clear", "lineBreaks"].map((key) => (
+              <Stack
+                key={key}
+                direction="row"
+                spacing={1}
+                alignItems="flex-start"
+              >
+                <CheckCircleOutlineIcon
+                  color="success"
+                  sx={{ fontSize: 18, mt: 0.15 }}
+                />
+                <Typography variant="body2" color="text.secondary">
+                  {t(`${ROOT}.writingGuide.${key}`)}
+                </Typography>
+              </Stack>
+            ))}
+            <Alert severity={message.trim() ? "info" : "warning"}>
+              {t(message.trim() ? `${ROOT}.saveHint` : `${ROOT}.disableHint`)}
+            </Alert>
+          </Stack>
+        </MobileDisclosure>
       </Box>
     </ConfigFormSection>
   );
@@ -170,6 +185,35 @@ function MessageEditor({ message, onMessageChange }) {
 function Preview({ message }) {
   const { t } = useTranslation();
   const active = Boolean(message.trim());
+  const serverName = useGlobalStore((state) => state.serverState?.name);
+  if (useAuroraPhone())
+    return (
+      <Box sx={{ minWidth: 0 }}>
+        <Typography sx={{ fontWeight: 600, mb: 1 }}>
+          {t(`${ROOT}.previewTitle`)}
+        </Typography>
+        <Box sx={{ ...phonePanel, p: 1.75 }}>
+          <Stack
+            direction="row"
+            gap={1}
+            alignItems="center"
+            sx={{ color: "primary.main", fontWeight: 600, fontSize: 14, mb: 1 }}
+          >
+            <MessageOutlinedIcon fontSize="small" />
+            {serverName || t(`${ROOT}.playerJoinLabel`)}
+          </Stack>
+          <Typography
+            sx={{
+              whiteSpace: "pre-wrap",
+              overflowWrap: "anywhere",
+              lineHeight: 1.5,
+            }}
+          >
+            {active ? message : t(`${ROOT}.previewEmpty`)}
+          </Typography>
+        </Box>
+      </Box>
+    );
 
   return (
     <ConfigFormSection
@@ -338,7 +382,6 @@ export default function WelcomeMessageWorkbench({
         <Stack spacing={2}>
           {phone && templatePicker}
           <MessageEditor message={message} onMessageChange={onMessageChange} />
-          {phone && <Preview message={message} />}
         </Stack>
       )}
 

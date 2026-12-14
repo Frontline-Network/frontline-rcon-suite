@@ -75,6 +75,13 @@ Die Smartphone-Ansicht von Aurora gilt unter 900 Pixeln Breite. Die Galerie umfa
 3. In den **Level-Regeln** den Mindestwert ändern, den Abschnitt wechseln und zurückkehren. Den Wechsel zu einer anderen Seite abbrechen. Der Entwurf und die Speicheraktion bleiben sichtbar.
 4. Eine Integration direkt öffnen. Über das Menü zu einer anderen Integration wechseln, ins Querformat drehen und zur ersten Integration zurückkehren.
 
+5. In **Teams** „Mehrere auswählen“ antippen. Ein Team auswählen und die Auswahl mit „Fertig“ aufheben. Das Antippen eines Spielernamens öffnet weiter die Spieleraktionen.
+6. Unter **Rotation** eine Karte aufklappen und um eine Position verschieben. Im **Kartenpool** eine Karte zweimal antippen. Das Häkchen erscheint und verschwindet wieder. Bis zum Speichern bleibt der Serverstand gleich.
+7. Unter **Servername** einen Namen eingeben, die Vorschau prüfen und „Namen wiederherstellen“ wählen. Im **Wortfilter** einen Beispielsatz testen. Die lokale Suche vergleicht enthaltene Begriffe unabhängig von der Großschreibung. Die Erkennung im Spiel kann abweichen.
+8. Unter **Automatische Einstellungen** mit den Demodaten den Ablauf bei 39 und 40 Spielern prüfen. Nur bei 40 greift die Beispielregel. Die produktive Prüfung nutzt `preview_auto_settings`. Bei fehlenden Szenariowerten meldet die Vorschau eine unvollständige Prüfung. Speichern und Starten des Dienstes bleiben separate Aktionen.
+9. Unter **Log-Ereignisse** nach „CONNECTED“ suchen, den Typ auswählen und das Suchfeld leeren. Die Auswahl der übrigen Typen muss erhalten bleiben. Beim **Scoreboard** den Kopfbereich aus- und wieder einschalten. Die lokale Vorschau folgt der Einstellung, ohne eine Nachricht an Discord zu senden.
+10. In der **Administration** nach einem Benutzer suchen. Die Statusauswahl im Ergebnis muss den Suchbegriff erhalten. Das Aufklappen eines Formularabschnitts darf keine Felder zurücksetzen.
+
 ## Prüfung und Grenzen
 
 - Der visuelle Vergleich im internen Browser bei 390 × 844 Pixeln umfasste beide Kartenmotive, Spieleraktionen, Vorlagen und den Kickdialog. Der ausgewählte Grund steht direkt über dem bearbeitbaren Text. Der Hinweis beim Kick erklärt, dass ein erneuter Beitritt möglich bleibt.

@@ -27,6 +27,7 @@ import AuroraMapHeader, {
 import { useVisibleViewport } from "../useVisibleViewport";
 
 function TemplateDialog({
+  reasonTitle,
   label,
   heading,
   templates,
@@ -63,7 +64,10 @@ function TemplateDialog({
       }}
     >
       <Box sx={{ flex: 1, overflowY: "auto", overscrollBehavior: "contain" }}>
-        <AuroraMapHeader title={t("mobileLive.templates")} id={id}>
+        <AuroraMapHeader
+          title={t(reasonTitle || "mobileLive.templates")}
+          id={id}
+        >
           <ButtonBase
             type="button"
             onClick={onClose}
@@ -96,7 +100,9 @@ function TemplateDialog({
             onKeyDown={(event) => {
               if (event.key === "Enter") event.preventDefault();
             }}
-            placeholder={t("mobileLive.findTemplate")}
+            placeholder={t(
+              reasonTitle ? "mobileLive.findReason" : "mobileLive.findTemplate"
+            )}
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             onClear={search ? () => setSearch("") : undefined}
@@ -200,7 +206,7 @@ function TemplateDialog({
         }}
       >
         <Box component="small" sx={{ fontSize: 14 }}>
-          {t("mobileLive.editHint")}
+          {t(reasonTitle ? "mobileLive.draftReason" : "mobileLive.editHint")}
         </Box>
         <Button
           type="button"
@@ -209,7 +215,7 @@ function TemplateDialog({
           onClick={() => onApply(selected)}
           sx={mobilePrimary}
         >
-          {t("mobileLive.apply")}
+          {t(reasonTitle ? "mobileLive.useReason" : "mobileLive.apply")}
         </Button>
       </Stack>
     </Dialog>
