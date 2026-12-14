@@ -18,6 +18,9 @@ def test_snapshot_and_restore_preserve_pending_cutover_and_audit(tmp_path):
     assert journal.discard_unidentified(3, event_id, "operator", "reviewed")
     copy_snapshot(source, backup)
     copy_snapshot(backup, restored)
+    with sqlite3.connect(restored) as snapshot:
+        for table in ("session_events", "unidentified_session_events"):
+            assert sum(row[-1] for row in snapshot.execute(f"PRAGMA index_list({table})")) == 2
     recovered = SessionEventJournal(restored)
     assert recovered.cutover_us(9999) == 1000
     received = []

@@ -16,6 +16,7 @@ from rcon.maps import Layer, Team
 from rcon.models import enter_session
 from rcon.player_history import get_live_stats_profiles, get_player_profile_by_player_ids
 from rcon.rcon import get_rcon
+from rcon.stats_progress import SessionBounds, StatsProgress
 from rcon.types import (
     STAT_DISPLAY_LOOKUP,
     AllLogTypes,
@@ -116,6 +117,7 @@ class BaseStats:
         indexed_logs: dict[str, list[StructuredLogLineWithMetaData]],
         players: list[GetPlayersType],
         profiles_by_id: dict[str, PlayerProfileType],
+        progress: StatsProgress | None = None,
     ) -> dict[str, PlayerStatsType]:
         stats_by_player: dict[str, PlayerStatsType] = {}
 
@@ -139,8 +141,13 @@ class BaseStats:
             profile = profiles_by_id.get(player.get(PLAYER_ID))
             soldier = profile.soldier if profile else None
 
-            # Initialise stats and populate them with values based on player's profile and session
-            player_stats = PlayerStatsType(get_default_player_stats())
+            previous = progress.totals.get(player[PLAYER_ID]) if progress else None
+            if previous is None:
+                player_stats = PlayerStatsType(get_default_player_stats())
+                player_stats["last_spawn"] = self._get_player_first_appearance(player)
+                streaks = Streaks()
+            else:
+                player_stats, streaks = previous
             player_stats.update(
                 player=player["name"],
                 player_id=player["player_id"],
@@ -151,17 +158,21 @@ class BaseStats:
                     if profile and profile.steaminfo
                     else None
                 ),
-                last_spawn=self._get_player_first_appearance(player),
                 time_seconds=int(self._get_player_session_time(player)),
             )
 
             # Update stats based on game logs
             player_logs = indexed_logs.get(player["player_id"], [])
-            streaks = Streaks()
             for log in player_logs:
                 self._process_log(player_stats, player, log)
                 self._calc_streaks(player_stats, player, log, streaks)
-                self._calc_computed_stats(player_stats)
+            self._calc_computed_stats(player_stats)
+            if progress is not None:
+                progress.totals[player[PLAYER_ID]] = player_stats, streaks
+                # Map enrichment mutates the published row, including deleting
+                # fields. Keep its effects out of the next accumulation.
+                player_stats = {k: v.copy() if isinstance(v, dict) else v
+                                for k, v in player_stats.items()}
 
             # Use player_id as the mapping key so a name change does not create duplicates
             pid_key = player.get("player_id") or player.get("name")
@@ -448,12 +459,62 @@ class LiveStats(BaseStats):
 
         return logs_indexed, id_to_name
 
-    def get_current_players_stats(self, log_history: LogsHistorySnapshot | None = None):
+    def _session_updates(self, now, players, history, progress):
+        """Resume continuous sessions and rebuild only players crossing a log boundary."""
+        delta = progress.advance(history)
+        if delta is None:
+            progress.reset()
+        for pid in progress.sessions.keys() - players.keys():
+            del progress.sessions[pid]
+            progress.totals.pop(pid, None)
+
+        cutoffs = {}
+        rebuild = set()
+        for pid, player in players.items():
+            cutoff = (now.timestamp() - self._get_player_session_time(player)) * 1000
+            cutoffs[pid] = cutoff
+            identity = (player["name"], self._get_player_first_appearance(player))
+            bounds = progress.sessions.get(pid)
+            if bounds is None or not bounds.accepts(identity, cutoff):
+                rebuild.add(pid)
+                progress.totals.pop(pid, None)
+                # Include a margin for the rounding of current_playtime_seconds.
+                progress.sessions[pid] = SessionBounds(identity, cutoff - 2000)
+
+        indexed = {}
+
+        def append(logs, rebuilding):
+            for row in reversed(logs):
+                for slot in (1, 2):
+                    pid = row.get(f"player_id_{slot}")
+                    if pid not in players or (pid in rebuild) != rebuilding:
+                        continue
+                    bounds = progress.sessions[pid]
+                    stamp = row["timestamp_ms"]
+                    if stamp >= cutoffs[pid]:
+                        bounds.included = min(bounds.included, stamp)
+                        indexed.setdefault(pid, []).append(row)
+                    else:
+                        bounds.excluded = max(bounds.excluded, stamp)
+
+        append(delta or [], False)
+        if rebuild:
+            since = min(progress.sessions[pid].excluded for pid in rebuild)
+            logs = get_recent_logs(min_timestamp=since / 1000, log_history=history)["logs"]
+            append(logs, True)
+            if delta is None or len(logs) > progress.count:
+                progress.remember(history, logs)
+        return indexed
+
+    def get_current_players_stats(self, log_history: LogsHistorySnapshot | None = None,
+                                  progress: StatsProgress | None = None):
         id_to_player = {
             p["iD"]: {"name": p["name"], "player_id": p["iD"], "platform": p["platform"]}
             for p in self.rcon.get_all_player_info(strict=True) if p["iD"]
         }
         if not id_to_player:
+            if progress is not None:
+                progress.reset()
             logger.debug("No players")
             return {}
 
@@ -467,31 +528,22 @@ class LiveStats(BaseStats):
             logger.info(
                 "%s players, %s profiles loaded", len(players), len(id_to_PlayerID)
             )
-            oldest_session_seconds = self._get_player_session_time(
-                max(players, key=self._get_player_session_time)
-            )
-            logger.debug("Oldest session: %s", oldest_session_seconds)
             now = datetime.datetime.now()
-            min_timestamp = (
-                now - datetime.timedelta(seconds=oldest_session_seconds)
-            ).timestamp()
-            logger.debug("Min timestamp: %s", min_timestamp)
-            logs = get_recent_logs(
-                min_timestamp=min_timestamp,
-                log_history=log_history,
-            )
-
-            logger.info("%s log lines to process", len(logs["logs"]))
-
-            name_to_player = {p["name"]: p for p in players}
-            indexed_logs, id_to_name = self._get_indexed_logs_by_player_for_session(
-                now, id_to_player, name_to_player, list(reversed(logs["logs"]))
-            )
-
-            for p in players:
-                update_player_name_map(id_to_name, p.get(PLAYER_ID), p.get("name"))
-
-            stats = self.get_stats_by_player(indexed_logs, players, id_to_PlayerID)
+            if log_history is None:
+                progress = None
+            if progress is not None:
+                indexed_logs = self._session_updates(now, id_to_player, log_history, progress)
+            else:
+                oldest = max(self._get_player_session_time(p) for p in players)
+                logs = get_recent_logs(
+                    min_timestamp=(now - datetime.timedelta(seconds=oldest)).timestamp(),
+                    log_history=log_history,
+                )
+                indexed_logs, _ = self._get_indexed_logs_by_player_for_session(
+                    now, id_to_player, {p["name"]: p for p in players},
+                    list(reversed(logs["logs"])),
+                )
+            stats = self.get_stats_by_player(indexed_logs, players, id_to_PlayerID, progress)
 
             # Enrich the log-derived stats with the richer per-unit stats stored on the current map.
             # This mirrors the behavior of `current_game_stats()`.
@@ -504,9 +556,9 @@ class LiveStats(BaseStats):
             _apply_current_map_player_stats(stats=stats, current_map=current_map)
             return stats
 
-    def set_live_stats(self, log_history: LogsHistorySnapshot | None = None):
+    def set_live_stats(self, log_history: LogsHistorySnapshot | None = None, progress=None):
         snapshot_ts = datetime.datetime.now().timestamp()
-        stats = self.get_current_players_stats(log_history=log_history)
+        stats = self.get_current_players_stats(log_history=log_history, progress=progress)
         self.red.set(
             "LIVE_STATS",
             pickle.dumps(
@@ -619,10 +671,11 @@ class TimeWindowStats(BaseStats):
         offset_warmup_time_seconds=120,
         offset_cooldown_time_seconds=100,
         cached_players: dict[str, PlayerStat] = {},
+        progress: StatsProgress | None = None,
     ):
         indexed_logs: dict[str, list[StructuredLogLineWithMetaData]] = {}
-        latest_players: dict[str, tuple[datetime.datetime | None, str]] = {}
-        players_times: dict[str, PlayerSessions] = {}
+        latest_players = progress.latest_players if progress else {}
+        players_times = progress.times if progress else {}
         name_to_id = {
             name: player_id
             for player_id, player in cached_players.items()
@@ -719,9 +772,9 @@ class TimeWindowStats(BaseStats):
             # We discount the cooldown time at the end of the game to get a more accurate kill / min
             elif len(starts) == len(ends) + 1:
                 logger.debug("Adding end time to end of range for %s", player)
-                ends.append(
-                    until - datetime.timedelta(seconds=offset_cooldown_time_seconds)
-                )
+                # The synthetic end moves at every refresh. Never append it to
+                # the durable list of actual DISCONNECTED observations.
+                ends = [*ends, until - datetime.timedelta(seconds=offset_cooldown_time_seconds)]
             # If starts and ends don't match something's probably wrong the the code
             if len(starts) != len(ends):
                 logger.error("Sessions time don't match for %s - %s", player, times)
@@ -760,6 +813,7 @@ class TimeWindowStats(BaseStats):
                 indexed_logs=indexed_logs,
                 players=players,
                 profiles_by_id=profiles_by_id,
+                progress=progress,
             )
 
     def get_players_stats_at_time(
@@ -806,19 +860,56 @@ class TimeWindowStats(BaseStats):
         from_timestamp: float,
         cached_players: dict[str, PlayerStat] | None = None,
         log_history: LogsHistorySnapshot | None = None,
+        progress: StatsProgress | None = None,
     ):
         cached_players = cached_players or {}
-        logs = get_recent_logs(
-            min_timestamp=from_timestamp,
-            log_history=log_history,
-        )
+        logs = None
+        if progress is not None and log_history is not None:
+            if progress.round_start == from_timestamp and progress.head:
+                previous = self._session_event_time(progress.head)
+                logs = progress.advance(log_history)
+                # Same-instant boundaries require the full CONNECT/activity/
+                # DISCONNECT ordering and deduplication from the round reader.
+                if logs and (previous is None or not self._can_accumulate(logs, previous)):
+                    logs = None
+        else:
+            progress = None
+        if logs is None:
+            logs = get_recent_logs(
+                min_timestamp=from_timestamp,
+                log_history=log_history,
+            )["logs"]
+            if progress is not None:
+                progress.reset()
+                if self._can_accumulate(logs):
+                    progress.remember(log_history, logs)
+                    progress.round_start = from_timestamp
+                else:
+                    progress = None
         return self._get_players_stats_from_logs(
-            reversed(logs.get("logs", [])),
+            reversed(logs),
             datetime.datetime.fromtimestamp(from_timestamp, datetime.UTC),
             datetime.datetime.now(datetime.UTC),
             offset_cooldown_time_seconds=0,
             cached_players=cached_players,
+            progress=progress,
         )
+
+    def _can_accumulate(self, rows, previous=None):
+        newer = None
+        for row in rows:
+            event = self._session_event_time(row)
+            if event is None or (newer is not None and event > newer):
+                return False
+            if previous is not None and event <= previous:
+                return False
+            newer = event
+            # A missing identifier can resolve retroactively via the roster.
+            # Keep legacy name-based rounds on the complete calculation.
+            for slot in (1, 2):
+                if bool(row.get(f"player_name_{slot}")) != bool(row.get(f"player_id_{slot}")):
+                    return False
+        return True
 
 
 def _next_live_stats_sleep(
@@ -837,6 +928,8 @@ def _next_live_stats_sleep(
 def live_stats_loop(stop_event=None):
     stop_event = stop_event or threading.Event()
     live = LiveStats()
+    session_progress = StatsProgress()
+    round_progress = StatsProgress()
     config = RconServerSettingsUserConfig.load_from_db()
     last_loop_session = datetime.datetime(year=2020, month=1, day=1)
     last_loop_game = datetime.datetime(year=2020, month=1, day=1)
@@ -861,16 +954,17 @@ def live_stats_loop(stop_event=None):
         if session_due:
             last_loop_session = datetime.datetime.now()
             try:
-                live.set_live_stats(log_history=log_history)
+                live.set_live_stats(log_history=log_history, progress=session_progress)
                 logger.debug("Refreshed set_live_stats")
             except Exception:
+                session_progress.reset()
                 logger.exception("Error while producing stats")
 
         if game_due:
             last_loop_game = datetime.datetime.now()
             try:
                 snapshot_ts = datetime.datetime.now().timestamp()
-                stats = current_game_stats(log_history=log_history)
+                stats = current_game_stats(log_history=log_history, progress=round_progress)
                 logger.debug("Refreshed current_game_stats")
                 red.set(
                     "LIVE_GAME_STATS",
@@ -883,6 +977,7 @@ def live_stats_loop(stop_event=None):
                     ),
                 )
             except Exception:
+                round_progress.reset()
                 logger.exception("Failed to compute live game stats")
 
         # Both readers are finished. Release decoded log pages before sleeping.
@@ -905,8 +1000,10 @@ def live_stats_loop(stop_event=None):
         )
 
 
-def current_game_stats(log_history: LogsHistorySnapshot | None = None):
+def current_game_stats(log_history: LogsHistorySnapshot | None = None, progress=None):
     current_map = MapsHistory().get_current_map()
+    if progress is not None and (not current_map or current_map.get("start") is None):
+        progress.reset()
     if not current_map:
         logger.error("Unable to get current game stats [no map information available]")
         return {}
@@ -918,6 +1015,7 @@ def current_game_stats(log_history: LogsHistorySnapshot | None = None):
         current_map["start"],
         current_map["player_stats"],
         log_history=log_history,
+        progress=progress,
     )
     _apply_current_map_player_stats(stats=stats, current_map=current_map)
     return stats

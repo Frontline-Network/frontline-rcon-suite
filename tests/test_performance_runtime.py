@@ -42,7 +42,8 @@ def test_refresh_jobs_share_snapshot_and_release_it_before_sleep(monkeypatch):
     writes = []
     stop = Event()
 
-    def record_reader(log_history):
+    def record_reader(log_history, progress):
+        assert isinstance(progress, player_stats.StatsProgress)
         if readers:
             assert readers[0]() is log_history
         readers.append(weakref.ref(log_history))

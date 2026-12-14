@@ -34,7 +34,9 @@ def copy_snapshot(source: str | Path, destination: str | Path) -> None:
                 tables = {row[0] for row in snapshot.execute("SELECT name FROM sqlite_master WHERE type='table'")}
                 if not {"journal_metadata", "session_events", "unidentified_session_events"} <= tables:
                     raise ValueError("Snapshot is not a complete session journal")
-        with temp_path.open("rb") as verified:
+        # Windows requires a writable handle for fsync. Only reopen our
+        # verified temporary copy, never the source journal, for writing.
+        with temp_path.open("r+b") as verified:
             os.fsync(verified.fileno())
         # Both paths are in the same directory. The hard link creates the final
         # name atomically and fails if another process created it meanwhile.

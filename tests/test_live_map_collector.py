@@ -78,6 +78,7 @@ def test_collector_keeps_publishing_without_verified_calibration_or_valid_logs(
     monkeypatch.setattr("rcon.utils.get_server_number", lambda: "3")
     monkeypatch.setattr("rcon.utils.LogsHistory", lambda: SimpleNamespace(iter_range=lambda **_: iter(logs)))
     monkeypatch.setattr(storage, "history", lambda *_: [])
+    monkeypatch.setattr(storage, "round_events", lambda *_: ([], {}))
     monkeypatch.setattr(storage, "get_settings", lambda _: settings)
     monkeypatch.setattr(storage, "cleanup", Mock())
     monkeypatch.setattr(storage, "save_block", Mock())
@@ -100,3 +101,29 @@ def test_collector_keeps_publishing_without_verified_calibration_or_valid_logs(
     assert storage.upsert_detections.call_count == 2
     assert not [record for record in caplog.records if record.exc_info]
     lease.release.assert_called_once()
+
+
+def test_disabled_collector_defers_history_and_recovers_on_reenable(monkeypatch):
+    stop = TwoSamples()
+    lease = SimpleNamespace(acquire=Mock(return_value=True), owned=lambda: True,
+                            extend=Mock(), release=Mock())
+    redis = SimpleNamespace(lock=Mock(return_value=lease), get=Mock(return_value=None),
+                            set=Mock(), delete=Mock())
+    settings = copy.deepcopy(storage.DEFAULT_SETTINGS)
+    monkeypatch.setattr("rcon.cache_utils.get_redis_client", lambda: redis)
+    monkeypatch.setattr(importlib.import_module("rcon.rcon"), "get_rcon", lambda: object())
+    monkeypatch.setattr("rcon.utils.get_server_number", lambda: "3")
+    monkeypatch.setattr(storage, "get_settings", Mock(side_effect=[settings, {**settings, "enabled": True}]))
+    monkeypatch.setattr(storage, "cleanup", Mock())
+    monkeypatch.setattr(storage, "save_block", Mock())
+    monkeypatch.setattr(storage, "history", Mock(return_value=[]))
+    monkeypatch.setattr(storage, "round_events", Mock(return_value=([], {})))
+    monkeypatch.setattr(service, "capture", Mock(return_value={
+        "round_id": "r", "captured_at": 500, "round_start": 100,
+        "quality": {"round_confirmed": True}, "players": [], "events": [],
+    }))
+    monkeypatch.setattr("rcon.utils.LogsHistory", lambda: SimpleNamespace(iter_range=lambda **_: []))
+    service.run(stop)
+    storage.history.assert_called_once()
+    storage.round_events.assert_called_once_with(3, "r")
+    assert redis.set.call_count == 2

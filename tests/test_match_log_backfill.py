@@ -12,6 +12,15 @@ os.environ.setdefault("SERVER_NUMBER", "1")
 from rcon import workers
 
 
+def history(*logs):
+    return SimpleNamespace(select_snapshot=lambda stop, pred: list(filter(pred, logs[:stop])))
+
+
+def sessions(monkeypatch, session):
+    monkeypatch.setattr(workers, "get_session_maker",
+                        lambda: SimpleNamespace(begin=lambda: nullcontext(session)))
+
+
 def log(timestamp, message="same kill"):
     return {
         "event_time": datetime.fromtimestamp(timestamp, UTC),
@@ -32,12 +41,12 @@ def test_backfill_saves_missing_structured_events_not_database_rows(
         "logs": [present, missing] if server_retained else []
     }
     monkeypatch.setattr(workers, "get_rcon", lambda: rcon)
-    monkeypatch.setattr(workers, "enter_session", lambda: nullcontext(session))
+    sessions(monkeypatch, session)
     monkeypatch.setattr(workers, "_are_match_logs_available", lambda *args: True)
     monkeypatch.setattr(
         workers,
         "LogsHistory",
-        lambda: [present, missing, cached_only, log(999), log(2_001)],
+        lambda: history(present, missing, cached_only, log(999), log(2_001)),
     )
     monkeypatch.setattr(workers, "LogRecorder", lambda: recorder)
     session.execute.return_value = [
@@ -53,15 +62,33 @@ def test_backfill_saves_missing_structured_events_not_database_rows(
     recorder._save_logs.assert_called_once_with(session, [missing, cached_only])
 
 
+def test_recorder_rollback_does_not_acknowledge_the_backfill(monkeypatch):
+    session = Mock()
+    session.execute.return_value = []
+    session.in_transaction.return_value = False
+    sessions(monkeypatch, session)
+    rcon = Mock()
+    rcon.get_structured_logs.return_value = {"logs": [log(1100)]}
+    monkeypatch.setattr(workers, "get_rcon", lambda: rcon)
+    monkeypatch.setattr(workers, "LogsHistory", history)
+    monkeypatch.setattr(workers, "_are_match_logs_available", lambda *_: True)
+    monkeypatch.setattr(workers, "LogRecorder", Mock())
+    stats = Mock()
+    monkeypatch.setattr(workers, "record_stats", stats)
+    with pytest.raises(RuntimeError, match="rolled back"):
+        workers.finish_round({"start": 1000, "end": 2000})
+    stats.assert_not_called()
+
+
 def test_backfill_does_not_collapse_repeated_messages(monkeypatch):
     session, recorder, rcon = Mock(), Mock(), Mock()
     rcon.get_structured_logs.return_value = {
         "logs": [log(1_001), log(1_002), log(1_002)]
     }
     monkeypatch.setattr(workers, "get_rcon", lambda: rcon)
-    monkeypatch.setattr(workers, "enter_session", lambda: nullcontext(session))
+    sessions(monkeypatch, session)
     monkeypatch.setattr(workers, "_are_match_logs_available", lambda *args: True)
-    monkeypatch.setattr(workers, "LogsHistory", lambda: [])
+    monkeypatch.setattr(workers, "LogsHistory", history)
     monkeypatch.setattr(workers, "LogRecorder", lambda: recorder)
     session.execute.return_value = []
 
@@ -78,9 +105,9 @@ def test_backfill_older_than_one_day_does_not_wrap_time_window(monkeypatch):
     monkeypatch.setattr(workers, "get_rcon", lambda: rcon)
     session = Mock()
     session.execute.return_value = []
-    monkeypatch.setattr(workers, "enter_session", lambda: nullcontext(session))
+    sessions(monkeypatch, session)
     monkeypatch.setattr(workers, "_are_match_logs_available", lambda *args: True)
-    monkeypatch.setattr(workers, "LogsHistory", lambda: [])
+    monkeypatch.setattr(workers, "LogsHistory", history)
 
     workers.save_missing_match_logs({"start": start, "end": start + 5_400})
 

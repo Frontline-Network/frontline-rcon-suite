@@ -3,7 +3,6 @@ import json
 import logging
 import threading
 import time
-from collections import deque
 
 from rcon.live_map import storage
 from rcon.live_map.domain import (
@@ -19,6 +18,7 @@ from rcon.live_map.domain import (
     segment_break,
 )
 from rcon.live_map.projections import display_projection, projection_ready
+from rcon.live_map.window import PlayerWindow
 
 logger = logging.getLogger(__name__)
 
@@ -180,6 +180,26 @@ def _window_logs(history, round_start, now):
             return
 
 
+def _restore(server, previous, pending, recent, now):
+    """Keep the decoded startup list local, so eviction releases its players."""
+    events, first_seen = {}, {}
+    recent.clear()
+    restored = storage.history(server, now - WINDOW_SECONDS, now) + pending
+    unique = {(f["round_id"], f["captured_at"]): f for f in restored}
+    if previous and previous.get("quality", {}).get("round_confirmed"):
+        stored_events, first_seen = storage.round_events(server, previous["round_id"])
+        events.update({event["id"]: event for event in stored_events})
+    for frame in sorted(unique.values(), key=lambda f: f["captured_at"]):
+        if previous and frame["round_id"] != previous["round_id"]:
+            continue
+        events.update({e["id"]: e for e in frame.get("events", [])})
+        for player in frame.get("players", []):
+            if player.get("player_id"):
+                first_seen.setdefault(player["player_id"], frame["captured_at"])
+        recent.append(frame)
+    return events, first_seen
+
+
 def run(stop_event=None):
     from rcon.cache_utils import get_redis_client
     from rcon.rcon import get_rcon
@@ -187,7 +207,8 @@ def run(stop_event=None):
     stop = stop_event or threading.Event()
     red, api, server = get_redis_client(), get_rcon(), int(get_server_number())
     lease = None
-    pending, events, recent, first_seen = [], {}, deque(maxlen=512), {}
+    restore_required = True
+    pending, events, recent, first_seen = [], {}, PlayerWindow(), {}
     previous, cleanup_at, interval = None, 0, 2
     while not stop.is_set():
         started = time.monotonic()
@@ -199,22 +220,8 @@ def run(stop_event=None):
                     stop.wait(5)
                     continue
                 previous = read_snapshot(red, server)
-                # Restore the rolling window after restart without recreating kills.
-                now = time.time()
                 pending = read_pending(red, server)
-                restored = storage.history(server, now - 900, now) + pending
-                restored = sorted({(f["round_id"], f["captured_at"]): f for f in restored}.values(), key=lambda f: f["captured_at"])
-                if previous and previous.get("quality", {}).get("round_confirmed"):
-                    stored_events, first_seen = storage.round_events(server, previous["round_id"])
-                    events.update({event["id"]: event for event in stored_events})
-                for frame in restored:
-                    events.update({e["id"]: e for e in frame.get("events", [])})
-                    for player in frame.get("players", []):
-                        if player.get("player_id"):
-                            first_seen.setdefault(
-                                player["player_id"], frame["captured_at"]
-                            )
-                recent.extend(restored[-512:])
+                restore_required = True
             lease.extend(120, replace_ttl=True)
             # Retry failed persistence before querying again. A database outage
             # must not produce an unbounded in-memory or Redis history buffer.
@@ -232,9 +239,18 @@ def run(stop_event=None):
                     pending = []
                 red.delete(key(server, "snapshot"), key(server, "pending"))
                 previous = None
+                restore_required = True
+                recent.clear()
+                events.clear()
+                first_seen.clear()
                 stop.wait(5)
                 continue
             frame = capture(api, server, previous, settings)
+            if restore_required:
+                # Defer the database read while disabled. If collection resumes
+                # without a snapshot, use the confirmed live round for continuity.
+                events, first_seen = _restore(server, previous or frame, pending, recent, time.time())
+                restore_required = False
             if previous and frame["captured_at"] <= previous["captured_at"]:
                 stop.wait(interval)
                 continue
@@ -248,6 +264,9 @@ def run(stop_event=None):
                 events = {}
                 first_seen = {}
                 recent.clear()
+            metric = (frame.get("calibration") or {}).get("verified") is True
+            recent.set_compact(not (settings["monitor_enabled"] or
+                                    (settings["detection_enabled"] and metric)))
             recent.append(frame)
             now = frame["captured_at"]
             for player in frame["players"]:
@@ -256,18 +275,18 @@ def run(stop_event=None):
                 for raw in _window_logs(LogsHistory(), frame["round_start"], now):
                     event = normalize_event(raw, frame["round_id"], frame["round_start"], now)
                     if event and event["time"] >= now - WINDOW_SECONDS and event["id"] not in events:
-                        attach_event_position(event, recent)
+                        attach_event_position(event, recent.event_frames(event))
                         events[event["id"]] = event
                         frame["events"].append(event)
             events = {k: e for k, e in events.items() if e["round_id"] == frame["round_id"]}
             protected = active_protected_ids(settings["monitors"], frame["players"])
             if settings["monitor_enabled"]:
-                totals = observed_death_totals(recent, protected, now, frame["round_id"])
+                totals = observed_death_totals(recent.frames, protected, now, frame["round_id"])
                 frame["signals"] = evaluate_encounters(events.values(), protected, now, frame["round_id"], totals)
             if settings["detection_enabled"] and frame["quality"]["round_confirmed"]:
                 frame["detections"] = evaluate_gameplay_patterns(
-                    events.values(), recent, now, frame["round_id"], first_seen,
-                    settings["detection_profile"], (frame.get("calibration") or {}).get("verified") is True,
+                    events.values(), recent.detection_frames(), now, frame["round_id"], first_seen,
+                    settings["detection_profile"], metric,
                 )
                 storage.upsert_detections(server, frame["detections"], now)
             duration = time.monotonic() - started
@@ -290,6 +309,9 @@ def run(stop_event=None):
             if not owns_lease(lease):
                 lease = None
                 pending = []
+                recent.clear()
+                events.clear()
+                first_seen.clear()
         stop.wait(max(.1, interval - (time.monotonic() - started)))
     if owns_lease(lease):
         if pending:

@@ -46,6 +46,17 @@ class SessionEventJournal:
                                       ("resolution_reason", "TEXT"), ("published_at", "INTEGER")):
                 if name not in columns:
                     db.execute(f"ALTER TABLE unidentified_session_events ADD COLUMN {name} {column_type}")
+            # Keep polling costs proportional to outstanding work, even while
+            # acknowledged events are retained for seven days. The two counts
+            # filter by server, whereas the retry queues order across servers.
+            db.execute("CREATE INDEX IF NOT EXISTS session_retry_order ON session_events "
+                       "(last_attempt_ns, event_us, server, player, kind) WHERE completed_at IS NULL")
+            db.execute("CREATE INDEX IF NOT EXISTS session_pending_server ON session_events "
+                       "(server) WHERE completed_at IS NULL")
+            db.execute("CREATE INDEX IF NOT EXISTS unidentified_publish_order ON unidentified_session_events "
+                       "(event_us) WHERE published_at IS NULL AND resolved_at IS NULL")
+            db.execute("CREATE INDEX IF NOT EXISTS unidentified_pending_server ON unidentified_session_events "
+                       "(server) WHERE published_at IS NULL AND resolved_at IS NULL")
         if os.name == "posix":
             directory = os.open(str(Path(self.path).parent), os.O_RDONLY | getattr(os, "O_DIRECTORY", 0))
             try:
