@@ -672,6 +672,8 @@ class TimeWindowStats(BaseStats):
         offset_cooldown_time_seconds=100,
         cached_players: dict[str, PlayerStat] = {},
         progress: StatsProgress | None = None,
+        *,
+        include_profiles: bool = True,
     ):
         indexed_logs: dict[str, list[StructuredLogLineWithMetaData]] = {}
         latest_players = progress.latest_players if progress else {}
@@ -795,6 +797,12 @@ class TimeWindowStats(BaseStats):
 
         self.times = players_times
 
+        if not include_profiles:
+            # The round writer stores neither platform nor the Steam profile.
+            return self.get_stats_by_player(
+                indexed_logs=indexed_logs, players=players, profiles_by_id={}, progress=progress
+            )
+
         logger.debug("Indexing profiles by id")
         # we create and hashmap where the key is the player ID (steam/windows) of a player and the value his DB profile.
         # The DB rows are eagerly loaded (at least the ones we need later on) if you need more rows make sure to eager load them as well otherwise it will add significan slowness
@@ -822,18 +830,25 @@ class TimeWindowStats(BaseStats):
         until,
         server_number=None,
         cached_players: dict[str, PlayerStat] | None = None,
+        *,
+        include_profiles: bool = True,
     ):
         cached_players = cached_players or {}
         server_number = server_number or os.getenv("SERVER_NUMBER")
         with enter_session() as sess:
             # Re-read after the dependent backfill job has committed.
-            rows = sess.scalars(match_logs(server_number, from_, until))
+            query = match_logs(server_number, from_, until)
+            if not include_profiles:
+                # Bound the ORM objects held alongside the per-player log index.
+                query = query.execution_options(yield_per=512)
+            rows = sess.scalars(query)
 
             return self._get_players_stats_from_logs(
-                [row.compatible_dict() for row in rows],
+                (row.compatible_dict() for row in rows),
                 from_,
                 until,
                 cached_players=cached_players,
+                include_profiles=include_profiles,
             )
 
     def map_result(self, from_, until, server_number=None) -> dict[str, int]:

@@ -11,18 +11,17 @@ from sqlalchemy.orm import Session
 
 from rcon.game.registry import GAME_ID
 from rcon.log_queries import server_time_bounds, server_time_order
-from rcon.logs.loop import LogLoop
 from rcon.models import LogLine, PlayerID, enter_session
 from rcon.player_history import _get_set_player
 from rcon.types import StructuredLogLineWithMetaData
-from rcon.utils import get_server_number
+from rcon.utils import LogsHistory, get_server_number
 
 logger = logging.getLogger(__name__)
 
 LOG_HISTORY_PAGE_SIZE = 500
 
 class LogRecorder:
-    def __init__(self, dump_frequency_seconds=10, log_history_fn: Callable[[], Iterable[StructuredLogLineWithMetaData]] = LogLoop.get_log_history_list):
+    def __init__(self, dump_frequency_seconds=10, log_history_fn: Callable[[], Iterable[StructuredLogLineWithMetaData]] = LogsHistory):
         self.dump_frequency_seconds = dump_frequency_seconds
         self.server_id = get_server_number()
         self.log_history_fn = log_history_fn

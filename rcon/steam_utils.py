@@ -5,14 +5,12 @@ import re
 import time
 from dataclasses import dataclass
 from functools import wraps
-from typing import Any, Iterable, Sequence
+from typing import TYPE_CHECKING, Any, Iterable, Sequence
 
-import steam.exceptions
 from sqlalchemy import or_, select
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Session, contains_eager, joinedload
 from sqlalchemy.sql.expression import func
-from steam.webapi import WebAPI
 
 from rcon.cache_utils import ttl_cache
 from rcon.models import PlayerID, SteamInfo, enter_session
@@ -20,13 +18,16 @@ from rcon.types import SteamBansType, SteamInfoType, SteamPlayerSummaryType
 from rcon.user_config.steam import SteamUserConfig
 from rcon.utils import batched
 
+if TYPE_CHECKING:
+    from steam.webapi import WebAPI
+
 logger = logging.getLogger(__name__)
 last_steam_api_key_warning = datetime.datetime.now()
 
 STEAM_API_MAX_STEAM_IDS = 100
 STEAM_API_TIMEOUT_SECONDS = 10
 
-STEAM_API: WebAPI | None = None
+STEAM_API: "WebAPI | None" = None
 SENSITIVE_QUERY_PARAMETER = re.compile(
     r"([?&](?:key|api_key|apikey)=)[^&\s]+", re.IGNORECASE
 )
@@ -37,10 +38,13 @@ def redact_steam_error(error: BaseException | str) -> str:
     return SENSITIVE_QUERY_PARAMETER.sub(r"\1<redacted>", str(error))
 
 
-def get_steam_api() -> WebAPI:
+def get_steam_api() -> "WebAPI":
     """Maintain a single initialized instance of the Steam WebAPI"""
     global STEAM_API
     if STEAM_API is None:
+        # RQ also imports the local ID helpers for jobs that never call Steam.
+        from steam.webapi import WebAPI
+
         api_key = get_steam_api_key()
         # The steam package defaults to 30 seconds; use a shorter explicit bound.
         STEAM_API = WebAPI(key=api_key, http_timeout=STEAM_API_TIMEOUT_SECONDS)
@@ -152,6 +156,8 @@ def fetch_steam_player_summary_mult_players(
     raw_profiles: list[SteamPlayerSummaryType] = []
 
     if api.key:
+        from steam.exceptions import SteamError
+
         for chunk in batched(player_ids, STEAM_API_MAX_STEAM_IDS):
             chunk_steam_ids = ",".join(chunk)
             try:
@@ -165,7 +171,7 @@ def fetch_steam_player_summary_mult_players(
                     "players"
                 ]
                 raw_profiles.extend(chunk_profiles)
-            except steam.exceptions.SteamError as e:
+            except SteamError as e:
                 logger.error("Steam API error: %s", redact_steam_error(e))
             except AttributeError:
                 logger.error("Steam API key is invalid, can't fetch steam profile")
@@ -200,6 +206,8 @@ def fetch_steam_bans_mult_players(
     # same API request as possible to help with rate limiting
     raw_bans: list[SteamBansType] = []
     if api.key:
+        from steam.exceptions import SteamError
+
         try:
             for chunk in batched(player_ids, STEAM_API_MAX_STEAM_IDS):
                 chunk_steam_ids = ",".join(chunk)
@@ -214,7 +222,7 @@ def fetch_steam_bans_mult_players(
                 chunk_bans: SteamBansType = raw_result["players"]
                 raw_bans.extend(chunk_bans)  # type: ignore
 
-        except steam.exceptions.SteamError as e:
+        except SteamError as e:
             logger.error("Steam API error: %s", redact_steam_error(e))
         except AttributeError:
             logger.error("Steam API key is invalid, can't fetch steam profile")

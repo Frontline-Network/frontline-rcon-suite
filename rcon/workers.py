@@ -3,13 +3,13 @@ import hashlib
 import logging
 import os
 from datetime import UTC, timedelta
-from typing import Any, Optional, Set
+from typing import Any
 from typing_extensions import TypeIs
 from uuid import uuid4
 
 from rq import Queue
 from rq.job import Dependency, Job, Retry
-from sqlalchemy import and_
+from sqlalchemy import and_, select
 from sqlalchemy.orm import Session
 
 from rcon.cache_utils import get_redis_client
@@ -17,13 +17,12 @@ from rcon.game.registry import GAME_ID
 from rcon.game_logs import get_historical_logs_records
 from rcon.log_queries import match_logs
 from rcon.logs.recorder import LogRecorder
-from rcon.models import Maps, PlayerStats, get_session_maker
-from rcon.player_history import get_player
+from rcon.models import Maps, PlayerID, PlayerStats, get_session_maker
 from rcon.player_stats import TimeWindowStats
 from rcon.round_stats_state import recording_complete
 from rcon.rcon import get_rcon
 from rcon.types import MapInfo, MapScore, MapsType, PlayerStat, GameLayout
-from rcon.utils import GAME_LOG_STAT_FIELDS, TEMP_FIELDS, LogsHistory, MapsHistory, get_server_number, get_temp_default_stats
+from rcon.utils import GAME_LOG_STAT_FIELDS, TEMP_FIELDS, LogsHistory, MapsHistory, batched, get_server_number, get_temp_default_stats
 
 # Keep the original RQ lookup path for jobs queued before the upgrade.
 from rcon.steam_jobs import (
@@ -366,8 +365,44 @@ def _save_match_result(session: Session, map: Maps):
 def _get_game_logs_stats(session: Session, map: Maps, cached_players: dict[str, PlayerStat] = {}):
     game_log_stats = TimeWindowStats()
     return game_log_stats.get_players_stats_at_time(
-        from_=map.start.replace(tzinfo=UTC), until=map.end.replace(tzinfo=UTC), server_number=str(map.server_number), cached_players=cached_players
+        from_=map.start.replace(tzinfo=UTC), until=map.end.replace(tzinfo=UTC),
+        server_number=str(map.server_number), cached_players=cached_players,
+        include_profiles=False,
     )
+
+
+def _round_players(sess: Session, map_: Maps, stats, force: bool):
+    """Resolve both keys at once, keeping the first row for each external ID."""
+    unique = {}
+    for row in stats.values():
+        player_id = row.get("player_id")
+        if not player_id:
+            logger.error("Stat object does not contain a player ID: %s", row)
+        elif player_id in unique:
+            logger.info("Failed to record duplicate stats for %s", player_id)
+        else:
+            unique[player_id] = row
+
+    for ids in batched(unique, 500):
+        # A retry only needs to know whether a row exists. A forced rebuild
+        # needs the ORM row, including its previously stored temporary stats.
+        statement = (
+            select(PlayerID.player_id, PlayerID.id, PlayerStats if force else PlayerStats.id)
+            .outerjoin(
+                PlayerStats,
+                and_(PlayerStats.player_id_id == PlayerID.id, PlayerStats.map_id == map_.id),
+            )
+            .where(PlayerID.player_id.in_(ids))
+        )
+        matches = {key: (pk, old) for key, pk, old in sess.execute(statement)}
+        for key in ids:
+            if key not in matches:
+                logger.error("Can't find DB record for %s", key)
+                continue
+            pk, old = matches[key]
+            if old is None or force:
+                yield key, pk, old, unique[key]
+
 
 def record_stats_from_map(
     sess: Session, map_: Maps, map_info: MapInfo | None, force: bool = False
@@ -380,42 +415,14 @@ def record_stats_from_map(
 
     _save_match_result(sess, map_)
 
-    seen_players: Set[str] = set()
-    for _, player_game_log_stats in _get_game_logs_stats(sess, map_, temp_stats).items():
-        player_id = player_game_log_stats.get("player_id")
-        if not player_id:
-            logger.error("Stat object does not contain a player ID: %s", player_game_log_stats)
-            continue
-
-        if player_id in seen_players:
-            logger.info(f"Failed to record duplicate stats for {player_id}")
-            continue
-
-        seen_players.add(player_id)
-
-        player_record = get_player(sess, player_id=player_id)
-        if not player_record:
-            logger.error("Can't find DB record for %s", player_id)
-            continue
-
-        # Check for any already recorded stats
-        existing: Optional["PlayerStats"] = (
-            sess.query(PlayerStats)
-            .filter(
-                PlayerStats.map_id == map_.id,
-                PlayerStats.player_id_id == player_record.id,
-            )
-            .one_or_none()
+    stats = _get_game_logs_stats(sess, map_, temp_stats)
+    for player_id, pk, existing, player_game_log_stats in _round_players(sess, map_, stats, force):
+        player_temp_stats = (
+            temp_stats[player_id] if player_id in temp_stats else get_temp_default_stats(existing)
         )
 
-        # The stats were already recorded once
-        if existing is not None and not force:
-            continue
-
-        player_temp_stats = temp_stats.get(player_id, get_temp_default_stats(existing))
-
         combined_player_stats = _build_player_stat_dict(
-            player_record.id, map_.id, player_game_log_stats, player_temp_stats
+            pk, map_.id, player_game_log_stats, player_temp_stats
         )
 
         if existing is not None and force:
