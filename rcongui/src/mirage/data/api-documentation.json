@@ -1923,6 +1923,23 @@
     }
   },
   {
+    "endpoint": "get_blacklist_snapshot",
+    "arguments": {},
+    "return_type": null,
+    "doc_string": "Return active Stats candidates for all supported reasons and aliases.",
+    "auto_settings_capable": true,
+    "permissions_required": [
+      "api.can_view_blacklists"
+    ],
+    "allowed_http_methods": [
+      "GET"
+    ],
+    "description_translations": {
+      "de": "Liefert aktive Blacklist-Treffer für Frontline Stats ohne Namen und Profile. Bei overflow die Seitensuche verwenden.",
+      "en": "Returns active Frontline Stats candidates without names or profiles. Use paginated search on overflow."
+    }
+  },
+  {
     "endpoint": "get_blacklists",
     "arguments": {},
     "return_type": "list[rcon.types.BlacklistType]",
@@ -2962,6 +2979,23 @@
     "description_translations": {
       "de": "Lädt die Spielerakte mit Identität, bisherigen Sitzungen, Banns und Kommentaren. num_sessions begrenzt die eingeblendeten Sitzungen.",
       "en": "Loads the player's record with identity, previous sessions, bans and comments. num_sessions limits the included sessions."
+    }
+  },
+  {
+    "endpoint": "get_player_translation_options",
+    "arguments": {},
+    "return_type": null,
+    "doc_string": "Offer only a target language, never a profile or message history.",
+    "auto_settings_capable": false,
+    "permissions_required": [
+      "api.can_message_players"
+    ],
+    "allowed_http_methods": [
+      "GET"
+    ],
+    "description_translations": {
+      "de": "Prüft die Freigabe für Übersetzungen und liest mit Profilrecht die Zielsprache.",
+      "en": "Checks translation availability and reads the target language with profile permission."
     }
   },
   {
@@ -4200,6 +4234,10 @@
       "player_name": {
         "default": "None",
         "annotation": "str | None"
+      },
+      "reviewed_translation": {
+        "default": "False",
+        "annotation": "<class 'bool'>"
       }
     },
     "return_type": "<class 'bool'>",
@@ -4212,8 +4250,8 @@
       "POST"
     ],
     "description_translations": {
-      "de": "Sendet eine private Ingame-Nachricht an einen Spieler. Mit save_message kann sie zusätzlich in seiner CRCON-Nachrichtenhistorie gespeichert werden.",
-      "en": "Sends a private in-game message to a player. save_message can also store it in their CRCON message history."
+      "de": "Sendet eine private Ingame-Nachricht an einen Spieler. Mit save_message kann sie zusätzlich in seiner CRCON-Nachrichtenhistorie gespeichert werden. reviewed_translation übernimmt den geprüften Text ohne erneute Vorlagenwahl.",
+      "en": "Sends a private in-game message to a player. save_message can also store it in their CRCON message history. reviewed_translation keeps the reviewed body without applying another template."
     }
   },
   {
@@ -7279,6 +7317,23 @@
     "description_translations": {
       "de": "Sendet die gewählte VIP-Lebenszyklus-Nachricht gezielt an einen Spieler. Ein übergebener Kampagnenentwurf gilt für diesen Test; die normale Konfiguration wird nicht gespeichert.",
       "en": "Sends the selected VIP lifecycle message to a specific player. A supplied campaign draft is used for this test without saving the regular configuration."
+    }
+  },
+  {
+    "endpoint": "translate_player_message",
+    "arguments": {},
+    "return_type": null,
+    "doc_string": "Explicit preview only. Never echo draft arguments, exceptions or upstream bodies.",
+    "auto_settings_capable": false,
+    "permissions_required": [
+      "api.can_message_players"
+    ],
+    "allowed_http_methods": [
+      "POST"
+    ],
+    "description_translations": {
+      "de": "Übersetzt einen Freitext zur Prüfung, ohne ihn zu versenden.",
+      "en": "Translates a free-text draft for review without sending it."
     }
   },
   {
