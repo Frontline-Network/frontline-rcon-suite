@@ -138,3 +138,44 @@ def test_enrich_db_users_closes_each_page_before_throttling(monkeypatch):
         statement._where_criteria[0].right.value for statement in statements
     ] == [0, 2, 3]
     assert all("ORDER BY steam_id_64.id" in str(statement) for statement in statements)
+
+
+def test_roster_reads_public_fields_in_one_query_without_loading_profile(monkeypatch):
+    from sqlalchemy import create_engine, event
+    from sqlalchemy.orm import sessionmaker
+
+    engine = create_engine("sqlite://")
+    with engine.begin() as conn:
+        conn.exec_driver_sql("CREATE TABLE steam_id_64 (id INT, steam_id_64 TEXT)")
+        conn.exec_driver_sql("INSERT INTO steam_id_64 VALUES (1,'a'), (2,'b'), (3,'c')")
+        conn.exec_driver_sql("CREATE TABLE steam_info (playersteamid_id INT, country TEXT, bans JSON)")
+        conn.exec_driver_sql("""INSERT INTO steam_info VALUES
+            (1, 'DE', '{"VACBanned":false}'), (2, NULL, '{"VACBanned":true}')""")
+    statements = []
+    event.listen(engine, "before_cursor_execute", lambda *args: statements.append(args[2]))
+    monkeypatch.setattr(steam_utils, "enter_session", sessionmaker(engine))
+    assert steam_utils.get_roster_steam_fields([]) == {}
+    roster = steam_utils.get_roster_steam_fields(iter(["a", "b", "c", "a"]))
+    assert roster == {
+        "a": {"country": "DE", "bans": {"VACBanned": False}},
+        "b": {"country": None, "bans": {"VACBanned": True}},
+    }
+    assert len(statements) == 1
+    assert "profile" not in statements[0]
+    engine.dispose()
+
+
+def test_refresh_batches_are_not_cached_as_whole_rosters(monkeypatch):
+    from unittest.mock import Mock
+
+    ids = [str(76561198000000000 + i) for i in range(101)]
+    user = Mock()
+    user.GetPlayerSummaries.return_value = {"response": {"players": []}}
+    user.GetPlayerBans.return_value = {"players": []}
+    monkeypatch.setattr(steam_utils, "get_steam_api", lambda: SimpleNamespace(key=True, ISteamUser=user))
+    for fn in (steam_utils.fetch_steam_player_summary_mult_players, steam_utils.fetch_steam_bans_mult_players):
+        assert not hasattr(fn, "cache_clear")
+        fn(ids + [ids[0], "console"])
+    for method in (user.GetPlayerSummaries, user.GetPlayerBans):
+        assert [len(c.kwargs["steamids"].split(",")) for c in method.call_args_list] == [100, 1]
+    assert not hasattr(steam_utils.get_steam_profiles_mult_players, "cache_clear")

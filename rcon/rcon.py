@@ -326,10 +326,7 @@ class Rcon(ServerCtl):
             player_id: {NAME: name, PLAYER_ID: player_id}
             for name, player_id in self.get_player_ids()
         }
-        # can't pickle dict keys object
-        steam_profiles = rcon.steam_utils.get_steam_profiles_mult_players(
-            steam_id_64s=[k for k in player_ids.keys()]
-        )
+        steam_profiles = rcon.steam_utils.get_roster_steam_fields(player_ids)
 
         vip_player_ids = set(v[PLAYER_ID] for v in super().get_vip_ids())
         profile_loader = get_live_profiles if compact else get_profiles

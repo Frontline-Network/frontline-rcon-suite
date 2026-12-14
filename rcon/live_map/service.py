@@ -7,6 +7,7 @@ from collections import deque
 
 from rcon.live_map import storage
 from rcon.live_map.domain import (
+    WINDOW_SECONDS,
     evaluate_encounters,
     evaluate_gameplay_patterns,
     list_only_position,
@@ -155,6 +156,30 @@ def owns_lease(lease):
         return False
 
 
+def _window_logs(history, round_start, now):
+    """Scan newest-first history only through the last relevant Redis page."""
+    page_size = 250
+    cutoff = max(round_start, now - WINDOW_SECONDS)
+    previous_ms = None
+    ordered = True
+    # LogLoop.record_line rejects entries older than the current head.
+    # Finish each fetched page anyway, and fall back to the full bounded
+    # scan if the observed history is malformed or out of order.
+    for index, raw in enumerate(history.iter_range(stop=5000, page_size=page_size), 1):
+        stamp = raw.get("timestamp_ms") if isinstance(raw, dict) else None
+        if (type(stamp) is not int or stamp <= 0
+                or (previous_ms is not None and stamp > previous_ms)):
+            ordered = False
+        if not ordered:
+            yield raw
+            continue
+        previous_ms = stamp
+        if stamp / 1000 >= cutoff:
+            yield raw
+        elif index % page_size == 0:
+            return
+
+
 def run(stop_event=None):
     from rcon.cache_utils import get_redis_client
     from rcon.rcon import get_rcon
@@ -228,9 +253,9 @@ def run(stop_event=None):
             for player in frame["players"]:
                 first_seen.setdefault(player["player_id"], now)
             if frame["round_start"] is not None:
-                for raw in LogsHistory().iter_range(stop=5000, page_size=250):
+                for raw in _window_logs(LogsHistory(), frame["round_start"], now):
                     event = normalize_event(raw, frame["round_id"], frame["round_start"], now)
-                    if event and event["time"] >= now - 900 and event["id"] not in events:
+                    if event and event["time"] >= now - WINDOW_SECONDS and event["id"] not in events:
                         attach_event_position(event, recent)
                         events[event["id"]] = event
                         frame["events"].append(event)
