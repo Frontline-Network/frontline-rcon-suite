@@ -35,11 +35,9 @@ import { Link } from "react-router-dom";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import PageHeader from "@/components/shared/PageHeader";
-import {
-  demoBlacklists,
-  demoServerConnection,
-  isFakeMode,
-} from "@/mirage/demo-data";
+import { demoBlacklists, isFakeMode } from "@/mirage/demo-data";
+import { useGlobalStore } from "@/stores/global-state";
+import { buildServerOptions } from "@/components/layout/navigation/server-switching.mjs";
 
 const Metric = ({ label, value, icon }) => (
   <Paper
@@ -64,7 +62,17 @@ const BlacklistLists = () => {
   const { t } = useTranslation();
   const [isLoading, setIsLoading] = useState(false);
   const [blacklists, setBlacklists] = useState([]);
-  const [servers, setServers] = useState({});
+  const currentServer = useGlobalStore((state) => state.serverState);
+  const peerServers = useGlobalStore((state) => state.servers);
+  const servers = useMemo(
+    () =>
+      Object.fromEntries(
+        buildServerOptions(currentServer, peerServers)
+          .filter((server) => server.server_number != null)
+          .map((server) => [server.server_number, server.name])
+      ),
+    [currentServer, peerServers]
+  );
   const [activeBlacklist, setActiveBlacklist] = useState(null);
   const [deleteCandidate, setDeleteCandidate] = useState(null);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
@@ -90,44 +98,6 @@ const BlacklistLists = () => {
       setActiveBlacklist(blacklists[0]);
     }
   }, [activeBlacklist?.id, blacklists]);
-
-  function loadServers() {
-    if (isFakeMode()) {
-      setServers({
-        [demoServerConnection.server_number]: demoServerConnection.name,
-      });
-      return Promise.resolve();
-    }
-    return Promise.all([
-      get("get_connection_info")
-        .then((response) =>
-          showResponse(response, "get_connection_info", false)
-        )
-        .then((data) => {
-          if (data.result) {
-            setServers((previous) => ({
-              ...previous,
-              [data.result.server_number]: data.result.name,
-            }));
-          }
-        })
-        .catch(handle_http_errors),
-      get("get_server_list")
-        .then((response) => showResponse(response, "get_server_list", false))
-        .then((data) => {
-          if (data?.result) {
-            setServers((previous) => ({
-              ...previous,
-              ...data.result.reduce((result, server) => {
-                result[server.server_number] = server.name;
-                return result;
-              }, {}),
-            }));
-          }
-        })
-        .catch(handle_http_errors),
-    ]);
-  }
 
   function loadBlacklists() {
     if (isFakeMode()) {
@@ -225,9 +195,7 @@ const BlacklistLists = () => {
 
   useEffect(() => {
     setIsLoading(true);
-    loadServers()
-      .then(loadBlacklists)
-      .finally(() => setIsLoading(false));
+    loadBlacklists().finally(() => setIsLoading(false));
   }, []);
 
   const selectedServers = activeBlacklist

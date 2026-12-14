@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import {
   Box,
   ButtonBase,
@@ -32,6 +33,7 @@ export default function ServerRailSwitcher({
   tone,
 }) {
   const { t } = useTranslation();
+  const queryClient = useQueryClient();
   const currentServer = useGlobalStore((state) => state.serverState);
   const peerServers = useGlobalStore((state) => state.servers);
   const connectionState = useGlobalStore(
@@ -43,6 +45,14 @@ export default function ServerRailSwitcher({
     [currentServer, peerServers]
   );
   const open = Boolean(anchorEl);
+  const openMenu = (event) => {
+    setAnchorEl(event.currentTarget);
+    // Refresh on demand only if the permitted observer is active and stale.
+    void queryClient.refetchQueries(
+      { queryKey: [{ queryIdentifier: "get_server_list" }], type: "active", stale: true },
+      { cancelRefetch: false }
+    );
+  };
   const currentName =
     currentServer?.short_name || currentServer?.name || t("common.unknown");
   const currentNumber = currentServer?.server_number;
@@ -67,7 +77,7 @@ export default function ServerRailSwitcher({
         aria-haspopup="menu"
         aria-expanded={open ? "true" : undefined}
         aria-controls={open ? POPOVER_ID : undefined}
-        onClick={(event) => setAnchorEl(event.currentTarget)}
+        onClick={openMenu}
         sx={{
           width: "100%",
           minHeight: 42,
@@ -108,7 +118,7 @@ export default function ServerRailSwitcher({
         aria-haspopup="menu"
         aria-expanded={open ? "true" : undefined}
         aria-controls={open ? POPOVER_ID : undefined}
-        onClick={(event) => setAnchorEl(event.currentTarget)}
+        onClick={openMenu}
         sx={(theme) => ({
           position: "relative",
           gridArea: "server",
@@ -249,7 +259,7 @@ export default function ServerRailSwitcher({
         aria-haspopup="menu"
         aria-expanded={open ? "true" : undefined}
         aria-controls={open ? POPOVER_ID : undefined}
-        onClick={(event) => setAnchorEl(event.currentTarget)}
+        onClick={openMenu}
         sx={(theme) => ({
           position: "relative",
           width: 48,

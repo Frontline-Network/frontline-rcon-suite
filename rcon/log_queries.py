@@ -1,7 +1,7 @@
 import datetime
 
 from sqlalchemy import select, tuple_
-from sqlalchemy.orm import selectinload
+from sqlalchemy.orm import joinedload, load_only, selectinload
 
 from rcon.models import LogLine, PlayerID
 
@@ -35,6 +35,24 @@ def match_logs(server, start, end, *, identities_only=False):
             selectinload(LogLine.player_2).load_only(PlayerID.player_id),
         )
         .execution_options(yield_per=4096)
+    )
+
+
+def scoreboard_encounters(server, start, end):
+    """Keep the historical KILL filter, time order and cap, with bounded ORM batches."""
+    return (
+        select(LogLine)
+        .where(LogLine.type == "KILL", *server_time_bounds(server, start, end))
+        .order_by(*server_time_order(descending=False))
+        .limit(100_000)
+        .options(
+            # get_weapon() needs raw for historical rows without a parsed value.
+            load_only(LogLine.type, LogLine.raw, LogLine.weapon, LogLine.event_time,
+                      LogLine.player1_name, LogLine.player2_name),
+            joinedload(LogLine.player_1).load_only(PlayerID.player_id),
+            joinedload(LogLine.player_2).load_only(PlayerID.player_id),
+        )
+        .execution_options(yield_per=128)
     )
 
 

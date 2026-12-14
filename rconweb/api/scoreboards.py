@@ -4,12 +4,13 @@ from datetime import UTC, datetime
 
 from django.views.decorators.csrf import csrf_exempt
 from django_ratelimit.decorators import ratelimit
+from sqlalchemy.orm import joinedload, load_only, selectinload
 
-from rcon.api_commands import get_rcon_api
 from rcon.cache_utils import ttl_cache
+from rcon.log_queries import scoreboard_encounters
 from rcon.map_history_payloads import build_map_history_summary
 from rcon.maps import parse_layer
-from rcon.models import Maps, enter_session
+from rcon.models import Maps, PlayerID, PlayerSoldier, PlayerStats, enter_session
 from rcon.player_stats import LiveStats, get_cached_live_game_stats
 from rcon.round_stats_state import recording_complete
 from rcon.user_config.rcon_server_settings import RconServerSettingsUserConfig
@@ -29,8 +30,22 @@ HISTORICAL_SCOREBOARD_CACHE_SECONDS = max(
 
 def _build_map_scoreboard(map_id: int, *, stats_revision: str | None = None):
     with enter_session() as sess:
-        # Keep result and lazily loaded player rows from crossing a re-recording.
-        stored_game = sess.query(Maps).filter(Maps.id == map_id).with_for_update(read=True).one_or_none()
+        # Lock only the map row. Load the complete player group in a second
+        # query while that lock still protects the recording revision.
+        stored_game = (
+            sess.query(Maps)
+            .filter(Maps.id == map_id)
+            .with_for_update(read=True)
+            .options(
+                selectinload(Maps.player_stats).joinedload(PlayerStats.player)
+                .load_only(PlayerID.player_id)
+                .options(
+                    joinedload(PlayerID.soldier).load_only(PlayerSoldier.platform),
+                    joinedload(PlayerID.steaminfo),
+                )
+            )
+            .one_or_none()
+        )
         if not stored_game:
             return None
         if stats_revision is not None and stored_game.stats_revision != stats_revision:
@@ -38,50 +53,34 @@ def _build_map_scoreboard(map_id: int, *, stats_revision: str | None = None):
         game = stored_game.to_dict(with_stats=True)
 
     game["map"] = parse_layer(game["map_name"])
-    logs = get_rcon_api().get_historical_logs(
-        action="KILL",
-        from_=game["start"],
-        till=game["end"],
-        limit=100000,
-        time_sort="asc",
-        exact_action=True,
-        server_filter=str(game["server_number"]),
-    )
-    encounters = {stats["player_id"]: [] for stats in game["player_stats"]}
-
-    for log in logs:
-        ts = int(
-            (
-                log["event_time"].replace(tzinfo=UTC)
-                - game["start"].replace(tzinfo=UTC)
-            ).total_seconds()
-        )
-        killer_id = log["player1_id"]
-        victim_id = log["player2_id"]
-        if killer_id in encounters:
-            encounters[killer_id].append(
-                {
-                    "action": "KILL",
-                    "player_id": victim_id,
-                    "player_name": log["player2_name"],
-                    "ts": ts,
-                    "weapon": log["weapon"],
-                }
-            )
-        if victim_id in encounters:
-            encounters[victim_id].append(
-                {
-                    "action": "DEATH",
-                    "player_id": killer_id,
-                    "player_name": log["player1_name"],
-                    "ts": ts,
-                    "weapon": log["weapon"],
-                }
-            )
-
-    for stats in game["player_stats"]:
-        stats["encounters"] = encounters[stats["player_id"]]
+    if game["player_stats"]:
+        _add_encounters(game)
     return game
+
+
+def _add_encounters(game):
+    # Read outside the map lock. Keep only the response and one batch of logs.
+    players = {stats["player_id"]: stats for stats in game["player_stats"]}
+    for stats in players.values():
+        stats["encounters"] = []
+    start = game["start"].replace(tzinfo=UTC)
+    query = scoreboard_encounters(game["server_number"], game["start"], game["end"])
+    with enter_session() as sess:
+        for log in sess.scalars(query):
+            killer = log.player_1.player_id if log.player_1 else None
+            victim = log.player_2.player_id if log.player_2 else None
+            ts = int((log.event_time.replace(tzinfo=UTC) - start).total_seconds())
+            weapon = log.get_weapon()
+            if killer in players:
+                players[killer]["encounters"].append(dict(
+                    action="KILL", player_id=victim, player_name=log.player2_name,
+                    ts=ts, weapon=weapon,
+                ))
+            if victim in players:
+                players[victim]["encounters"].append(dict(
+                    action="DEATH", player_id=killer, player_name=log.player1_name,
+                    ts=ts, weapon=weapon,
+                ))
 
 
 @ttl_cache(
@@ -139,6 +138,27 @@ def get_live_scoreboard(request):
     )
 
 
+def _scoreboard_page(sess, server_number, page, page_size):
+    query = sess.query(Maps).filter(Maps.server_number == server_number)
+    total = query.count()
+    rows = (
+        query.options(load_only(
+            Maps.id, Maps.map_name, Maps.creation_time, Maps.start, Maps.end,
+            Maps.server_number, Maps.result,
+        ))
+        .order_by(Maps.start.desc())
+        .limit(page_size)
+        .offset((page - 1) * page_size)
+    )
+    maps = []
+    for row in rows:
+        header = row.scoreboard_header()
+        header["map"] = parse_layer(header.pop("map_name"))
+        header["player_stats"] = []
+        maps.append(header)
+    return {"page": page, "page_size": page_size, "total": total, "maps": maps}
+
+
 @csrf_exempt
 @ratelimit(key=request_rate_limit_key, rate="60/m", block=True)
 @stats_login_required
@@ -151,38 +171,8 @@ def get_scoreboard_maps(request):
     server_number = data.get("server_number", os.getenv("SERVER_NUMBER"))
 
     with enter_session() as sess:
-        query = (
-            sess.query(Maps)
-            .filter(Maps.server_number == server_number)
-            .order_by(Maps.start.desc())
-        )
-        total = query.count()
-        res = query.limit(page_size).offset((page - 1) * page_size).all()
-
-        maps = []
-        for r in res:
-            r = r.to_dict()
-            maps.append(
-                dict(
-                    map=parse_layer(r["map_name"]),
-                    recording_state=r["recording_state"],
-                    id=r["id"],
-                    creation_time=r["creation_time"],
-                    start=r["start"],
-                    end=r["end"],
-                    server_number=r["server_number"],
-                    player_stats=r["player_stats"],
-                    result=r["result"],
-                )
-            )
-
         return api_response(
-            result={
-                "page": page,
-                "page_size": page_size,
-                "total": total,
-                "maps": maps,
-            },
+            result=_scoreboard_page(sess, server_number, page, page_size),
             failed=False,
             command="get_scoreboard_maps",
         )
