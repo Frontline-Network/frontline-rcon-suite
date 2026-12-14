@@ -21,7 +21,6 @@ from rcon.models import (
     AdminIncidentDiscordDelivery,
     AdminIncidentEvent,
     ModerationAnalysisRecord,
-    ModerationCandidateOutbox,
     enter_session,
 )
 from rcon.moderation import (
@@ -31,8 +30,8 @@ from rcon.moderation import (
     PlayerNameAnalysisBatchEnvelope,
 )
 from rcon.moderation_candidates import (
+    due_moderation_candidates,
     next_player_name_batch_at,
-    player_name_batch_window_is_open,
 )
 
 
@@ -313,31 +312,13 @@ class Command(BaseCommand):
                     chat_enabled=False,
                     names_enabled=False,
                 )
-            candidate_query = select(ModerationCandidateOutbox).where(
-                ModerationCandidateOutbox.delivered_at.is_(None),
-                ModerationCandidateOutbox.next_attempt_at <= now,
+            candidates = due_moderation_candidates(
+                session, now,
+                chat_enabled=bool(ai_config["chat_enabled"]),
+                names_enabled=bool(ai_config["names_enabled"]),
             )
-            if not bool(ai_config["chat_enabled"]):
-                candidate_query = candidate_query.where(
-                    ModerationCandidateOutbox.source != "ai_chat"
-                )
-            if not bool(ai_config["names_enabled"]) or not (
-                player_name_batch_window_is_open(now)
-            ):
-                # Old installations may contain name retries with arbitrary
-                # timestamps or may have been disabled after enqueueing. Never
-                # let those bypass the current source settings and cadence.
-                candidate_query = candidate_query.where(
-                    ModerationCandidateOutbox.source != "ai_player_name"
-                )
-            candidates = list(
-                session.execute(
-                    candidate_query
-                    .order_by(ModerationCandidateOutbox.created_at.asc())
-                    .limit(50)
-                )
-                .scalars()
-            )
+            if not candidates:
+                return delivered_count
             provider = str(ai_config["provider"])
             api_key = None
             if provider == "api_key" and integration.ai_api_key_ciphertext:
