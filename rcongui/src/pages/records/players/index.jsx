@@ -172,7 +172,7 @@ export default function PlayersRecords() {
 }
 
 function PlayerResults({ data }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const isWardogs = useTheme().frontline?.appearance?.preset === "wardogs";
   const {
     players: playersData,
@@ -303,6 +303,11 @@ function PlayerResults({ data }) {
             spacing={1}
             alignItems="center"
             justifyContent="space-between"
+            {...(phone && {
+              flexWrap: "wrap",
+              useFlexGap: true,
+              sx: { "& .MuiButton-root": { overflowWrap: "normal" } },
+            })}
           >
             <Typography fontWeight={700}>
               {t("records.players.selected", {
@@ -349,18 +354,45 @@ function PlayerResults({ data }) {
             direction="row"
             alignItems="center"
             justifyContent="space-between"
+            flexWrap="wrap"
             gap={1}
-            sx={{ pl: 1.5, pr: 0.5 }}
+            sx={{
+              "& .MuiButton-root": {
+                flex: picking ? "1 0 auto" : "0 0 auto",
+                mb: picking ? 0.75 : 0,
+                maxWidth: "100%",
+                overflowWrap: "normal",
+                px: 1.25,
+              },
+            }}
           >
-            <Typography variant="body2" fontWeight={650}>
-              {t("records.players.results", { count: total })}
+            <Typography
+              variant="body2"
+              fontWeight={650}
+              sx={{
+                flexBasis: picking ? "100%" : "auto",
+                overflowWrap: "normal",
+                fontVariantNumeric: "tabular-nums",
+                pt: picking ? 0.75 : 0,
+              }}
+            >
+              {t("records.players.results", {
+                count: total.toLocaleString(i18n.language),
+              })}
             </Typography>
             {picking && (
-              <Button onClick={handleSelectAllPlayers}>
+              <Button
+                variant="outlined"
+                color="inherit"
+                onClick={handleSelectAllPlayers}
+                disabled={!players.length}
+                sx={{ borderColor: "divider" }}
+              >
                 {t("common.selectAll")}
               </Button>
             )}
             <Button
+              variant={picking ? "outlined" : "text"}
               aria-pressed={picking}
               onClick={() => {
                 if (picking) handleUnselectAllPlayers();

@@ -92,6 +92,74 @@ test("record selection and advanced filters are separate from opening the profil
   ).toBeVisible();
 });
 
+test("Aurora keeps large record counts and German selection controls readable", async ({
+  page,
+}) => {
+  const main = await openDemoPage(page, "/");
+  // The fake server runs inside the page. Only change the reported total,
+  // keeping its real rows and the normal selection and pagination behavior.
+  await page.evaluate(() => {
+    const fetchDemo = window.fetch.bind(window);
+    window.fetch = async (input, options) => {
+      const response = await fetchDemo(input, options);
+      const url = input instanceof Request ? input.url : String(input);
+      if (!url.includes("/get_players_history")) return response;
+      const body = await response.json();
+      body.result.total = 337346;
+      return new Response(JSON.stringify(body), {
+        headers: { "Content-Type": "application/json" },
+      });
+    };
+  });
+  await page
+    .getByRole("navigation")
+    .getByRole("button", { name: "Spieler", exact: true })
+    .tap();
+  const records = main.locator("#players-section");
+  const count = records.getByText("337.346 Ergebnisse", { exact: true });
+  const choose = button(records, "Auswählen");
+  const all = button(records, "Alle auswählen");
+  const done = button(records, "Fertig");
+  const singleLine = async (control) => {
+    const bounds = await control.evaluate((element) => {
+      const range = document.createRange();
+      range.selectNodeContents(element);
+      const label = range.getBoundingClientRect();
+      const box = element.getBoundingClientRect();
+      return {
+        fits: element.scrollWidth <= element.clientWidth + 1,
+        lines: label.height / parseFloat(getComputedStyle(element).lineHeight),
+        height: box.height,
+        top: box.top,
+        bottom: box.bottom,
+      };
+    });
+    expect(bounds.fits).toBe(true);
+    expect(bounds.lines).toBeLessThan(1.4);
+    return bounds;
+  };
+  await expect(count).toBeVisible();
+  for (const width of [360, 320, 390]) {
+    await page.setViewportSize({ width, height: 780 });
+    await singleLine(count);
+    await singleLine(choose);
+    await choose.tap();
+    await expect(done).toBeVisible();
+    const results = await singleLine(count);
+    for (const control of [all, done]) {
+      const bounds = await singleLine(control);
+      expect(bounds.top).toBeGreaterThan(results.bottom);
+      expect(bounds.height).toBeGreaterThanOrEqual(44);
+    }
+    await expectNoHorizontalPageOverflow(page);
+    await all.tap();
+    await expect(records.getByRole("checkbox").first()).toBeChecked();
+    await singleLine(button(main, "Auswahl aufheben"));
+    await done.tap();
+    await expect(records.getByRole("checkbox")).toHaveCount(0);
+  }
+});
+
 test("live statistics on a narrow phone allow selection and player inspection", async ({
   page,
 }) => {
