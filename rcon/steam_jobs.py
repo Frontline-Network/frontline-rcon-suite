@@ -11,6 +11,19 @@ from rcon.user_config.vac_game_bans import VacGameBansUserConfig
 logger = logging.getLogger("rcon")
 
 
+def update_steam_batch(players: list[tuple[str, str]]) -> None:
+    """Share imports, but isolate each transaction and re-check policy per player."""
+    failed = []
+    for name, player_id in players:
+        try:
+            update_player_steaminfo_on_connect_worker(name, player_id)
+        except Exception as exc:
+            logger.exception("Steam enrichment failed for %s", player_id)
+            failed.append(exc)
+    if failed:
+        raise ExceptionGroup("Steam enrichment failures", failed)
+
+
 def update_player_steaminfo_on_connect_worker(player_name: str, player_id: str) -> None:
     started = monotonic()
     try:

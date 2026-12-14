@@ -183,6 +183,13 @@ def test_private_case_events_never_enter_discord_or_mobile_outboxes(database, mo
     command._http = Mock()
     assert command._deliver_batch(deliver_moderation=False) == 0
     command._http.post.assert_not_called()
+    # No event payload query on the next idle poll.
+    with worker_database() as session:
+        integration = manager.filter.return_value.first.return_value
+        args = (integration.installation_id, integration.delivery_started_at, datetime.now(timezone.utc))
+        spy = Mock(wraps=session)
+        assert command._pending_events(spy, *args) == []
+        assert spy.execute.call_count == 1
     device = SimpleNamespace(id=uuid.uuid4(), created_at=datetime(2000, 1, 1, tzinfo=timezone.utc))
     assert mobile.Command._load_pending_events([device]) == [(device, [])]
 
@@ -196,6 +203,25 @@ def test_private_case_events_never_enter_discord_or_mobile_outboxes(database, mo
     command._http.post.assert_called_once()
     payload = command._http.post.call_args.kwargs['json']
     assert payload['incident_id'] == report['id']
+
+    # Reconciliation must recover late visibility and due retries even
+    # without a new maximum event ID. A changed installation also resets it.
+    with worker_database() as session:
+        receipt = session.query(AdminIncidentDiscordDelivery).one()
+        receipt.delivered_at = None
+        receipt.next_attempt_at = args[2] + timedelta(seconds=10)
+        session.flush()
+        assert command._pending_events(session, *args) == []
+        due = args[2] + timedelta(seconds=11)
+        assert len(command._pending_events(session, *args[:2], due)) == 1
+        assert command._pending_events(session, *args) == []
+        session.delete(receipt)
+        session.flush()
+        assert command._pending_events(session, *args) == []
+        assert len(command._pending_events(session, uuid.uuid4(), *args[1:])) == 1
+        command._idle_events = (args[:2], session.query(AdminIncidentEvent).order_by(
+            AdminIncidentEvent.id.desc()).first().id, 0)
+        assert len(command._pending_events(session, *args)) == 1
     assert case['id'] not in str(payload) and 'Private synthetic note' not in str(payload)
 
 

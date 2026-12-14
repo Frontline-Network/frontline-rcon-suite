@@ -10,7 +10,7 @@ from datetime import datetime, timedelta, timezone
 
 import requests
 from django.core.management.base import BaseCommand, CommandError
-from sqlalchemy import and_, or_, select
+from sqlalchemy import and_, func, or_, select
 
 from api.discord_capabilities import decrypt_capability
 from api.models import DiscordReportIntegration
@@ -49,6 +49,42 @@ class Command(BaseCommand):
     # This long-running worker never serves Django URLs. Running the default
     # system checks imports the complete API/view graph and keeps it resident.
     requires_system_checks = []
+
+    # This is an idle hint, never a delivery cursor. Committed rows can become
+    # visible out of ID order, so periodically reconcile the entire outbox.
+    _idle_events = None
+
+    def _pending_events(self, session, installation, started_at, now):
+        event = AdminIncidentEvent
+        delivery = AdminIncidentDiscordDelivery
+        due = and_(delivery.delivered_at.is_(None), delivery.next_attempt_at <= now)
+        scope = (installation, started_at)
+        # Read the upper bound BEFORE the full query. A concurrent insert can
+        # then only cause an extra scan, never advance us past unexamined work.
+        newest, retry = session.execute(
+            select(func.max(event.id), select(delivery.id).where(due).exists())
+        ).one()
+        idle = self._idle_events
+        if (idle and idle[:2] == (scope, newest) and not retry
+                and time.monotonic() < idle[2]):
+            return []
+        self._idle_events = None
+        rows = session.execute(
+            select(event, delivery)
+            .join(AdminIncident, AdminIncident.id == event.incident_id)
+            .outerjoin(delivery, delivery.event_id == event.id)
+            .where(
+                event.created_at >= started_at,
+                event.event_type != "action_started",
+                AdminIncident.case_details.is_(None),
+                or_(delivery.id.is_(None), due),
+            )
+            .order_by(event.id.asc())
+            .limit(50)
+        ).all()
+        if not rows:
+            self._idle_events = (scope, newest, time.monotonic() + 60)
+        return rows
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -158,29 +194,9 @@ class Command(BaseCommand):
             incident_context_by_id = {}
             rows = []
             if deliver_events:
-                rows = session.execute(
-                    select(AdminIncidentEvent, AdminIncidentDiscordDelivery)
-                    .join(AdminIncident, AdminIncident.id == AdminIncidentEvent.incident_id)
-                    .outerjoin(
-                        AdminIncidentDiscordDelivery,
-                        AdminIncidentDiscordDelivery.event_id
-                        == AdminIncidentEvent.id,
-                    )
-                    .where(
-                        AdminIncidentEvent.created_at >= delivery_started_at,
-                        AdminIncidentEvent.event_type != "action_started",
-                        AdminIncident.case_details.is_(None),
-                        or_(
-                            AdminIncidentDiscordDelivery.id.is_(None),
-                            and_(
-                                AdminIncidentDiscordDelivery.delivered_at.is_(None),
-                                AdminIncidentDiscordDelivery.next_attempt_at <= now,
-                            ),
-                        ),
-                    )
-                    .order_by(AdminIncidentEvent.id.asc())
-                    .limit(50)
-                ).all()
+                rows = self._pending_events(
+                    session, integration.installation_id, delivery_started_at, now
+                )
             for event, delivery in rows:
                 if delivery is None:
                     delivery = AdminIncidentDiscordDelivery(

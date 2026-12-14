@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 from rcon.cache_utils import get_redis_client
 from rcon.game.registry import GAME_ID
 from rcon.game_logs import get_historical_logs_records
+from rcon.log_queries import match_logs
 from rcon.logs.recorder import LogRecorder
 from rcon.models import Maps, PlayerStats, enter_session, get_session_maker
 from rcon.player_history import get_player
@@ -185,16 +186,11 @@ def save_missing_match_logs(map_: MapInfo):
 
         with enter_session() as sess:
             # Get the logs from the database for the given match
-            db_match_logs = get_historical_logs_records(
-                sess,
-                from_=match_start,
-                till=match_end,
-                time_sort="asc",
-                server_filter=get_server_number(),
-                limit=99999999,
-            )
-            logger.info("DATABASE logs count: %d", len(db_match_logs))
-            recorded = {identity(log.event_time, log.content) for log in db_match_logs}
+            rows = sess.execute(match_logs(
+                get_server_number(), match_start, match_end, identities_only=True
+            ).execution_options(yield_per=512))
+            recorded = {identity(row.event_time, row.content) for row in rows}
+            logger.info("DATABASE distinct log identities: %d", len(recorded))
             # Previously this difference was reversed and ORM LogLine objects
             # were passed to _save_logs(), which expects structured dictionaries.
             logs_to_store = [

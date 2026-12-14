@@ -40,19 +40,13 @@ def test_backfill_saves_missing_structured_events_not_database_rows(
         lambda: [present, missing, cached_only, log(999), log(2_001)],
     )
     monkeypatch.setattr(workers, "LogRecorder", lambda: recorder)
-    monkeypatch.setattr(
-        workers,
-        "get_historical_logs_records",
-        lambda *args, **kwargs: [
-            SimpleNamespace(
-                event_time=present["event_time"].replace(tzinfo=None),
-                content=present["message"],
-            ),
-            SimpleNamespace(
-                event_time=datetime.fromtimestamp(1_099, UTC), content="DB only"
-            ),
-        ],
-    )
+    session.execute.return_value = [
+        SimpleNamespace(
+            event_time=present["event_time"].replace(tzinfo=None),
+            content=present["message"],
+        ),
+        SimpleNamespace(event_time=datetime.fromtimestamp(1_099, UTC), content="DB only"),
+    ]
 
     workers.save_missing_match_logs({"start": 1_000, "end": 2_000})
 
@@ -69,9 +63,7 @@ def test_backfill_does_not_collapse_repeated_messages(monkeypatch):
     monkeypatch.setattr(workers, "_are_match_logs_available", lambda *args: True)
     monkeypatch.setattr(workers, "LogsHistory", lambda: [])
     monkeypatch.setattr(workers, "LogRecorder", lambda: recorder)
-    monkeypatch.setattr(
-        workers, "get_historical_logs_records", lambda *args, **kwargs: []
-    )
+    session.execute.return_value = []
 
     workers.save_missing_match_logs({"start": 1_000, "end": 2_000})
 
@@ -84,12 +76,11 @@ def test_backfill_older_than_one_day_does_not_wrap_time_window(monkeypatch):
     rcon = Mock()
     rcon.get_structured_logs.return_value = {"logs": []}
     monkeypatch.setattr(workers, "get_rcon", lambda: rcon)
-    monkeypatch.setattr(workers, "enter_session", lambda: nullcontext(Mock()))
+    session = Mock()
+    session.execute.return_value = []
+    monkeypatch.setattr(workers, "enter_session", lambda: nullcontext(session))
     monkeypatch.setattr(workers, "_are_match_logs_available", lambda *args: True)
     monkeypatch.setattr(workers, "LogsHistory", lambda: [])
-    monkeypatch.setattr(
-        workers, "get_historical_logs_records", lambda *args, **kwargs: []
-    )
 
     workers.save_missing_match_logs({"start": start, "end": start + 5_400})
 

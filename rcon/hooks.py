@@ -86,6 +86,7 @@ from rcon.utils import (
 )
 from rcon.vote_map import VoteMap
 from rcon.steam_jobs import update_player_steaminfo_on_connect_worker
+from rcon.steam_batch import current_poll
 from rcon.workers import (
     get_queue,
     save_missing_match_logs_worker,
@@ -799,6 +800,16 @@ def update_player_steaminfo_on_connect(
         player_id,
     )
     try:
+        poll = current_poll()
+        if poll is not None:
+            try:
+                batch = VacGameBansUserConfig.load_from_db().vac_history_days <= 0
+            except Exception:
+                logger.exception("Could not check VAC policy, enqueueing immediately")
+                batch = False
+            if batch:
+                poll.add(get_queue, red, struct_log["player_name_1"], player_id, dedupe_key)
+                return
         get_queue().enqueue(
             update_player_steaminfo_on_connect_worker,
             struct_log["player_name_1"],

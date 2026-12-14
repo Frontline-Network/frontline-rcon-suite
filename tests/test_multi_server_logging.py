@@ -17,6 +17,33 @@ from django.test import RequestFactory
 from api import multi_servers
 
 
+def test_discovery_cools_down_only_unreachable_hosts(monkeypatch):
+    from unittest.mock import Mock
+
+    timer = SimpleNamespace(monotonic=Mock(return_value=100))
+    monkeypatch.setattr(multi_servers, "time", timer)
+    monkeypatch.setattr(multi_servers, "_peer_failures", {})
+    ok = SimpleNamespace(ok=True)
+    denied = SimpleNamespace(ok=False, status_code=403)
+    get = Mock(side_effect=[requests.Timeout(), ok, requests.ConnectionError(), denied, ok])
+    monkeypatch.setattr(requests, "get", get)
+    assert multi_servers._peer_info("a") is None
+    assert multi_servers._peer_info("b") is ok
+    timer.monotonic.return_value = 159
+    assert multi_servers._peer_info("a") is None
+    assert get.call_count == 2
+    timer.monotonic.return_value = 160
+    assert multi_servers._peer_info("a") is None
+    timer.monotonic.return_value = 279
+    assert multi_servers._peer_info("a") is None
+    assert get.call_count == 3
+    timer.monotonic.return_value = 280
+    assert multi_servers._peer_info("a", cookies={"sessionid": "one"}) is denied
+    assert multi_servers._peer_info("a", cookies={"sessionid": "two"}) is ok
+    assert get.call_args.kwargs["cookies"] == {"sessionid": "two"}
+    assert not multi_servers._peer_failures
+
+
 @pytest.mark.parametrize("fails", [False, True])
 def test_peer_forwarding_does_not_log_request_response_or_exception(monkeypatch, caplog, fails):
     secret = "fake-forward-secret"

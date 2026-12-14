@@ -315,6 +315,7 @@ jobs:
           TEST_POSTGRES_DSN="$HLL_DB_URL" TEST_REDIS_URL="$HLL_REDIS_URL" PYTHONPATH=. \
             pytest tests/test_delivery_attempt_indexes.py tests/test_log_loop_efficiency.py \
               tests/test_lookup_indexes.py tests/autobalancer/test_history_reads.py \
+              tests/test_unicode_search.py::test_stats_snapshot_matches_union_and_never_returns_partial_rows \
               tests/test_barricade_auto_activation_postgres.py tests/test_barricade_full_pipeline_postgres.py \
               tests/test_blacklist_sync_journal_postgres.py tests/test_blacklist_list_reconciliation_postgres.py \
               tests/test_blacklist_record_reconciliation_postgres.py tests/test_record_profile_projection.py \

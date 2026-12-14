@@ -1,6 +1,6 @@
 """Unicode-preserving player and blacklist search regressions."""
 from contextlib import contextmanager
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 import os
 from uuid import uuid4
 
@@ -12,6 +12,7 @@ from sqlalchemy.orm import Query, Session
 
 from rcon import player_history
 from rcon.blacklist import search_blacklist_records
+from rcon import blacklist as lists
 from rcon.models import Blacklist, BlacklistRecord, PlayerAccount, PlayerID, PlayerName, PlayerSession, PlayerVIP, SteamInfo
 
 
@@ -86,6 +87,35 @@ def test_exact_name_and_empty_query_semantics(database):
     assert player_history.get_players_by_appearance(player_name="Elodie", exact_name_match=True, ignore_accent=False)["total"] == 0
     assert player_history.get_players_by_appearance(player_name="", ignore_accent=True)["total"] == 3
     assert player_history.get_players_by_appearance(player_name="\u0301", ignore_accent=True)["total"] == 0
+
+
+def test_stats_snapshot_matches_union_and_never_returns_partial_rows(database, monkeypatch):
+    with Session(database) as db:
+        players = db.query(PlayerID).order_by(PlayerID.id).all()
+        for alias in ("Häck", "CHEAT"):
+            db.add(PlayerName(player=players[0], name=alias, last_seen=datetime.now()))
+        records = db.query(BlacklistRecord).order_by(BlacklistRecord.id).all()
+        records[1].reason = "Triché, aim and hacks"
+        records[2].reason = "cheating"
+        records[2].expires_at = datetime.now(timezone.utc) - timedelta(days=1)
+        records[0].blacklist.set_server_numbers([3, 5])
+        db.commit()
+        expected = set()
+        for term in lists.STATS_TERMS:
+            found, _ = search_blacklist_records(db, reason=term, exclude_expired=True)
+            expected.update(row.id for row in found)
+
+        payload = lists.blacklist_snapshot(db)
+        assert payload["total"] == 2
+        assert [row["id"] for row in payload["records"]] == sorted(expected)
+        for row in payload["records"]:
+            assert set(row) == {"id", "player_id", "reason", "expires_at", "is_active", "blacklist"}
+            assert row["is_active"] and sorted(row["blacklist"]["servers"]) == [3, 5]
+        monkeypatch.setattr(lists, "SNAPSHOT_LIMIT", 1)
+        assert lists.blacklist_snapshot(db) == {"version": 1, "overflow": True}
+        monkeypatch.setattr(lists, "SNAPSHOT_LIMIT", 2)
+        monkeypatch.setattr(lists, "SNAPSHOT_BYTES", 1)
+        assert lists.blacklist_snapshot(db) == {"version": 1, "overflow": True}
 
 
 def test_blacklist_search_preserves_non_latin_terms(database):

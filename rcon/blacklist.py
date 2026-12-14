@@ -12,7 +12,8 @@ import orjson
 import redis
 from pydantic import AwareDatetime, BaseModel, field_validator
 from pydantic.dataclasses import dataclass
-from sqlalchemy import and_, func, literal, or_, select
+from sqlalchemy import and_, any_, func, literal, or_, select
+from sqlalchemy.dialects.postgresql import array
 from sqlalchemy.orm import Session, selectinload
 
 from rcon.barricade_hllv_identity import (prepare_online_identity_snapshot,
@@ -308,6 +309,62 @@ def get_player_blacklist_records(
 
     records = sess.scalars(stmt.order_by(BlacklistRecord.id)).all()
     return records
+
+
+# Versioned together with the Stats client. A single statement gives all terms
+# and lists the same MVCC snapshot. Keep the general admin search independent.
+STATS_TERMS = ("cheat", "hack", "trich", "pirat", "aim", "trigger", "esp", "recoil")
+SNAPSHOT_LIMIT = 10_000
+SNAPSHOT_BYTES = 8 * 1024 * 1024
+
+
+def blacklist_snapshot(sess: Session) -> dict:
+    def matches(column):
+        patterns = [f"%{term}%" for term in STATS_TERMS]
+        if sess.get_bind().dialect.name == "postgresql":
+            return func.unaccent(column).ilike(any_(array(patterns)))
+        return or_(*(func.unaccent(column).ilike(pattern) for pattern in patterns))
+
+    aliases = (
+        select(PlayerName.player_id_id.label("pid"))
+        .where(matches(PlayerName.name))
+        .distinct()
+        .cte("matched_names")
+    )
+    player_id = (
+        select(PlayerID.player_id)
+        .where(PlayerID.id == BlacklistRecord.player_id_id)
+        .scalar_subquery()
+    )
+    query = (
+        select(BlacklistRecord.id, player_id, BlacklistRecord.reason,
+               BlacklistRecord.expires_at, Blacklist)
+        .select_from(BlacklistRecord)
+        .join(Blacklist, Blacklist.id == BlacklistRecord.blacklist_id)
+        .outerjoin(aliases, aliases.c.pid == BlacklistRecord.player_id_id)
+        .where(
+            or_(BlacklistRecord.expires_at.is_(None), BlacklistRecord.expires_at > func.now()),
+            or_(aliases.c.pid.is_not(None), matches(BlacklistRecord.reason)),
+        )
+        .order_by(BlacklistRecord.id)
+        .limit(SNAPSHOT_LIMIT + 1)
+        .execution_options(yield_per=256)
+    )
+    records = []
+    size = 0
+    with sess.execute(query) as rows:
+        for key, identity, reason, expiry, group in rows:
+            row = {
+                "id": key, "player_id": identity, "reason": reason,
+                "expires_at": expiry, "is_active": True,
+                "blacklist": {"sync": group.sync.value, "servers": group.to_dict()["servers"]},
+            }
+            size += len(orjson.dumps(row)) + 1
+            if len(records) >= SNAPSHOT_LIMIT or size > SNAPSHOT_BYTES:
+                # The caller can still use the legacy paginated API.
+                return {"version": 1, "overflow": True}
+            records.append(row)
+    return {"version": 1, "terms": STATS_TERMS, "total": len(records), "records": records}
 
 
 def search_blacklist_records(
