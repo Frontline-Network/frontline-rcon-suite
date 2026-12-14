@@ -138,17 +138,16 @@ for (const online of [true, false]) test(`all previous player actions remain ava
   const menus = [];
   for (const enabled of [false, true]) {
     await openDemoPage(page, `/records/players/${player}`, { query: { demo_profile_parity: 1, ...(enabled ? { demo_player_evidence: 1 } : {}) } });
-    await page.getByRole('button', { name: 'Spieleraktionen', exact: true }).click();
-    await expect(page.getByRole('menu').getByRole('menuitem', { name: 'Profil ansehen', exact: true })).toBeVisible();
-    // Completing the legacy profile load can replace its menu anchor after
-    // the first item becomes visible. allTextContents() itself does not retry.
-    // Capture a complete baseline, reopening a replaced menu when necessary.
+    // Profile loading may replace the menu anchor before the first item is visible.
+    // Check visibility and capture the full menu in the same polling attempt.
     let actions;
     await expect.poll(async () => {
       const menu = page.getByRole('menu');
       if (!await menu.isVisible()) {
         await page.getByRole('button', { name: 'Spieleraktionen', exact: true }).click();
       }
+      const profile = menu.getByRole('menuitem', { name: 'Profil ansehen', exact: true });
+      if (!await profile.isVisible()) return 0;
       actions = await menu.getByRole('menuitem').allTextContents();
       return actions.length;
     }).toBeGreaterThan(10);

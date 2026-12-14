@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 
 const version = process.env.RELEASE_VERSION;
-test.skip(version !== "v0.9.44", "v0.9.44 published image-pair language contract");
+test.skip(!["v0.9.44", "v0.9.45"].includes(version), "published image-pair language contract");
 
 const labels = {
   en: {
@@ -36,7 +36,7 @@ async function expectCatalog(page, language) {
   await expect(page.getByRole("dialog")).toHaveCount(0);
 }
 
-test("matching v0.9.44 images serve English and the real lazy French catalog", async ({ page, context }) => {
+test("matching release images serve English and the real lazy French catalog", async ({ page, context }) => {
   const login = await context.request.post("/api/login", {
     data: { username: "hotfix", password: "isolated-test-only" },
   });
