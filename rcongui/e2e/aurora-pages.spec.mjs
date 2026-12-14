@@ -98,6 +98,10 @@ test("Aurora phone keeps the map and hub links aligned and opens settings at the
 }) => {
   const main = await openDemoPage(page, "/");
   await expect(
+    main.locator('[data-banner] [data-status-field="game"]')
+  ).toHaveText("HLL");
+  await expect(main.locator("[data-banner]")).not.toContainText("Foy");
+  await expect(
     main.getByRole("heading", { name: "Foy", exact: true })
   ).toBeVisible();
   await expect(
@@ -129,6 +133,23 @@ test("Aurora phone keeps the map and hub links aligned and opens settings at the
   await expect(page).toHaveURL(/settings\/general/);
   await expect(main.getByRole("heading").first()).toBeInViewport();
   await expect.poll(() => main.evaluate((node) => node.scrollTop)).toBe(0);
+});
+
+test("Aurora phone shows the Vietnam server game next to the hub timer", async ({
+  page,
+}) => {
+  const main = await openDemoPage(page, "/", {
+    query: { demo_game: "hll_vietnam" },
+  });
+  const status = main.locator("[data-banner]");
+  await expect(status.locator('[data-status-field="game"]')).toHaveText(
+    "HLL: Vietnam"
+  );
+  await expect(status).not.toContainText("Cam Ranh Port");
+  await expect(
+    main.getByRole("heading", { name: /Cam Ranh Port/ })
+  ).toBeVisible();
+  await expectNoHorizontalPageOverflow(page);
 });
 
 test("Aurora phone separates a filtered roster from an empty server", async ({

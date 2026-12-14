@@ -132,7 +132,11 @@ const StatusItem = ({
   </Stack>
 );
 
-const ServerStatus = ({ compact = false, variant = "default" }) => {
+const ServerStatus = ({
+  compact = false,
+  variant = "default",
+  mapIsHeading = false,
+}) => {
   const toolbar = variant === "toolbar";
   const banner = variant === "banner";
   const { t } = useTranslation();
@@ -217,6 +221,10 @@ const ServerStatus = ({ compact = false, variant = "default" }) => {
     ].some((health) => health.state === CONNECTION_STATE.STALE);
     const shortName =
       gameState?.current_map?.map?.pretty_name || currentMapName;
+    // Keep stale values with their warning. A live map already heads the hub.
+    const showGame =
+      mapIsHeading &&
+      connectionHealth.gameState.state === CONNECTION_STATE.ONLINE;
     return (
       <Box
         role="status"
@@ -227,7 +235,7 @@ const ServerStatus = ({ compact = false, variant = "default" }) => {
         sx={{
           display: "grid",
           gridTemplateColumns: "minmax(0, 1fr) auto",
-          gap: "3px 10px",
+          gap: "5px 10px",
           alignItems: "center",
         }}
       >
@@ -260,20 +268,27 @@ const ServerStatus = ({ compact = false, variant = "default" }) => {
             minWidth: 0,
             fontSize: 14,
             fontWeight: 500,
-            pl: 0.5,
+            width: "fit-content",
+            maxWidth: "100%",
+            px: 1,
+            py: 0.375,
+            bgcolor: "rgba(10,12,16,.58)",
+            borderRadius: "7px",
             lineHeight: 1.35,
           }}
         >
           <Box
-            data-status-field="map"
-            title={mapName}
+            data-status-field={showGame ? "game" : "map"}
+            title={showGame ? gameLabel : mapName}
             sx={{
               textOverflow: "ellipsis",
               whiteSpace: "nowrap",
               overflow: "hidden",
             }}
           >
-            {displayLiveValue(shortName, connectionHealth.gameState)}
+            {showGame
+              ? gameLabel
+              : displayLiveValue(shortName, connectionHealth.gameState)}
           </Box>
           ·
           <Box

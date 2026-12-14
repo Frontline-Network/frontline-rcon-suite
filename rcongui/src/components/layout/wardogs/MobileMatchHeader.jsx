@@ -115,7 +115,7 @@ export default function MobileMatchHeader({ viewedMap, ...props }) {
             }}
           />
           <Box sx={{ flex: 1, minWidth: 0 }}>
-            <ServerStatus variant="banner" />
+            <ServerStatus variant="banner" mapIsHeading={pathname === "/"} />
           </Box>
         </Stack>
       )}
