@@ -4,7 +4,7 @@
     "map": {
       "id": "lakebalaton",
       "name": "LAKE BALATON",
-      "tag": "",
+      "tag": "BLT",
       "pretty_name": "Lake Balaton",
       "shortname": "Balaton",
       "allies": {
@@ -15,20 +15,20 @@
         "name": "ger",
         "team": "axis"
       },
-      "orientation": "unknown"
+      "orientation": "vertical"
     },
     "game_mode": "warfare",
     "attackers": null,
     "environment": "day",
     "pretty_name": "Lake Balaton Warfare",
-    "image_name": "unknown.webp"
+    "image_name": "lakebalaton-day.webp"
   },
   {
     "id": "lakebalaton_warfare_dusk",
     "map": {
       "id": "lakebalaton",
       "name": "LAKE BALATON",
-      "tag": "",
+      "tag": "BLT",
       "pretty_name": "Lake Balaton",
       "shortname": "Balaton",
       "allies": {
@@ -39,20 +39,20 @@
         "name": "ger",
         "team": "axis"
       },
-      "orientation": "unknown"
+      "orientation": "vertical"
     },
     "game_mode": "warfare",
     "attackers": null,
     "environment": "dusk",
     "pretty_name": "Lake Balaton Warfare (Dusk)",
-    "image_name": "unknown.webp"
+    "image_name": "lakebalaton-dusk.webp"
   },
   {
     "id": "lakebalaton_warfare_dawn",
     "map": {
       "id": "lakebalaton",
       "name": "LAKE BALATON",
-      "tag": "",
+      "tag": "BLT",
       "pretty_name": "Lake Balaton",
       "shortname": "Balaton",
       "allies": {
@@ -63,20 +63,20 @@
         "name": "ger",
         "team": "axis"
       },
-      "orientation": "unknown"
+      "orientation": "vertical"
     },
     "game_mode": "warfare",
     "attackers": null,
     "environment": "dawn",
     "pretty_name": "Lake Balaton Warfare (Dawn)",
-    "image_name": "unknown.webp"
+    "image_name": "lakebalaton-dawn.webp"
   },
   {
     "id": "lakebalaton_offensiverus_day",
     "map": {
       "id": "lakebalaton",
       "name": "LAKE BALATON",
-      "tag": "",
+      "tag": "BLT",
       "pretty_name": "Lake Balaton",
       "shortname": "Balaton",
       "allies": {
@@ -87,20 +87,20 @@
         "name": "ger",
         "team": "axis"
       },
-      "orientation": "unknown"
+      "orientation": "vertical"
     },
     "game_mode": "offensive",
     "attackers": "allies",
     "environment": "day",
     "pretty_name": "Lake Balaton Off. RUS",
-    "image_name": "unknown.webp"
+    "image_name": "lakebalaton-offensiverus-day.webp"
   },
   {
     "id": "lakebalaton_offensiverus_dusk",
     "map": {
       "id": "lakebalaton",
       "name": "LAKE BALATON",
-      "tag": "",
+      "tag": "BLT",
       "pretty_name": "Lake Balaton",
       "shortname": "Balaton",
       "allies": {
@@ -111,20 +111,20 @@
         "name": "ger",
         "team": "axis"
       },
-      "orientation": "unknown"
+      "orientation": "vertical"
     },
     "game_mode": "offensive",
     "attackers": "allies",
     "environment": "dusk",
     "pretty_name": "Lake Balaton Off. RUS (Dusk)",
-    "image_name": "unknown.webp"
+    "image_name": "lakebalaton-offensiverus-dusk.webp"
   },
   {
     "id": "lakebalaton_offensiverus_dawn",
     "map": {
       "id": "lakebalaton",
       "name": "LAKE BALATON",
-      "tag": "",
+      "tag": "BLT",
       "pretty_name": "Lake Balaton",
       "shortname": "Balaton",
       "allies": {
@@ -135,20 +135,20 @@
         "name": "ger",
         "team": "axis"
       },
-      "orientation": "unknown"
+      "orientation": "vertical"
     },
     "game_mode": "offensive",
     "attackers": "allies",
     "environment": "dawn",
     "pretty_name": "Lake Balaton Off. RUS (Dawn)",
-    "image_name": "unknown.webp"
+    "image_name": "lakebalaton-offensiverus-dawn.webp"
   },
   {
     "id": "lakebalaton_offensiveger_day",
     "map": {
       "id": "lakebalaton",
       "name": "LAKE BALATON",
-      "tag": "",
+      "tag": "BLT",
       "pretty_name": "Lake Balaton",
       "shortname": "Balaton",
       "allies": {
@@ -159,20 +159,20 @@
         "name": "ger",
         "team": "axis"
       },
-      "orientation": "unknown"
+      "orientation": "vertical"
     },
     "game_mode": "offensive",
     "attackers": "axis",
     "environment": "day",
     "pretty_name": "Lake Balaton Off. GER",
-    "image_name": "unknown.webp"
+    "image_name": "lakebalaton-offensiveger-day.webp"
   },
   {
     "id": "lakebalaton_offensiveger_dusk",
     "map": {
       "id": "lakebalaton",
       "name": "LAKE BALATON",
-      "tag": "",
+      "tag": "BLT",
       "pretty_name": "Lake Balaton",
       "shortname": "Balaton",
       "allies": {
@@ -183,20 +183,20 @@
         "name": "ger",
         "team": "axis"
       },
-      "orientation": "unknown"
+      "orientation": "vertical"
     },
     "game_mode": "offensive",
     "attackers": "axis",
     "environment": "dusk",
     "pretty_name": "Lake Balaton Off. GER (Dusk)",
-    "image_name": "unknown.webp"
+    "image_name": "lakebalaton-offensiveger-dusk.webp"
   },
   {
     "id": "lakebalaton_offensiveger_dawn",
     "map": {
       "id": "lakebalaton",
       "name": "LAKE BALATON",
-      "tag": "",
+      "tag": "BLT",
       "pretty_name": "Lake Balaton",
       "shortname": "Balaton",
       "allies": {
@@ -207,20 +207,20 @@
         "name": "ger",
         "team": "axis"
       },
-      "orientation": "unknown"
+      "orientation": "vertical"
     },
     "game_mode": "offensive",
     "attackers": "axis",
     "environment": "dawn",
     "pretty_name": "Lake Balaton Off. GER (Dawn)",
-    "image_name": "unknown.webp"
+    "image_name": "lakebalaton-offensiveger-dawn.webp"
   },
   {
     "id": "lakebalaton_skirmish_day",
     "map": {
       "id": "lakebalaton",
       "name": "LAKE BALATON",
-      "tag": "",
+      "tag": "BLT",
       "pretty_name": "Lake Balaton",
       "shortname": "Balaton",
       "allies": {
@@ -231,20 +231,20 @@
         "name": "ger",
         "team": "axis"
       },
-      "orientation": "unknown"
+      "orientation": "vertical"
     },
     "game_mode": "skirmish",
     "attackers": null,
     "environment": "day",
     "pretty_name": "Lake Balaton Skirmish",
-    "image_name": "unknown.webp"
+    "image_name": "lakebalaton-skirmish-day.webp"
   },
   {
     "id": "lakebalaton_skirmish_dusk",
     "map": {
       "id": "lakebalaton",
       "name": "LAKE BALATON",
-      "tag": "",
+      "tag": "BLT",
       "pretty_name": "Lake Balaton",
       "shortname": "Balaton",
       "allies": {
@@ -255,20 +255,20 @@
         "name": "ger",
         "team": "axis"
       },
-      "orientation": "unknown"
+      "orientation": "vertical"
     },
     "game_mode": "skirmish",
     "attackers": null,
     "environment": "dusk",
     "pretty_name": "Lake Balaton Skirmish (Dusk)",
-    "image_name": "unknown.webp"
+    "image_name": "lakebalaton-skirmish-dusk.webp"
   },
   {
     "id": "lakebalaton_skirmish_dawn",
     "map": {
       "id": "lakebalaton",
       "name": "LAKE BALATON",
-      "tag": "",
+      "tag": "BLT",
       "pretty_name": "Lake Balaton",
       "shortname": "Balaton",
       "allies": {
@@ -279,13 +279,13 @@
         "name": "ger",
         "team": "axis"
       },
-      "orientation": "unknown"
+      "orientation": "vertical"
     },
     "game_mode": "skirmish",
     "attackers": null,
     "environment": "dawn",
     "pretty_name": "Lake Balaton Skirmish (Dawn)",
-    "image_name": "unknown.webp"
+    "image_name": "lakebalaton-skirmish-dawn.webp"
   },
   {
     "id": "HIL_L_1944_Conquest_Day",
@@ -309,7 +309,7 @@
     "attackers": null,
     "environment": "day",
     "pretty_name": "Hill 400 Conquest",
-    "image_name": "hill400-day.webp"
+    "image_name": "hill400-conquest-day.webp"
   },
   {
     "id": "UTA_L_1944_Conquest_Day",
@@ -333,7 +333,7 @@
     "attackers": null,
     "environment": "day",
     "pretty_name": "Utah Beach Conquest",
-    "image_name": "utahbeach-day.webp"
+    "image_name": "utahbeach-conquest-day.webp"
   },
   {
     "id": "smolensk_conquest_day",
@@ -357,7 +357,7 @@
     "attackers": null,
     "environment": "day",
     "pretty_name": "Smolensk Conquest",
-    "image_name": "smolensk-day.webp"
+    "image_name": "smolensk-conquest-day.webp"
   },
   {
     "id": "tobruk_conquest_day",
@@ -381,7 +381,7 @@
     "attackers": null,
     "environment": "day",
     "pretty_name": "Tobruk Conquest",
-    "image_name": "tobruk-day.webp"
+    "image_name": "tobruk-conquest-day.webp"
   },
   {
     "id": "KHA_L_1943_Conquest_Day",
@@ -405,14 +405,14 @@
     "attackers": null,
     "environment": "day",
     "pretty_name": "Kharkov Conquest",
-    "image_name": "kharkov-day.webp"
+    "image_name": "kharkov-conquest-day.webp"
   },
   {
     "id": "lakebalaton_conquest_day",
     "map": {
       "id": "lakebalaton",
       "name": "LAKE BALATON",
-      "tag": "",
+      "tag": "BLT",
       "pretty_name": "Lake Balaton",
       "shortname": "Balaton",
       "allies": {
@@ -423,12 +423,12 @@
         "name": "ger",
         "team": "axis"
       },
-      "orientation": "unknown"
+      "orientation": "vertical"
     },
     "game_mode": "conquest",
     "attackers": null,
     "environment": "day",
     "pretty_name": "Lake Balaton Conquest",
-    "image_name": "unknown.webp"
+    "image_name": "lakebalaton-conquest-day.webp"
   }
 ]

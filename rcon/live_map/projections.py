@@ -34,13 +34,32 @@ HLL_DISPLAY_MAPS = frozenset({
 })
 
 
-def display_projection(game, map_id, calibrations):
+# U22 LayoutMeta, in Unreal units. Both square images are centred on (0, 0).
+# The large layout includes two masked side columns outside the 3x5 sectors.
+BALATON_WIDTHS = {"lakebalaton": 5 * 40000, "lakebalaton-skirmish": 5 * 27852.8}
+
+
+def projection_layout(game, map_id, game_mode=None):
+    """Keep operator calibrations separate when one map has two world frames."""
     map_id = str(map_id).lower()
-    configured = calibrations.get(f"{game}:{map_id}")
+    if game == "hll" and map_id == "lakebalaton" and game_mode == "skirmish":
+        return "lakebalaton-skirmish"
+    return map_id
+
+
+def display_projection(game, map_id, calibrations, *, game_mode=None):
+    map_id = str(map_id).lower()
+    layout = projection_layout(game, map_id, game_mode)
+    configured = calibrations.get(f"{game}:{layout}")
     if configured is not None:
         # Never override an operator's explicit per-map configuration.
         return deepcopy(configured)
-    if game == "hllv" and map_id in DISPLAY_PREVIEWS:
+    width = 200000
+    if game == "hll" and map_id == "lakebalaton":
+        width = BALATON_WIDTHS[layout]
+        source = f"{layout} · HLL U22 LayoutMeta · Steam 27246443"
+        revision = f"hll-{layout}-u22-v1"
+    elif game == "hllv" and map_id in DISPLAY_PREVIEWS:
         source = DISPLAY_PREVIEWS[map_id]
         revision = "hllv-display-preview-20260905-v2"
     elif game == "hll" and map_id in HLL_DISPLAY_MAPS:
@@ -53,7 +72,7 @@ def display_projection(game, map_id, calibrations):
         "verified": False,
         "display_ready": True,
         "quality": "estimated",
-        "matrix": [1 / 200000, 0, .5, 0, 1 / 200000, .5],
+        "matrix": [1 / width, 0, .5, 0, 1 / width, .5],
         "units_per_meter": None,
         "max_error_m": None,
         "source": source,

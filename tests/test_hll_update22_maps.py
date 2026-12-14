@@ -1,4 +1,4 @@
-"""Announced Update 22 IDs must work before the pinned protocol data catches up."""
+"""Update 22 layer IDs, client artwork and map metadata."""
 import json
 from contextlib import nullcontext
 from pathlib import Path
@@ -81,16 +81,17 @@ def test_announcement_fixtures_match_backend_and_do_not_leak_into_vietnam():
     assert not set(id.lower() for id in IDS).intersection(HLLV_PROFILE.layers)
 
 
-def test_unconfirmed_artwork_and_orientation_are_explicit():
-    layer = HLL_PROFILE.parse_layer('lakebalaton_warfare_day')
-    assert layer.map.orientation == Orientation.UNKNOWN
-    assert layer.map.tag == ''
-    assert layer.image_name == 'unknown.webp'
+def test_update22_has_distinct_previews_and_icons():
     root = Path(__file__).parents[1] / 'assets/images/maps'
-    assert (root / layer.image_name).is_file()
-    assert (root / 'icons' / layer.image_name).is_file()
-    from rcon.live_map.projections import display_projection
-    assert display_projection('hll', 'lakebalaton', {}) is None
+    names = {HLL_PROFILE.parse_layer(id).image_name for id in IDS}
+    assert len(names) == len(IDS)
+    assert 'unknown.webp' not in names
+    for subdir in (root, root / 'icons'):
+        assert len({(subdir / name).read_bytes() for name in names}) == len(IDS)
+    lake = HLL_PROFILE.maps['lakebalaton']
+    assert lake.orientation == Orientation.VERTICAL
+    assert lake.tag == 'BLT'
+    assert [m.id for m in HLL_PROFILE.maps.values() if m.tag == lake.tag] == ['lakebalaton']
 
 
 def test_new_layers_are_inserted_with_exact_server_ids_only_when_offered():

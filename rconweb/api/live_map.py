@@ -12,7 +12,7 @@ from django.views.decorators.csrf import csrf_exempt
 from rcon.admin_incidents import IncidentConflict, IncidentNotFound
 from rcon.live_map import storage
 from rcon.live_map.domain import UNAVAILABLE, calibrate
-from rcon.live_map.projections import projection_ready
+from rcon.live_map.projections import projection_layout, projection_ready
 from rcon.live_map.service import key, read_pending, read_snapshot
 
 from .auth import api_response, login_required
@@ -268,9 +268,11 @@ def calibration(request):
     if map_id not in known:
         raise ValueError("Unbekannte Karte")
     result = calibrate(data["anchors"], data["checks"], data["units_per_meter"], data["source"])
-    calibration_key = f"{rcon_api.config.game.value}:{map_id}"
+    game = rcon_api.config.game.value
+    layout = projection_layout(game, map_id, data.get("game_mode"))
+    calibration_key = f"{game}:{layout}"
     storage.update_settings(server, lambda s: s["calibrations"].update({calibration_key: result}))
-    audit(request, "calibration", server, {"map_id": map_id, "max_error_m": result["max_error_m"]})
+    audit(request, "calibration", server, {"map_id": map_id, "layout": layout, "max_error_m": result["max_error_m"]})
     return result
 
 

@@ -45,8 +45,24 @@ const getHllvImageSuffix = (layer) => {
   return null;
 };
 
+// Old history entries can still carry unknown.webp. Resolve their original
+// layer ID, including the two different attacking factions.
+function balatonLayout(layer) {
+  const ids = getLayerIdentifiers(layer);
+  if (!ids.some((id) => /^lake[ _-]?balaton(?:[ _.-]|$)/i.test(id))) return null;
+  return layer?.game_mode === "skirmish" || ids.some((id) => /[ _-]skirmish(?:[ _.-]|$)/i.test(id))
+    ? "lakebalaton-skirmish"
+    : "lakebalaton";
+}
+
 export const resolveMapImageName = (layer, fallback = null) => {
-  if (getLayerIdentifiers(layer).some((value) => /lake[ _-]?balaton/i.test(String(value ?? '')))) return 'unknown.webp';
+  if (balatonLayout(layer)) {
+    const id = normalizeMapIdentifier(layer?.id);
+    if (/^lakebalaton_(?:(?:warfare|offensiveger|offensiverus|skirmish)_(?:day|dawn|dusk)|conquest_day)$/.test(id)) {
+      return id.replace("_warfare", "").replaceAll("_", "-") + ".webp";
+    }
+    return layer?.image_name?.startsWith("lakebalaton-") ? layer.image_name : "lakebalaton-day.webp";
+  }
   const hllvSuffix = getHllvImageSuffix(layer);
   if (hllvSuffix) return `wdev_${hllvSuffix}-day.webp`;
 
@@ -62,8 +78,8 @@ export const getMapIconSrc = (layer, fallback = "unknown.webp") =>
   `/maps/icons/${resolveMapImageName(layer, fallback)}`;
 
 export const resolveTacticalMapImageName = (layer, fallback = null) => {
-  // Do not request missing artwork or project positions onto another map.
-  if (getLayerIdentifiers(layer).some((value) => /lake[ _-]?balaton/i.test(String(value ?? '')))) return null;
+  const layout = balatonLayout(layer);
+  if (layout) return `${layout}.webp`;
   const hllvSuffix = getHllvImageSuffix(layer);
   if (hllvSuffix) return `wdev_${hllvSuffix}.webp`;
 
@@ -79,6 +95,14 @@ const HLL_LIVE_MAP_IDS = new Set([
 ]);
 
 export function getLiveMapArtwork(layer) {
+  const layout = balatonLayout(layer);
+  if (layout) {
+    return {
+      image: `/tac-maps/${layout}.webp`,
+      headquarters: `/live-maps/${layout}-hq.svg`,
+      grid: true,
+    };
+  }
   const vietnam = getHllvImageSuffix(layer);
   if (vietnam) {
     return {

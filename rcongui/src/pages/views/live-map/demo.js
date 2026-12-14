@@ -1,5 +1,6 @@
 // Loaded only by the existing fake-build flag. Never used as a live fallback.
 import { demoVietnamMapLayers } from "@/mirage/demo-data";
+import update22 from "@/mirage/fixtures/hll-update22-layers.json";
 const now = () => Date.now() / 1000;
 const roundId = "demo-hllv-round";
 const config = {
@@ -34,12 +35,18 @@ let snapshotCount = 0;
 function frame(time) {
   const params = new URLSearchParams(window.location.search);
   const hllMap = params.get("tacticalHllMap");
+  const hllLayer = update22.find((layer) => layer.id === hllMap);
+  const width = hllLayer?.game_mode === "skirmish" ? 139264 : 200000;
   const vietnamLayer = demoVietnamMapLayers.find((layer) => layer.id === params.get("demo_map"));
   const estimated = hllMap || params.get("tacticalScenario") === "estimated";
   // Artwork integration does not establish a measured Khe Sanh projection.
   const uncalibrated = vietnamLayer?.map.id === "WDEV_G" || params.get("tacticalScenario") === "uncalibrated";
   const players = Array.from({ length: 100 }, (_, i) => {
-    const x = 0.1 + (i % 10) * 0.08 + Math.sin(time / 50 + i) * 0.015;
+    const column = i % 10;
+    const offset = Math.sin(time / 50 + i) * 0.015;
+    const x = hllLayer?.map.id === "lakebalaton"
+      ? 0.24 + column * 0.057 + offset
+      : 0.1 + column * 0.08 + offset;
     const y = 0.1 + Math.floor(i / 10) * 0.08;
     return {
       player_id: `demo-${i}`,
@@ -48,8 +55,8 @@ function frame(time) {
       unit_name: ["ABLE", "BAKER", "CHARLIE"][i % 3],
       role: i % 6 ? "rifleman" : "officer",
       position: {
-        x: (x - (estimated ? 0.5 : 0)) * 200000,
-        y: (y - (estimated ? 0.5 : 0)) * 200000,
+        x: (x - (estimated ? 0.5 : 0)) * width,
+        y: (y - (estimated ? 0.5 : 0)) * width,
         z: 0,
       },
       position_valid: true,
@@ -69,7 +76,7 @@ function frame(time) {
     captured_at: time,
     age_seconds: 0,
     map: hllMap
-      ? {
+      ? hllLayer || {
           id: `${hllMap}_warfare`,
           pretty_name: `${hllMap} · Warfare`,
           map: { id: hllMap },
@@ -87,7 +94,7 @@ function frame(time) {
           display_ready: true,
           quality: "estimated",
           revision: hllMap ? "hll-display-20260905-v1" : "hllv-display-preview-20260905-v2",
-          matrix: [1 / 200000, 0, 0.5, 0, 1 / 200000, 0.5],
+          matrix: [1 / width, 0, 0.5, 0, 1 / width, 0.5],
           units_per_meter: null,
         }
       : { verified: true, units_per_meter: 100 },
