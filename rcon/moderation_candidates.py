@@ -113,6 +113,34 @@ def player_name_batch_window_is_open(now: datetime) -> bool:
     return now.minute in {0, 30}
 
 
+def due_moderation_candidates(
+    session, now: datetime, *, chat_enabled: bool, names_enabled: bool
+) -> list[ModerationCandidateOutbox]:
+    # Legacy retries can have arbitrary due times. Always apply the current
+    # settings and the name window, even for already enqueued candidates.
+    sources = []
+    if chat_enabled:
+        sources.append("ai_chat")
+    if names_enabled and player_name_batch_window_is_open(now):
+        sources.append("ai_player_name")
+    if not sources:
+        return []
+
+    # A positive lookup can use the source index even with a large name backlog.
+    candidate = ModerationCandidateOutbox
+    query = (
+        select(candidate)
+        .where(
+            candidate.source.in_(sources),
+            candidate.delivered_at.is_(None),
+            candidate.next_attempt_at <= now,
+        )
+        .order_by(candidate.created_at.asc())
+        .limit(50)
+    )
+    return list(session.execute(query).scalars())
+
+
 def enqueue_candidate(
     *,
     source: ModerationSource,

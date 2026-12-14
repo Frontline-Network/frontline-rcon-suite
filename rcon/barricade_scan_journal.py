@@ -12,7 +12,7 @@ from threading import get_ident
 import asyncio
 from uuid import UUID
 
-from sqlalchemy import BigInteger, CheckConstraint, Index, String, TIMESTAMP, UniqueConstraint, and_, func, or_, select, union_all, update, text
+from sqlalchemy import BigInteger, CheckConstraint, Index, String, TIMESTAMP, UniqueConstraint, and_, func, literal_column, or_, select, union_all, update, text
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
@@ -82,6 +82,8 @@ class BarricadeScanDelivery(Base):
     updated_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False)
     __table_args__ = (
         UniqueConstraint('server_number', 'integration_id', 'player_session_id', name='uq_barricade_scan_session'),
+        Index('ix_barricade_scan_active', 'server_number', 'integration_id', 'status', 'player_session_id',
+              postgresql_where=text("status IN ('queued', 'sending')")),
         CheckConstraint('server_number BETWEEN 1 AND 32', name='ck_barricade_scan_server'),
         CheckConstraint("game IN ('HLL', 'HLLV')", name='ck_barricade_scan_game'),
         CheckConstraint("status IN ('queued', 'sending', 'done', 'review', 'reviewed')", name='ck_barricade_scan_status'),
@@ -487,20 +489,25 @@ def find_unreserved_recent_closed_sessions(server_number: int, integration_id: s
         BarricadeScanDelivery.server_number == server_number,
         BarricadeScanDelivery.integration_id == integration_id).exists()
     closed = or_(PlayerSession.end.is_not(None), PlayerSession.end_event_us.is_not(None))
-    recent = (select(PlayerSession.id.label('session_id'), PlayerID.player_id)
-        .join(PlayerID, PlayerID.id == PlayerSession.player_id_id)
+    # Defer identity lookups until the global page is known. Every session
+    # has a non-null FK to PlayerID. Reconsider late closures on every pass.
+    columns = (PlayerSession.id.label('session_id'), PlayerSession.player_id_id.label('identity_id'))
+    recent = (select(*columns)
         .where(PlayerSession.server_number == server_number, PlayerSession.id > after_id, closed,
             ~baseline, ~matching_delivery))
-    queued = (select(PlayerSession.id.label('session_id'), PlayerID.player_id)
+    queued = (select(*columns)
         .select_from(BarricadeScanDelivery)
         .join(PlayerSession, PlayerSession.id == BarricadeScanDelivery.player_session_id)
-        .join(PlayerID, PlayerID.id == PlayerSession.player_id_id)
         .where(BarricadeScanDelivery.server_number == server_number,
             BarricadeScanDelivery.integration_id == integration_id,
-            BarricadeScanDelivery.status == 'queued', PlayerSession.server_number == server_number,
+            # Fixed status keeps the partial index usable with generic plans.
+            BarricadeScanDelivery.status == literal_column("'queued'"), PlayerSession.server_number == server_number,
             PlayerSession.id > after_id, closed))
     candidates = union_all(recent, queued).subquery()
-    stmt = select(candidates.c.session_id, candidates.c.player_id).order_by(candidates.c.session_id).limit(limit)
+    page = select(candidates).order_by(candidates.c.session_id).limit(limit).subquery()
+    stmt = (select(page.c.session_id, PlayerID.player_id)
+            .join(PlayerID, PlayerID.id == page.c.identity_id)
+            .order_by(page.c.session_id))
     with get_session_maker()() as session:
         return [(row.session_id, row.player_id) for row in session.execute(stmt)]
 
@@ -555,7 +562,7 @@ def recover_interrupted(server_number: int, integration_id: str) -> int:
     stmt = (update(BarricadeScanDelivery)
             .where(BarricadeScanDelivery.server_number == server_number,
                    BarricadeScanDelivery.integration_id == integration_id,
-                   BarricadeScanDelivery.status == 'sending')
+                   BarricadeScanDelivery.status == literal_column("'sending'"))
             .values(status='review', review_cause='uncertain_delivery', updated_at=datetime.now(timezone.utc))
             .returning(BarricadeScanDelivery.id))
     with get_session_maker()() as session, session.begin():

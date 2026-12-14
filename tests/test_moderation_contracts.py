@@ -1,9 +1,11 @@
 import os
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 
 import pytest
 from pydantic import ValidationError
+from sqlalchemy import create_engine
+from sqlalchemy.orm import Session
 
 os.environ.setdefault("SERVER_NUMBER", "1")
 os.environ.setdefault("HLL_MAINTENANCE_CONTAINER", "1")
@@ -22,10 +24,44 @@ from rcon.moderation import (
     validate_analysis_policy,
 )
 from rcon.moderation_candidates import (
+    due_moderation_candidates,
     next_player_name_batch_at,
     player_name_batch_window_is_open,
     player_name_state_is_current,
 )
+from rcon.models import ModerationCandidateOutbox
+
+
+@pytest.mark.parametrize("minute,chat,names,expected", [
+    (0, False, False, []),
+    (1, False, True, []),
+    (59, True, True, ["ai_chat"]),
+    (30, True, False, ["ai_chat"]),
+    (0, False, True, ["ai_player_name"]),
+    (30, True, True, ["ai_player_name", "ai_chat"]),
+])
+def test_due_candidates_respect_current_sources_and_window(minute, chat, names, expected):
+    now = datetime(2026, 12, 14, 12, minute, tzinfo=timezone.utc)
+    if not expected:
+        # No eligible source means no database access.
+        assert due_moderation_candidates(None, now, chat_enabled=chat, names_enabled=names) == []
+        return
+    engine = create_engine("sqlite://")
+    ModerationCandidateOutbox.__table__.create(engine)
+    with Session(engine) as session:
+        for i in reversed(range(106)):
+            session.add(ModerationCandidateOutbox(
+                source="ai_chat" if i % 2 else "ai_player_name",
+                server_number=3, candidate_text="test", candidate_fingerprint=str(i),
+                created_at=now - timedelta(seconds=110 - i),
+                next_attempt_at=now + timedelta(seconds=1) if i < 2 else now,
+                delivered_at=now if i in (2, 3) else None,
+            ))
+        session.flush()
+        rows = due_moderation_candidates(session, now, chat_enabled=chat, names_enabled=names)
+        assert [int(r.candidate_fingerprint) for r in rows] == [
+            i for i in range(4, 106) if ("ai_chat" if i % 2 else "ai_player_name") in expected
+        ][:50]
 
 
 def _analysis(**overrides):
