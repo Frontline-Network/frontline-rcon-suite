@@ -1,3 +1,6 @@
+import useAuroraPhone from "@/hooks/useAuroraPhone";
+import MobileSectionPicker from "@/components/shared/MobileSectionPicker";
+import MobileHeading from "@/components/shared/MobileHeading";
 import i18n from "@/i18n";
 import { translateOperatorMessage } from "@/i18n/operator-messages";
 import { useTranslation } from "react-i18next";
@@ -1195,6 +1198,7 @@ const AutobalancerModeratorDashboard = ({
   onOpenSettings,
 }) => {
   useTranslation();
+  const phone = useAuroraPhone();
   const [section, setSection] = useState("live");
   const [selectedDecisionId, setSelectedDecisionId] = useState(null);
   const summary = data.summary || {};
@@ -1360,6 +1364,15 @@ const AutobalancerModeratorDashboard = ({
         alignItems={{ md: "flex-start" }}
         gap={2}
       >
+        {phone ? (
+          <MobileHeading
+            title="Autobalancer"
+            subtitle={i18n.t(
+              "settingsPanels.autobalancer." +
+                (isPilot ? "moderatorIntro" : "operatorIntro")
+            )}
+          />
+        ) : (
         <Box>
           <Typography component="h1" variant="h3" sx={{ fontWeight: 700 }}>
             Autobalancer
@@ -1372,6 +1385,7 @@ const AutobalancerModeratorDashboard = ({
             )}
           </Typography>
         </Box>
+        )}
         <Stack direction="row" gap={1} flexWrap="wrap">
           <Chip
             icon={config?.mode === "shadow" ? <ScienceIcon /> : <BalanceIcon />}
@@ -1393,6 +1407,12 @@ const AutobalancerModeratorDashboard = ({
         </Stack>
       </Stack>
 
+      {phone ? <MobileSectionPicker value={section} label={i18n.t("settingsPanels.autobalancer.section")} onSelect={selectSection} options={[
+        {value:"live",label:i18n.t("settingsPanels.autobalancer.liveOverview")},
+        ...(isPilot ? [{value:"proposals",label:i18n.t("settingsPanels.autobalancer.reviewProposalsPrefix")+pending.length+")"},{value:"pilot",label:i18n.t("settingsPanels.autobalancer.pilotApproval")}] : []),
+        {value:"history",label:i18n.t("settingsPanels.autobalancer.history")},
+        {value:"settings",label:i18n.t("settingsPanels.autobalancer.settings")}
+      ]} sx={{mt:1.5}}/> : (
       <FormControl
         fullWidth
         size="small"
@@ -1429,6 +1449,7 @@ const AutobalancerModeratorDashboard = ({
           </MenuItem>
         </Select>
       </FormControl>
+      )}
 
       <Tabs
         value={section}

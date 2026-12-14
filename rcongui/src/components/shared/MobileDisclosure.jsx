@@ -1,14 +1,18 @@
 import { useId, useState } from "react";
-import { Box, Button, useMediaQuery, useTheme } from "@mui/material";
+import { Box, Button } from "@mui/material";
+import useAuroraPhone from "@/hooks/useAuroraPhone";
 import { ExpandMore, Tune } from "@mui/icons-material";
 import { useTranslation } from "react-i18next";
 
 // Keep the form and queries mounted on close and across screen rotations.
-export default function MobileDisclosure({ label, active = 0, children }) {
+export default function MobileDisclosure({
+  label,
+  active = 0,
+  icon,
+  children,
+}) {
   const { t } = useTranslation();
-  const theme = useTheme();
-  const small = useMediaQuery(theme.breakpoints.down("md"));
-  const mobile = small && theme.frontline?.appearance?.preset === "wardogs";
+  const mobile = useAuroraPhone();
   const [open, setOpen] = useState(false);
   const id = useId();
   return (
@@ -18,12 +22,18 @@ export default function MobileDisclosure({ label, active = 0, children }) {
           fullWidth
           type="button"
           variant="outlined"
-          startIcon={label ? null : <Tune />}
+          startIcon={icon ?? (label ? null : <Tune />)}
           endIcon={
             <ExpandMore sx={{ transform: open ? "rotate(180deg)" : "none" }} />
           }
           sx={{
             justifyContent: "flex-start",
+            textAlign: "left",
+            px: 1.5,
+            gap: 0.5,
+            fontSize: 14,
+            bgcolor: "background.paper",
+            color: open || active ? "primary.main" : "text.primary",
             mb: 1,
             "& .MuiButton-endIcon": { ml: "auto" },
           }}

@@ -66,6 +66,49 @@ export function mobileSurfaces(theme) {
           "& > :first-child": { flex: "1 1 auto" },
           "& h1 + .MuiTypography-root": { marginTop: 6, lineHeight: 1.45 },
         },
+        "& header[data-phone-heading], & .wardogs-workbench > header:has(h1)": {
+          padding: "0 0 10px",
+          gap: 8,
+          margin: 0,
+          flexWrap: "nowrap",
+        },
+        "& .wardogs-control-row": { padding: "14px 12px", gap: 12 },
+        "& .wardogs-config-layout > .MuiStack-root": { marginBottom: 10 },
+        "& [data-profile-body] > .MuiCard-root:has([aria-haspopup=dialog])": {
+          background: "transparent",
+          border: 0,
+          padding: 0,
+        },
+        "& .wardogs-config-grid > .wardogs-config-fields, & .wardogs-workbench > .wardogs-panel > section":
+          { padding: 12 },
+        "& .wardogs-config-grid > .wardogs-config-summary": {
+          padding: "10px 12px 2px",
+        },
+        "& .MuiToggleButton-root": { minHeight: 44, lineHeight: 1.3 },
+        "& [data-phone-heading] .MuiButton-containedPrimary:not(:disabled), & .wardogs-template-workspace .MuiButton-containedPrimary:not(:disabled)":
+          {
+            backgroundColor: palette.primary.main,
+            color: palette.primary.contrastText,
+          },
+        "& .MuiCheckbox-root": { minWidth: 44, minHeight: 44 },
+        "& #players-section > .MuiStack-root:first-of-type": {
+          padding: "4px 10px",
+        },
+        "& .wardogs-player-filters": { padding: 8 },
+        "& .MuiTypography-caption": { fontSize: 13, lineHeight: 1.4 },
+        "& .MuiTypography-body2": { fontSize: 14, lineHeight: 1.45 },
+        "& .MuiButton-root": { fontSize: 14 },
+        "& .MuiFormHelperText-root": { fontSize: 13, marginInline: 0 },
+        "& .MuiInputLabel-root": { fontSize: 16 },
+        "& .wardogs-control-header": { padding: "12px 14px" },
+        "& .wardogs-template-workspace > aside, & .wardogs-template-workspace > form":
+          {
+            minWidth: 0,
+            width: "100%",
+            flexBasis: "auto",
+          },
+        "& .wardogs-live-team-table": { minWidth: 0 },
+        "& .wardogs-completed-game": { padding: 0 },
         "& .MuiTabs-root": {
           borderBottom: 0,
           marginBottom: 14,
@@ -104,6 +147,21 @@ export function mobileSurfaces(theme) {
           { minWidth: 0, maxWidth: "100%" },
         "& .MuiChip-root": { maxWidth: "100%" },
         "& .wardogs-action-bar": {
+          margin: "10px 0 0",
+          "& .wardogs-action-buttons": {
+            gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+            "& > :only-child, & > :last-child:nth-of-type(odd)": {
+              gridColumn: "1 / -1",
+            },
+            "& .MuiButton-root": {
+              width: "100%",
+              minWidth: 0,
+              whiteSpace: "normal",
+              padding: "8px",
+              minHeight: 46,
+              height: "auto",
+            },
+          },
           "&[data-static]": { position: "static" },
           "&:not([data-static])": {
             maxHeight: "42dvh",
@@ -135,6 +193,12 @@ export function mobileSurfaces(theme) {
         overflowWrap: "anywhere",
       },
       "& .MuiMenuItem-root": { whiteSpace: "normal", overflowWrap: "anywhere" },
+      "& #votemap-default-method": {
+        whiteSpace: "normal",
+        overflowWrap: "anywhere",
+        height: "auto",
+        lineHeight: 1.4,
+      },
       "& .MuiIconButton-root:not(.MuiAutocomplete-popupIndicator):not(.MuiAutocomplete-clearIndicator)":
         {
           minWidth: 44,

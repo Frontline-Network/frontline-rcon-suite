@@ -1,4 +1,6 @@
 import { Box, Stack, Typography } from "@mui/material";
+import useAuroraPhone from "@/hooks/useAuroraPhone";
+import MobileHeading from "./MobileHeading";
 import { useId } from "react";
 
 export default function PageHeader({
@@ -6,10 +8,31 @@ export default function PageHeader({
   title,
   subtitle,
   actions,
+  mobileAction,
   titleId: providedTitleId,
 }) {
   const generatedTitleId = useId();
-  const titleId = providedTitleId || `page-title-${generatedTitleId.replace(/:/g, "")}`;
+  const titleId =
+    providedTitleId || `page-title-${generatedTitleId.replace(/:/g, "")}`;
+
+  if (useAuroraPhone()) {
+    return (
+      <Stack
+        component="header"
+        aria-labelledby={titleId}
+        data-testid="page-header"
+        data-phone-heading=""
+      >
+        <MobileHeading
+          title={title}
+          subtitle={subtitle}
+          titleId={titleId}
+          trailing={mobileAction}
+        />
+        {!mobileAction && actions && <Box>{actions}</Box>}
+      </Stack>
+    );
+  }
 
   return (
     <Stack

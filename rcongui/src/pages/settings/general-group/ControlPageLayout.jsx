@@ -1,3 +1,4 @@
+import MobileSectionPicker from "@/components/shared/MobileSectionPicker";
 import React from "react";
 import {
   Box,
@@ -37,7 +38,17 @@ export function ControlPageLayout({
         bgcolor: "background.paper",
       }}
     >
-      {compact ? (
+      {compact && theme.frontline?.appearance?.preset === "wardogs" ? (
+        <MobileSectionPicker
+          value={active}
+          onSelect={onChange}
+          options={sections.map(({ label, key, disabled }) => ({
+            value: key,
+            label,
+            disabled,
+          }))}
+        />
+      ) : compact ? (
         <FormControl fullWidth size="small" sx={{ p: 1 }}>
           <InputLabel id="control-page-section-label" sx={{ ml: 1 }}>
             {t("common.section")}

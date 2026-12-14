@@ -1,3 +1,5 @@
+import useAuroraPhone from "@/hooks/useAuroraPhone";
+import MobileDisclosure from "@/components/shared/MobileDisclosure";
 import { useEffect, useMemo, useState } from "react";
 import { useLoaderData } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -199,6 +201,7 @@ const LoadingBoard = () => (
 export default function LiveGamePage() {
   const { t } = useTranslation();
   const initialData = useLoaderData();
+  const phone = useAuroraPhone();
   const desktopTeams = useMediaQuery("(min-width:900px)");
   const inlineInspector = useMediaQuery("(min-width:1440px)");
   const statsQuery = useQuery({ ...gameQueryOptions.live(), initialData: initialData?.stats });
@@ -305,6 +308,7 @@ export default function LiveGamePage() {
         }
       />
 
+      <MobileDisclosure label={t("mobileLive.match")+" · "+score.allied+" : "+score.axis} icon={<MapOutlinedIcon color="primary"/>}>
       <Box data-theme-surface="panel" sx={{ position: "relative", border: "1px solid", borderColor: "divider", bgcolor: "background.paper" }}>
         {(statsQuery.isFetching || gameQuery.isFetching) && <LinearProgress sx={{ position: "absolute", zIndex: 2, inset: "0 0 auto", height: 2 }} />}
         <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr 1fr", md: "1.35fr .8fr .72fr .8fr 1.35fr" } }}>
@@ -315,6 +319,7 @@ export default function LiveGamePage() {
           <MatchItem label={t("stats.liveGame.nextMap")} value={getLayerLabel(game.next_map)} icon={<MapOutlinedIcon sx={{ color: "text.secondary", fontSize: 18 }} />} />
         </Box>
       </Box>
+      </MobileDisclosure>
 
       <Box data-theme-surface="panel"
         sx={{
@@ -329,6 +334,7 @@ export default function LiveGamePage() {
         <Box sx={{ p: 0.65, borderRight: { lg: "1px solid" }, borderBottom: { xs: "1px solid", lg: 0 }, borderColor: "divider" }}>
           <DebouncedSearchInput placeholder={t("stats.liveGame.searchPlayer")} initialValue={search} onChange={setSearch} sx={{ width: "100%", maxWidth: "none" }} />
         </Box>
+        <MobileDisclosure active={Number(filter!=="all")+Number(sortKey!=="kill_death_ratio" || !sortDescending)}>
         <ToggleButtonGroup
           exclusive
           value={filter}
@@ -368,16 +374,36 @@ export default function LiveGamePage() {
             {sortDescending ? <ArrowDownwardIcon sx={{ fontSize: 17 }} /> : <ArrowUpwardIcon sx={{ fontSize: 17 }} />}
           </Button>
         </Stack>
-        <Stack direction="row" alignItems="stretch" sx={{ minWidth: 0, overflowX: "auto" }}>
-          <ActionMenuButton
-            actions={generatePlayerActions({ multiAction: true, onlineAction: false })}
-            recipients={selectedRecipients}
-            renderButton={(props) => (
-              <Button {...props} disabled={!selectedRecipients.length} startIcon={<GroupIcon />} sx={{ minHeight: 42, minWidth: 112, borderRadius: 0 }}>
-                {selectedRecipients.length ? t("stats.liveGame.selected", { count: selectedRecipients.length }) : t("stats.liveGame.noneSelected")}
-              </Button>
-            )}
-          />
+        </MobileDisclosure>
+        <Stack
+          direction="row"
+          alignItems="stretch"
+          flexWrap={phone ? "wrap" : "nowrap"}
+          sx={{ minWidth: 0, overflowX: "auto" }}
+        >
+          {(!phone || selectedRecipients.length > 0) && (
+            <ActionMenuButton
+              actions={generatePlayerActions({
+                multiAction: true,
+                onlineAction: false,
+              })}
+              recipients={selectedRecipients}
+              renderButton={(props) => (
+                <Button
+                  {...props}
+                  disabled={!selectedRecipients.length}
+                  startIcon={<GroupIcon />}
+                  sx={{ minHeight: 42, minWidth: 112, borderRadius: 0 }}
+                >
+                  {selectedRecipients.length
+                    ? t("stats.liveGame.selected", {
+                        count: selectedRecipients.length,
+                      })
+                    : t("stats.liveGame.noneSelected")}
+                </Button>
+              )}
+            />
+          )}
           <Divider orientation="vertical" flexItem />
           <FormControl size="small" sx={{ minWidth: 82 }}>
             <Select
@@ -481,10 +507,25 @@ export default function LiveGamePage() {
       </Typography>
 
       <Drawer
-        anchor="right"
+        anchor={phone ? "bottom" : "right"}
         open={!inlineInspector && inspectorOpen}
         onClose={() => setInspectorOpen(false)}
-        PaperProps={{ sx: { width: { xs: "100%", sm: 390 }, maxWidth: "100%", bgcolor: "background.default", p: 1 } }}
+        PaperProps={{
+          role: "dialog",
+          "aria-modal": true,
+          "aria-label": t("stats.liveGame.playerDetails"),
+          sx: {
+            width: phone ? "100%" : { xs: "100%", sm: 390 },
+            maxWidth: "100%",
+            bgcolor: "background.default",
+            p: 1,
+            ...(phone && {
+              maxHeight: "90dvh",
+              borderRadius: "20px 20px 0 0 !important",
+              pb: "calc(12px + env(safe-area-inset-bottom))",
+            }),
+          },
+        }}
       >
         <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ mb: 1, pl: 0.5 }}>
           <Typography sx={{ fontSize: "0.72rem", fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase" }}>

@@ -1,3 +1,4 @@
+import MobileSectionPicker from "@/components/shared/MobileSectionPicker";
 import {
   Link,
   Navigate,
@@ -7,10 +8,6 @@ import {
 } from "react-router-dom";
 import {
   Box,
-  FormControl,
-  InputLabel,
-  MenuItem,
-  Select,
   ButtonBase,
   Stack,
   Typography,
@@ -82,23 +79,17 @@ const MessagesRoot = () => {
       />
 
       {compact && theme.frontline?.appearance?.preset === "wardogs" ? (
-        <FormControl size="small" fullWidth sx={{ mb: 2 }}>
-          <InputLabel id="template-category">
-            {t("settings.templates.categories")}
-          </InputLabel>
-          <Select
-            labelId="template-category"
-            label={t("settings.templates.categories")}
-            value={activeCategory.href}
-            onChange={(event) => navigate(event.target.value)}
-          >
-            {categories.map((category) => (
-              <MenuItem key={category.href} value={category.href}>
-                {t(category.label)}
-              </MenuItem>
-            ))}
-          </Select>
-        </FormControl>
+        <MobileSectionPicker
+          label={t("settings.templates.categories")}
+          options={categories.map(({ label, href, icon }) => ({
+            value: href,
+            label: t(label),
+            icon,
+          }))}
+          value={activeCategory.href}
+          onSelect={navigate}
+          sx={{ mb: 1.5 }}
+        />
       ) : compact ? (
         <Stack
           component="nav"

@@ -1,5 +1,15 @@
+import useAuroraPhone from "@/hooks/useAuroraPhone";
+import RefreshRounded from "@mui/icons-material/RefreshRounded";
 import { useCallback, useEffect, useState } from "react";
-import { Alert, Box, Button, Divider, Stack, Typography } from "@mui/material";
+import {
+  Alert,
+  Box,
+  Button,
+  IconButton,
+  Divider,
+  Stack,
+  Typography,
+} from "@mui/material";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "@/hooks/useAuth";
 import { execute, get } from "@/utils/fetchUtils";
@@ -7,6 +17,7 @@ import "@/i18n/register-blacklist-sync-review";
 
 export default function BlacklistSyncReview() {
   const { t, i18n } = useTranslation();
+  const phone = useAuroraPhone();
   const { permissions } = useAuth();
   const has = (key) => permissions?.is_superuser ||
     permissions?.permissions?.some((entry) => entry.permission === key);
@@ -47,9 +58,29 @@ export default function BlacklistSyncReview() {
   return (
     <Box component="section" data-testid="blacklist-sync-review" sx={{ border: 1, borderColor: "divider", p: 2 }}>
       <Stack spacing={1.5}>
-        <Stack direction="row" justifyContent="space-between" alignItems="center" gap={1}>
-          <Typography variant="subtitle1" fontWeight={700}>{t("blacklistSyncReview.title")}</Typography>
-          <Button size="small" onClick={load} disabled={busy}>{t("blacklistSyncReview.refresh")}</Button>
+        <Stack
+          direction="row"
+          justifyContent="space-between"
+          alignItems="center"
+          gap={1}
+        >
+          <Typography variant="subtitle1" fontWeight={700}>
+            {t("blacklistSyncReview.title")}
+          </Typography>
+          {phone ? (
+            <IconButton
+              aria-label={t("blacklistSyncReview.refresh")}
+              onClick={load}
+              disabled={busy}
+              sx={{ width: 44, height: 44 }}
+            >
+              <RefreshRounded />
+            </IconButton>
+          ) : (
+            <Button size="small" onClick={load} disabled={busy}>
+              {t("blacklistSyncReview.refresh")}
+            </Button>
+          )}
         </Stack>
         <Typography variant="body2" color="text.secondary">{t("blacklistSyncReview.help")}</Typography>
         {error && <Alert severity="error">{error}</Alert>}

@@ -1,3 +1,4 @@
+import useAuroraPhone from "@/hooks/useAuroraPhone";
 import {
   Box,
   Button,
@@ -53,6 +54,7 @@ export default function ConfigActionBar({
   result,
   metaItems = [],
 }) {
+  const phone = useAuroraPhone();
   return (
     <Box
       data-theme-surface="panel"
@@ -185,11 +187,11 @@ export default function ConfigActionBar({
             },
           }}
         >
-          {secondaryActions.map((action) =>
-            renderAction(action, "outlined", false)
-          )}
+          {secondaryActions
+            .filter((action) => !phone || dirty || !action.disabled)
+            .map((action) => renderAction(action, "outlined", false))}
           {renderAction(
-            primaryAction
+            primaryAction && !(phone && !dirty && primaryAction.disabled)
               ? {
                   ...primaryAction,
                   testId: primaryAction.testId || "config-save-button",

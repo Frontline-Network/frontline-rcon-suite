@@ -1,3 +1,4 @@
+import PhoneExportButton from "@mui/material/IconButton";
 import { useEffect, useMemo, useState } from "react";
 import {
   Box,
@@ -192,6 +193,15 @@ export default function AuditLogsPage() {
         eyebrow={t("records.auditLogs.eyebrow")}
         title={t("records.auditLogs.title")}
         subtitle={t("records.auditLogs.subtitle")}
+        mobileAction={
+          <PhoneExportButton
+            aria-label={t("records.auditLogs.exportPage")}
+            onClick={() => downloadLogs(audit_logs)}
+            disabled={!audit_logs.length}
+          >
+            <DownloadIcon />
+          </PhoneExportButton>
+        }
         actions={
           <Stack direction="row" alignItems="center" spacing={1.5}>
             <Typography
@@ -249,7 +259,8 @@ export default function AuditLogsPage() {
             selectedKey={selectedKey}
             onSelect={handleSelect}
           />
-          <Stack data-theme-surface="control"
+          <Stack
+            data-theme-surface="control"
             direction={{ xs: "column", sm: "row" }}
             alignItems={{ xs: "stretch", sm: "center" }}
             gap={1}

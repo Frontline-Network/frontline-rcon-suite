@@ -1,3 +1,4 @@
+import MobileSectionPicker from "@/components/shared/MobileSectionPicker";
 import React, { useMemo, useState } from "react";
 import {
   Alert,
@@ -376,6 +377,7 @@ export default function OperationsMatrix({ settings, autokickSettings }) {
   const queryClient = useQueryClient();
   const theme = useTheme();
   const compact = useMediaQuery(theme.breakpoints.down("md"));
+  const phone = compact && theme.frontline?.appearance?.preset === "wardogs";
   const language = i18n.resolvedLanguage?.split("-")[0] || "de";
   const copy =
     language === "fr"
@@ -674,9 +676,12 @@ export default function OperationsMatrix({ settings, autokickSettings }) {
 
   return (
     <Stack spacing={1.5} data-testid="general-settings-operations-matrix">
-      <Stack data-theme-surface="panel"
-        direction={{ xs: "column", lg: "row" }}
+      <Stack
+        data-theme-surface="panel"
+        direction={phone ? "row" : { xs: "column", lg: "row" }}
         spacing={1}
+        useFlexGap={phone}
+        flexWrap={phone ? "wrap" : "nowrap"}
         alignItems={{ lg: "center" }}
         sx={{
           px: 1.75,
@@ -751,7 +756,20 @@ export default function OperationsMatrix({ settings, autokickSettings }) {
           bgcolor: "background.paper",
         }}
       >
-        {compact ? (
+        {phone ? (
+          <MobileSectionPicker
+            label={copy.columnSetting}
+            value={activeSection}
+            options={copy.sections.map((label, i) => ({
+              label,
+              value: copy.sectionKeys[i],
+            }))}
+            onSelect={(key) => {
+              setActiveSection(key);
+              setExpandedKey(null);
+            }}
+          />
+        ) : compact ? (
           <FormControl fullWidth size="small" sx={{ p: 1 }}>
             <InputLabel id="general-settings-section-label" sx={{ ml: 1 }}>
               {copy.columnSetting}

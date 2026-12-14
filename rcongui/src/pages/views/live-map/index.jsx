@@ -64,7 +64,9 @@ const localDateTime = (timestamp) => {
 
 export default function LiveMapPage() {
   const { i18n } = useTranslation();
-  const language = (i18n.resolvedLanguage || i18n.language || "en").split("-")[0];
+  const language = (i18n.resolvedLanguage || i18n.language || "en").split(
+    "-"
+  )[0];
   const t = (key) => (copy[language] || copy.en)[key] || key;
   const { permissions } = useAuth();
   const theme = useTheme();
@@ -739,7 +741,10 @@ export default function LiveMapPage() {
         {replay === null && age !== null && (
           <Typography
             variant="body2"
-            sx={{ minWidth: "18ch", fontVariantNumeric: "tabular-nums" }}
+            sx={{
+              minWidth: phone ? 0 : "18ch",
+              fontVariantNumeric: "tabular-nums",
+            }}
           >
             {t("fresh")}: {Number.isFinite(age) ? Math.floor(age) : "–"}{" "}
             {t("seconds")}

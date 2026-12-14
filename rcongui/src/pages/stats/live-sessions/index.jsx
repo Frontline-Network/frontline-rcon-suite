@@ -1,3 +1,4 @@
+import MobileSectionPicker from "@/components/shared/MobileSectionPicker";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Alert,
@@ -405,27 +406,29 @@ export default function LiveSessionsPage() {
             </>
           )}
           <Divider orientation="vertical" flexItem />
-          <ActionMenuButton
-            actions={generatePlayerActions({
-              multiAction: true,
-              onlineAction: true,
-            })}
-            recipients={selectedRecipients}
-            renderButton={(props) => (
-              <Button
-                {...props}
-                disabled={!selectedRecipients.length}
-                startIcon={<GroupIcon />}
-                sx={{ height: "100%", minWidth: 118, borderRadius: 0 }}
-              >
-                {selectedRecipients.length
-                  ? t("stats.liveSessions.selected", {
-                      count: selectedRecipients.length,
-                    })
-                  : t("stats.liveSessions.noneSelected")}
-              </Button>
-            )}
-          />
+          {(!phone || selectedRecipients.length > 0) && (
+            <ActionMenuButton
+              actions={generatePlayerActions({
+                multiAction: true,
+                onlineAction: true,
+              })}
+              recipients={selectedRecipients}
+              renderButton={(props) => (
+                <Button
+                  {...props}
+                  disabled={!selectedRecipients.length}
+                  startIcon={<GroupIcon />}
+                  sx={{ height: "100%", minWidth: 118, borderRadius: 0 }}
+                >
+                  {selectedRecipients.length
+                    ? t("stats.liveSessions.selected", {
+                        count: selectedRecipients.length,
+                      })
+                    : t("stats.liveSessions.noneSelected")}
+                </Button>
+              )}
+            />
+          )}
           {!listMode && (
             <>
               <Divider orientation="vertical" flexItem />
@@ -455,26 +458,38 @@ export default function LiveSessionsPage() {
         </Stack>
       </Box>
 
-      <Stack
-        direction="row"
-        sx={{
-          overflowX: "auto",
-          borderBottom: "1px solid",
-          borderColor: "divider",
-          scrollbarWidth: "thin",
-        }}
-      >
-        {filterOptions.map(([id, label, count, color]) => (
-          <FilterButton
-            key={id}
-            active={activeFilter === id}
-            label={label}
-            count={count}
-            color={color}
-            onClick={() => setActiveFilter(id)}
-          />
-        ))}
-      </Stack>
+      {phone ? (
+        <MobileSectionPicker
+          label={t("mobileLive.filters")}
+          value={activeFilter}
+          onSelect={setActiveFilter}
+          options={filterOptions.map(([value, label, count]) => ({
+            value,
+            label: label + " · " + count,
+          }))}
+        />
+      ) : (
+        <Stack
+          direction="row"
+          sx={{
+            overflowX: "auto",
+            borderBottom: "1px solid",
+            borderColor: "divider",
+            scrollbarWidth: "thin",
+          }}
+        >
+          {filterOptions.map(([id, label, count, color]) => (
+            <FilterButton
+              key={id}
+              active={activeFilter === id}
+              label={label}
+              count={count}
+              color={color}
+              onClick={() => setActiveFilter(id)}
+            />
+          ))}
+        </Stack>
+      )}
 
       {error && (
         <Alert severity="error" sx={{ borderRadius: 0 }}>

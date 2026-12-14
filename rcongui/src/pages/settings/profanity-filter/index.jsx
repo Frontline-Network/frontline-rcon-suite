@@ -1,3 +1,4 @@
+import MobileDisclosure from "@/components/shared/MobileDisclosure";
 import { useEffect, useMemo, useState } from "react";
 import {
   Box,
@@ -84,6 +85,7 @@ const ProfanityFilter = () => {
   const submit = useSubmit();
   const theme = useTheme();
   const compact = useMediaQuery(theme.breakpoints.down("md"));
+  const phone = compact && theme.frontline?.appearance?.preset === "wardogs";
 
   const filteredProfanities = useMemo(() => {
     const query = searched.trim().toLocaleLowerCase();
@@ -187,7 +189,8 @@ const ProfanityFilter = () => {
         subtitle={t("settings.profanity.subtitle")}
       />
 
-      <Box data-theme-surface="panel"
+      <Box
+        data-theme-surface="panel"
         component="section"
         aria-label={t("settings.profanity.summary")}
         className="wardogs-summary-strip"
@@ -224,7 +227,8 @@ const ProfanityFilter = () => {
         />
       </Box>
 
-      <Box data-theme-surface="panel"
+      <Box
+        data-theme-surface="panel"
         component="section"
         aria-label={t("settings.profanity.workbench")}
         className="wardogs-profanity-workspace"
@@ -241,94 +245,104 @@ const ProfanityFilter = () => {
             minWidth: 0,
           }}
         >
-          <Stack
-            component="aside"
-            spacing={2}
-            sx={{
-              p: 2,
-              borderRight: { md: "1px solid" },
-              borderBottom: { xs: "1px solid", md: 0 },
-              borderColor: "divider",
-              bgcolor: "background.default",
-            }}
+          <MobileDisclosure
+            label={
+              t("settings.profanity.addSection") +
+              " · " +
+              t("records.vips.importExport")
+            }
           >
-            <Box>
-              <Typography variant="h6">
-                {t("settings.profanity.addSection")}
-              </Typography>
-              <Typography
-                variant="body2"
-                color="text.secondary"
-                sx={{ mt: 0.5 }}
-              >
-                {t("settings.profanity.addDescription")}
-              </Typography>
-            </Box>
-
-            <Stack spacing={1}>
-              <TextField
-                autoComplete="off"
-                value={newProfanity}
-                onChange={(event) => setNewProfanity(event.target.value)}
-                onKeyDown={(event) =>
-                  event.key === "Enter" && handleAddProfanity()
-                }
-                fullWidth
-                label={t("settings.profanity.newEntry")}
-                error={duplicateEntry}
-                helperText={
-                  duplicateEntry
-                    ? t("settings.profanity.duplicateEntry")
-                    : t("settings.profanity.entryHint")
-                }
-              />
-              <Button
-                onClick={handleAddProfanity}
-                variant="contained"
-                startIcon={<AddIcon />}
-                disabled={!normalizedNewProfanity || duplicateEntry}
-                sx={{ minHeight: 44 }}
-              >
-                {t("settings.profanity.add")}
-              </Button>
-            </Stack>
-
-            <Box sx={{ borderTop: "1px solid", borderColor: "divider", pt: 2 }}>
-              <Typography variant="overline" color="text.secondary">
-                {t("settings.profanity.fileTools")}
-              </Typography>
-              <Typography
-                variant="body2"
-                color="text.secondary"
-                sx={{ mt: 0.5 }}
-              >
-                {t("settings.profanity.fileToolsDescription")}
-              </Typography>
-            </Box>
-
             <Stack
-              direction={{ xs: "column", sm: "row", md: "column" }}
-              spacing={1}
+              component="aside"
+              spacing={2}
+              sx={{
+                p: 2,
+                borderRight: { md: "1px solid" },
+                borderBottom: { xs: "1px solid", md: 0 },
+                borderColor: "divider",
+                bgcolor: "background.default",
+              }}
             >
-              <InputFileUpload
-                text={t("settings.profanity.upload")}
-                color="secondary"
-                variant="outlined"
-                onChange={handleFileUpload}
-                accept=".txt"
-                sx={{ minHeight: 44, flex: 1 }}
-              />
-              <Button
-                onClick={() => exportFile(profanities, "profanities")}
-                variant="outlined"
-                color="secondary"
-                startIcon={<DownloadIcon />}
-                sx={{ minHeight: 44, flex: 1 }}
+              <Box>
+                <Typography variant="h6">
+                  {t("settings.profanity.addSection")}
+                </Typography>
+                <Typography
+                  variant="body2"
+                  color="text.secondary"
+                  sx={{ mt: 0.5 }}
+                >
+                  {t("settings.profanity.addDescription")}
+                </Typography>
+              </Box>
+
+              <Stack spacing={1}>
+                <TextField
+                  autoComplete="off"
+                  value={newProfanity}
+                  onChange={(event) => setNewProfanity(event.target.value)}
+                  onKeyDown={(event) =>
+                    event.key === "Enter" && handleAddProfanity()
+                  }
+                  fullWidth
+                  label={t("settings.profanity.newEntry")}
+                  error={duplicateEntry}
+                  helperText={
+                    duplicateEntry
+                      ? t("settings.profanity.duplicateEntry")
+                      : t("settings.profanity.entryHint")
+                  }
+                />
+                <Button
+                  onClick={handleAddProfanity}
+                  variant="contained"
+                  startIcon={<AddIcon />}
+                  disabled={!normalizedNewProfanity || duplicateEntry}
+                  sx={{ minHeight: 44 }}
+                >
+                  {t("settings.profanity.add")}
+                </Button>
+              </Stack>
+
+              <Box
+                sx={{ borderTop: "1px solid", borderColor: "divider", pt: 2 }}
               >
-                {t("settings.profanity.download")}
-              </Button>
+                <Typography variant="overline" color="text.secondary">
+                  {t("settings.profanity.fileTools")}
+                </Typography>
+                <Typography
+                  variant="body2"
+                  color="text.secondary"
+                  sx={{ mt: 0.5 }}
+                >
+                  {t("settings.profanity.fileToolsDescription")}
+                </Typography>
+              </Box>
+
+              <Stack
+                direction={{ xs: "column", sm: "row", md: "column" }}
+                spacing={1}
+              >
+                <InputFileUpload
+                  text={t("settings.profanity.upload")}
+                  color="secondary"
+                  variant="outlined"
+                  onChange={handleFileUpload}
+                  accept=".txt"
+                  sx={{ minHeight: 44, flex: 1 }}
+                />
+                <Button
+                  onClick={() => exportFile(profanities, "profanities")}
+                  variant="outlined"
+                  color="secondary"
+                  startIcon={<DownloadIcon />}
+                  sx={{ minHeight: 44, flex: 1 }}
+                >
+                  {t("settings.profanity.download")}
+                </Button>
+              </Stack>
             </Stack>
-          </Stack>
+          </MobileDisclosure>
 
           <Box sx={{ minWidth: 0 }}>
             <Stack
@@ -364,7 +378,9 @@ const ProfanityFilter = () => {
             <Box
               sx={{
                 display: "grid",
-                gridTemplateColumns: "44px minmax(0, 1fr) auto",
+                gridTemplateColumns: phone
+                  ? "44px minmax(0, 1fr)"
+                  : "44px minmax(0, 1fr) auto",
                 alignItems: "center",
                 minHeight: 52,
                 px: 1.5,
@@ -394,7 +410,15 @@ const ProfanityFilter = () => {
                 variant="outlined"
                 startIcon={<DeleteIcon />}
                 disabled={!checked.length}
-                sx={{ minHeight: 40, justifySelf: "end" }}
+                sx={{
+                  minHeight: 40,
+                  justifySelf: "end",
+                  ...(phone && {
+                    display: checked.length ? "inline-flex" : "none",
+                    gridColumn: "1 / -1",
+                    width: "100%",
+                  }),
+                }}
               >
                 {t("settings.profanity.deleteSelectedWithCount", {
                   count: checked.length,

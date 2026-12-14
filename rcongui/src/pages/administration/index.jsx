@@ -1,3 +1,5 @@
+import useAuroraPhone from "@/hooks/useAuroraPhone";
+import MobileSectionPicker from "@/components/shared/MobileSectionPicker";
 import { useEffect, useRef, useState } from "react";
 import { Box, Button, LinearProgress, Stack, Tab, Tabs, Typography } from "@mui/material";
 import { Link, useLocation, useNavigate } from "react-router-dom";
@@ -89,24 +91,145 @@ export default function Administration() {
     return () => window.clearTimeout(timeout);
   }, [ready]);
 
-  const items = [{url: "/admin/", title: copy("Übersicht", "Overview", "Vue d’ensemble")}, ...links];
-  const active = [...items].reverse().find((item) => location.pathname.startsWith(workspacePath(item.url)))?.url || false;
-  return <Box sx={{ minWidth: 0 }}>
-    <PageHeader title="Administration" subtitle={copy("Benutzer, Berechtigungen und Zugänge verwalten.", "Manage users, permissions and access.", "Gérer les utilisateurs, les autorisations et les accès.")}
-      actions={<Button component={Link} to="/documentation?topic=roles">{copy("Hilfe zu Rollen und Rechten", "Roles and permissions help", "Aide sur les rôles et les autorisations")}</Button>} />
-    <Tabs value={active} variant="scrollable" scrollButtons="auto" aria-label={copy("Verwaltungsbereiche", "Administration areas", "Rubriques d’administration")} sx={{ mb: 2, borderBottom: 1, borderColor: "divider" }}>
-      {items.map((item) => <Tab component={Link} key={item.url} to={workspacePath(item.url)} value={item.url} label={item.title} />)}
-    </Tabs>
-    {!ready && !failed && <LinearProgress aria-label={copy("Verwaltung wird geladen", "Loading administration", "Chargement de l’administration")} />}
-    {failed && <Stack role="alert" gap={1.5} sx={{ p: 3, border: 1, borderColor: "divider", borderRadius: 2 }}>
-      <Typography>{copy("Die Verwaltung konnte nicht geladen werden.", "Administration could not be loaded.", "Impossible de charger l’administration.")}</Typography>
-      <Button component="a" href="/admin/?standalone=1" target="_blank" rel="noopener">{copy("Verwaltung separat öffnen", "Open administration separately", "Ouvrir l’administration séparément")}</Button>
-    </Stack>}
-    <Box component="iframe" ref={frame} src={initialSource.current} title={copy("Benutzer- und Rechteverwaltung", "User and permission administration", "Gestion des utilisateurs et des autorisations")}
-      onLoad={() => {
-        pendingNavigation.current = false;
-        frame.current?.contentWindow?.postMessage({ type: "crcon-admin-request-page" }, window.location.origin);
-      }}
-      sx={{ display: failed ? "none" : "block", width: "100%", height, border: 0, colorScheme: resolvedMode }} />
-  </Box>;
+  const phone = useAuroraPhone();
+  const items = [
+    { url: "/admin/", title: copy("Übersicht", "Overview", "Vue d’ensemble") },
+    ...links,
+  ];
+  const active =
+    [...items]
+      .reverse()
+      .find((item) => location.pathname.startsWith(workspacePath(item.url)))
+      ?.url || false;
+  const description = copy(
+    "Benutzer, Berechtigungen und Zugänge verwalten.",
+    "Manage users, permissions and access.",
+    "Gérer les utilisateurs, les autorisations et les accès."
+  );
+  const help = (
+    <Button component={Link} to="/documentation?topic=roles">
+      {copy(
+        "Hilfe zu Rollen und Rechten",
+        "Roles and permissions help",
+        "Aide sur les rôles et les autorisations"
+      )}
+    </Button>
+  );
+  return (
+    <Box sx={{ minWidth: 0 }}>
+      <PageHeader
+        title="Administration"
+        subtitle={
+          phone ? (
+            <>
+              {description}
+              <br />
+              {help}
+            </>
+          ) : (
+            description
+          )
+        }
+        actions={phone ? null : help}
+      />
+      {phone ? (
+        <MobileSectionPicker
+          label={copy(
+            "Verwaltungsbereiche",
+            "Administration areas",
+            "Rubriques d’administration"
+          )}
+          value={active}
+          options={items.map((item) => ({
+            value: item.url,
+            label: item.title,
+          }))}
+          onSelect={(url) => navigate(workspacePath(url))}
+          sx={{ mb: 1 }}
+        />
+      ) : (
+        <Tabs
+          value={active}
+          variant="scrollable"
+          scrollButtons="auto"
+          aria-label={copy(
+            "Verwaltungsbereiche",
+            "Administration areas",
+            "Rubriques d’administration"
+          )}
+          sx={{ mb: 2, borderBottom: 1, borderColor: "divider" }}
+        >
+          {items.map((item) => (
+            <Tab
+              component={Link}
+              key={item.url}
+              to={workspacePath(item.url)}
+              value={item.url}
+              label={item.title}
+            />
+          ))}
+        </Tabs>
+      )}
+      {!ready && !failed && (
+        <LinearProgress
+          aria-label={copy(
+            "Verwaltung wird geladen",
+            "Loading administration",
+            "Chargement de l’administration"
+          )}
+        />
+      )}
+      {failed && (
+        <Stack
+          role="alert"
+          gap={1.5}
+          sx={{ p: 3, border: 1, borderColor: "divider", borderRadius: 2 }}
+        >
+          <Typography>
+            {copy(
+              "Die Verwaltung konnte nicht geladen werden.",
+              "Administration could not be loaded.",
+              "Impossible de charger l’administration."
+            )}
+          </Typography>
+          <Button
+            component="a"
+            href="/admin/?standalone=1"
+            target="_blank"
+            rel="noopener"
+          >
+            {copy(
+              "Verwaltung separat öffnen",
+              "Open administration separately",
+              "Ouvrir l’administration séparément"
+            )}
+          </Button>
+        </Stack>
+      )}
+      <Box
+        component="iframe"
+        ref={frame}
+        src={initialSource.current}
+        title={copy(
+          "Benutzer- und Rechteverwaltung",
+          "User and permission administration",
+          "Gestion des utilisateurs et des autorisations"
+        )}
+        onLoad={() => {
+          pendingNavigation.current = false;
+          frame.current?.contentWindow?.postMessage(
+            { type: "crcon-admin-request-page" },
+            window.location.origin
+          );
+        }}
+        sx={{
+          display: failed ? "none" : "block",
+          width: "100%",
+          height,
+          border: 0,
+          colorScheme: resolvedMode,
+        }}
+      />
+    </Box>
+  );
 }

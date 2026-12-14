@@ -426,7 +426,12 @@ const TeamViewPage = () => {
             orientation="vertical"
             sx={{ display: { xs: "none", md: "block" } }}
           />
-          <Stack direction="row" spacing={0.5} alignItems="center">
+          <Stack
+            direction="row"
+            spacing={0.5}
+            alignItems="center"
+            sx={{ justifyContent: { xs: "space-around", md: "flex-start" } }}
+          >
             <MessageAllDialog />
             <DisbandSquadDialog />
             <Tooltip disableInteractive title={t("common.selectAll")}>

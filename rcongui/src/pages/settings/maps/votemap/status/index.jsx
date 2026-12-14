@@ -1,3 +1,4 @@
+import MobileDisclosure from "@/components/shared/MobileDisclosure";
 import { useEffect, useMemo, useState } from "react";
 import { useLoaderData } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -186,7 +187,8 @@ function VoteRow({
       }}
     >
       <Box sx={{ px: 1.25 }}>
-        <Box data-theme-surface="control"
+        <Box
+          data-theme-surface="control"
           sx={{
             display: "grid",
             placeItems: "center",
@@ -327,7 +329,10 @@ function CurrentVote({ status, onRemove, canRemove }) {
         </Typography>
       </Stack>
 
-      <Box data-theme-surface="table-body" sx={{ border: "1px solid", borderColor: "divider" }}>
+      <Box
+        data-theme-surface="table-body"
+        sx={{ border: "1px solid", borderColor: "divider" }}
+      >
         <Box
           sx={{
             display: { xs: "none", sm: "grid" },
@@ -434,7 +439,10 @@ function History({ results, page, onPageChange }) {
         )}
       </Stack>
 
-      <Box data-theme-surface="table-body" sx={{ border: "1px solid", borderColor: "divider" }}>
+      <Box
+        data-theme-surface="table-body"
+        sx={{ border: "1px solid", borderColor: "divider" }}
+      >
         {current ? (
           <>
             <Stack
@@ -738,72 +746,84 @@ export default function VotemapStatusPage() {
       >
         {statusLabel}
       </Box>
-      <Box data-theme-surface="panel"
-        component="aside"
-        aria-label={t("maps.votemapWorkbench.summary")}
-        sx={{
-          display: "grid",
-          gridTemplateColumns: {
-            xs: "repeat(2, minmax(0, 1fr))",
-            sm: "repeat(2, minmax(0, 1fr))",
-            lg: "repeat(4, minmax(0, 1fr))",
-          },
-          gap: "1px",
-          bgcolor: "divider",
-          border: "1px solid",
-          borderColor: "divider",
-          mb: 2.5,
-          "& > *": {
-            bgcolor: "background.paper",
-          },
-        }}
+      <MobileDisclosure
+        label={
+          statusLabel +
+          " · " +
+          t("maps.votemapWorkbench.totalVotes") +
+          " " +
+          totalVotes
+        }
+        icon={<HowToVoteOutlinedIcon color="primary" />}
       >
-        <SummaryCell
-          icon={
-            active ? (
-              <CheckCircleOutlineIcon fontSize="small" />
-            ) : (
-              <PowerOffIcon fontSize="small" />
-            )
-          }
-          label={t("maps.status")}
-          value={statusLabel}
-          detail={
-            statusRefreshing
-              ? t("maps.votemapWorkbench.updating")
-              : t("maps.votemapWorkbench.liveStatus")
-          }
-          color={active ? "success.main" : "text.secondary"}
-        />
-        <SummaryCell
-          icon={<EmojiEventsOutlinedIcon fontSize="small" />}
-          label={t("maps.next")}
-          value={
-            active
-              ? votemapStatus.next_map ?? t("maps.votemapWorkbench.open")
-              : "–"
-          }
-          detail={t("maps.votemapWorkbench.decidedAfterVote")}
-        />
-        <SummaryCell
-          icon={<HowToVoteOutlinedIcon fontSize="small" />}
-          label={t("maps.votemapWorkbench.totalVotes")}
-          value={String(totalVotes)}
-          detail={t("maps.votemapWorkbench.optionCount", {
-            count: results.length,
-          })}
-        />
-        <SummaryCell
-          icon={<ScheduleOutlinedIcon fontSize="small" />}
-          label={t("maps.votemapStatus.lastReminder")}
-          value={
-            votemapStatus.last_reminder
-              ? dayjs(votemapStatus.last_reminder).fromNow()
-              : "–"
-          }
-          detail={t("maps.votemapWorkbench.automaticRefresh")}
-        />
-      </Box>
+        <Box
+          data-theme-surface="panel"
+          component="aside"
+          aria-label={t("maps.votemapWorkbench.summary")}
+          sx={{
+            display: "grid",
+            gridTemplateColumns: {
+              xs: "repeat(2, minmax(0, 1fr))",
+              sm: "repeat(2, minmax(0, 1fr))",
+              lg: "repeat(4, minmax(0, 1fr))",
+            },
+            gap: "1px",
+            bgcolor: "divider",
+            border: "1px solid",
+            borderColor: "divider",
+            mb: 2.5,
+            "& > *": {
+              bgcolor: "background.paper",
+            },
+          }}
+        >
+          <SummaryCell
+            icon={
+              active ? (
+                <CheckCircleOutlineIcon fontSize="small" />
+              ) : (
+                <PowerOffIcon fontSize="small" />
+              )
+            }
+            label={t("maps.status")}
+            value={statusLabel}
+            detail={
+              statusRefreshing
+                ? t("maps.votemapWorkbench.updating")
+                : t("maps.votemapWorkbench.liveStatus")
+            }
+            color={active ? "success.main" : "text.secondary"}
+          />
+          <SummaryCell
+            icon={<EmojiEventsOutlinedIcon fontSize="small" />}
+            label={t("maps.next")}
+            value={
+              active
+                ? votemapStatus.next_map ?? t("maps.votemapWorkbench.open")
+                : "–"
+            }
+            detail={t("maps.votemapWorkbench.decidedAfterVote")}
+          />
+          <SummaryCell
+            icon={<HowToVoteOutlinedIcon fontSize="small" />}
+            label={t("maps.votemapWorkbench.totalVotes")}
+            value={String(totalVotes)}
+            detail={t("maps.votemapWorkbench.optionCount", {
+              count: results.length,
+            })}
+          />
+          <SummaryCell
+            icon={<ScheduleOutlinedIcon fontSize="small" />}
+            label={t("maps.votemapStatus.lastReminder")}
+            value={
+              votemapStatus.last_reminder
+                ? dayjs(votemapStatus.last_reminder).fromNow()
+                : "–"
+            }
+            detail={t("maps.votemapWorkbench.automaticRefresh")}
+          />
+        </Box>
+      </MobileDisclosure>
 
       <Box
         sx={{

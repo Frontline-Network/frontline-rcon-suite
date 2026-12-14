@@ -1,3 +1,4 @@
+import MobileDisclosure from "@/components/shared/MobileDisclosure";
 import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { playerEditorError } from '@/hooks/player-editor-errors.mjs';
@@ -86,6 +87,7 @@ export default function PlayerActivity({ profile, cases = [], caseLoading = fals
             {Object.entries(kinds).map(([value, label]) => <MenuItem key={value} value={value} disabled={value === 'notes' && !canReadNotes}>{label}</MenuItem>)}
           </TextField>
         </Box>}
+        <MobileDisclosure active={[from,till,author,kind==="actions" && actionType].filter(Boolean).length}>
         <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0,1fr)', sm: 'repeat(2,minmax(0,1fr))' }, gap: 2 }}>
           {kind === 'actions' && <TextField select label={t('records.playerDetails.actionType')} value={actionType} onChange={e => setActionType(e.target.value)}>
             <MenuItem value="">{t('common.all')}</MenuItem>
@@ -95,6 +97,7 @@ export default function PlayerActivity({ profile, cases = [], caseLoading = fals
           <TextField type="datetime-local" label={t('records.playerDetails.startDate')} value={from} onChange={e => setFrom(e.target.value)} InputLabelProps={{ shrink: true }} />
           <TextField type="datetime-local" label={t('records.playerDetails.endDate')} value={till} onChange={e => setTill(e.target.value)} InputLabelProps={{ shrink: true }} />
         </Box>
+        </MobileDisclosure>
         <Stack direction="row" flexWrap="wrap" alignItems="baseline" columnGap={2} rowGap={1}>
           <Typography variant="body2" role="status">{filtersActive ? copy(rows.length === 1 ? '{{shown}} von {{total}} Eintrag' : '{{shown}} von {{total}} Einträgen', { shown: filtered.length.toLocaleString(evidenceLocale()), total: rows.length.toLocaleString(evidenceLocale()) }) : countLabel(rows.length)}{incomplete ? copy(" · bisher geladen") : ''}</Typography>
           <Typography variant="caption" color="text.secondary">{copy("Neueste zuerst")}</Typography>

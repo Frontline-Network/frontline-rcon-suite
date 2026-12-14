@@ -1,3 +1,6 @@
+import useAuroraPhone from "@/hooks/useAuroraPhone";
+import MobileSectionPicker from "@/components/shared/MobileSectionPicker";
+import MobileDisclosure from "@/components/shared/MobileDisclosure";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Alert,
@@ -96,7 +99,8 @@ const statusForFilter = (filter) => {
 };
 
 const MetricCard = ({ icon: Icon, label, value }) => (
-  <Box data-theme-surface="panel"
+  <Box
+    data-theme-surface="panel"
     sx={{
       alignItems: "center",
       bgcolor: "background.paper",
@@ -129,7 +133,8 @@ const IncidentCard = ({ incident, isSelected, onOpen }) => {
   const reporter = incident.reporter_name || t("incidents.unknownReporter");
 
   return (
-    <Box data-theme-surface="panel"
+    <Box
+      data-theme-surface="panel"
       component="article"
       sx={(theme) => ({
         bgcolor: isSelected ? "action.selected" : "background.paper",
@@ -244,7 +249,8 @@ const IncidentDetail = ({
 
   if (!incident) {
     return (
-      <Stack data-theme-surface="panel"
+      <Stack
+        data-theme-surface="panel"
         alignItems="center"
         justifyContent="center"
         spacing={1.5}
@@ -275,7 +281,8 @@ const IncidentDetail = ({
       : t("incidents.nextStep.review");
 
   return (
-    <Box data-theme-surface="panel"
+    <Box
+      data-theme-surface="panel"
       component="section"
       aria-labelledby="incident-detail-title"
       sx={{
@@ -354,7 +361,8 @@ const IncidentDetail = ({
           </Typography>
         </Box>
 
-        <Box data-theme-surface="panel"
+        <Box
+          data-theme-surface="panel"
           sx={{
             bgcolor: "background.default",
             border: "1px solid",
@@ -512,6 +520,7 @@ export default function IncidentsPage() {
   const openedIncident = useRef(null);
   const { t, i18n } = useTranslation();
   const theme = useTheme();
+  const phone = useAuroraPhone();
   const isMobile = useMediaQuery(theme.breakpoints.down("md"));
   const queryClient = useQueryClient();
   const [filter, setFilter] = useState(requestedIncident ? "all" : "new");
@@ -543,9 +552,15 @@ export default function IncidentsPage() {
 
   const incidents = Array.isArray(query.data) ? query.data : [];
   useEffect(() => {
-    if (!requestedIncident || openedIncident.current === requestedIncident) return;
-    const item = incidents.find(incident => incident.id === requestedIncident);
-    if (item) { setSelected(item); openedIncident.current = requestedIncident; }
+    if (!requestedIncident || openedIncident.current === requestedIncident)
+      return;
+    const item = incidents.find(
+      (incident) => incident.id === requestedIncident
+    );
+    if (item) {
+      setSelected(item);
+      openedIncident.current = requestedIncident;
+    }
   }, [requestedIncident, incidents]);
   const counts = useMemo(
     () =>
@@ -647,41 +662,52 @@ export default function IncidentsPage() {
         }
       />
 
-      <Box
-        aria-label={t("incidents.summary")}
-        sx={{
-          display: "grid",
-          gap: 1,
-          gridTemplateColumns: {
-            xs: "repeat(2, minmax(0, 1fr))",
-            sm: "repeat(4, minmax(0, 1fr))",
-          },
-          mb: 2,
-        }}
+      <MobileDisclosure
+        label={
+          t("incidents.summary") +
+          " · " +
+          t("incidents.metrics.open") +
+          " " +
+          activeIncidents.length
+        }
+        icon={<ReportProblemRoundedIcon color="warning" />}
       >
-        <MetricCard
-          icon={ReportProblemRoundedIcon}
-          label={t("incidents.metrics.open")}
-          value={activeIncidents.length}
-        />
-        <MetricCard
-          icon={PersonOffRoundedIcon}
-          label={t("incidents.metrics.unassigned")}
-          value={unassigned}
-        />
-        <MetricCard
-          icon={DnsRoundedIcon}
-          label={t("incidents.metrics.servers")}
-          value={affectedServers}
-        />
-        <MetricCard
-          icon={ScheduleRoundedIcon}
-          label={t("incidents.metrics.oldest")}
-          value={
-            oldestOpen ? formatAge(oldestOpen.created_at, i18n.language) : "–"
-          }
-        />
-      </Box>
+        <Box
+          aria-label={t("incidents.summary")}
+          sx={{
+            display: "grid",
+            gap: 1,
+            gridTemplateColumns: {
+              xs: "repeat(2, minmax(0, 1fr))",
+              sm: "repeat(4, minmax(0, 1fr))",
+            },
+            mb: 2,
+          }}
+        >
+          <MetricCard
+            icon={ReportProblemRoundedIcon}
+            label={t("incidents.metrics.open")}
+            value={activeIncidents.length}
+          />
+          <MetricCard
+            icon={PersonOffRoundedIcon}
+            label={t("incidents.metrics.unassigned")}
+            value={unassigned}
+          />
+          <MetricCard
+            icon={DnsRoundedIcon}
+            label={t("incidents.metrics.servers")}
+            value={affectedServers}
+          />
+          <MetricCard
+            icon={ScheduleRoundedIcon}
+            label={t("incidents.metrics.oldest")}
+            value={
+              oldestOpen ? formatAge(oldestOpen.created_at, i18n.language) : "–"
+            }
+          />
+        </Box>
+      </MobileDisclosure>
 
       <Box
         sx={{
@@ -695,28 +721,45 @@ export default function IncidentsPage() {
       >
         <Box
           component="section"
-          aria-labelledby="incident-queue-title"
+          aria-label={phone ? t("incidents.queue.title") : undefined}
+          aria-labelledby={phone ? undefined : "incident-queue-title"}
           sx={{ minWidth: 0 }}
         >
-          <Stack
-            direction="row"
-            alignItems="baseline"
-            justifyContent="space-between"
-            gap={1}
-            sx={{ mb: 1 }}
-          >
-            <Box>
-              <Typography id="incident-queue-title" component="h2" variant="h6">
-                {t("incidents.queue.title")}
-              </Typography>
-              <Typography color="text.secondary" variant="body2">
-                {t("incidents.queue.description")}
-              </Typography>
-            </Box>
-            <Chip label={filtered.length} size="small" />
-          </Stack>
-
-          {isMobile ? (
+          {!phone && (
+            <Stack
+              direction="row"
+              alignItems="baseline"
+              justifyContent="space-between"
+              gap={1}
+              sx={{ mb: 1 }}
+            >
+              <Box>
+                <Typography
+                  id="incident-queue-title"
+                  component="h2"
+                  variant="h6"
+                >
+                  {t("incidents.queue.title")}
+                </Typography>
+                <Typography color="text.secondary" variant="body2">
+                  {t("incidents.queue.description")}
+                </Typography>
+              </Box>
+              <Chip label={filtered.length} size="small" />
+            </Stack>
+          )}
+          {phone ? (
+            <MobileSectionPicker
+              label={t("incidents.filters")}
+              options={FILTERS.map((value) => ({
+                value,
+                label: filterLabel(value),
+              }))}
+              value={filter}
+              onSelect={setFilter}
+              sx={{ mb: 1.5 }}
+            />
+          ) : isMobile ? (
             <FormControl fullWidth size="small" sx={{ mb: 1.5 }}>
               <InputLabel id="incident-filter-label">
                 {t("incidents.filters")}

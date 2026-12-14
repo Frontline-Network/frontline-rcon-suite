@@ -1,8 +1,9 @@
-import { copy } from '@/features/player-evidence/copy';
-import { Alert } from '@mui/material';
-import { useQueryClient } from '@tanstack/react-query';
-import { usePlayerNotes } from '@/features/player-evidence/usePlayerNotes';
-import { useEffect, useState } from 'react';
+import MobileDisclosure from "@/components/shared/MobileDisclosure";
+import { copy } from "@/features/player-evidence/copy";
+import { Alert } from "@mui/material";
+import { useQueryClient } from "@tanstack/react-query";
+import { usePlayerNotes } from "@/features/player-evidence/usePlayerNotes";
+import { useEffect, useState } from "react";
 import {
   Typography,
   TextField,
@@ -132,39 +133,54 @@ export default function PlayerDetailView() {
       case 'sessions':
         return (
           <div>
-            <FilterSection className="wardogs-profile-filters">
-              <TextField
-                sx={{ maxWidth: '200px' }}
-                label={t("records.playerDetails.sessionCount")}
-                type="number"
-                value={searchParams.get('num_sessions') || '10'}
-                onChange={handleSessionCountChange}
-                size="small"
-                InputProps={{
-                  endAdornment: <InputAdornment position="end">{t("records.playerDetails.sessions")}</InputAdornment>,
-                }}
-                inputProps={{
-                  min: 1,
-                  max: 1000,
-                }}
-              />
-              <Box className="date-inputs">
-                <DateTimePicker
-                  label={t("records.playerDetails.startDate")}
-                  value={filters.sessions.startDate}
-                  format='lll'
-                  onChange={(newValue) => handleFilterChange('sessions', 'startDate', newValue)}
-                  slotProps={{ textField: { size: 'small' } }}
+            <MobileDisclosure
+              active={
+                Number(!!filters.sessions.startDate) +
+                Number(!!filters.sessions.endDate)
+              }
+            >
+              <FilterSection className="wardogs-profile-filters">
+                <TextField
+                  sx={{ maxWidth: "200px" }}
+                  label={t("records.playerDetails.sessionCount")}
+                  type="number"
+                  value={searchParams.get("num_sessions") || "10"}
+                  onChange={handleSessionCountChange}
+                  size="small"
+                  InputProps={{
+                    endAdornment: (
+                      <InputAdornment position="end">
+                        {t("records.playerDetails.sessions")}
+                      </InputAdornment>
+                    ),
+                  }}
+                  inputProps={{
+                    min: 1,
+                    max: 1000,
+                  }}
                 />
-                <DateTimePicker
-                  label={t("records.playerDetails.endDate")}
-                  value={filters.sessions.endDate}
-                  format='lll'
-                  onChange={(newValue) => handleFilterChange('sessions', 'endDate', newValue)}
-                  slotProps={{ textField: { size: 'small' } }}
-                />
-              </Box>
-            </FilterSection>
+                <Box className="date-inputs">
+                  <DateTimePicker
+                    label={t("records.playerDetails.startDate")}
+                    value={filters.sessions.startDate}
+                    format="lll"
+                    onChange={(newValue) =>
+                      handleFilterChange("sessions", "startDate", newValue)
+                    }
+                    slotProps={{ textField: { size: "small" } }}
+                  />
+                  <DateTimePicker
+                    label={t("records.playerDetails.endDate")}
+                    value={filters.sessions.endDate}
+                    format="lll"
+                    onChange={(newValue) =>
+                      handleFilterChange("sessions", "endDate", newValue)
+                    }
+                    slotProps={{ textField: { size: "small" } }}
+                  />
+                </Box>
+              </FilterSection>
+            </MobileDisclosure>
             <Stack direction="row" justifyContent="space-between" sx={{ p: 2 }}>
               <Typography variant="body2">{t("records.playerDetails.totalSessions")}: {filterData(profile.sessions, 'sessions').length}</Typography>
               <Typography variant="body2">

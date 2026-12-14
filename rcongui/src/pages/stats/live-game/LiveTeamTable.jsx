@@ -1,4 +1,6 @@
+import useAuroraPhone from "@/hooks/useAuroraPhone";
 import {
+  ButtonBase,
   Box,
   Checkbox,
   IconButton,
@@ -74,6 +76,7 @@ export default function LiveTeamTable({
   onPageChange,
   t,
 }) {
+  const phone = useAuroraPhone();
   const summary = getTeamSummary(players);
   const accent = team === "allies" ? "info.main" : "error.main";
   const checkedCount = players.filter((player) => checkedIds.has(player.player_id)).length;
@@ -158,7 +161,9 @@ export default function LiveTeamTable({
       <Box
         sx={{
           display: "grid",
-          gridTemplateColumns: GRID_TEMPLATE,
+          gridTemplateColumns: phone
+            ? "44px minmax(0,1fr) 58px"
+            : GRID_TEMPLATE,
           alignItems: "center",
           minHeight: 34,
           px: 0.55,
@@ -176,12 +181,31 @@ export default function LiveTeamTable({
           inputProps={{ "aria-label": t("stats.liveGame.selectTeam", { team: label }) }}
           sx={{ p: 0.5, borderRadius: 0 }}
         />
-        <MetricHeader label={t("stats.liveGame.player")} title={t("stats.liveGame.player")} align="left" />
-        <MetricHeader label="K" title={t("stats.gameDetails.metrics.kills")} />
-        <MetricHeader label={t("liveViews.deathsShort")} title={t("stats.gameDetails.deaths")} />
-        <MetricHeader label="K/D" title={t("stats.liveGame.kdr")} />
-        <MetricHeader label="TK" title={t("stats.gameDetails.teamKills")} />
-        <MetricHeader label={t("stats.liveGame.timeShort")} title={t("stats.gameDetails.duration")} />
+        <MetricHeader
+          label={t("stats.liveGame.player")}
+          title={t("stats.liveGame.player")}
+          align="left"
+        />
+        {phone ? (
+          <MetricHeader label="K/D" title={t("stats.liveGame.kdr")} />
+        ) : (
+          <>
+            <MetricHeader
+              label="K"
+              title={t("stats.gameDetails.metrics.kills")}
+            />
+            <MetricHeader
+              label={t("liveViews.deathsShort")}
+              title={t("stats.gameDetails.deaths")}
+            />
+            <MetricHeader label="K/D" title={t("stats.liveGame.kdr")} />
+            <MetricHeader label="TK" title={t("stats.gameDetails.teamKills")} />
+            <MetricHeader
+              label={t("stats.liveGame.timeShort")}
+              title={t("stats.gameDetails.duration")}
+            />
+          </>
+        )}
       </Box>
 
       <Box role="rowgroup">
@@ -198,6 +222,73 @@ export default function LiveTeamTable({
             const online = player.status === "online";
             const idle = player.status === "idle";
             const offline = player.status === "offline";
+            if (phone)
+              return (
+                <Stack
+                  direction="row"
+                  alignItems="center"
+                  key={player.player_id}
+                  sx={{
+                    minWidth: 0,
+                    borderBottom: "1px solid",
+                    borderColor: "divider",
+                    bgcolor: checked ? "action.selected" : "transparent",
+                  }}
+                >
+                  <Checkbox
+                    checked={checked}
+                    onChange={(event) =>
+                      onPlayerCheck(player, event.target.checked)
+                    }
+                    inputProps={{
+                      "aria-label": t("stats.liveGame.selectPlayer", {
+                        player: player.player,
+                      }),
+                    }}
+                  />
+                  <ButtonBase
+                    type="button"
+                    onClick={() => onPlayerSelect(player)}
+                    sx={{
+                      textAlign: "left",
+                      py: 1,
+                      pr: 1.5,
+                      minHeight: 66,
+                      minWidth: 0,
+                      flex: 1,
+                      gap: 1,
+                    }}
+                  >
+                    <Box sx={{ minWidth: 0, flex: 1 }}>
+                      <Typography sx={{ fontWeight: 700, fontSize: 15 }}>
+                        {player.player}
+                      </Typography>
+                      <Typography variant="caption" color="text.secondary">
+                        {t("stats.liveGame.killsShort")} {player.kills} ·{" "}
+                        {t("liveViews.deathsShort")} {player.deaths} ·{" "}
+                        {formatMatchDuration(player.time_seconds, false)}
+                      </Typography>
+                    </Box>
+                    <Stack alignItems="end">
+                      <Typography
+                        fontWeight={700}
+                        color={
+                          player.kill_death_ratio >= 2
+                            ? "success.main"
+                            : "text.primary"
+                        }
+                      >
+                        {player.kill_death_ratio.toFixed(2)}
+                      </Typography>
+                      {player.teamkills > 0 && (
+                        <Typography variant="caption" color="warning.main">
+                          {player.teamkills} TK
+                        </Typography>
+                      )}
+                    </Stack>
+                  </ButtonBase>
+                </Stack>
+              );
 
             return (
               <Box

@@ -1,3 +1,4 @@
+import MobileDisclosure from "@/components/shared/MobileDisclosure";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLoaderData } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -91,7 +92,8 @@ function MapPoolRow({ mapLayer, action, selected = false }) {
 
 function PoolPanel({ title, subtitle, count, children, testId }) {
   return (
-    <Box data-theme-surface="panel"
+    <Box
+      data-theme-surface="panel"
       component="section"
       data-testid={testId}
       sx={{ border: "1px solid", borderColor: "divider", minWidth: 0 }}
@@ -289,41 +291,48 @@ export default function VotemapBuilderPage() {
           pb: 1.5,
         }}
       >
-        <Stack
-          direction={{ xs: "column", md: "row" }}
-          justifyContent="space-between"
-          gap={1.5}
-          sx={{ mb: 2 }}
+        <MobileDisclosure
+          label={t("maps.votemapWorkbench.mapsSelected", {
+            count: draftIds.length,
+          })}
+          icon={<BallotOutlinedIcon color="primary" />}
         >
-          <Box>
-            <Typography variant="overline" color="primary.main">
-              {t("maps.votemapWorkbench.poolEyebrow")}
-            </Typography>
-            <Typography component="h2" variant="h5" fontWeight={850}>
-              {t("maps.votemapWorkbench.poolTitle")}
-            </Typography>
-            <Typography
-              variant="body2"
-              color="text.secondary"
-              sx={{ mt: 0.35 }}
-            >
-              {t("maps.votemapWorkbench.poolDescription")}
-            </Typography>
-          </Box>
-          <Stack direction="row" spacing={1} alignItems="center">
-            <BallotOutlinedIcon color="primary" />
+          <Stack
+            direction={{ xs: "column", md: "row" }}
+            justifyContent="space-between"
+            gap={1.5}
+            sx={{ mb: 2 }}
+          >
             <Box>
-              <Typography variant="overline" color="text.secondary">
-                {t("maps.votemapWorkbench.poolSize")}
+              <Typography variant="overline" color="primary.main">
+                {t("maps.votemapWorkbench.poolEyebrow")}
               </Typography>
-              <Typography variant="body1" fontWeight={850}>
-                {t("maps.votemapWorkbench.mapsSelected", {
-                  count: draftIds.length,
-                })}
+              <Typography component="h2" variant="h5" fontWeight={850}>
+                {t("maps.votemapWorkbench.poolTitle")}
+              </Typography>
+              <Typography
+                variant="body2"
+                color="text.secondary"
+                sx={{ mt: 0.35 }}
+              >
+                {t("maps.votemapWorkbench.poolDescription")}
               </Typography>
             </Box>
+            <Stack direction="row" spacing={1} alignItems="center">
+              <BallotOutlinedIcon color="primary" />
+              <Box>
+                <Typography variant="overline" color="text.secondary">
+                  {t("maps.votemapWorkbench.poolSize")}
+                </Typography>
+                <Typography variant="body1" fontWeight={850}>
+                  {t("maps.votemapWorkbench.mapsSelected", {
+                    count: draftIds.length,
+                  })}
+                </Typography>
+              </Box>
+            </Stack>
           </Stack>
-        </Stack>
+        </MobileDisclosure>
 
         {mobile && (
           <ToggleButtonGroup
@@ -406,54 +415,60 @@ export default function VotemapBuilderPage() {
                       },
                     }}
                   />
-                  <FormControl
-                    size="small"
-                    fullWidth
-                    sx={{ "& .MuiInputBase-root": { minHeight: 44 } }}
+                  <MobileDisclosure
+                    active={
+                      Number(mode !== "all") + Number(environment !== "all")
+                    }
                   >
-                    <InputLabel id="votemap-map-mode-label">
-                      {t("maps.gameMode")}
-                    </InputLabel>
-                    <Select
-                      value={mode}
-                      label={t("maps.gameMode")}
-                      labelId="votemap-map-mode-label"
-                      onChange={(event) => setMode(event.target.value)}
+                    <FormControl
+                      size="small"
+                      fullWidth
+                      sx={{ "& .MuiInputBase-root": { minHeight: 44 } }}
                     >
-                      <MenuItem value="all">
-                        {t("maps.votemapWorkbench.allModes")}
-                      </MenuItem>
-                      {modes.map((value) => (
-                        <MenuItem key={value} value={value}>
-                          {getMapModeLabel(t, value)}
+                      <InputLabel id="votemap-map-mode-label">
+                        {t("maps.gameMode")}
+                      </InputLabel>
+                      <Select
+                        value={mode}
+                        label={t("maps.gameMode")}
+                        labelId="votemap-map-mode-label"
+                        onChange={(event) => setMode(event.target.value)}
+                      >
+                        <MenuItem value="all">
+                          {t("maps.votemapWorkbench.allModes")}
                         </MenuItem>
-                      ))}
-                    </Select>
-                  </FormControl>
-                  <FormControl
-                    size="small"
-                    fullWidth
-                    sx={{ "& .MuiInputBase-root": { minHeight: 44 } }}
-                  >
-                    <InputLabel id="votemap-map-environment-label">
-                      {t("maps.weather")}
-                    </InputLabel>
-                    <Select
-                      value={environment}
-                      label={t("maps.weather")}
-                      labelId="votemap-map-environment-label"
-                      onChange={(event) => setEnvironment(event.target.value)}
+                        {modes.map((value) => (
+                          <MenuItem key={value} value={value}>
+                            {getMapModeLabel(t, value)}
+                          </MenuItem>
+                        ))}
+                      </Select>
+                    </FormControl>
+                    <FormControl
+                      size="small"
+                      fullWidth
+                      sx={{ "& .MuiInputBase-root": { minHeight: 44 } }}
                     >
-                      <MenuItem value="all">
-                        {t("maps.votemapWorkbench.allEnvironments")}
-                      </MenuItem>
-                      {environments.map((value) => (
-                        <MenuItem key={value} value={value}>
-                          {getMapEnvironmentLabel(t, value)}
+                      <InputLabel id="votemap-map-environment-label">
+                        {t("maps.weather")}
+                      </InputLabel>
+                      <Select
+                        value={environment}
+                        label={t("maps.weather")}
+                        labelId="votemap-map-environment-label"
+                        onChange={(event) => setEnvironment(event.target.value)}
+                      >
+                        <MenuItem value="all">
+                          {t("maps.votemapWorkbench.allEnvironments")}
                         </MenuItem>
-                      ))}
-                    </Select>
-                  </FormControl>
+                        {environments.map((value) => (
+                          <MenuItem key={value} value={value}>
+                            {getMapEnvironmentLabel(t, value)}
+                          </MenuItem>
+                        ))}
+                      </Select>
+                    </FormControl>
+                  </MobileDisclosure>
                 </Box>
               </Box>
 
@@ -612,7 +627,8 @@ export default function VotemapBuilderPage() {
         </Box>
 
         {emptyPool && (
-          <Stack data-theme-surface="panel"
+          <Stack
+            data-theme-surface="panel"
             direction="row"
             spacing={1}
             alignItems="center"

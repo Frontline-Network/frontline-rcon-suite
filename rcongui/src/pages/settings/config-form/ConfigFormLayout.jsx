@@ -1,3 +1,7 @@
+import MobileHeading from "@/components/shared/MobileHeading";
+import useAuroraPhone from "@/hooks/useAuroraPhone";
+import MobileDisclosure from "@/components/shared/MobileDisclosure";
+import { useTranslation } from "react-i18next";
 import { Box, Chip, Stack, Typography } from "@mui/material";
 import ConfigSectionNavigation from "./ConfigSectionNavigation";
 
@@ -20,6 +24,8 @@ export default function ConfigFormLayout({
   sx,
   embedded = false,
 }) {
+  const phone = useAuroraPhone();
+  const { t } = useTranslation();
   const hasNavigation = sections.length > 0;
   const hasSummary = Boolean(summary);
   return (
@@ -35,7 +41,15 @@ export default function ConfigFormLayout({
       }}
     >
       <Stack spacing={1.5} sx={{ mb: 1 }}>
-        {!embedded && (
+        {!embedded && (phone ? (
+          <MobileHeading
+            title={title}
+            subtitle={description}
+            badge={
+              status && <Chip label={status} color={statusColor} size="small" />
+            }
+          />
+        ) :
           <Box>
             {eyebrow && (
               <Typography
@@ -168,12 +182,18 @@ export default function ConfigFormLayout({
               borderColor: { xs: "divider", lg: "divider" },
             }}
           >
-            {summary}
+            <MobileDisclosure label={t("mobileLive.summary")}>
+              {summary}
+            </MobileDisclosure>
           </Box>
         )}
       </Box>
 
-      <Box sx={{ mt: actionBar ? 0 : undefined }}>{actionBar}</Box>
+      {phone ? (
+        actionBar
+      ) : (
+        <Box sx={{ mt: actionBar ? 0 : undefined }}>{actionBar}</Box>
+      )}
     </Box>
   );
 }

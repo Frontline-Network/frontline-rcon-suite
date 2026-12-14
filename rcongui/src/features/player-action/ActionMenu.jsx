@@ -1,3 +1,6 @@
+import useAuroraPhone from "@/hooks/useAuroraPhone";
+import MobileSheet from "@/components/shared/MobileSheet";
+import MenuList from "@mui/material/MenuList";
 import IconButton from "@mui/material/IconButton";
 import Menu from "@mui/material/Menu";
 import MenuItem from "@mui/material/MenuItem";
@@ -24,6 +27,57 @@ import { useEditAccountModal } from "@/hooks/useEditAccountModal";
 import { useEditSoldierModal } from "@/hooks/useEditSoldierModal";
 import { useTranslation } from "react-i18next";
 
+function PlayerMenuSurface({
+  phone,
+  recipients,
+  id,
+  anchorEl,
+  onClose,
+  children,
+}) {
+  const { t } = useTranslation();
+  if (!phone)
+    return (
+      <Menu
+        id={id}
+        anchorEl={anchorEl}
+        open={Boolean(anchorEl)}
+        onClose={onClose}
+        sx={{ maxHeight: (theme) => theme.typography.pxToRem(500) }}
+      >
+        {children}
+      </Menu>
+    );
+  const title = Array.isArray(recipients)
+    ? t("common.actions") + " · " + recipients.length
+    : recipients.name ||
+      recipients.account?.name ||
+      recipients.names?.[0]?.name ||
+      t("common.actions");
+  return (
+    <MobileSheet
+      id={id}
+      open={Boolean(anchorEl)}
+      onClose={onClose}
+      title={title}
+    >
+      <MenuList
+        aria-label={t("actions.menu")}
+        sx={{
+          "& .MuiMenuItem-root": {
+            minHeight: 52,
+            fontSize: 16,
+            borderRadius: "12px",
+          },
+          "& .MuiListItemIcon-root": { color: "primary.main" },
+        }}
+      >
+        {children}
+      </MenuList>
+    </MobileSheet>
+  );
+}
+
 /**
  * Displays a menu of actions that the user can perform on a player.
  * The provided actions are filtered based on the user's permissions.
@@ -37,10 +91,10 @@ export function ActionMenu({
   menuId,
 }) {
   const { t } = useTranslation();
+  const phone = useAuroraPhone();
   const { permissions: user } = useAuth();
   const { openDialog } = useActionDialog();
   const { openWithId } = usePlayerSidebar();
-  const open = Boolean(anchorEl);
   const { openModal: openAccountModal, modal: accountModal } =
     useEditAccountModal(recipients.player_id, recipients.account);
   const { openModal: openSoldierModal, modal: soldierModal } =
@@ -64,66 +118,85 @@ export function ActionMenu({
     [actions, user]
   );
 
+  const profile = withProfile && !Array.isArray(recipients);
   return (
-    <Menu
-      id={menuId}
-      anchorEl={anchorEl}
-      open={open}
-      onClose={handleClose}
-      sx={{ maxHeight: (theme) => theme.typography.pxToRem(500) }}
-    >
-      {withProfile && !Array.isArray(recipients) && (
-        <>
+    <>
+      <PlayerMenuSurface
+        phone={phone}
+        id={menuId}
+        recipients={recipients}
+        anchorEl={anchorEl}
+        onClose={handleClose}
+      >
+        {profile && (
           <MenuItem onClick={handleProfileClick} dense>
             <ListItemIcon>
               <PersonIcon />
             </ListItemIcon>
             {t("actions.viewProfile")}
           </MenuItem>
-          {hasPermission(user)({ permission: ["can_edit_player_soldier"] }) && <MenuItem onClick={openSoldierModal} dense>
-            <ListItemIcon>
-              <MilitaryTechIcon />
-            </ListItemIcon>
-            {t("actions.editSoldier")}
-          </MenuItem>}
-          {hasPermission(user)({ permission: ["can_edit_player_account"] }) && <MenuItem onClick={openAccountModal} dense>
-            <ListItemIcon>
-              <AssignmentIndIcon />
-            </ListItemIcon>
-            {t("actions.editAccount")}
-          </MenuItem>}
-        </>
-      )}
-      {withProfile && !Array.isArray(recipients) && <Divider />}
-      {filteredActionList.map((action) => (
-        <MenuItem
-          key={action.name}
-          onClick={(event) => handleActionClick(action, event)}
-          dense
-        >
-          <ListItemIcon>
-            <action.icon />
-          </ListItemIcon>
-          <Typography
-            variant="inherit"
-            sx={{ textDecoration: action.deprecated ? "line-through" : "" }}
+        )}
+        {profile &&
+          hasPermission(user)({ permission: ["can_edit_player_soldier"] }) && (
+            <MenuItem
+              onClick={() => {
+                handleClose();
+                openSoldierModal();
+              }}
+              dense
+            >
+              <ListItemIcon>
+                <MilitaryTechIcon />
+              </ListItemIcon>
+              {t("actions.editSoldier")}
+            </MenuItem>
+          )}
+        {profile &&
+          hasPermission(user)({ permission: ["can_edit_player_account"] }) && (
+            <MenuItem
+              onClick={() => {
+                handleClose();
+                openAccountModal();
+              }}
+              dense
+            >
+              <ListItemIcon>
+                <AssignmentIndIcon />
+              </ListItemIcon>
+              {t("actions.editAccount")}
+            </MenuItem>
+          )}
+        {profile && <Divider />}
+        {filteredActionList.map((action) => (
+          <MenuItem
+            key={action.name}
+            onClick={(event) => handleActionClick(action, event)}
+            dense
           >
-            {action.translationKey
-              ? t(`${action.translationKey}.name`)
-              : action.name}
-          </Typography>
-        </MenuItem>
-      ))}
-      {filteredActionList.length === 0 && (
-        <MenuItem disabled>
-          {actions.length > 0
-            ? t("actions.missingPermission")
-            : t("actions.none")}
-        </MenuItem>
-      )}
+            <ListItemIcon>
+              <action.icon />
+            </ListItemIcon>
+            <Typography
+              variant="inherit"
+              sx={{ textDecoration: action.deprecated ? "line-through" : "" }}
+            >
+              {action.translationKey
+                ? t(`${action.translationKey}.name`)
+                : action.name}
+            </Typography>
+          </MenuItem>
+        ))}
+        {filteredActionList.length === 0 && (
+          <MenuItem disabled>
+            {actions.length > 0
+              ? t("actions.missingPermission")
+              : t("actions.none")}
+          </MenuItem>
+        )}
+      </PlayerMenuSurface>
       {accountModal}
       {soldierModal}
-    </Menu>
+    </>
   );
 }
 
@@ -157,6 +230,7 @@ export function ActionMenuButton({
   ...props
 }) {
   const { t } = useTranslation();
+  const phone = useAuroraPhone();
   const generatedId = useId();
   const [anchorEl, setAnchorEl] = useState(null);
   const open = Boolean(anchorEl);
@@ -172,7 +246,7 @@ export function ActionMenuButton({
     id: buttonId,
     "aria-controls": open ? menuId : undefined,
     "aria-expanded": open ? "true" : undefined,
-    "aria-haspopup": "true",
+    "aria-haspopup": phone ? "dialog" : "true",
     onClick: handleClick,
   };
 

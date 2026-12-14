@@ -1,3 +1,5 @@
+import useAuroraPhone from "@/hooks/useAuroraPhone";
+import MobileSectionPicker from "@/components/shared/MobileSectionPicker";
 import { useCallback, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -9,7 +11,17 @@ import {
   getSortedRowModel,
   useReactTable,
 } from "@tanstack/react-table";
-import { Alert, Button, Box, LinearProgress, Skeleton, Stack, Tab, Tabs, Typography } from "@mui/material";
+import {
+  Alert,
+  Button,
+  Box,
+  LinearProgress,
+  Skeleton,
+  Stack,
+  Tab,
+  Tabs,
+  Typography,
+} from "@mui/material";
 import RefreshIcon from "@mui/icons-material/Refresh";
 import { isRecordedGame } from "@/queries/game-recording-policy.mjs";
 import AccessTimeOutlinedIcon from "@mui/icons-material/AccessTimeOutlined";
@@ -163,10 +175,12 @@ const RankedMetric = ({ playerStats, statsKey, limit = 6 }) => {
 
 export const PerformanceMatrix = ({ playerStats }) => {
   const { t } = useTranslation();
+  const phone = useAuroraPhone();
   const [mobileMetric, setMobileMetric] = useState(METRIC_KEYS[0]);
 
   return (
-    <Box data-theme-surface="panel"
+    <Box
+      data-theme-surface="panel"
       component="section"
       aria-labelledby="completed-game-performance-heading"
       sx={{ border: "1px solid", borderColor: DOSSIER_BORDER }}
@@ -174,32 +188,45 @@ export const PerformanceMatrix = ({ playerStats }) => {
       <SectionHeading id="completed-game-performance-heading">
         {t("stats.gameDetails.bestPerformances")}
       </SectionHeading>
-      <Tabs
-        value={mobileMetric}
-        onChange={(_, value) => setMobileMetric(value)}
-        variant="scrollable"
-        scrollButtons="auto"
-        aria-label={t("stats.gameDetails.metricFilter")}
-        sx={{
-          display: { xs: "flex", sm: "none" },
-          minHeight: 40,
-          borderBottom: "1px solid",
-          borderColor: DOSSIER_BORDER,
-          "& .MuiTab-root": {
+      {phone ? (
+        <MobileSectionPicker
+          sx={{ display: { sm: "none" } }}
+          label={t("stats.gameDetails.metricFilter")}
+          value={mobileMetric}
+          onSelect={setMobileMetric}
+          options={METRIC_KEYS.map((value) => ({
+            value,
+            label: t("stats.gameDetails.metrics." + value),
+          }))}
+        />
+      ) : (
+        <Tabs
+          value={mobileMetric}
+          onChange={(_, value) => setMobileMetric(value)}
+          variant="scrollable"
+          scrollButtons="auto"
+          aria-label={t("stats.gameDetails.metricFilter")}
+          sx={{
+            display: { xs: "flex", sm: "none" },
             minHeight: 40,
-            borderRadius: 0,
-            px: 1.5,
-          },
-        }}
-      >
-        {METRIC_KEYS.map((metric) => (
-          <Tab
-            key={metric}
-            value={metric}
-            label={t("stats.gameDetails.metrics." + metric)}
-          />
-        ))}
-      </Tabs>
+            borderBottom: "1px solid",
+            borderColor: DOSSIER_BORDER,
+            "& .MuiTab-root": {
+              minHeight: 40,
+              borderRadius: 0,
+              px: 1.5,
+            },
+          }}
+        >
+          {METRIC_KEYS.map((metric) => (
+            <Tab
+              key={metric}
+              value={metric}
+              label={t("stats.gameDetails.metrics." + metric)}
+            />
+          ))}
+        </Tabs>
+      )}
       <Box sx={{ display: { xs: "block", sm: "none" } }}>
         <RankedMetric playerStats={playerStats} statsKey={mobileMetric} />
       </Box>
@@ -332,7 +359,8 @@ export const MatchDossier = ({
           {t("stats.gameDetails.backToArchive")}
         </Typography>
       </Stack>
-      <Box data-theme-surface="panel"
+      <Box
+        data-theme-surface="panel"
         sx={{
           display: "grid",
           gridTemplateColumns: {
@@ -652,23 +680,37 @@ const CompletedGamePage = () => {
   }
 
   const refresh = (
-    <Button startIcon={<RefreshIcon />} disabled={isFetching} onClick={() => refetch()}>
+    <Button
+      startIcon={<RefreshIcon />}
+      disabled={isFetching}
+      onClick={() => refetch()}
+    >
       {t("stats.gameDetails.refresh")}
     </Button>
   );
 
   if (data && !isRecordedGame(data)) {
-    return <Stack data-recording-state="processing" gap={2} sx={{ p: 3 }}>
-      <Typography variant="h5" component="h1">{t("stats.gameDetails.processingTitle")}</Typography>
-      <Alert severity="info" action={refresh}>{t("stats.gameDetails.processingBody")}</Alert>
-      {isFetching && <LinearProgress aria-label={t("stats.gameDetails.processingTitle")} />}
-    </Stack>;
+    return (
+      <Stack data-recording-state="processing" gap={2} sx={{ p: 3 }}>
+        <Typography variant="h5" component="h1">
+          {t("stats.gameDetails.processingTitle")}
+        </Typography>
+        <Alert severity="info" action={refresh}>
+          {t("stats.gameDetails.processingBody")}
+        </Alert>
+        {isFetching && (
+          <LinearProgress aria-label={t("stats.gameDetails.processingTitle")} />
+        )}
+      </Stack>
+    );
   }
 
   if (error && !data) {
     return (
       <Box sx={{ p: 3 }}>
-        <Alert severity="error" action={refresh}>{t("stats.gameDetails.loadError", { message: error.message })}</Alert>
+        <Alert severity="error" action={refresh}>
+          {t("stats.gameDetails.loadError", { message: error.message })}
+        </Alert>
       </Box>
     );
   }
@@ -684,8 +726,14 @@ const CompletedGamePage = () => {
       }}
     >
       <Stack gap={1.5}>
-        <Stack direction="row" justifyContent="flex-end">{refresh}</Stack>
-        {error && <Alert severity="warning">{t("stats.gameDetails.loadError", { message: error.message })}</Alert>}
+        <Stack direction="row" justifyContent="flex-end">
+          {refresh}
+        </Stack>
+        {error && (
+          <Alert severity="warning">
+            {t("stats.gameDetails.loadError", { message: error.message })}
+          </Alert>
+        )}
         <MatchDossier
           mapLayer={data.map}
           result={data.result}

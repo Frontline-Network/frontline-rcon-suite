@@ -6,6 +6,13 @@ import { operatorMessagesDe } from "./operator-messages.js";
 
 const de = {
   mobileLive: {
+    gameSearch: "Karte oder Spiel-ID",
+    summary: "Zusammenfassung",
+    discardDraft: "Ungespeicherte Änderungen verwerfen und die Seite verlassen?",
+    match: "Rundendetails",
+    modules: "Integrationen",
+    choose: "Auswählen",
+    done: "Fertig",
     sheetHandle: "Spielerdetails ein- oder ausklappen",
     table: "Tabelle",
     filters: "Filter",

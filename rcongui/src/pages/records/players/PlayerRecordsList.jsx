@@ -193,6 +193,7 @@ const PlayerRecordsListRow = memo(function PlayerRecordsListRow({
 });
 
 const MobilePlayerRecordsListRow = memo(function MobilePlayerRecordsListRow({
+  picking,
   player,
   selected,
   onSelect,
@@ -230,22 +231,27 @@ const MobilePlayerRecordsListRow = memo(function MobilePlayerRecordsListRow({
         bgcolor: selected ? "action.selected" : "transparent",
         borderBottom: (theme) => `1px solid ${theme.palette.divider}`,
         display: "grid",
-        gridTemplateColumns: "44px 36px minmax(0, 1fr) 44px",
+        gridTemplateColumns: picking
+          ? "44px 36px minmax(0, 1fr) 44px"
+          : "36px minmax(0, 1fr) 44px",
         minHeight: 72,
         py: 1,
-        px: 0.5,
+        pr: 0.5,
+        pl: picking ? 0.5 : 1.5,
         "&:last-child": { borderBottom: 0 },
       }}
     >
-      <Checkbox
-        size="small"
-        checked={selected}
-        onChange={() => onSelect(player)}
-        inputProps={{
-          "aria-label": t("records.players.selectPlayer", { name }),
-        }}
-        sx={{ minHeight: 44, minWidth: 44 }}
-      />
+      {picking && (
+        <Checkbox
+          size="small"
+          checked={selected}
+          onChange={() => onSelect(player)}
+          inputProps={{
+            "aria-label": t("records.players.selectPlayer", { name }),
+          }}
+          sx={{ minHeight: 44, minWidth: 44 }}
+        />
+      )}
       <OnlineStatusBadge
         overlap="circular"
         anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
@@ -324,7 +330,12 @@ const MobilePlayerRecordsListRow = memo(function MobilePlayerRecordsListRow({
   );
 });
 
-export default function PlayerRecordsList({ players, selectedIds, onSelect }) {
+export default function PlayerRecordsList({
+  picking = true,
+  players,
+  selectedIds,
+  onSelect,
+}) {
   const { t } = useTranslation();
   const compact = useMediaQuery((theme) => theme.breakpoints.down("md"));
 
@@ -344,6 +355,7 @@ export default function PlayerRecordsList({ players, selectedIds, onSelect }) {
       >
         {players.map((player) => (
           <MobilePlayerRecordsListRow
+            picking={picking}
             key={player.player_id}
             player={player}
             selected={selectedIds.has(player.player_id)}

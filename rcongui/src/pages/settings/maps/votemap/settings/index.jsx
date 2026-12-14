@@ -1,3 +1,4 @@
+import MobileDisclosure from "@/components/shared/MobileDisclosure";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLoaderData } from "react-router-dom";
 import {
@@ -86,7 +87,8 @@ function SectionHeading({ number, title, description, summary }) {
       gap={1}
     >
       <Stack direction="row" spacing={1.25} alignItems="flex-start">
-        <Box data-theme-surface="control"
+        <Box
+          data-theme-surface="control"
           aria-hidden="true"
           sx={{
             display: "grid",
@@ -807,76 +809,79 @@ function VotemapSettingsPage() {
           pb: 1.5,
         }}
       >
-        <Box data-theme-surface="panel"
-          component="section"
-          aria-labelledby="votemap-effect-summary-title"
-          sx={{
-            mb: 1.25,
-            border: "1px solid",
-            borderColor: "divider",
-            bgcolor: "background.paper",
-          }}
-        >
-          <Typography
-            id="votemap-effect-summary-title"
-            variant="overline"
-            color="primary.main"
-            sx={{ display: "block", px: 2, pt: 1.25 }}
-          >
-            {t("maps.votemapWorkbench.effectSummary")}
-          </Typography>
+        <MobileDisclosure label={t("maps.votemapWorkbench.effectSummary")}>
           <Box
-            data-testid="votemap-effect-summary"
+            data-theme-surface="panel"
+            component="section"
+            aria-labelledby="votemap-effect-summary-title"
             sx={{
-              display: "grid",
-              width: "100%",
-              minWidth: 0,
-              gridTemplateColumns: {
-                xs: "minmax(0, 1fr)",
-                sm: "repeat(2, minmax(0, 1fr))",
-                lg: "repeat(4, minmax(0, 1fr))",
-              },
-              "& > *": {
-                borderRight: { xs: 0, sm: "1px solid" },
-                borderBottom: { xs: "1px solid", sm: 0 },
-                borderColor: "divider",
-              },
-              "& > *:nth-of-type(2n)": {
-                borderRight: { sm: 0, lg: "1px solid" },
-              },
-              "& > *:nth-of-type(n+3)": {
-                borderTop: { sm: "1px solid", lg: 0 },
-                borderColor: "divider",
-              },
-              "& > *:last-of-type": { borderRight: 0, borderBottom: 0 },
+              mb: 1.25,
+              border: "1px solid",
+              borderColor: "divider",
+              bgcolor: "background.paper",
             }}
           >
-            <SummaryMetric
-              icon={<BallotOutlinedIcon />}
-              label={t("maps.votemapWorkbench.optionMix")}
-              value={t("maps.votemapWorkbench.mapsTotal", {
-                count: totalMapOptions,
-              })}
-            />
-            <SummaryMetric
-              icon={<NotificationsNoneOutlinedIcon />}
-              label={t("maps.votemapWorkbench.reminders")}
-              value={reminderSummary}
-            />
-            <SummaryMetric
-              icon={<GroupsOutlinedIcon />}
-              label={t("maps.votemapWorkbench.eligibility")}
-              value={permissionSummary}
-            />
-            <SummaryMetric
-              icon={<StarBorderOutlinedIcon />}
-              label={t("maps.votemapWorkbench.vip")}
-              value={t("maps.votemapWorkbench.voteWeight", {
-                count: workingConfig.vip_vote_count,
-              })}
-            />
+            <Typography
+              id="votemap-effect-summary-title"
+              variant="overline"
+              color="primary.main"
+              sx={{ display: "block", px: 2, pt: 1.25 }}
+            >
+              {t("maps.votemapWorkbench.effectSummary")}
+            </Typography>
+            <Box
+              data-testid="votemap-effect-summary"
+              sx={{
+                display: "grid",
+                width: "100%",
+                minWidth: 0,
+                gridTemplateColumns: {
+                  xs: "minmax(0, 1fr)",
+                  sm: "repeat(2, minmax(0, 1fr))",
+                  lg: "repeat(4, minmax(0, 1fr))",
+                },
+                "& > *": {
+                  borderRight: { xs: 0, sm: "1px solid" },
+                  borderBottom: { xs: "1px solid", sm: 0 },
+                  borderColor: "divider",
+                },
+                "& > *:nth-of-type(2n)": {
+                  borderRight: { sm: 0, lg: "1px solid" },
+                },
+                "& > *:nth-of-type(n+3)": {
+                  borderTop: { sm: "1px solid", lg: 0 },
+                  borderColor: "divider",
+                },
+                "& > *:last-of-type": { borderRight: 0, borderBottom: 0 },
+              }}
+            >
+              <SummaryMetric
+                icon={<BallotOutlinedIcon />}
+                label={t("maps.votemapWorkbench.optionMix")}
+                value={t("maps.votemapWorkbench.mapsTotal", {
+                  count: totalMapOptions,
+                })}
+              />
+              <SummaryMetric
+                icon={<NotificationsNoneOutlinedIcon />}
+                label={t("maps.votemapWorkbench.reminders")}
+                value={reminderSummary}
+              />
+              <SummaryMetric
+                icon={<GroupsOutlinedIcon />}
+                label={t("maps.votemapWorkbench.eligibility")}
+                value={permissionSummary}
+              />
+              <SummaryMetric
+                icon={<StarBorderOutlinedIcon />}
+                label={t("maps.votemapWorkbench.vip")}
+                value={t("maps.votemapWorkbench.voteWeight", {
+                  count: workingConfig.vip_vote_count,
+                })}
+              />
+            </Box>
           </Box>
-        </Box>
+        </MobileDisclosure>
 
         <Box
           sx={{

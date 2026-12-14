@@ -1,3 +1,4 @@
+import MobileDisclosure from "@/components/shared/MobileDisclosure";
 import { useEffect, useMemo, useState } from "react";
 import {
   Alert,
@@ -162,7 +163,8 @@ function RoleBadge({ role, label }) {
   const color = getRoleColor(role);
 
   return (
-    <Stack data-theme-surface="control"
+    <Stack
+      data-theme-surface="control"
       direction="row"
       alignItems="center"
       spacing={0.75}
@@ -747,28 +749,34 @@ export default function ConsoleAdminsPage() {
         title={t("settings.consoleAdmins.title")}
         subtitle={t("settings.consoleAdmins.subtitle")}
         actions={
-          <SectionSurface
-            aria-label={t("settings.consoleAdmins.summary")}
-            sx={{ px: 1, py: 1.25 }}
+          <MobileDisclosure
+            label={
+              t("settings.consoleAdmins.summary") + " · " + activeAdmins.length
+            }
           >
-            <Stack
-              direction="row"
-              divider={<Divider orientation="vertical" flexItem />}
+            <SectionSurface
+              aria-label={t("settings.consoleAdmins.summary")}
+              sx={{ px: 1, py: 1.25 }}
             >
-              <SummaryItem
-                label={t("settings.consoleAdmins.total")}
-                value={activeAdmins.length}
-              />
-              {adminGroups.slice(0, 3).map((role) => (
+              <Stack
+                direction="row"
+                divider={<Divider orientation="vertical" flexItem />}
+              >
                 <SummaryItem
-                  key={role}
-                  label={roleLabel(role)}
-                  value={roleCounts.get(role) ?? 0}
-                  role={role}
+                  label={t("settings.consoleAdmins.total")}
+                  value={activeAdmins.length}
                 />
-              ))}
-            </Stack>
-          </SectionSurface>
+                {adminGroups.slice(0, 3).map((role) => (
+                  <SummaryItem
+                    key={role}
+                    label={roleLabel(role)}
+                    value={roleCounts.get(role) ?? 0}
+                    role={role}
+                  />
+                ))}
+              </Stack>
+            </SectionSurface>
+          </MobileDisclosure>
         }
       />
 
@@ -905,7 +913,8 @@ export default function ConsoleAdminsPage() {
             spacing={1}
             sx={{ p: 1, borderBottom: "1px solid", borderColor: "divider" }}
           >
-            <Box data-theme-surface="panel"
+            <Box
+              data-theme-surface="panel"
               sx={{
                 flex: { xs: "0 0 auto", md: "1 1 320px" },
                 minWidth: 0,
@@ -992,7 +1001,10 @@ export default function ConsoleAdminsPage() {
             </Menu>
           </Stack>
 
-          <TableContainer data-theme-surface="table-body" sx={{ display: { xs: "none", md: "block" } }}>
+          <TableContainer
+            data-theme-surface="table-body"
+            sx={{ display: { xs: "none", md: "block" } }}
+          >
             <Table aria-label={t("settings.consoleAdmins.tableLabel")}>
               <TableHead>
                 <TableRow>

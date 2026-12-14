@@ -1,3 +1,4 @@
+import MobileDisclosure from "@/components/shared/MobileDisclosure";
 import {
   Box,
   Button,
@@ -44,7 +45,8 @@ export const MapFilter = ({ maps = [], onFilterChange, compact = false }) => {
   const filteredMaps = useMemo(() => {
     const query = searchTerm.trim().toLocaleLowerCase();
     return maps.filter((mapLayer) => {
-      const haystack = `${mapLayer.map.pretty_name} ${mapLayer.id}`.toLocaleLowerCase();
+      const haystack =
+        `${mapLayer.map.pretty_name} ${mapLayer.id}`.toLocaleLowerCase();
       const matchesSearch = !query || haystack.includes(query);
       const matchesMode =
         selectedMode === "all" ||
@@ -141,56 +143,65 @@ export const MapFilter = ({ maps = [], onFilterChange, compact = false }) => {
           }}
         />
 
-        <FormControl size="small" fullWidth>
-          <InputLabel id="map-filter-mode-label">{t("maps.gameMode")}</InputLabel>
-          <Select
-            labelId="map-filter-mode-label"
-            value={selectedMode}
-            label={t("maps.gameMode")}
-            onChange={(event) => setSelectedMode(event.target.value)}
-          >
-            <MenuItem value="all">
-              {t("maps.votemapWorkbench.allModes")}
-            </MenuItem>
-            {modes.map((mode) => (
-              <MenuItem key={mode} value={mode}>
-                {getMapModeLabel(t, mode)}
-              </MenuItem>
-            ))}
-          </Select>
-        </FormControl>
-
-        <FormControl size="small" fullWidth>
-          <InputLabel id="map-filter-environment-label">
-            {t("maps.weather")}
-          </InputLabel>
-          <Select
-            labelId="map-filter-environment-label"
-            value={selectedEnvironment}
-            label={t("maps.weather")}
-            onChange={(event) => setSelectedEnvironment(event.target.value)}
-          >
-            <MenuItem value="all">
-              {t("maps.votemapWorkbench.allEnvironments")}
-            </MenuItem>
-            {environments.map((environment) => (
-              <MenuItem key={environment} value={environment}>
-                {getMapEnvironmentLabel(t, environment)}
-              </MenuItem>
-            ))}
-          </Select>
-        </FormControl>
-
-        <Button
-          variant="outlined"
-          color="inherit"
-          disabled={!hasFilters}
-          onClick={resetFilters}
-          startIcon={<RestartAltOutlinedIcon />}
-          sx={{ minHeight: 40, whiteSpace: "nowrap" }}
+        <MobileDisclosure
+          active={
+            Number(selectedMode !== "all") +
+            Number(selectedEnvironment !== "all")
+          }
         >
-          {t("maps.rotationWorkbench.resetFilters")}
-        </Button>
+          <FormControl size="small" fullWidth>
+            <InputLabel id="map-filter-mode-label">
+              {t("maps.gameMode")}
+            </InputLabel>
+            <Select
+              labelId="map-filter-mode-label"
+              value={selectedMode}
+              label={t("maps.gameMode")}
+              onChange={(event) => setSelectedMode(event.target.value)}
+            >
+              <MenuItem value="all">
+                {t("maps.votemapWorkbench.allModes")}
+              </MenuItem>
+              {modes.map((mode) => (
+                <MenuItem key={mode} value={mode}>
+                  {getMapModeLabel(t, mode)}
+                </MenuItem>
+              ))}
+            </Select>
+          </FormControl>
+
+          <FormControl size="small" fullWidth>
+            <InputLabel id="map-filter-environment-label">
+              {t("maps.weather")}
+            </InputLabel>
+            <Select
+              labelId="map-filter-environment-label"
+              value={selectedEnvironment}
+              label={t("maps.weather")}
+              onChange={(event) => setSelectedEnvironment(event.target.value)}
+            >
+              <MenuItem value="all">
+                {t("maps.votemapWorkbench.allEnvironments")}
+              </MenuItem>
+              {environments.map((environment) => (
+                <MenuItem key={environment} value={environment}>
+                  {getMapEnvironmentLabel(t, environment)}
+                </MenuItem>
+              ))}
+            </Select>
+          </FormControl>
+
+          <Button
+            variant="outlined"
+            color="inherit"
+            disabled={!hasFilters}
+            onClick={resetFilters}
+            startIcon={<RestartAltOutlinedIcon />}
+            sx={{ minHeight: 40, whiteSpace: "nowrap" }}
+          >
+            {t("maps.rotationWorkbench.resetFilters")}
+          </Button>
+        </MobileDisclosure>
       </Box>
     </Box>
   );

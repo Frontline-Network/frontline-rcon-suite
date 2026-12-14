@@ -44,9 +44,12 @@ for (const path of [
     const main = await openDemoPage(page, path);
     await expect(main.getByRole("heading").first()).toBeVisible();
     if (path === "/settings/templates/reason") {
-      const categories = main.getByRole("combobox").first();
+      const categories = main.getByRole("button", { name: /Kategorien/ });
       await categories.tap();
-      await page.getByRole("option", { name: /Willkommen/i }).tap();
+      await page
+        .getByRole("dialog")
+        .getByRole("button", { name: /Willkommen/i })
+        .tap();
       await expect(page).toHaveURL(/templates\/welcome/);
     }
     if (path === "/stats/live-sessions") {

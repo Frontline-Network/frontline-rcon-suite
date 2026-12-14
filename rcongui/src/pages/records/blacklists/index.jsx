@@ -1,3 +1,4 @@
+import useAuroraPhone from "@/hooks/useAuroraPhone";
 import MobileDisclosure from "@/components/shared/MobileDisclosure";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
@@ -155,8 +156,13 @@ const BlacklistRecords = () => {
   const pageStart = totalRecords ? (page - 1) * searchQuery.page_size + 1 : 0;
   const pageEnd = Math.min(page * searchQuery.page_size, totalRecords);
 
+  const phone = useAuroraPhone();
   const headerActions = (
-    <Stack direction={{ xs: "column", sm: "row" }} gap={1}>
+    <Stack
+      direction={phone ? "row" : { xs: "column", sm: "row" }}
+      gap={1}
+      sx={phone ? { "& > button, & > a": { flex: 1, px: 1 } } : undefined}
+    >
       <BlacklistRecordCreateButton
         blacklists={blacklists}
         onSubmit={createRecord}

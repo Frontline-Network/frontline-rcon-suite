@@ -1,3 +1,5 @@
+import useDraftNavigationGuard from "@/hooks/useDraftNavigationGuard";
+import ArrowBackRounded from "@mui/icons-material/ArrowBackRounded";
 import { lazy, Suspense, useEffect, useState } from "react";
 import Box from "@mui/material/Box";
 import { Form, json, useActionData, useLoaderData } from "react-router-dom";
@@ -25,7 +27,6 @@ import DeleteIcon from "@mui/icons-material/Delete";
 import SaveIcon from "@mui/icons-material/Save";
 import SaveAsIcon from "@mui/icons-material/SaveAs";
 import dayjs from "dayjs";
-import debounce from "lodash/debounce";
 import { BroadcastFields } from "@/components/shared/BroadcastFields";
 import { parseBroadcastMessages, unpackBroadcastMessage } from "@/utils/lib";
 import { useTheme } from "@mui/material/styles";
@@ -66,6 +67,32 @@ export const loader = async ({ params }) => {
           updated_at: new Date().toISOString(),
           updated_by: "Frontline Admin",
         },
+        ...(category === "message" || category === "reason"
+          ? [
+              {
+                id: 2,
+                title: "Teamwechsel",
+                content: "Bitte wechsle für eine ausgeglichene Runde das Team.",
+                updated_at: new Date().toISOString(),
+                updated_by: "Frontline Admin",
+              },
+              {
+                id: 3,
+                title: "Serverregeln",
+                content: "Bitte beachte die Serverregeln und spiele im Team.",
+                updated_at: new Date().toISOString(),
+                updated_by: "Frontline Admin",
+              },
+              {
+                id: 4,
+                title: "Fahrzeuge",
+                content:
+                  "Bitte gib das Fahrzeug für den vollständigen Trupp frei.",
+                updated_at: new Date().toISOString(),
+                updated_by: "Frontline Admin",
+              },
+            ]
+          : []),
       ],
     };
   }
@@ -166,7 +193,7 @@ const StyledTextField = styled(TextField)((theme) => ({
 
 function EditorActions({ editor, actions, compact = false }) {
   const { t } = useTranslation();
-  const canBeSaved = editor.title.trim() && editor.content.trim();
+  const canBeSaved = editor.title.trim() && editor.content?.trim();
 
   if (editor.mode === MODE.READ) return null;
 
@@ -283,7 +310,8 @@ function EditorFields({ editor, category, setEditor, compact = false }) {
       <input name="category" value={category} hidden readOnly />
       {editor.mode === MODE.READ ? (
         editor.id ? (
-          <Box data-theme-surface="panel"
+          <Box
+            data-theme-surface="panel"
             component="section"
             aria-label={t("settings.templates.preview")}
             sx={{
@@ -361,19 +389,44 @@ function EditorFields({ editor, category, setEditor, compact = false }) {
               messages={unpackBroadcastMessage(editor.content ?? "")}
               onChange={handleOnBroadcastChange}
             />
+          ) : category === "auto_settings" &&
+            compact &&
+            theme.frontline?.appearance?.preset === "wardogs" ? (
+            <StyledTextField
+              name="content"
+              label={t("settings.templates.messageContent")}
+              multiline
+              fullWidth
+              minRows={9}
+              value={editor.content ?? ""}
+              onChange={handleOnInputChange}
+              inputProps={{
+                autoCapitalize: "off",
+                autoCorrect: "off",
+                spellCheck: false,
+                style: { fontFamily: "monospace" },
+              }}
+            />
           ) : category === "auto_settings" ? (
-            <Suspense
-              fallback={<Skeleton variant="rectangular" height="52vh" />}
-            >
-              <Editor
-                height={compact ? "44vh" : "52vh"}
-                defaultLanguage="json"
-                value={editor.content}
-                defaultValue=""
-                theme={theme.palette.mode === "dark" ? "vs-dark" : "vs-light"}
-                onChange={handleAutosettingsChange}
+            <>
+              <input
+                type="hidden"
+                name="content"
+                value={editor.content ?? ""}
               />
-            </Suspense>
+              <Suspense
+                fallback={<Skeleton variant="rectangular" height="52vh" />}
+              >
+                <Editor
+                  height={compact ? "44vh" : "52vh"}
+                  defaultLanguage="json"
+                  value={editor.content}
+                  defaultValue=""
+                  theme={theme.palette.mode === "dark" ? "vs-dark" : "vs-light"}
+                  onChange={handleAutosettingsChange}
+                />
+              </Suspense>
+            </>
           ) : (
             <StyledTextField
               name="content"
@@ -393,14 +446,20 @@ function EditorFields({ editor, category, setEditor, compact = false }) {
   );
 }
 
-function MessageList({ messages, onMessageClick, selected, compact = false }) {
+function MessageList({
+  messages,
+  onMessageClick,
+  selected,
+  compact = false,
+  phone,
+}) {
   const { t } = useTranslation();
   return (
     <Box
       sx={{
-        minHeight: compact ? 0 : 280,
-        maxHeight: compact ? "none" : "calc(100vh - 340px)",
-        overflowY: compact ? "visible" : "auto",
+        minHeight: compact || phone ? 0 : 280,
+        maxHeight: compact || phone ? "none" : "calc(100vh - 340px)",
+        overflowY: compact || phone ? "visible" : "auto",
         overflowX: compact ? "auto" : "hidden",
         scrollbarWidth: "thin",
         scrollbarGutter: "auto",
@@ -422,14 +481,14 @@ function MessageList({ messages, onMessageClick, selected, compact = false }) {
         }
       >
         {messages.length ? (
-          messages.map((message, index) => (
+          messages.map((message) => (
             <ListItem
               key={message.id}
               disablePadding
               sx={compact ? { width: 244, flex: "0 0 244px" } : undefined}
             >
               <ListItemButton
-                onClick={() => onMessageClick(index)}
+                onClick={() => onMessageClick(message)}
                 selected={selected !== undefined && message.id === selected}
                 sx={{
                   minHeight: compact ? 76 : 82,
@@ -480,10 +539,14 @@ function MessageList({ messages, onMessageClick, selected, compact = false }) {
                         WebkitLineClamp: 2,
                       }}
                     >
-                      {t("settings.templates.lastUpdated", {
-                        date: dayjs(message.updated_at).format("LL"),
-                        user: message.updated_by,
-                      })}
+                      {phone &&
+                      typeof message.content === "string" &&
+                      message.content
+                        ? message.content
+                        : t("settings.templates.lastUpdated", {
+                            date: dayjs(message.updated_at).format("LL"),
+                            user: message.updated_by,
+                          })}
                     </Typography>
                   }
                 />
@@ -515,43 +578,34 @@ const MessagesDetailPage = () => {
   const [searchValue, setSearchValue] = useState("");
   const theme = useTheme();
   const compact = useMediaQuery(theme.breakpoints.down("md"));
+  const phone = compact && theme.frontline?.appearance?.preset === "wardogs";
+  const [detail, setDetail] = useState(false);
+  const original =
+    messages.find((message) => message.id === editor.id) ?? initialState;
+  useDraftNavigationGuard(
+    phone &&
+      editor.mode !== MODE.READ &&
+      (editor.content !== original.content || editor.title !== original.title)
+  );
+  useEffect(() => {
+    setDetail(false);
+    setSearchValue("");
+  }, [category]);
 
   useEffect(() => {
-    if (!action) return;
-    switch (action.intent) {
-      case INTENT.DELETE:
-        setEditor(initialState);
-        break;
-      case INTENT.CREATE:
-      case INTENT.UPDATE:
-        let msg = messages.find(
-          (msg) => Number(msg.id) === Number(action.message.id)
-        );
-        if (msg) {
-          setEditor({
-            mode: MODE.READ,
-            ...msg,
-          });
-        } else {
-          setEditor(initialState);
-        }
-        break;
+    if (action?.intent === INTENT.DELETE) setDetail(false);
+    const current =
+      action?.message &&
+      messages.find(
+        (message) => Number(message.id) === Number(action.message.id)
+      );
+    const message = current ?? messages[0];
+    setEditor(message ? { mode: MODE.READ, ...message } : initialState);
+  }, [category, messages, action]);
 
-      default:
-        break;
-    }
-  }, [action, messages]);
-
-  useEffect(() => {
-    const firstMessage = messages[0];
-    setEditor(
-      firstMessage ? { mode: MODE.READ, ...firstMessage } : initialState
-    );
-  }, [category, messages]);
-
-  const handleMessageClick = (index) => {
-    const message = messages[index];
+  const handleMessageClick = (message) => {
     if (!message) return;
+    setDetail(true);
     setEditor({
       mode: MODE.READ,
       ...message,
@@ -559,10 +613,12 @@ const MessagesDetailPage = () => {
   };
 
   const handleCreate = () => {
+    setDetail(true);
     setEditor({ mode: MODE.CREATE, id: 0, title: "", content: "" });
   };
 
   const handleCancelCreate = () => {
+    setDetail(false);
     const firstMessage = messages[0];
     setEditor(
       firstMessage ? { mode: MODE.READ, ...firstMessage } : initialState
@@ -582,10 +638,6 @@ const MessagesDetailPage = () => {
   const handleUpdate = () => {
     setEditor((prev) => ({ ...prev, mode: MODE.EDIT }));
   };
-
-  const handleSearchChange = debounce((event) => {
-    setSearchValue(event.target.value);
-  }, 500);
 
   const filteredMessages = messages.filter(({ title, id, updated_by }) => {
     return `${id} ${title} ${updated_by}`
@@ -608,159 +660,186 @@ const MessagesDetailPage = () => {
       gap={1.5}
       sx={{ minWidth: 0 }}
     >
-      <Paper
-        component="aside"
-        variant="outlined"
-        sx={{
-          minWidth: compact ? 0 : 360,
-          width: compact ? "100%" : 360,
-          borderRadius: 0,
-          overflow: "hidden",
-          flex: "0 0 auto",
-        }}
-      >
-        <Stack
-          direction="row"
-          alignItems="center"
-          justifyContent="space-between"
-          gap={1}
+      {(!phone || !detail) && (
+        <Paper
+          component="aside"
+          variant="outlined"
           sx={{
-            px: 1.5,
-            py: 1.25,
-            borderBottom: "1px solid",
-            borderColor: "divider",
+            minWidth: compact ? 0 : 360,
+            width: compact ? "100%" : 360,
+            borderRadius: 0,
+            overflow: "hidden",
+            flex: "0 0 auto",
           }}
         >
-          <Box sx={{ minWidth: 0 }}>
-            <Typography component="h2" variant="h6">
-              {t("settings.templates.library")}
-            </Typography>
-            <Typography variant="caption" color="text.secondary">
-              {t("settings.templates.templateCount", {
-                count: messages.length,
-              })}
-            </Typography>
-          </Box>
-          <Button
-            variant="contained"
-            size="small"
-            startIcon={<AddIcon />}
-            onClick={handleCreate}
-            disabled={editor.mode !== MODE.READ}
-            sx={{ flex: "0 0 auto" }}
-          >
-            {t("settings.templates.createNew")}
-          </Button>
-        </Stack>
-
-        <SearchWrapper
-          sx={{
-            px: 1.25,
-            minHeight: 48,
-            borderBottom: "1px solid",
-            borderColor: "divider",
-          }}
-        >
-          <SearchIcon color="action" fontSize="small" />
-          <InputBase
-            sx={{ ml: 1, flex: 1, minWidth: 0 }}
-            placeholder={t("settings.templates.search")}
-            inputProps={{ "aria-label": t("settings.templates.search") }}
-            onChange={handleSearchChange}
-          />
-        </SearchWrapper>
-
-        <MessageList
-          selected={editor.id}
-          messages={filteredMessages}
-          onMessageClick={handleMessageClick}
-          compact={compact}
-        />
-      </Paper>
-
-      <Box
-        component={Form}
-        method="POST"
-        sx={{ flex: "1 1 auto", minWidth: 0 }}
-      >
-        <Paper variant="outlined" sx={{ borderRadius: 0, overflow: "hidden" }}>
           <Stack
-            direction={{ xs: "column", sm: "row" }}
-            alignItems={{ xs: "stretch", sm: "center" }}
+            direction="row"
+            alignItems="center"
             justifyContent="space-between"
-            gap={1.5}
+            gap={1}
             sx={{
-              px: { xs: 1.5, sm: 2 },
-              py: 1.5,
+              px: 1.5,
+              py: 1.25,
               borderBottom: "1px solid",
               borderColor: "divider",
             }}
           >
             <Box sx={{ minWidth: 0 }}>
-              <Typography variant="overline" color="primary.main">
-                {t(
-                  `settings.templates.${
-                    category === "auto_settings" ? "autosettings" : category
-                  }`
-                )}
+              <Typography component="h2" variant="h6">
+                {t("settings.templates.library")}
               </Typography>
-              <Typography
-                component="h2"
-                variant="h5"
-                sx={{ overflowWrap: "anywhere" }}
-              >
-                {editor.mode === MODE.CREATE
-                  ? t("settings.templates.createNew")
-                  : editor.title || t("settings.templates.select")}
+              <Typography variant="caption" color="text.secondary">
+                {t("settings.templates.templateCount", {
+                  count: messages.length,
+                })}
               </Typography>
-              {editor.mode === MODE.READ && editor.id ? (
-                <Typography variant="caption" color="text.secondary">
-                  {t("settings.templates.lastUpdated", {
-                    date: dayjs(editor.updated_at).format("LL"),
-                    user: editor.updated_by,
-                  })}
-                </Typography>
-              ) : null}
             </Box>
-
-            {editor.mode === MODE.READ && editor.id ? (
-              <Stack direction="row" gap={0.75} flexWrap="wrap">
-                <Button
-                  variant="outlined"
-                  startIcon={<EditIcon />}
-                  onClick={handleUpdate}
-                >
-                  {t("common.edit")}
-                </Button>
-                <Button
-                  color="error"
-                  type="submit"
-                  name="intent"
-                  value={INTENT.DELETE}
-                  startIcon={<DeleteIcon />}
-                >
-                  {t("common.delete")}
-                </Button>
-              </Stack>
-            ) : null}
+            <Button
+              variant="contained"
+              size="small"
+              startIcon={<AddIcon />}
+              onClick={handleCreate}
+              disabled={editor.mode !== MODE.READ}
+              sx={{ flex: "0 0 auto" }}
+            >
+              {t("settings.templates.createNew")}
+            </Button>
           </Stack>
 
-          <Box sx={{ p: { xs: 1.5, sm: 2 } }}>
-            <EditorFields
-              editor={editor}
-              setEditor={setEditor}
-              category={category}
-              compact={compact}
+          <SearchWrapper
+            sx={{
+              px: 1.25,
+              minHeight: 48,
+              borderBottom: "1px solid",
+              borderColor: "divider",
+            }}
+          >
+            <SearchIcon color="action" fontSize="small" />
+            <InputBase
+              sx={{ ml: 1, flex: 1, minWidth: 0 }}
+              placeholder={t("settings.templates.search")}
+              inputProps={{ "aria-label": t("settings.templates.search") }}
+              value={searchValue}
+              onChange={(event) => setSearchValue(event.target.value)}
             />
-          </Box>
+          </SearchWrapper>
 
-          <EditorActions
-            editor={editor}
-            compact={compact}
-            actions={actionHandlers}
+          <MessageList
+            selected={phone ? undefined : editor.id}
+            messages={filteredMessages}
+            onMessageClick={handleMessageClick}
+            compact={compact && !phone}
+            phone={phone}
           />
         </Paper>
-      </Box>
+      )}
+
+      {(!phone || detail) && (
+        <Box
+          component={Form}
+          method="POST"
+          sx={{ flex: "1 1 auto", minWidth: 0 }}
+        >
+          {phone && editor.mode === MODE.READ && (
+            <Button
+              sx={{ mb: 1 }}
+              startIcon={<ArrowBackRounded />}
+              onClick={() => setDetail(false)}
+            >
+              {t("settings.templates.library")}
+            </Button>
+          )}
+          <Paper
+            variant="outlined"
+            sx={{ borderRadius: 0, overflow: phone ? "visible" : "hidden" }}
+          >
+            <Stack
+              direction={{ xs: "column", sm: "row" }}
+              alignItems={{ xs: "stretch", sm: "center" }}
+              justifyContent="space-between"
+              gap={1.5}
+              sx={{
+                px: { xs: 1.5, sm: 2 },
+                py: 1.5,
+                borderBottom: "1px solid",
+                borderColor: "divider",
+              }}
+            >
+              <Box sx={{ minWidth: 0 }}>
+                <Typography variant="overline" color="primary.main">
+                  {t(
+                    `settings.templates.${
+                      category === "auto_settings" ? "autosettings" : category
+                    }`
+                  )}
+                </Typography>
+                <Typography
+                  component="h2"
+                  variant="h5"
+                  sx={{ overflowWrap: "anywhere" }}
+                >
+                  {editor.mode === MODE.CREATE
+                    ? t("settings.templates.createNew")
+                    : editor.title || t("settings.templates.select")}
+                </Typography>
+                {editor.mode === MODE.READ && editor.id ? (
+                  <Typography variant="caption" color="text.secondary">
+                    {t("settings.templates.lastUpdated", {
+                      date: dayjs(editor.updated_at).format("LL"),
+                      user: editor.updated_by,
+                    })}
+                  </Typography>
+                ) : null}
+              </Box>
+
+              {editor.mode === MODE.READ && editor.id ? (
+                <Stack direction="row" gap={0.75} flexWrap="wrap">
+                  <Button
+                    variant="outlined"
+                    startIcon={<EditIcon />}
+                    onClick={handleUpdate}
+                  >
+                    {t("common.edit")}
+                  </Button>
+                  <Button
+                    color="error"
+                    type="submit"
+                    name="intent"
+                    value={INTENT.DELETE}
+                    onClick={(event) => {
+                      if (
+                        phone &&
+                        !window.confirm(
+                          t("common.delete") + " · " + editor.title + "?"
+                        )
+                      )
+                        event.preventDefault();
+                    }}
+                    startIcon={<DeleteIcon />}
+                  >
+                    {t("common.delete")}
+                  </Button>
+                </Stack>
+              ) : null}
+            </Stack>
+
+            <Box sx={{ p: { xs: 1.5, sm: 2 } }}>
+              <EditorFields
+                editor={editor}
+                setEditor={setEditor}
+                category={category}
+                compact={compact}
+              />
+            </Box>
+
+            <EditorActions
+              editor={editor}
+              compact={compact}
+              actions={actionHandlers}
+            />
+          </Paper>
+        </Box>
+      )}
     </Stack>
   );
 };

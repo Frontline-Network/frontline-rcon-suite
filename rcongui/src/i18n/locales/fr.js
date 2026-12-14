@@ -17,6 +17,13 @@ import { discordReportsFr } from "./fr-discord-reports.js";
 
 const fr = {
   mobileLive: {
+    gameSearch: "Carte ou ID de partie",
+    summary: "Résumé",
+    discardDraft: "Abandonner les modifications et quitter cette page ?",
+    match: "Détails de la partie",
+    modules: "Intégrations",
+    choose: "Sélectionner",
+    done: "Terminé",
     sheetHandle: "Afficher ou masquer les détails du joueur",
     table: "Tableau",
     filters: "Filtres",

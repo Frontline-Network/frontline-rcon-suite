@@ -1,4 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import MobileHeading from "@/components/shared/MobileHeading";
+import MobileSectionPicker from "@/components/shared/MobileSectionPicker";
+import { IconButton } from "@mui/material";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useRevalidator } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
@@ -54,6 +57,7 @@ const statusColor = {
 export default function IntegrationsHub({
   activeCommand,
   activeData,
+  status,
   children,
   isDirty,
 }) {
@@ -64,10 +68,6 @@ export default function IntegrationsHub({
   const theme = useTheme();
   const compact = useMediaQuery(theme.breakpoints.down("md"));
   const phone = compact && theme.frontline?.appearance?.preset === "wardogs";
-  const activeHeader = useRef(null);
-  useEffect(() => {
-    if (phone && activeCommand) activeHeader.current?.scrollIntoView({ block: "start" });
-  }, [phone, activeCommand]);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("all");
   const [knownStatuses, setKnownStatuses] = useState({});
@@ -116,6 +116,7 @@ export default function IntegrationsHub({
   const openModule = (module) => {
     if (module.command === activeCommand) return;
     if (
+      !phone &&
       isDirty &&
       !window.confirm(t("settings.integrations.unsavedConfirmation"))
     ) {
@@ -129,6 +130,43 @@ export default function IntegrationsHub({
     setLastUpdated(new Date());
   };
 
+  const active = visibleModules.find(
+    (module) => module.command === activeCommand
+  );
+  if (phone && active) {
+    return (
+      <Stack data-testid="integrations-hub" gap={1.5}>
+        <MobileHeading
+          title={t("mobileLive.modules")}
+          subtitle={t(active.purposeKey)}
+          trailing={
+            <Typography variant="caption" color="text.secondary">
+              {status}
+            </Typography>
+          }
+        />
+        <Box data-testid={`integration-module-${active.slug}`}>
+          <MobileSectionPicker
+            label={t("mobileLive.modules")}
+            value={active.command}
+            options={visibleModules.map(({ command, nameKey, icon: Icon }) => ({
+              value: command,
+              label: t(nameKey),
+              icon: <Icon />,
+            }))}
+            onSelect={(value) =>
+              openModule(
+                visibleModules.find((module) => module.command === value)
+              )
+            }
+          />
+        </Box>
+        <Box data-testid="integration-inline-editor" sx={{ minWidth: 0 }}>
+          {children}
+        </Box>
+      </Stack>
+    );
+  }
   return (
     <Box
       data-testid="integrations-hub"
@@ -143,58 +181,76 @@ export default function IntegrationsHub({
           },
       }}
     >
-      <Box
-        component="header"
-        sx={{
-          display: "grid",
-          gridTemplateColumns: { xs: "1fr", md: "minmax(0, 1fr) auto" },
-          gap: 2,
-          alignItems: "end",
-          mb: 2.25,
-        }}
-      >
-        <Box>
-          <Typography
-            variant="overline"
-            color="primary.main"
-            sx={{ display: "block", letterSpacing: "0.08em" }}
-          >
-            {t("settings.integrations.eyebrow")}
-          </Typography>
-          <Typography
-            component="h1"
-            variant="h4"
-            sx={{ fontWeight: 850, letterSpacing: "-0.02em" }}
-          >
-            {t("settings.integrations.title")}
-          </Typography>
-          <Typography
-            variant="body2"
-            color="text.secondary"
-            sx={{ mt: 0.5, maxWidth: 980, lineHeight: 1.55 }}
-          >
-            {t("settings.integrations.description")}
-          </Typography>
+      {phone ? (
+        <Box sx={{ mb: 1 }}>
+          <MobileHeading
+            title={t("mobileLive.modules")}
+            subtitle={t("settings.integrations.description")}
+            trailing={
+              <IconButton
+                aria-label={t("settings.integrations.refresh")}
+                disabled={revalidator.state === "loading"}
+                onClick={refresh}
+              >
+                <RefreshIcon />
+              </IconButton>
+            }
+          />
         </Box>
-        <Stack alignItems={{ xs: "stretch", md: "flex-end" }} spacing={0.75}>
-          <Typography variant="caption" color="text.secondary">
-            {t("settings.integrations.lastUpdated", {
-              value: lastUpdated.toLocaleTimeString([], {
-                hour: "2-digit",
-                minute: "2-digit",
-              }),
-            })}
-          </Typography>
-          <Button
-            variant="outlined"
-            startIcon={<RefreshIcon />}
-            onClick={refresh}
-            disabled={revalidator.state === "loading"}
-          >
-            {t("settings.integrations.refresh")}
-          </Button>
-        </Stack>
-      </Box>
+      ) : (
+        <Box
+          component="header"
+          sx={{
+            display: "grid",
+            gridTemplateColumns: { xs: "1fr", md: "minmax(0, 1fr) auto" },
+            gap: 2,
+            alignItems: "end",
+            mb: 2.25,
+          }}
+        >
+          <Box>
+            <Typography
+              variant="overline"
+              color="primary.main"
+              sx={{ display: "block", letterSpacing: "0.08em" }}
+            >
+              {t("settings.integrations.eyebrow")}
+            </Typography>
+            <Typography
+              component="h1"
+              variant="h4"
+              sx={{ fontWeight: 850, letterSpacing: "-0.02em" }}
+            >
+              {t("settings.integrations.title")}
+            </Typography>
+            <Typography
+              variant="body2"
+              color="text.secondary"
+              sx={{ mt: 0.5, maxWidth: 980, lineHeight: 1.55 }}
+            >
+              {t("settings.integrations.description")}
+            </Typography>
+          </Box>
+          <Stack alignItems={{ xs: "stretch", md: "flex-end" }} spacing={0.75}>
+            <Typography variant="caption" color="text.secondary">
+              {t("settings.integrations.lastUpdated", {
+                value: lastUpdated.toLocaleTimeString([], {
+                  hour: "2-digit",
+                  minute: "2-digit",
+                }),
+              })}
+            </Typography>
+            <Button
+              variant="outlined"
+              startIcon={<RefreshIcon />}
+              onClick={refresh}
+              disabled={revalidator.state === "loading"}
+            >
+              {t("settings.integrations.refresh")}
+            </Button>
+          </Stack>
+        </Box>
+      )}
 
       <Box
         sx={{
@@ -238,7 +294,11 @@ export default function IntegrationsHub({
               variant={filter === value ? "contained" : "outlined"}
               onClick={() => setFilter(value)}
               aria-pressed={filter === value}
-              sx={{ minWidth: 0, width: "100%", px: { xs: 1, md: 2 } }}
+              sx={{
+                minWidth: 0,
+                width: "100%",
+                px: phone ? 0.25 : { xs: 1, md: 2 },
+              }}
             >
               {t(`settings.integrations.filters.${value}`)}
             </Button>
@@ -314,7 +374,6 @@ export default function IntegrationsHub({
                         component="button"
                         type="button"
                         data-testid={`integration-module-${module.slug}`}
-                        ref={active ? activeHeader : undefined}
                         aria-expanded={active}
                         onClick={() => openModule(module)}
                         sx={{
@@ -352,7 +411,8 @@ export default function IntegrationsHub({
                           alignItems="center"
                           minWidth={0}
                         >
-                          <Box data-theme-surface="control"
+                          <Box
+                            data-theme-surface="control"
                             sx={{
                               display: "grid",
                               placeItems: "center",
@@ -361,13 +421,24 @@ export default function IntegrationsHub({
                               flex: "0 0 auto",
                               border: "1px solid",
                               borderColor: active ? "primary.main" : "divider",
-                              color: active ? "primary.main" : "text.secondary",
+                              color:
+                                active || phone
+                                  ? "primary.main"
+                                  : "text.secondary",
+                              ...(phone && {
+                                bgcolor: "action.selected",
+                                border: 0,
+                              }),
                             }}
                           >
                             <ModuleIcon fontSize="small" />
                           </Box>
                           <Box minWidth={0}>
-                            <Typography variant="body2" fontWeight={800} noWrap>
+                            <Typography
+                              variant="body2"
+                              fontWeight={800}
+                              noWrap={!phone}
+                            >
                               {t(module.nameKey)}
                             </Typography>
                             <Typography
@@ -442,7 +513,8 @@ export default function IntegrationsHub({
       </Stack>
 
       {filteredModules.length === 0 && (
-        <Box data-theme-surface="panel"
+        <Box
+          data-theme-surface="panel"
           sx={{
             border: "1px solid",
             borderColor: "divider",

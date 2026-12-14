@@ -1,3 +1,5 @@
+import useAuroraPhone from "@/hooks/useAuroraPhone";
+import MobileSectionPicker from "@/components/shared/MobileSectionPicker";
 import { lazy, Suspense, useMemo, useState } from "react";
 import {
   Tabs,
@@ -56,6 +58,7 @@ export default function PlayerProfilePage() {
   const submit = useSubmit();
   const location = useLocation();
   const navigate = useNavigate();
+  const phone = useAuroraPhone();
   const compact = useMediaQuery((theme) => theme.breakpoints.down("md"));
 
   const onlinePlayers = useGlobalStore((state) => state.onlinePlayers) ?? [];
@@ -140,8 +143,11 @@ export default function PlayerProfilePage() {
         </CardContent>
       </SummaryCard>
 
-      <MainContent className={modern ? 'player-case-grid' : 'wardogs-profile-grid'}
-        sx={modern ? { display: 'block', width: '100%', minWidth: 0 } : {}}>
+      <MainContent
+        data-profile-body={phone || undefined}
+        className={modern ? "player-case-grid" : "wardogs-profile-grid"}
+        sx={modern ? { display: "block", width: "100%", minWidth: 0 } : {}}
+      >
         <SummaryCard
           component="section"
           elevation={0}
@@ -187,20 +193,47 @@ export default function PlayerProfilePage() {
           sx={{ order: { xs: 1, lg: 2 }, borderRadius: modern ? 2 : 0,
             ...(modern ? { width: '100%', minWidth: 0, gridColumn: '1 / -1' } : {}) }}
         >
-          <CardContent sx={modern ? { p: { xs: 2, md: 3, xl: 4 }, '&:last-child': { pb: { xs: 2, md: 3, xl: 4 } } } : {}}>
-            <Tabs
-              value={getActiveTab()}
-              onChange={handleTabChange}
-              variant={compact || modern ? "scrollable" : "standard"}
-              scrollButtons={compact || modern ? "auto" : false}
-              allowScrollButtonsMobile
-              aria-label={t("records.playerDetails.sections")}
-              sx={{ mb: { xs: 2, md: 3 } }}
-            >
-              {detailLinks.map((link) => (
-                <Tab key={link.path} label={modern ? copy(link.label) : t(link.label)} />
-              ))}
-            </Tabs>
+          <CardContent
+            sx={
+              phone
+                ? { p: "0 !important" }
+                : modern
+                ? {
+                    p: { xs: 2, md: 3, xl: 4 },
+                    "&:last-child": { pb: { xs: 2, md: 3, xl: 4 } },
+                  }
+                : {}
+            }
+          >
+            {phone ? (
+              <MobileSectionPicker
+                label={t("records.playerDetails.sections")}
+                value={getActiveTab()}
+                options={detailLinks.map((link, value) => ({
+                  value,
+                  label: modern ? copy(link.label) : t(link.label),
+                }))}
+                onSelect={(index) => handleTabChange(null, index)}
+                sx={{ mb: 2 }}
+              />
+            ) : (
+              <Tabs
+                value={getActiveTab()}
+                onChange={handleTabChange}
+                variant={compact || modern ? "scrollable" : "standard"}
+                scrollButtons={compact || modern ? "auto" : false}
+                allowScrollButtonsMobile
+                aria-label={t("records.playerDetails.sections")}
+                sx={{ mb: { xs: 2, md: 3 } }}
+              >
+                {detailLinks.map((link) => (
+                  <Tab
+                    key={link.path}
+                    label={modern ? copy(link.label) : t(link.label)}
+                  />
+                ))}
+              </Tabs>
+            )}
             <Outlet context={{ profile, submit, evidenceCapabilities }} />
           </CardContent>
         </DetailCard>

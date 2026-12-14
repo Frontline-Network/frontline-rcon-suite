@@ -1,3 +1,4 @@
+import useAuroraPhone from "@/hooks/useAuroraPhone";
 import { memo, useMemo, useState } from "react";
 import {
   Box,
@@ -51,7 +52,8 @@ const VipRecordDetail = ({
 }) => {
   const { t } = useTranslation();
   return (
-    <Box data-theme-surface="panel"
+    <Box
+      data-theme-surface="panel"
       sx={{
         m: { xs: 0, md: 0.75 },
         border: "1px solid",
@@ -258,6 +260,7 @@ const VipTable = memo(function VipTable({
   openProfile,
 }) {
   const { t } = useTranslation();
+  const phone = useAuroraPhone();
   const [pagination, setPagination] = useState({ pageIndex: 0, pageSize: 50 });
   const [rowSelection, setRowSelection] = useState({});
   const [expanded, setExpanded] = useState({});
@@ -292,7 +295,8 @@ const VipTable = memo(function VipTable({
   const visibleRows = table.getRowModel().rows;
 
   return (
-    <Stack data-theme-surface="panel"
+    <Stack
+      data-theme-surface="panel"
       component="section"
       aria-label={t("records.vips.register")}
       sx={{ minWidth: 0, border: "1px solid", borderColor: "divider" }}
@@ -310,7 +314,7 @@ const VipTable = memo(function VipTable({
             total: totalCount,
           })}
         </Typography>
-        <TablePagination table={table} />
+        {!phone && <TablePagination table={table} />}
       </Stack>
       <Divider />
 
@@ -349,6 +353,7 @@ const VipTable = memo(function VipTable({
         ))}
       </Box>
 
+      {phone && <TablePagination table={table} />}
       {selectedRows > 0 ? (
         <Stack
           direction={{ xs: "column", sm: "row" }}

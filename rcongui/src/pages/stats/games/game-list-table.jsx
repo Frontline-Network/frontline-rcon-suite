@@ -1,3 +1,6 @@
+import useAuroraPhone from "@/hooks/useAuroraPhone";
+import MobileSectionPicker from "@/components/shared/MobileSectionPicker";
+import MobileDisclosure from "@/components/shared/MobileDisclosure";
 import { DebouncedSearchInput } from "@/components/shared/DebouncedSearchInput";
 import {
   Alert,
@@ -144,6 +147,7 @@ export function GameListTable({
 }) {
   const { t, i18n } = useTranslation();
   const theme = useTheme();
+  const phone = useAuroraPhone();
   const compact = useMediaQuery(theme.breakpoints.down("md"));
   const [searchParams, setSearchParams] = useSearchParams();
   const [search, setSearch] = useState("");
@@ -287,7 +291,7 @@ export function GameListTable({
       >
         <DebouncedSearchInput
           initialValue={search}
-          placeholder={t("stats.games.searchPage")}
+          placeholder={t(phone ? "mobileLive.gameSearch" : "stats.games.searchPage")}
           inputProps={{ "aria-label": t("stats.games.searchPage") }}
           onChange={(value) => setSearch(String(value))}
           sx={{
@@ -298,6 +302,7 @@ export function GameListTable({
             "& fieldset": { border: 0 },
           }}
         />
+        <MobileDisclosure active={Number(period!=="all")+Number(environment!=="all")}>
         <Stack direction={{ xs: "column", sm: "row" }} sx={{ flexShrink: 0 }}>
           <FormControl
             size="small"
@@ -392,6 +397,7 @@ export function GameListTable({
             {t("stats.games.resetFilters")}
           </Button>
         </Stack>
+        </MobileDisclosure>
       </Stack>
 
       <Stack
@@ -403,7 +409,24 @@ export function GameListTable({
           minWidth: 0,
         }}
       >
-        <Tabs
+        {phone ? (
+          <MobileSectionPicker
+            label={t("stats.games.modeFilter")}
+            value={mode}
+            onSelect={setMode}
+            options={[
+              {
+                value: "all",
+                label: t("stats.games.allGames") + " · " + baseFilteredGames.length,
+              },
+              ...modeOptions.map((value) => ({
+                value,
+                label:
+                  getMapModeLabel(t, value) + " · " + (modeCounts.get(value) ?? 0),
+              })),
+            ]}
+          />
+        ) : <Tabs
           value={mode}
           onChange={(_, value) => setMode(value)}
           variant="scrollable"
@@ -428,7 +451,7 @@ export function GameListTable({
               }`}
             />
           ))}
-        </Tabs>
+        </Tabs>}
         <Typography
           aria-live="polite"
           variant="overline"
@@ -599,7 +622,8 @@ export function GameListTable({
                       <Typography
                         variant="caption"
                         color="text.secondary"
-                        noWrap
+                        noWrap={!phone}
+                        sx={phone ? { display: "block", lineHeight: 1.3 } : undefined}
                       >
                         {modeLabel} · {environmentLabel}
                       </Typography>

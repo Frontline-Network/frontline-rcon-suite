@@ -1,3 +1,5 @@
+import useAuroraPhone from "@/hooks/useAuroraPhone";
+import MobileHeading from "@/components/shared/MobileHeading";
 import { useCallback, useState } from "react";
 import { useRouteLoaderData } from "react-router-dom";
 import {
@@ -41,10 +43,77 @@ function MapStateCard({
   onAction,
 }) {
   const { t } = useTranslation();
+  const phone = useAuroraPhone();
   const isWardogs = useTheme().frontline?.appearance?.preset === "wardogs";
   if (!mapLayer) return null;
   const mode = unifiedGamemodeName(mapLayer.game_mode);
 
+  if (phone)
+    return (
+      <Box
+        component="article"
+        sx={{
+          position: "relative",
+          isolation: "isolate",
+          minWidth: 0,
+          borderRadius: "14px",
+          overflow: "hidden",
+          bgcolor: "#141519",
+          color: "#fff",
+        }}
+      >
+        <Box
+          component="img"
+          src={getMapLayerImageSrc(mapLayer)}
+          alt=""
+          sx={{
+            width: "100%",
+            height: "100%",
+            inset: 0,
+            position: "absolute",
+            objectFit: "cover",
+            zIndex: -2,
+          }}
+        />
+        <Box
+          sx={{
+            position: "absolute",
+            inset: 0,
+            zIndex: -1,
+            background:
+              "linear-gradient(180deg,rgba(0,0,0,.62),rgba(7,8,11,.34) 25%,rgba(7,8,11,.84) 56%,#141519 100%)",
+          }}
+        />
+        <Stack
+          spacing={0.5}
+          sx={{
+            height: "100%",
+            p: 1.25,
+            justifyContent: "space-between",
+            textShadow: "0 1px 5px #000",
+          }}
+        >
+          <Typography sx={{ fontSize: 13, fontWeight: 650, pb: 3 }}>
+            {eyebrow}
+          </Typography>
+          <Typography component="h2" sx={{ fontSize: 20, fontWeight: 750 }}>
+            {mapLayer.map.pretty_name}
+          </Typography>
+          <Typography variant="caption" sx={{ flex: 1, pb: 0.5 }}>
+            {getMapModeLabel(t, mode)} ·{" "}
+            {getMapEnvironmentLabel(t, mapLayer.environment)}
+          </Typography>
+          <Button
+            onClick={() => onAction(mapLayer)}
+            color="primary"
+            startIcon={actionIcon}
+            sx={{ bgcolor: "action.selected", px: 0.5 }}
+          >
+            {actionLabel}
+          </Button>
+        </Stack>
+      </Box>
+    );
   if (isWardogs)
     return (
       <Box
@@ -120,7 +189,8 @@ function MapStateCard({
     );
 
   return (
-    <Box data-theme-surface="panel"
+    <Box
+      data-theme-surface="panel"
       component="article"
       sx={{
         display: "grid",
@@ -205,6 +275,7 @@ function ImpactMetric({ icon, label, value }) {
 
 const MapListPage = () => {
   const { t } = useTranslation();
+  const phone = useAuroraPhone();
   const isWardogs = useTheme().frontline?.appearance?.preset === "wardogs";
   const { maps } = useRouteLoaderData("maps");
   const [confirmDialogOpen, setConfirmDialogOpen] = useState(false);
@@ -279,25 +350,34 @@ const MapListPage = () => {
           { borderRadius: 0 },
       }}
     >
-      <Box component="header" sx={{ mb: 1.5 }}>
-        <Typography
-          variant="overline"
-          color="primary.main"
-          sx={{ display: "block", letterSpacing: "0.08em", mb: 0.25 }}
-        >
-          {t("maps.changeWorkbench.eyebrow")}
-        </Typography>
-        <Typography component="h1" variant="h4" fontWeight={850}>
-          {t("maps.changeWorkbench.title")}
-        </Typography>
-        <Typography
-          variant="body2"
-          color="text.secondary"
-          sx={{ mt: 0.5, maxWidth: 880 }}
-        >
-          {t("maps.changeWorkbench.subtitle")}
-        </Typography>
-      </Box>
+      {phone ? (
+        <Box sx={{ mb: 1 }}>
+          <MobileHeading
+            title={t("maps.changeWorkbench.title")}
+            subtitle={t("maps.changeWorkbench.subtitle")}
+          />
+        </Box>
+      ) : (
+        <Box component="header" sx={{ mb: 1.5 }}>
+          <Typography
+            variant="overline"
+            color="primary.main"
+            sx={{ display: "block", letterSpacing: "0.08em", mb: 0.25 }}
+          >
+            {t("maps.changeWorkbench.eyebrow")}
+          </Typography>
+          <Typography component="h1" variant="h4" fontWeight={850}>
+            {t("maps.changeWorkbench.title")}
+          </Typography>
+          <Typography
+            variant="body2"
+            color="text.secondary"
+            sx={{ mt: 0.5, maxWidth: 880 }}
+          >
+            {t("maps.changeWorkbench.subtitle")}
+          </Typography>
+        </Box>
+      )}
 
       {gameState && (
         <Box
@@ -305,11 +385,13 @@ const MapListPage = () => {
           aria-label={t("maps.changeWorkbench.liveState")}
           sx={{
             display: "grid",
-            gridTemplateColumns: isWardogs
+            gridTemplateColumns: phone
+              ? "repeat(2,minmax(0,1fr))"
+              : isWardogs
               ? "repeat(auto-fit, minmax(min(100%, 360px), 1fr))"
               : { xs: "1fr", lg: "1fr 1fr" },
-            gap: isWardogs ? 2 : 1.5,
-            mb: isWardogs ? 3 : 1.5,
+            gap: phone ? 1 : isWardogs ? 2 : 1.5,
+            mb: phone ? 1.5 : isWardogs ? 3 : 1.5,
           }}
         >
           <MapStateCard
@@ -329,7 +411,8 @@ const MapListPage = () => {
         </Box>
       )}
 
-      <Box data-theme-surface="panel"
+      <Box
+        data-theme-surface="panel"
         component="section"
         className="wardogs-map-catalog"
         sx={{
@@ -422,7 +505,8 @@ const MapListPage = () => {
           </Typography>
 
           {mapToConfirm && (
-            <Box data-theme-surface="panel"
+            <Box
+              data-theme-surface="panel"
               sx={{
                 mt: 2,
                 display: "grid",
@@ -457,7 +541,8 @@ const MapListPage = () => {
             </Box>
           )}
 
-          <Box data-theme-surface="panel"
+          <Box
+            data-theme-surface="panel"
             sx={{
               mt: 2,
               display: "grid",

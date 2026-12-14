@@ -1,3 +1,5 @@
+import useAuroraPhone from "@/hooks/useAuroraPhone";
+import MobileSectionPicker from "@/components/shared/MobileSectionPicker";
 import { useCallback, useMemo, useState } from "react";
 import {
   Alert,
@@ -111,7 +113,8 @@ const SummaryItem = ({
     }}
   >
     <Stack direction="row" alignItems="center" gap={1.25} minWidth={0}>
-      <Box data-theme-surface="control"
+      <Box
+        data-theme-surface="control"
         sx={{
           display: "grid",
           placeItems: "center",
@@ -190,6 +193,7 @@ const VipPageContent = () => {
 
   const [operationMode, setOperationMode] = useState("single");
   const [search, setSearch] = useState("");
+  const phone = useAuroraPhone();
   const [statusFilter, setStatusFilter] = useState("all");
   const [durationFilter, setDurationFilter] = useState("all");
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
@@ -397,7 +401,8 @@ const VipPageContent = () => {
   );
 
   const filterRail = (
-    <Stack data-theme-surface="panel"
+    <Stack
+      data-theme-surface="panel"
       component="aside"
       aria-label={t("records.vips.filters")}
       sx={{
@@ -413,20 +418,22 @@ const VipPageContent = () => {
       </Box>
       <Divider />
       <Stack gap={1.5} sx={{ p: 1.5 }}>
-        <TextField
-          size="small"
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
-          placeholder={t("records.vips.search")}
-          inputProps={{ "aria-label": t("records.vips.search") }}
-          InputProps={{
-            startAdornment: (
-              <InputAdornment position="start">
-                <SearchOutlinedIcon sx={{ fontSize: 18 }} />
-              </InputAdornment>
-            ),
-          }}
-        />
+        {!phone && (
+          <TextField
+            size="small"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder={t("records.vips.search")}
+            inputProps={{ "aria-label": t("records.vips.search") }}
+            InputProps={{
+              startAdornment: (
+                <InputAdornment position="start">
+                  <SearchOutlinedIcon sx={{ fontSize: 18 }} />
+                </InputAdornment>
+              ),
+            }}
+          />
+        )}
 
         <Box>
           <Typography
@@ -587,7 +594,11 @@ const VipPageContent = () => {
   );
 
   const headerActions = (
-    <Stack direction={{ xs: "column", sm: "row" }} gap={1}>
+    <Stack
+      direction={phone ? "row" : { xs: "column", sm: "row" }}
+      gap={1}
+      sx={phone ? { "& > button": { flex: 1, px: 1 } } : undefined}
+    >
       <Button
         variant="contained"
         startIcon={<AddOutlinedIcon />}
@@ -617,61 +628,99 @@ const VipPageContent = () => {
         actions={headerActions}
       />
 
-      <Box data-theme-surface="panel"
-        sx={{
-          display: "grid",
-          gridTemplateColumns: {
-            xs: "1fr 1fr",
-            sm: "repeat(5, minmax(0, 1fr))",
-          },
-          border: "1px solid",
-          borderColor: "divider",
-          mb: 1.5,
-        }}
-        className="wardogs-summary-strip"
-      >
-        <SummaryItem
-          icon={<PeopleAltOutlinedIcon sx={{ fontSize: 20 }} />}
-          label={t("records.vips.total")}
-          value={counts.total}
-          active={statusFilter === "all"}
-          onClick={() => setStatusFilter("all")}
-          color="text.secondary"
-        />
-        <SummaryItem
-          icon={<PersonOutlineOutlinedIcon sx={{ fontSize: 20 }} />}
-          label={t("records.vips.active")}
-          value={counts.active}
-          active={statusFilter === "active"}
-          onClick={() => setStatusFilter("active")}
-          color="success.main"
-        />
-        <SummaryItem
-          icon={<ScheduleOutlinedIcon sx={{ fontSize: 20 }} />}
-          label={t("records.vips.expiringSoon")}
-          value={counts.expiring}
-          active={statusFilter === "expiring"}
-          onClick={() => setStatusFilter("expiring")}
-          color="warning.main"
-        />
-        <SummaryItem
-          icon={<AllInclusiveOutlinedIcon sx={{ fontSize: 20 }} />}
-          label={t("records.vips.indefinite")}
-          value={counts.indefinite}
-          active={statusFilter === "indefinite"}
-          onClick={() => setStatusFilter("indefinite")}
-          color="text.primary"
-        />
-        <SummaryItem
-          icon={<ErrorOutlineOutlinedIcon sx={{ fontSize: 20 }} />}
-          label={t("records.vips.expired")}
-          value={counts.expired}
-          active={statusFilter === "expired"}
-          onClick={() => setStatusFilter("expired")}
-          color="error.main"
-          wideOnMobile
-        />
-      </Box>
+      {phone ? (
+        <Stack gap={1} sx={{ mb: 1 }}>
+          <TextField
+            size="small"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder={t("records.vips.search")}
+            inputProps={{ "aria-label": t("records.vips.search") }}
+            InputProps={{
+              startAdornment: (
+                <InputAdornment position="start">
+                  <SearchOutlinedIcon />
+                </InputAdornment>
+              ),
+            }}
+          />
+          <MobileSectionPicker
+            label={t("records.vips.status")}
+            value={statusFilter}
+            onSelect={setStatusFilter}
+            options={["all", "active", "expiring", "indefinite", "expired"].map(
+              (value) => ({
+                value,
+                label:
+                  t(
+                    "records.vips." +
+                      ({ all: "total", expiring: "expiringSoon" }[value] ??
+                        value)
+                  ) +
+                  " · " +
+                  counts[value === "all" ? "total" : value],
+              })
+            )}
+          />
+        </Stack>
+      ) : (
+        <Box
+          data-theme-surface="panel"
+          sx={{
+            display: "grid",
+            gridTemplateColumns: {
+              xs: "1fr 1fr",
+              sm: "repeat(5, minmax(0, 1fr))",
+            },
+            border: "1px solid",
+            borderColor: "divider",
+            mb: 1.5,
+          }}
+          className="wardogs-summary-strip"
+        >
+          <SummaryItem
+            icon={<PeopleAltOutlinedIcon sx={{ fontSize: 20 }} />}
+            label={t("records.vips.total")}
+            value={counts.total}
+            active={statusFilter === "all"}
+            onClick={() => setStatusFilter("all")}
+            color="text.secondary"
+          />
+          <SummaryItem
+            icon={<PersonOutlineOutlinedIcon sx={{ fontSize: 20 }} />}
+            label={t("records.vips.active")}
+            value={counts.active}
+            active={statusFilter === "active"}
+            onClick={() => setStatusFilter("active")}
+            color="success.main"
+          />
+          <SummaryItem
+            icon={<ScheduleOutlinedIcon sx={{ fontSize: 20 }} />}
+            label={t("records.vips.expiringSoon")}
+            value={counts.expiring}
+            active={statusFilter === "expiring"}
+            onClick={() => setStatusFilter("expiring")}
+            color="warning.main"
+          />
+          <SummaryItem
+            icon={<AllInclusiveOutlinedIcon sx={{ fontSize: 20 }} />}
+            label={t("records.vips.indefinite")}
+            value={counts.indefinite}
+            active={statusFilter === "indefinite"}
+            onClick={() => setStatusFilter("indefinite")}
+            color="text.primary"
+          />
+          <SummaryItem
+            icon={<ErrorOutlineOutlinedIcon sx={{ fontSize: 20 }} />}
+            label={t("records.vips.expired")}
+            value={counts.expired}
+            active={statusFilter === "expired"}
+            onClick={() => setStatusFilter("expired")}
+            color="error.main"
+            wideOnMobile
+          />
+        </Box>
+      )}
 
       {isFetching ? <LinearProgress sx={{ height: 2, mb: 0.5 }} /> : null}
 
@@ -681,6 +730,7 @@ const VipPageContent = () => {
         onClick={() => setMobileFiltersOpen((current) => !current)}
         sx={{ display: { xs: "inline-flex", md: "none" }, mb: 1 }}
       >
+        {phone && durationFilter !== "all" && "• "}
         {mobileFiltersOpen
           ? t("records.vips.hideFilters")
           : t("records.vips.showFilters")}

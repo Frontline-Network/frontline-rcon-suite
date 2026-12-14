@@ -1,3 +1,5 @@
+import useAuroraPhone from "@/hooks/useAuroraPhone";
+import MobileSectionPicker from "@/components/shared/MobileSectionPicker";
 import { useTranslation } from "react-i18next";
 import { tr, vipLocale } from "./copy";
 import ExcludedPlayers from "./ExcludedPlayers";
@@ -431,6 +433,7 @@ function RewardStatus({ status }) {
 }
 
 export default function VipRewards() {
+  const phone = useAuroraPhone();
   useTranslation("vipRewards");
   const { labels, notes, results, noticeResults, reasons, ruleLabels } = getCopy();
   const { permissions } = useAuth();
@@ -683,17 +686,32 @@ export default function VipRewards() {
           {notice}
         </Alert>
       )}
-      <Tabs
-        value={section}
-        onChange={(_, value) => setSection(value)}
-        variant="scrollable"
-        scrollButtons="auto"
-        aria-label={tr("VIP-Bereiche")}
-      >
-        <Tab value="rules" label={tr("Belohnungen")} />
-        <Tab value="general" label={tr("Grundeinstellungen")} />
-        {canInspect && <Tab value="journal" label={tr("Vergabejournal")} />}
-      </Tabs>
+      {phone ? (
+        <MobileSectionPicker
+          label={tr("VIP-Bereiche")}
+          value={section}
+          onSelect={setSection}
+          options={[
+            { value: "rules", label: tr("Belohnungen") },
+            { value: "general", label: tr("Grundeinstellungen") },
+            ...(canInspect
+              ? [{ value: "journal", label: tr("Vergabejournal") }]
+              : []),
+          ]}
+        />
+      ) : (
+        <Tabs
+          value={section}
+          onChange={(_, value) => setSection(value)}
+          variant="scrollable"
+          scrollButtons="auto"
+          aria-label={tr("VIP-Bereiche")}
+        >
+          <Tab value="rules" label={tr("Belohnungen")} />
+          <Tab value="general" label={tr("Grundeinstellungen")} />
+          {canInspect && <Tab value="journal" label={tr("Vergabejournal")} />}
+        </Tabs>
+      )}
       {!canEdit && (
         <Alert severity="info">
           {tr(

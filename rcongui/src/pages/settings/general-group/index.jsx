@@ -1,7 +1,9 @@
+import useAuroraPhone from "@/hooks/useAuroraPhone";
+import MobileSectionPicker from "@/components/shared/MobileSectionPicker";
 import { NavLinkTab } from "@/components/shared/NavLinkTab";
 import { Alert, Box, Tabs } from "@mui/material";
 import { useState } from "react";
-import { Outlet, useLocation } from "react-router-dom";
+import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import PageHeader from "@/components/shared/PageHeader";
 
@@ -23,6 +25,8 @@ function SettingsPage() {
     },
     { label: t("settings.generalTabs.crcon"), href: "/settings/crcon" },
   ];
+  const navigate = useNavigate();
+  const phone = useAuroraPhone();
   const activeTab = tabs.findIndex(({ href }) =>
     location.pathname.endsWith(href)
   );
@@ -101,16 +105,25 @@ function SettingsPage() {
           subtitle={pageSubtitle}
         />
       )}
-      <Tabs
-        value={activeTab}
-        variant="scrollable"
-        scrollButtons="auto"
-        allowScrollButtonsMobile
-      >
-        {tabs.map(({ href, label }) => (
-          <NavLinkTab key={href} label={label} to={href} />
-        ))}
-      </Tabs>
+      {phone ? (
+        <MobileSectionPicker
+          label={t("common.settings")}
+          value={activeTab}
+          options={tabs.map(({ label }, value) => ({ value, label }))}
+          onSelect={(index) => navigate(tabs[index].href)}
+        />
+      ) : (
+        <Tabs
+          value={activeTab}
+          variant="scrollable"
+          scrollButtons="auto"
+          allowScrollButtonsMobile
+        >
+          {tabs.map(({ href, label }) => (
+            <NavLinkTab key={href} label={label} to={href} />
+          ))}
+        </Tabs>
+      )}
       <Box sx={{ mt: 1 }}>
         {showAlert && activeTab !== 0 && (
           <Alert

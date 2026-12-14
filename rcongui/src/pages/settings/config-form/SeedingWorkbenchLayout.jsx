@@ -1,3 +1,7 @@
+import MobileHeading from "@/components/shared/MobileHeading";
+import useAuroraPhone from "@/hooks/useAuroraPhone";
+import MobileDisclosure from "@/components/shared/MobileDisclosure";
+import { useTranslation } from "react-i18next";
 import {
   Box,
   ButtonBase,
@@ -210,6 +214,8 @@ export default function SeedingWorkbenchLayout({
   sx,
   embedded = false,
 }) {
+  const phone = useAuroraPhone();
+  const { t } = useTranslation();
   const hasNavigation = sections.length > 0;
   const hasSummary = Boolean(summary);
 
@@ -241,7 +247,15 @@ export default function SeedingWorkbenchLayout({
           mb: embedded ? 1 : 1.5,
         }}
       >
-        {!embedded && (
+        {!embedded && (phone ? (
+          <MobileHeading
+            title={title}
+            subtitle={description}
+            badge={
+              status && <Chip label={status} color={statusColor} size="small" />
+            }
+          />
+        ) :
           <Box sx={{ minWidth: 0 }}>
             {eyebrow && (
               <Typography
@@ -341,7 +355,9 @@ export default function SeedingWorkbenchLayout({
               },
             }}
           >
-            {summary}
+            <MobileDisclosure label={t("mobileLive.summary")}>
+              {summary}
+            </MobileDisclosure>
           </Box>
         )}
 
@@ -359,23 +375,25 @@ export default function SeedingWorkbenchLayout({
         </Stack>
       </Box>
 
-      {actionBar && (
-        <Box
-          sx={{
-            mt: 1.25,
-            "& > footer": {
-              mx: "0 !important",
-              borderTop: "1px solid !important",
-              borderRadius: "0 !important",
-              px: { xs: "12px !important", sm: "20px !important" },
-              py: { xs: "10px !important", sm: "12px !important" },
-              boxShadow: "0 -6px 24px rgba(0, 0, 0, 0.14)",
-            },
-          }}
-        >
-          {actionBar}
-        </Box>
-      )}
+      {phone
+        ? actionBar
+        : actionBar && (
+            <Box
+              sx={{
+                mt: 1.25,
+                "& > footer": {
+                  mx: "0 !important",
+                  borderTop: "1px solid !important",
+                  borderRadius: "0 !important",
+                  px: { xs: "12px !important", sm: "20px !important" },
+                  py: { xs: "10px !important", sm: "12px !important" },
+                  boxShadow: "0 -6px 24px rgba(0, 0, 0, 0.14)",
+                },
+              }}
+            >
+              {actionBar}
+            </Box>
+          )}
     </Box>
   );
 }

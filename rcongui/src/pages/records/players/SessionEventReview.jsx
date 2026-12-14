@@ -1,3 +1,7 @@
+import useAuroraPhone from "@/hooks/useAuroraPhone";
+import MobileHeading from "@/components/shared/MobileHeading";
+import RefreshRounded from "@mui/icons-material/RefreshRounded";
+import { IconButton } from "@mui/material";
 import { useCallback, useEffect, useState } from "react";
 import { Alert, Box, Button, LinearProgress, Divider, Stack, Typography } from "@mui/material";
 import { useTranslation } from "react-i18next";
@@ -6,6 +10,7 @@ import { execute, get } from "@/utils/fetchUtils";
 import "@/i18n/register-session-event-review";
 
 export default function SessionEventReview() {
+  const phone = useAuroraPhone();
   const { t, i18n } = useTranslation();
   const { permissions } = useAuth();
   const has = (key) => permissions?.is_superuser ||
@@ -52,16 +57,61 @@ export default function SessionEventReview() {
 
   if (!canInspect) return <Typography>{t("sessionEventReview.noAccess")}</Typography>;
   return (
-    <Box component="section" data-testid="session-event-review" sx={{ p: 2 }}>
+    <Box
+      component="section"
+      data-testid="session-event-review"
+      sx={{ p: phone ? 0 : 2 }}
+    >
       <Stack spacing={1.5}>
-        <Stack direction="row" justifyContent="space-between" alignItems="center" gap={1}>
-          <Typography component="h1" variant="h5">{t("sessionEventReview.title")}</Typography>
-          <Button size="small" onClick={load} disabled={busy}>{t("sessionEventReview.refresh")}</Button>
-        </Stack>
-        <Typography variant="body2" color="text.secondary">{t("sessionEventReview.help")}</Typography>
+        {phone ? (
+          <MobileHeading
+            title={t("sessionEventReview.title")}
+            subtitle={t("sessionEventReview.help")}
+            trailing={
+              <IconButton
+                onClick={load}
+                disabled={busy}
+                aria-label={t("sessionEventReview.refresh")}
+              >
+                <RefreshRounded />
+              </IconButton>
+            }
+          />
+        ) : (
+          <>
+            <Stack
+              direction="row"
+              justifyContent="space-between"
+              alignItems="center"
+              gap={1}
+            >
+              <Typography component="h1" variant="h5">
+                {t("sessionEventReview.title")}
+              </Typography>
+              <Button size="small" onClick={load} disabled={busy}>
+                {t("sessionEventReview.refresh")}
+              </Button>
+            </Stack>
+            <Typography variant="body2" color="text.secondary">
+              {t("sessionEventReview.help")}
+            </Typography>
+          </>
+        )}
         {error && <Alert severity="error">{error}</Alert>}
-        {!error && !journal && <LinearProgress aria-label={t("sessionEventReview.title")} />}
-        {!error && journal?.results.length === 0 && <Typography>{t("sessionEventReview.empty")}</Typography>}
+        {!error && !journal && (
+          <LinearProgress aria-label={t("sessionEventReview.title")} />
+        )}
+        {!error && journal?.results.length === 0 && (
+          <Typography
+            sx={
+              phone
+                ? { p: 2, bgcolor: "background.paper", borderRadius: "12px" }
+                : undefined
+            }
+          >
+            {t("sessionEventReview.empty")}
+          </Typography>
+        )}
         {journal?.results.map((row) => (
           <Box key={row.fingerprint || `${row.kind}:${row.player_id}:${row.event_us}`}>
             <Divider sx={{ mb: 1 }} />

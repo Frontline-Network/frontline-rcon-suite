@@ -198,7 +198,24 @@ html[data-crcon-theme] .login input[type="submit"] { width: 100%; background: va
   html[data-crcon-theme="wardogs"] {
     --admin-control-radius: 10px;
   }
-  html[data-crcon-theme="wardogs"] .crcon-admin-card { padding: 14px; }
+  html[data-crcon-theme="wardogs"] .crcon-admin-card {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr);
+    gap: 6px 12px;
+    align-items: center;
+    padding: 12px 14px 6px;
+  }
+  html[data-crcon-theme="wardogs"] .crcon-admin-card :is(h3, .crcon-card-icon) { margin: 0; }
+  html[data-crcon-theme="wardogs"] .crcon-admin-card h3 a { display: flex; align-items: center; min-height: 44px; }
+  html[data-crcon-theme="wardogs"] .crcon-admin-card :is(p, .crcon-card-actions) { grid-column: 1 / -1; }
+  html[data-crcon-theme="wardogs"] #changelist .results :is(th,td) { padding: 8px; }
+  html[data-crcon-theme="wardogs"] #changelist .results th a { display: inline-flex; min-height: 44px; align-items: center; }
+  html[data-crcon-theme="wardogs"] #changelist .results :is(.action-checkbox, .action-checkbox-column) { min-width: 44px; text-align: center; }
+  html[data-crcon-theme="wardogs"] #changelist .results input[type="checkbox"] { width: 22px; height: 22px; margin: 10px 0; }
+  html[data-crcon-theme="wardogs"] .crcon-form-sections .aligned label { line-height: 1.4; margin-bottom: 6px; }
+  html[data-crcon-theme="wardogs"] .submit-row { padding: 12px; gap: 8px; }
+  html[data-crcon-theme="wardogs"] .submit-row .deletelink-box { margin-top: 12px; }
+  html[data-crcon-theme="wardogs"] .submit-row .deletelink { display: grid; place-items: center; box-sizing: border-box; }
   html[data-crcon-theme="wardogs"] .crcon-admin-card p { margin-bottom: 12px; }
   html[data-crcon-theme="wardogs"] .crcon-card-actions { padding-top: 6px; gap: 6px 12px; }
   html[data-crcon-theme="wardogs"] .crcon-card-actions a {

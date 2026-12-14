@@ -120,6 +120,7 @@ const Autosettings = () => {
   const submit = useSubmit();
   const theme = useTheme();
   const compact = useMediaQuery(theme.breakpoints.down("md"));
+  const phone = compact && theme.frontline?.appearance?.preset === "wardogs";
 
   const handleApplyClick = (intent) => () => {
     setSubmitting(true);
@@ -216,7 +217,7 @@ const Autosettings = () => {
       <Stack
         component={Paper}
         sx={{ p: { xs: 1.25, md: 1 }, mb: { xs: 0, md: 1 } }}
-        direction={{ xs: "column", md: "row" }}
+        direction={{ xs: "column", sm: phone ? "row" : "column", md: "row" }}
         justifyContent={"space-between"}
         gap={1}
       >
@@ -285,7 +286,8 @@ const Autosettings = () => {
             </Typography>
           </Stack>
         ) : null}
-        <Box data-theme-surface="panel"
+        <Box
+          data-theme-surface="panel"
           sx={{
             border: (themeValue) => `1px solid ${themeValue.palette.divider}`,
             minWidth: 0,
@@ -293,31 +295,55 @@ const Autosettings = () => {
             width: "100%",
           }}
         >
-          <Suspense>
-            <Editor
-              height={compact ? "clamp(320px, 50dvh, 520px)" : "70vh"}
-              defaultLanguage="json"
-              value={editorContent}
-              defaultValue=""
-              theme={theme.palette.mode === "dark" ? "vs-dark" : "vs-light"}
-              onChange={(value) => setEditorContent(value)}
-              options={{
-                minimap: { enabled: !compact },
-                wordWrap: compact ? "on" : "off",
-                lineNumbersMinChars: compact ? 2 : 5,
-                padding: { top: 8, bottom: 8 },
+          {phone ? (
+            <TextField
+              multiline
+              fullWidth
+              minRows={9}
+              maxRows={20}
+              value={editorContent ?? ""}
+              onChange={(event) => setEditorContent(event.target.value)}
+              inputProps={{
+                "aria-labelledby": "autosettings-editor-title",
+                spellCheck: false,
+                autoCorrect: "off",
+                autoCapitalize: "off",
+                style: { fontFamily: "monospace", lineHeight: 1.5 },
               }}
             />
-          </Suspense>
+          ) : (
+            <Suspense>
+              <Editor
+                height={compact ? "clamp(320px, 50dvh, 520px)" : "70vh"}
+                defaultLanguage="json"
+                value={editorContent}
+                defaultValue=""
+                theme={theme.palette.mode === "dark" ? "vs-dark" : "vs-light"}
+                onChange={(value) => setEditorContent(value)}
+                options={{
+                  minimap: { enabled: !compact },
+                  wordWrap: compact ? "on" : "off",
+                  lineNumbersMinChars: compact ? 2 : 5,
+                  padding: { top: 8, bottom: 8 },
+                }}
+              />
+            </Suspense>
+          )}
         </Box>
       </Box>
       {!compact ? templatePicker : null}
       {compact ? (
-        <Stack data-theme-surface="panel"
+        <Stack
+          data-theme-surface="panel"
           component={Paper}
           elevation={6}
           spacing={1}
+          direction={phone ? "row" : "column"}
           sx={{
+            ...(phone && {
+              "& > *": { flex: 1, minWidth: 0 },
+              "& .MuiButton-root": { px: 1 },
+            }),
             bottom: "var(--mobile-action-offset, 0px)",
             border: (themeValue) => `1px solid ${themeValue.palette.divider}`,
             p: 1,

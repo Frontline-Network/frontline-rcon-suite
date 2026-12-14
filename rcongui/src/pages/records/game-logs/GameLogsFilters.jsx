@@ -1,3 +1,5 @@
+import useAuroraPhone from "@/hooks/useAuroraPhone";
+import MobileSectionPicker from "@/components/shared/MobileSectionPicker";
 import { useMemo, useState } from "react";
 import {
   Autocomplete,
@@ -83,7 +85,9 @@ export default function GameLogsFilters({
 }) {
   const { t } = useTranslation();
   const navigation = useNavigation();
-  const isMobile = useMediaQuery("(max-width: 599px)");
+  const phone = useAuroraPhone();
+  const narrow = useMediaQuery("(max-width: 599px)");
+  const isMobile = narrow || phone;
   const server = useGlobalStore((state) => state.serverState);
   const otherServers = useGlobalStore((state) => state.servers);
   const [advancedOpen, setAdvancedOpen] = useState(false);
@@ -339,7 +343,11 @@ export default function GameLogsFilters({
 
   return (
     <Form id={formId} onSubmit={onSubmit}>
-      <Box data-theme-surface="panel" className="wardogs-filter-panel" sx={filterShellSx}>
+      <Box
+        data-theme-surface="panel"
+        className="wardogs-filter-panel"
+        sx={filterShellSx}
+      >
         <Box
           sx={{
             display: "grid",
@@ -413,24 +421,41 @@ export default function GameLogsFilters({
 
         {isMobile ? (
           <Box sx={{ p: 1, pt: 0, display: "grid", gap: 0.75 }}>
-            <FormControl size="small" fullWidth>
-              <InputLabel id="game-log-mobile-category-label">
-                {t("records.gameLogs.timeline.eventCategories")}
-              </InputLabel>
-              <Select
-                labelId="game-log-mobile-category-label"
-                value={category}
+            {phone ? (
+              <MobileSectionPicker
                 label={t("records.gameLogs.timeline.eventCategories")}
-                onChange={(event) => onCategoryChange(event.target.value)}
-              >
-                {EVENT_CATEGORIES.map((item) => (
-                  <MenuItem key={item.id} value={item.id}>
-                    {t(`records.gameLogs.timeline.categories.${item.labelKey}`)}{" "}
-                    ({categoryCounts[item.id] || 0})
-                  </MenuItem>
-                ))}
-              </Select>
-            </FormControl>
+                value={category}
+                onSelect={onCategoryChange}
+                options={EVENT_CATEGORIES.map((item) => ({
+                  value: item.id,
+                  label:
+                    t("records.gameLogs.timeline.categories." + item.labelKey) +
+                    " · " +
+                    (categoryCounts[item.id] || 0),
+                }))}
+              />
+            ) : (
+              <FormControl size="small" fullWidth>
+                <InputLabel id="game-log-mobile-category-label">
+                  {t("records.gameLogs.timeline.eventCategories")}
+                </InputLabel>
+                <Select
+                  labelId="game-log-mobile-category-label"
+                  value={category}
+                  label={t("records.gameLogs.timeline.eventCategories")}
+                  onChange={(event) => onCategoryChange(event.target.value)}
+                >
+                  {EVENT_CATEGORIES.map((item) => (
+                    <MenuItem key={item.id} value={item.id}>
+                      {t(
+                        `records.gameLogs.timeline.categories.${item.labelKey}`
+                      )}{" "}
+                      ({categoryCounts[item.id] || 0})
+                    </MenuItem>
+                  ))}
+                </Select>
+              </FormControl>
+            )}
           </Box>
         ) : (
           <Box

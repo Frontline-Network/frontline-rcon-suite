@@ -1,3 +1,5 @@
+import useDraftNavigationGuard from "@/hooks/useDraftNavigationGuard";
+import useAuroraPhone from "@/hooks/useAuroraPhone";
 import {
   Form,
   json,
@@ -558,6 +560,7 @@ const ConfigPage = () => {
   const isAutobalancer = command === "autobalancer_config";
   const isChatWebhookConfig = command === "chat_discord_webhooks_config";
   const isSystemDiagnostics = systemDiagnosticsCommands.has(command);
+  const phone = useAuroraPhone();
   const isIntegrationHub = Boolean(integrationSlug);
   const formProfile = useMemo(
     () => getConfigFormProfile(command, schema),
@@ -602,6 +605,7 @@ const ConfigPage = () => {
   );
   const hasCompatibilityIssues = compatibilityIssues.length > 0;
   const isDirty = editorContent !== savedEditorContent;
+  useDraftNavigationGuard(phone && isDirty);
   const isSubmitting = navigation.state === "submitting";
   const clientValidationErrors = useMemo(
     () =>
@@ -791,7 +795,7 @@ const ConfigPage = () => {
     const integrationForm = (
       <Form id="config-settings-form" method="post" onSubmit={handleSubmit}>
         <Stack spacing={1.5}>
-          <Box data-theme-surface="panel"
+          {!phone && <Box data-theme-surface="panel"
             sx={{
               border: "1px solid",
               borderColor: "divider",
@@ -822,7 +826,7 @@ const ConfigPage = () => {
                 </Typography>
               </Stack>
             </Box>
-          </Box>
+          </Box>}
 
           {!canChange && (
             <Alert severity="warning">
@@ -863,7 +867,7 @@ const ConfigPage = () => {
           )}
 
           <ConfigActionBar
-            sticky={false}
+            sticky={phone}
             dirty={isDirty}
             dirtyLabel={t("settings.configForms.workbench.dirty")}
             stateLabel={
@@ -918,6 +922,7 @@ const ConfigPage = () => {
       <IntegrationsHub
         activeCommand={command}
         activeData={jsonData}
+        status={ruleStatus}
         isDirty={isDirty}
       >
         {integrationForm}

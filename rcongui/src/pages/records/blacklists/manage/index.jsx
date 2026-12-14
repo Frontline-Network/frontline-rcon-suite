@@ -1,3 +1,5 @@
+import MobileDisclosure from "@/components/shared/MobileDisclosure";
+import useAuroraPhone from "@/hooks/useAuroraPhone";
 import {
   Alert,
   Box,
@@ -219,8 +221,17 @@ const BlacklistLists = () => {
       )
     : "";
 
+  const phone = useAuroraPhone();
   const headerActions = (
-    <Stack direction={{ xs: "column", sm: "row" }} spacing={1}>
+    <Stack
+      direction={phone ? "row" : { xs: "column", sm: "row" }}
+      spacing={1}
+      sx={
+        phone
+          ? { "& > a, & > button": { flex: 1, minWidth: 0, px: 1 } }
+          : undefined
+      }
+    >
       <BlacklistListCreateButton
         servers={servers}
         onSubmit={onBlacklistCreate}
@@ -252,34 +263,38 @@ const BlacklistLists = () => {
       <BlacklistSyncReview />
       <BarricadeScanReview />
 
-      <Box
-        component="section"
-        aria-label={t("records.blacklists.configuredLists")}
-        sx={{
-          display: "grid",
-          gridTemplateColumns: {
-            xs: "1fr",
-            sm: "repeat(3, minmax(0, 1fr))",
-          },
-          gap: 1,
-        }}
+      <MobileDisclosure
+        label={t("records.blacklists.listsTotal") + " · " + blacklists.length}
       >
-        <Metric
-          label={t("records.blacklists.listsTotal")}
-          value={blacklists.length}
-          icon={<SecurityOutlinedIcon />}
-        />
-        <Metric
-          label={t("records.blacklists.globalLists")}
-          value={globalListCount}
-          icon={<DnsOutlinedIcon />}
-        />
-        <Metric
-          label={t("records.blacklists.immediateLists")}
-          value={immediateListCount}
-          icon={<SyncAltIcon />}
-        />
-      </Box>
+        <Box
+          component="section"
+          aria-label={t("records.blacklists.configuredLists")}
+          sx={{
+            display: "grid",
+            gridTemplateColumns: {
+              xs: "1fr",
+              sm: "repeat(3, minmax(0, 1fr))",
+            },
+            gap: 1,
+          }}
+        >
+          <Metric
+            label={t("records.blacklists.listsTotal")}
+            value={blacklists.length}
+            icon={<SecurityOutlinedIcon />}
+          />
+          <Metric
+            label={t("records.blacklists.globalLists")}
+            value={globalListCount}
+            icon={<DnsOutlinedIcon />}
+          />
+          <Metric
+            label={t("records.blacklists.immediateLists")}
+            value={immediateListCount}
+            icon={<SyncAltIcon />}
+          />
+        </Box>
+      </MobileDisclosure>
 
       <Box
         sx={{

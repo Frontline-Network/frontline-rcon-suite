@@ -1,3 +1,4 @@
+import useAuroraPhone from "@/hooks/useAuroraPhone";
 import { cmd } from "@/utils/fetchUtils";
 import {
   Button,
@@ -22,7 +23,10 @@ import PlayerRecordsList from "./PlayerRecordsList";
 import NavPagination from "@/pages/stats/games/nav-pagination";
 import { Box } from "@mui/material";
 import { useGlobalStore } from "@/stores/global-state";
-import { ActionBar } from "@/features/player-action/ActionMenu";
+import {
+  ActionBar,
+  ActionMenuButton,
+} from "@/features/player-action/ActionMenu";
 import { newRecordActions } from "@/features/player-action/actions";
 import PlayerFiltersForm from "./PlayerFiltersForm";
 import { useTranslation } from "react-i18next";
@@ -139,7 +143,8 @@ async function loadRecords(fields, signal) {
         ? Math.ceil(Number(playersRecords.result.total) / page_size)
         : 1,
     total: Number(playersRecords.result.total),
-    localOnlineSnapshotAvailable: playersRecords.result.local_online_snapshot_available,
+    localOnlineSnapshotAvailable:
+      playersRecords.result.local_online_snapshot_available,
     page: Number(playersRecords.result.page ?? page),
   };
 }
@@ -155,7 +160,9 @@ export default function PlayersRecords() {
         subtitle={t("records.players.subtitle")}
       />
       <PlayerFiltersForm fields={fields} />
-      <Suspense fallback={<LinearProgress aria-label={t("records.players.title")} />}>
+      <Suspense
+        fallback={<LinearProgress aria-label={t("records.players.title")} />}
+      >
         <Await resolve={records}>
           {(data) => <PlayerResults data={data} />}
         </Await>
@@ -182,6 +189,8 @@ function PlayerResults({ data }) {
   const onlinePlayers = useGlobalStore((state) => state.onlinePlayers) ?? [];
   // Keep only action recipients across pages. The current page already lives
   // in loader data; retaining every visited profile would accumulate histories.
+  const phone = useAuroraPhone();
+  const [picking, setPicking] = useState(false);
   const [selectedRecipients, setSelectedRecipients] = useState(new Map());
   const selectedPlayerIds = useMemo(
     () => new Set(selectedRecipients.keys()),
@@ -222,7 +231,9 @@ function PlayerResults({ data }) {
   }, [playersData, server, onlinePlayersById]);
 
   const handlePlayerSelect = useCallback((player) => {
-    setSelectedRecipients((previous) => toggleRecordSelection(previous, player));
+    setSelectedRecipients((previous) =>
+      toggleRecordSelection(previous, player)
+    );
   }, []);
 
   const handleSelectAllPlayers = useCallback(() => {
@@ -258,11 +269,14 @@ function PlayerResults({ data }) {
       }}
     >
       {localOnlineSnapshotAvailable === false && (
-        <Alert severity="warning">{t("records.players.liveSnapshotUnavailable")}</Alert>
+        <Alert severity="warning">
+          {t("records.players.liveSnapshotUnavailable")}
+        </Alert>
       )}
       <AutomodActionReview />
       {selectedPlayerIds.size > 0 ? (
-        <Stack data-theme-surface="panel"
+        <Stack
+          data-theme-surface="panel"
           component="section"
           aria-label={t("records.players.selectionActions")}
           direction={{ xs: "column", md: "row" }}
@@ -305,10 +319,22 @@ function PlayerResults({ data }) {
             </Button>
           </Stack>
           <Box sx={{ maxWidth: "100%", overflowX: "auto" }}>
-            <ActionBar
-              actions={newRecordActions}
-              recipients={selectedPlayers}
-            />
+            {phone ? (
+              <ActionMenuButton
+                actions={newRecordActions}
+                recipients={selectedPlayers}
+                renderButton={(props) => (
+                  <Button {...props} fullWidth variant="contained">
+                    {t("common.actions")}
+                  </Button>
+                )}
+              />
+            ) : (
+              <ActionBar
+                actions={newRecordActions}
+                recipients={selectedPlayers}
+              />
+            )}
           </Box>
         </Stack>
       ) : null}
@@ -318,92 +344,123 @@ function PlayerResults({ data }) {
         spacing={1}
         sx={{ width: "100%" }}
       >
-        <Stack data-theme-surface="flush"
-          direction={{ xs: "column", md: "row" }}
-          spacing={1}
-          alignItems={{ xs: "stretch", md: "center" }}
-          justifyContent="space-between"
-          sx={{
-            border: (theme) => `1px solid ${theme.palette.divider}`,
-            borderRadius: 0,
-            bgcolor: "background.paper",
-            px: 1.25,
-            py: 1,
-          }}
-        >
+        {phone ? (
           <Stack
             direction="row"
-            spacing={1}
-            alignItems="center"
-            flexWrap="wrap"
-            useFlexGap
-          >
-            <Typography fontWeight={600}>
-              {t("records.players.results", { count: total })}
-            </Typography>
-            <Divider flexItem orientation="vertical" />
-            <Typography color="text.secondary">
-              {t("records.players.selected", { count: selectedPlayerIds.size })}
-            </Typography>
-            <Button
-              size="small"
-              variant="outlined"
-              onClick={handleSelectAllPlayers}
-            >
-              {t("common.selectAll")}
-            </Button>
-            <Button
-              size="small"
-              variant="outlined"
-              onClick={handleUnselectAllPlayers}
-              disabled={selectedPlayerIds.size === 0}
-            >
-              {t("common.unselectAll")}
-            </Button>
-          </Stack>
-
-          <Stack
-            direction="row"
-            spacing={1}
             alignItems="center"
             justifyContent="space-between"
+            gap={1}
+            sx={{ pl: 1.5, pr: 0.5 }}
           >
-            <NavPagination
-              compact={isCompactViewport}
-              page={page}
-              maxPages={total_pages}
-              disabled={navigation.state === "loading"}
-            />
-            {!isCompactViewport && (
-              <ToggleButtonGroup
-                exclusive
-                size="small"
-                value={viewMode}
-                onChange={handleViewModeChange}
-                aria-label={t("records.players.viewMode")}
-              >
-                <Tooltip title={t("records.players.cardView")}>
-                  <ToggleButton
-                    value="cards"
-                    aria-label={t("records.players.cardView")}
-                    sx={{ minWidth: 40, minHeight: 40 }}
-                  >
-                    <ViewModuleIcon />
-                  </ToggleButton>
-                </Tooltip>
-                <Tooltip title={t("records.players.listView")}>
-                  <ToggleButton
-                    value="list"
-                    aria-label={t("records.players.listView")}
-                    sx={{ minWidth: 40, minHeight: 40 }}
-                  >
-                    <ViewListIcon />
-                  </ToggleButton>
-                </Tooltip>
-              </ToggleButtonGroup>
+            <Typography variant="body2" fontWeight={650}>
+              {t("records.players.results", { count: total })}
+            </Typography>
+            {picking && (
+              <Button onClick={handleSelectAllPlayers}>
+                {t("common.selectAll")}
+              </Button>
             )}
+            <Button
+              aria-pressed={picking}
+              onClick={() => {
+                if (picking) handleUnselectAllPlayers();
+                setPicking(!picking);
+              }}
+            >
+              {t(picking ? "mobileLive.done" : "mobileLive.choose")}
+            </Button>
           </Stack>
-        </Stack>
+        ) : (
+          <Stack
+            data-theme-surface="flush"
+            direction={{ xs: "column", md: "row" }}
+            spacing={1}
+            alignItems={{ xs: "stretch", md: "center" }}
+            justifyContent="space-between"
+            sx={{
+              border: (theme) => `1px solid ${theme.palette.divider}`,
+              borderRadius: 0,
+              bgcolor: "background.paper",
+              px: 1.25,
+              py: 1,
+            }}
+          >
+            <Stack
+              direction="row"
+              spacing={1}
+              alignItems="center"
+              flexWrap="wrap"
+              useFlexGap
+            >
+              <Typography fontWeight={600}>
+                {t("records.players.results", { count: total })}
+              </Typography>
+              <Divider flexItem orientation="vertical" />
+              <Typography color="text.secondary">
+                {t("records.players.selected", {
+                  count: selectedPlayerIds.size,
+                })}
+              </Typography>
+              <Button
+                size="small"
+                variant="outlined"
+                onClick={handleSelectAllPlayers}
+              >
+                {t("common.selectAll")}
+              </Button>
+              <Button
+                size="small"
+                variant="outlined"
+                onClick={handleUnselectAllPlayers}
+                disabled={selectedPlayerIds.size === 0}
+              >
+                {t("common.unselectAll")}
+              </Button>
+            </Stack>
+
+            <Stack
+              direction="row"
+              spacing={1}
+              alignItems="center"
+              justifyContent="space-between"
+            >
+              <NavPagination
+                compact={isCompactViewport}
+                page={page}
+                maxPages={total_pages}
+                disabled={navigation.state === "loading"}
+              />
+              {!isCompactViewport && (
+                <ToggleButtonGroup
+                  exclusive
+                  size="small"
+                  value={viewMode}
+                  onChange={handleViewModeChange}
+                  aria-label={t("records.players.viewMode")}
+                >
+                  <Tooltip title={t("records.players.cardView")}>
+                    <ToggleButton
+                      value="cards"
+                      aria-label={t("records.players.cardView")}
+                      sx={{ minWidth: 40, minHeight: 40 }}
+                    >
+                      <ViewModuleIcon />
+                    </ToggleButton>
+                  </Tooltip>
+                  <Tooltip title={t("records.players.listView")}>
+                    <ToggleButton
+                      value="list"
+                      aria-label={t("records.players.listView")}
+                      sx={{ minWidth: 40, minHeight: 40 }}
+                    >
+                      <ViewListIcon />
+                    </ToggleButton>
+                  </Tooltip>
+                </ToggleButtonGroup>
+              )}
+            </Stack>
+          </Stack>
+        )}
 
         <Box
           aria-busy={navigation.state === "loading"}
@@ -414,6 +471,7 @@ function PlayerResults({ data }) {
         >
           {viewMode === "list" ? (
             <PlayerRecordsList
+              picking={!phone || picking}
               players={players}
               selectedIds={selectedPlayerIds}
               onSelect={handlePlayerSelect}

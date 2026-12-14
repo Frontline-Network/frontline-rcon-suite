@@ -1,3 +1,4 @@
+import MobileDisclosure from "@/components/shared/MobileDisclosure";
 import { useEffect, useMemo, useState } from "react";
 import { Accordion, AccordionDetails, AccordionSummary, Alert, Autocomplete, Box, Button, Card, CardContent, Chip, Dialog, DialogActions, DialogContent, DialogTitle, Divider, FormControlLabel, LinearProgress, MenuItem, Stack, Switch, Tab, Tabs, TextField, Typography, createFilterOptions } from "@mui/material";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
@@ -102,6 +103,7 @@ export default function PlayerLanguages() {
     {error && !createOpen && <Alert severity="error" action={!data ? <Button onClick={() => run(() => load())} disabled={busy}>{tr("reload")}</Button> : undefined}>{error}</Alert>}
     {notice && <Alert severity="success">{notice}</Alert>}
     {!data && !error && <LinearProgress aria-label={tr("reload")} />}
+    <MobileDisclosure label={tr("routingTitle")+(data?" · "+tr(data.enabled?"active":"inactive"):"")}>
     <Card><CardContent>
       <Stack direction={{ xs: "column", sm: "row" }} justifyContent="space-between" spacing={2} alignItems={{ sm: "center" }}>
         <Stack spacing={0.75}>
@@ -118,6 +120,7 @@ export default function PlayerLanguages() {
       </Stack>
       {data && !data.enabled && <Alert severity="info" sx={{ mt: 2 }}>{tr("disabledHint")}</Alert>}
     </CardContent></Card>
+    </MobileDisclosure>
     <Tabs value={tab} onChange={(_, next) => setTab(next)} aria-label={tr("workspace")} variant="scrollable">
       <Tab value="templates" label={tr("manageTemplates")} id="language-templates-tab" aria-controls="language-templates-panel" />
       {canProfile && <Tab value="players" label={tr("managePlayers")} id="language-players-tab" aria-controls="language-players-panel" />}

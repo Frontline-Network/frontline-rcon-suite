@@ -1,3 +1,4 @@
+import MobileDisclosure from "@/components/shared/MobileDisclosure";
 import { createFilterOptions } from '@mui/material/Autocomplete';
 import { logEventLabel } from '@/utils/log-event-label';
 import { selectDemoPlayerLogs } from '@/mirage/profile-parity-fixture';
@@ -195,7 +196,7 @@ export default function PlayerLogs() {
   return (
     <Stack spacing={1}>
       <Stack spacing={1} sx={{ mt: 2 }}>
-        <Form onSubmit={handleSubmit}>
+        <MobileDisclosure><Form onSubmit={handleSubmit}>
           <Grid container spacing={2} sx={{ p: 2 }}>
             {/* Action and Exact Switch */}
             <Grid size={{ xs: 12, sm: 6 }}>
@@ -350,7 +351,7 @@ export default function PlayerLogs() {
               </Button>
             </Grid>
           </Grid>
-        </Form>
+        </Form></MobileDisclosure>
 
         <DetailCard elevation={0} variant="outlined" sx={{ flexGrow: 1 }}>
           <TableToolbar position="top">

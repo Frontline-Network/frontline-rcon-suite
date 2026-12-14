@@ -1,3 +1,6 @@
+import useAuroraPhone from "@/hooks/useAuroraPhone";
+import MobileHeading from "@/components/shared/MobileHeading";
+import MobileDisclosure from "@/components/shared/MobileDisclosure";
 import {
   AutoAwesome as AiIcon,
   Forum as ForumIcon,
@@ -14,21 +17,41 @@ import CrconAppSettings from "@/pages/settings/general-group/crcon-app";
 
 const FrontlineAppsPage = () => {
   const { t } = useTranslation();
+  const phone = useAuroraPhone();
   const companionUrl = "https://webapp.fln.gg";
 
   return (
     <Box className="wardogs-app-page" sx={{ py: { xs: 2, md: 2.5 } }}>
-      <Typography variant="overline" color="primary.main" sx={{ fontWeight: 700 }}>
-        {t("apps.eyebrow")}
-      </Typography>
-      <Typography component="h1" variant="h3" sx={{ textTransform: "uppercase" }}>
-        {t("apps.title")}
-      </Typography>
-      <Typography color="text.secondary" sx={{ mt: 0.5, maxWidth: 720 }}>
-        {t("apps.subtitle")}
-      </Typography>
+      {phone ? (
+        <MobileHeading title={t("apps.title")} subtitle={t("apps.subtitle")} />
+      ) : (
+        <>
+          <Typography
+            variant="overline"
+            color="primary.main"
+            sx={{ fontWeight: 700 }}
+          >
+            {t("apps.eyebrow")}
+          </Typography>
+          <Typography
+            component="h1"
+            variant="h3"
+            sx={{ textTransform: "uppercase" }}
+          >
+            {t("apps.title")}
+          </Typography>
+          <Typography color="text.secondary" sx={{ mt: 0.5, maxWidth: 720 }}>
+            {t("apps.subtitle")}
+          </Typography>
+        </>
+      )}
 
-      <Grid className="wardogs-app-catalog" container spacing={2} sx={{ mt: 2.5 }}>
+      <Grid
+        className="wardogs-app-catalog"
+        container
+        spacing={2}
+        sx={{ mt: phone ? 1 : 2.5 }}
+      >
         <Grid size={{ xs: 12, lg: 6 }}>
           <Card
             sx={(theme) => ({
@@ -39,7 +62,7 @@ const FrontlineAppsPage = () => {
             })}
           >
             <CardContent sx={{ p: { xs: 2.5, md: 3 } }}>
-              <Stack spacing={2.5}>
+              <Stack spacing={phone ? 1 : 2.5}>
                 <Stack direction="row" spacing={1.5} alignItems="center">
                   <Box sx={{ display: "grid", placeItems: "center", width: 52, height: 52, borderRadius: 2, bgcolor: "primary.main", color: "primary.contrastText" }}>
                     <PhoneAndroidIcon fontSize="large" />
@@ -50,15 +73,31 @@ const FrontlineAppsPage = () => {
                   </Box>
                 </Stack>
 
-                <Stack direction={{ xs: "column", sm: "row" }} spacing={1} useFlexGap flexWrap="wrap">
-                  <Chip icon={<SecurityIcon />} label={t("apps.frontline.security")} />
-                  <Chip icon={<QrCodeIcon />} label={t("apps.frontline.qr")} />
-                  <Chip icon={<LanguageIcon />} label={t("apps.frontline.devices")} />
-                </Stack>
+                <MobileDisclosure label={t("common.information")}>
+                  <Stack
+                    direction={{ xs: "column", sm: "row" }}
+                    spacing={1}
+                    useFlexGap
+                    flexWrap="wrap"
+                  >
+                    <Chip
+                      icon={<SecurityIcon />}
+                      label={t("apps.frontline.security")}
+                    />
+                    <Chip
+                      icon={<QrCodeIcon />}
+                      label={t("apps.frontline.qr")}
+                    />
+                    <Chip
+                      icon={<LanguageIcon />}
+                      label={t("apps.frontline.devices")}
+                    />
+                  </Stack>
 
-                <Typography variant="body2" color="text.secondary">
-                  {t("apps.frontline.detail")}
-                </Typography>
+                  <Typography variant="body2" color="text.secondary">
+                    {t("apps.frontline.detail")}
+                  </Typography>
+                </MobileDisclosure>
 
                 <Stack direction={{ xs: "column", sm: "row" }} spacing={1.25}>
                   <Button component="a" href="#frontline-pairing" variant="contained">
@@ -81,7 +120,7 @@ const FrontlineAppsPage = () => {
             }}
           >
             <CardContent sx={{ p: { xs: 2.5, md: 3 } }}>
-              <Stack spacing={2.5}>
+              <Stack spacing={phone ? 1 : 2.5}>
                 <Stack direction="row" spacing={1.5} alignItems="center">
                   <Box sx={{ display: "grid", placeItems: "center", width: 52, height: 52, borderRadius: 2, bgcolor: "#5865F2", color: "white" }}>
                     <DiscordBotIcon fontSize="large" />
@@ -92,15 +131,28 @@ const FrontlineAppsPage = () => {
                   </Box>
                 </Stack>
 
-                <Stack direction={{ xs: "column", sm: "row" }} spacing={1} useFlexGap flexWrap="wrap">
-                  <Chip icon={<ForumIcon />} label={t("apps.discord.reports")} />
-                  <Chip icon={<SecurityIcon />} label={t("apps.discord.permissions")} />
-                  <Chip icon={<AiIcon />} label={t("apps.discord.ai")} />
-                </Stack>
+                <MobileDisclosure label={t("common.information")}>
+                  <Stack
+                    direction={{ xs: "column", sm: "row" }}
+                    spacing={1}
+                    useFlexGap
+                    flexWrap="wrap"
+                  >
+                    <Chip
+                      icon={<ForumIcon />}
+                      label={t("apps.discord.reports")}
+                    />
+                    <Chip
+                      icon={<SecurityIcon />}
+                      label={t("apps.discord.permissions")}
+                    />
+                    <Chip icon={<AiIcon />} label={t("apps.discord.ai")} />
+                  </Stack>
 
-                <Typography variant="body2" color="text.secondary">
-                  {t("apps.discord.detail")}
-                </Typography>
+                  <Typography variant="body2" color="text.secondary">
+                    {t("apps.discord.detail")}
+                  </Typography>
+                </MobileDisclosure>
 
                 <Button
                   component={RouterLink}

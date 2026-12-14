@@ -1,3 +1,4 @@
+import MobileDisclosure from "@/components/shared/MobileDisclosure";
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -127,23 +128,33 @@ export default function Updates() {
         title={t("updates.title")}
         subtitle={t("updates.subtitle")}
         actions={
-          <Stack direction="row" gap={1} flexWrap="wrap">
-            {channel.highlightRelease && channel.data?.highlight_state && <Button variant="outlined" startIcon={<NewReleasesOutlinedIcon />} onClick={openHighlights}>{t("releaseHighlights.title")}</Button>}
-            <Button
-              startIcon={<DoneAllIcon />}
-              onClick={channel.markAsRead}
-              disabled={!channel.unreadCount}
-            >
-              {t("updates.markRead")}
-            </Button>
-            <Button
-              startIcon={<RefreshIcon />}
-              onClick={() => channel.forceUpdate()}
-              disabled={channel.isFetching}
-            >
-              {t("updates.refresh")}
-            </Button>
-          </Stack>
+          <MobileDisclosure label={t("common.actions")}>
+            <Stack direction="row" gap={1} flexWrap="wrap">
+              {channel.highlightRelease && channel.data?.highlight_state && (
+                <Button
+                  variant="outlined"
+                  startIcon={<NewReleasesOutlinedIcon />}
+                  onClick={openHighlights}
+                >
+                  {t("releaseHighlights.title")}
+                </Button>
+              )}
+              <Button
+                startIcon={<DoneAllIcon />}
+                onClick={channel.markAsRead}
+                disabled={!channel.unreadCount}
+              >
+                {t("updates.markRead")}
+              </Button>
+              <Button
+                startIcon={<RefreshIcon />}
+                onClick={() => channel.forceUpdate()}
+                disabled={channel.isFetching}
+              >
+                {t("updates.refresh")}
+              </Button>
+            </Stack>
+          </MobileDisclosure>
         }
       />
       <Stack gap={2.5}>

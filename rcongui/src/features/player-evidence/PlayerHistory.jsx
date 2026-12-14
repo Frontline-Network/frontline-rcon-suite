@@ -1,3 +1,4 @@
+import MobileDisclosure from "@/components/shared/MobileDisclosure";
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -45,12 +46,14 @@ export default function PlayerHistory({ profile }) {
           <Typography id="history-sessions-title" component="h3" variant="h6">{copy("Sitzungen")}</Typography>
 
         </Stack>
+        <MobileDisclosure active={Number(!!from)+Number(!!till)}>
         <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0,1fr)', sm: 'repeat(2,minmax(0,1fr))' }, gap: 2 }}>
           <TextField type="number" label={t('records.playerDetails.sessionCount')} value={params.get('num_sessions') || 10} inputProps={{ min: 1, max: 1000 }}
             onChange={e => { const n = Number(e.target.value); if (Number.isInteger(n) && n >= 1 && n <= 1000) setParams(p => { p.set('num_sessions', String(n)); return p; }); }} />
           <TextField type="datetime-local" label={t('records.playerDetails.startDate')} value={from} onChange={e => setFrom(e.target.value)} InputLabelProps={{ shrink: true }} />
           <TextField type="datetime-local" label={t('records.playerDetails.endDate')} value={till} onChange={e => setTill(e.target.value)} InputLabelProps={{ shrink: true }} />
         </Box>
+        </MobileDisclosure>
         {(from || till) && <Button onClick={() => { setFrom(''); setTill(''); }}>{copy('Filter zurücksetzen')}</Button>}
         <Stack direction="row" flexWrap="wrap" columnGap={2} rowGap={0.5}>
           <Typography variant="body2">{numbers.format(sessions.length)} {sessions.length === 1 ? copy("Aufzeichnung im Profil") : copy("Aufzeichnungen im Profil")}</Typography>

@@ -1,0 +1,80 @@
+import { useId, useRef } from "react";
+import { Box, Drawer, IconButton, Stack, Typography } from "@mui/material";
+import CloseRounded from "@mui/icons-material/CloseRounded";
+import { useTranslation } from "react-i18next";
+
+export default function MobileSheet({ open, onClose, title, children, id }) {
+  const titleId = useId();
+  const start = useRef(null);
+  const { t } = useTranslation();
+  return (
+    <Drawer
+      anchor="bottom"
+      open={open}
+      onClose={onClose}
+      PaperProps={{
+        id,
+        role: "dialog",
+        "aria-modal": true,
+        "aria-labelledby": titleId,
+        sx: {
+          maxHeight: "min(85dvh, calc(100dvh - env(safe-area-inset-top)))",
+          borderRadius: "22px 22px 0 0 !important",
+          pb: "calc(12px + env(safe-area-inset-bottom))",
+          pl: "max(12px, env(safe-area-inset-left))",
+          pr: "max(12px, env(safe-area-inset-right))",
+          overflow: "hidden",
+        },
+      }}
+    >
+      <Box
+        sx={{ flexShrink: 0, touchAction: "none" }}
+        onPointerDown={(event) => {
+          if (event.target.closest("button")) return;
+          start.current = event.clientY;
+          event.currentTarget.setPointerCapture(event.pointerId);
+        }}
+        onPointerCancel={() => {
+          start.current = null;
+        }}
+        onPointerUp={(event) => {
+          if (start.current !== null && event.clientY - start.current > 54)
+            onClose();
+          start.current = null;
+        }}
+      >
+        <Box
+          sx={{
+            width: 36,
+            height: 4,
+            bgcolor: "divider",
+            borderRadius: 3,
+            mx: "auto",
+            mt: 1,
+          }}
+        />
+        <Stack direction="row" alignItems="center" sx={{ py: 1, pl: 1 }}>
+          <Typography
+            id={titleId}
+            component="h2"
+            sx={{
+              fontSize: 19,
+              fontWeight: 700,
+              flex: 1,
+              minWidth: 0,
+              overflowWrap: "anywhere",
+            }}
+          >
+            {title}
+          </Typography>
+          <IconButton aria-label={t("common.close")} onClick={onClose}>
+            <CloseRounded />
+          </IconButton>
+        </Stack>
+      </Box>
+      <Box sx={{ overflowY: "auto", overscrollBehavior: "contain" }}>
+        {children}
+      </Box>
+    </Drawer>
+  );
+}
