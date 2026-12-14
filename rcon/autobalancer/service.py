@@ -24,7 +24,7 @@ from .planner import (
     protection_tier,
     team_rating,
 )
-from .rating import RATING_MODEL_VERSION, calculate_ratings
+from .rating import HistoricalSample, RATING_MODEL_VERSION, calculate_ratings
 from .repository import DecisionRepository
 from .snapshot import build_snapshot
 from .seeding import block_reason as seeding_block_reason, read_seeding_active
@@ -269,26 +269,28 @@ class AutobalancerService:
         snapshot: BalanceSnapshot,
         history_servers: list[int],
         now: datetime,
-    ):
-        player_ids = tuple(sorted(player.player_id for player in snapshot.players))
-        cache = getattr(self, "_history_cache", None)
-        if (
-            cache
-            and cache["player_ids"] == player_ids
-            and cache["servers"] == tuple(history_servers)
-            and now.timestamp() - cache["loaded_at"] < 60
-        ):
-            return cache["value"]
-        value = load_history(
-            list(player_ids), history_servers, now=now.replace(tzinfo=None)
-        )
+    ) -> dict[str, list[HistoricalSample]]:
+        scope = (snapshot.round_id, tuple(sorted(history_servers)))
+        if getattr(self, "_history_scope", None) != scope:
+            self._history_cache: dict[str, tuple[float, list[HistoricalSample]]] = {}
+            self._history_scope = scope
+
+        # Keep the original one-minute freshness bound even for empty histories.
+        # Joining players never extend an existing entry's lifetime.
+        timestamp = now.timestamp()
+        ids = {player.player_id for player in snapshot.players}
         self._history_cache = {
-            "player_ids": player_ids,
-            "servers": tuple(history_servers),
-            "loaded_at": now.timestamp(),
-            "value": value,
+            pid: entry for pid, entry in self._history_cache.items()
+            if pid in ids and 0 <= timestamp - entry[0] < 60
         }
-        return value
+        missing = sorted(ids.difference(self._history_cache))
+        if missing:
+            loaded = load_history(missing, history_servers, now=now.replace(tzinfo=None))
+            for pid in missing:
+                self._history_cache[pid] = (timestamp, loaded.get(pid, []))
+        return {
+            pid: samples for pid, (_, samples) in self._history_cache.items() if samples
+        }
 
     def _hard_blocks(
         self, snapshot: BalanceSnapshot, config: AutobalancerUserConfig

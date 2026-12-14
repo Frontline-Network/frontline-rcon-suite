@@ -277,6 +277,10 @@ class SeedVipGrant(Base):
 
 class PlayerID(Base):
     __tablename__ = "steam_id_64"
+    __table_args__ = (
+        Index("ix_player_id_lower", text("lower(steam_id_64)")),
+        Index("ix_player_steam_link", "steam_id", postgresql_where=text("steam_id IS NOT NULL")),
+    )
     id: Mapped[int] = mapped_column(primary_key=True)
     player_id: Mapped[str] = mapped_column(
         "steam_id_64", nullable=False, index=True, unique=True
@@ -1955,6 +1959,10 @@ class AdminIncidentSubject(Base):
 
 class AdminIncidentEvent(Base):
     __tablename__ = "admin_incident_event"
+    __table_args__ = (
+        Index("ix_report_status_id", text("(payload ->> 'status')"), "id",
+              postgresql_where=text("event_type = 'report_admin'")).ddl_if(dialect="postgresql"),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     incident_id: Mapped[str] = mapped_column(

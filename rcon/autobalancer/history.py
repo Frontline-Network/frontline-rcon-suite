@@ -8,7 +8,7 @@ from datetime import datetime, timedelta, timezone
 from statistics import mean, median
 from typing import Any, Iterable
 
-from sqlalchemy import func, or_, select
+from sqlalchemy import case, func, or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import aliased
 
@@ -29,59 +29,80 @@ from .planner import build_strategy_plans
 from .rating import HistoricalSample
 
 
+def _rating_columns(stats):
+    return (
+        stats.time_seconds, stats.kills, stats.deaths, stats.teamkills,
+        stats.combat, stats.offense, stats.defense, stats.support,
+    )
+
+
 def load_history(
     player_ids: list[str],
     server_numbers: list[int],
     now: datetime | None = None,
     map_limit: int = 20,
 ) -> dict[str, list[HistoricalSample]]:
-    if not player_ids:
+    if not player_ids or map_limit <= 0:
         return {}
-    now = now or datetime.utcnow()
-    legacy_query = (
-        select(PlayerID.player_id, PlayerStats, Maps.id, Maps.start)
-        .join(PlayerStats, PlayerStats.player_id_id == PlayerID.id)
+    cutoff = (now or datetime.utcnow()) - timedelta(days=90)
+    legacy = (
+        select(
+            PlayerID.player_id.label("player_id"),
+            Maps.id.label("map_id"),
+            Maps.start.label("observed_at"),
+            *_rating_columns(PlayerStats),
+            func.row_number().over(
+                partition_by=PlayerID.player_id,
+                order_by=(Maps.start.desc(), Maps.id.desc()),
+            ).label("position"),
+        )
+        .join_from(PlayerID, PlayerStats, PlayerStats.player_id_id == PlayerID.id)
         .join(Maps, Maps.id == PlayerStats.map_id)
         .where(
             PlayerID.player_id.in_(player_ids),
             Maps.end.is_not(None),
-            Maps.start >= now - timedelta(days=90),
-            PlayerStats.time_seconds >= 10 * 60,
+            Maps.start >= cutoff,
+            PlayerStats.time_seconds >= 600,
         )
-        .order_by(PlayerID.player_id, Maps.start.desc())
     )
+
+    # Qualify the entire round before ranking it. A role switch must neither
+    # consume a second slot nor discard the shorter part of a qualifying round.
+    role = AutobalancePlayerRoleStats
+    group = (role.player_id, role.round_id)
+    exact = select(
+        role.player_id, role.round_id, role.role_family,
+        role.last_seen.label("observed_at"),
+        *_rating_columns(role),
+        func.max(role.last_seen).over(partition_by=group).label("newest"),
+        func.sum(case((role.time_seconds > 0, role.time_seconds), else_=0))
+        .over(partition_by=group).label("round_seconds"),
+    ).where(role.player_id.in_(player_ids), role.last_seen >= cutoff)
     if server_numbers:
-        legacy_query = legacy_query.where(Maps.server_number.in_(server_numbers))
+        legacy = legacy.where(Maps.server_number.in_(server_numbers))
+        exact = exact.where(role.server_number.in_(server_numbers))
+
+    rows = exact.subquery().c
+    ranked = select(
+        rows.player_id, rows.round_id, rows.role_family, rows.observed_at,
+        *_rating_columns(rows),
+        func.dense_rank().over(
+            partition_by=rows.player_id, order_by=(rows.newest.desc(), rows.round_id)
+        ).label("position"),
+    ).where(rows.round_seconds >= 600).subquery()
+    exact_query = select(ranked).where(ranked.c.position <= map_limit).order_by(
+        ranked.c.player_id, ranked.c.position, ranked.c.observed_at.desc(), ranked.c.role_family
+    )
+    maps = legacy.subquery()
+    legacy_query = select(maps).where(maps.c.position <= map_limit).order_by(
+        maps.c.player_id, maps.c.position
+    )
+
     result: dict[str, list[HistoricalSample]] = defaultdict(list)
     with enter_session() as session:
-        exact_query = (
-            select(AutobalancePlayerRoleStats)
-            .where(
-                AutobalancePlayerRoleStats.player_id.in_(player_ids),
-                AutobalancePlayerRoleStats.last_seen >= now - timedelta(days=90),
-            )
-            .order_by(
-                AutobalancePlayerRoleStats.player_id,
-                AutobalancePlayerRoleStats.last_seen.desc(),
-            )
-        )
-        if server_numbers:
-            exact_query = exact_query.where(
-                AutobalancePlayerRoleStats.server_number.in_(server_numbers)
-            )
-        exact_rows = session.scalars(exact_query).all()
-        exact_by_player_round: dict[tuple[str, str], list[Any]] = defaultdict(list)
-        for row in exact_rows:
-            exact_by_player_round[(row.player_id, row.round_id)].append(row)
-        exact_rounds: dict[str, int] = defaultdict(int)
-        for (player_id, round_id), rows in exact_by_player_round.items():
-            if exact_rounds[player_id] >= map_limit:
-                continue
-            if sum(max(0, row.time_seconds) for row in rows) < 10 * 60:
-                continue
-            exact_rounds[player_id] += 1
-            for row in rows:
-                result[player_id].append(
+        for is_exact, query in ((True, exact_query), (False, legacy_query)):
+            for row in session.execute(query):
+                result[row.player_id].append(
                     HistoricalSample(
                         time_seconds=row.time_seconds,
                         kills=row.kills,
@@ -91,34 +112,12 @@ def load_history(
                         offense=row.offense,
                         defense=row.defense,
                         support=row.support,
-                        role_family=row.role_family,
-                        map_key=round_id,
-                        observed_at=row.last_seen,
-                        exact=True,
+                        observed_at=row.observed_at,
+                        role_family=row.role_family if is_exact else "legacy",
+                        map_key=row.round_id if is_exact else f"map:{row.map_id}",
+                        exact=is_exact,
                     )
                 )
-
-        legacy_counts: dict[str, int] = defaultdict(int)
-        for player_id, stats, map_id, map_start in session.execute(legacy_query):
-            if legacy_counts[player_id] >= map_limit:
-                continue
-            legacy_counts[player_id] += 1
-            result[player_id].append(
-                HistoricalSample(
-                    time_seconds=stats.time_seconds,
-                    kills=stats.kills,
-                    deaths=stats.deaths,
-                    teamkills=stats.teamkills,
-                    combat=stats.combat,
-                    offense=stats.offense,
-                    defense=stats.defense,
-                    support=stats.support,
-                    role_family="legacy",
-                    map_key=f"map:{map_id}",
-                    observed_at=map_start,
-                    exact=False,
-                )
-            )
     return dict(result)
 
 

@@ -24,33 +24,12 @@ from rcon.rcon import get_rcon
 from rcon.types import MapInfo, MapScore, MapsType, PlayerStat, GameLayout
 from rcon.utils import GAME_LOG_STAT_FIELDS, TEMP_FIELDS, LogsHistory, MapsHistory, get_server_number, get_temp_default_stats
 
+# Keep the original RQ lookup path for jobs queued before the upgrade.
+from rcon.steam_jobs import (
+    update_player_steaminfo_on_connect_worker as update_player_steaminfo_on_connect_worker,
+)
+
 logger = logging.getLogger("rcon")
-
-
-def update_player_steaminfo_on_connect_worker(player_name: str, player_id: str) -> None:
-    """Refresh Steam data outside the synchronous log-loop process."""
-    from rcon.models import enter_session
-    from rcon.player_history import _get_set_player
-    from rcon import steam_utils
-
-    started = datetime.datetime.now(datetime.UTC)
-    try:
-        with enter_session() as sess:
-            player = _get_set_player(sess, player_name=player_name, player_id=player_id)
-            steam_utils.update_missing_old_steam_info_single_player(sess=sess, player=player)
-
-        # The synchronous CONNECTED hook may have checked VAC data before the
-        # Steam refresh completed, so repeat that check with fresh data here.
-        from rcon.hooks import ban_if_has_vac_bans
-        from rcon.rcon import get_rcon
-
-        ban_if_has_vac_bans(get_rcon(), player_id, player_name)
-    finally:
-        logger.info(
-            "Steam connect enrichment completed in %.3fs for %s",
-            (datetime.datetime.now(datetime.UTC) - started).total_seconds(),
-            player_id,
-        )
 
 
 def get_queue(redis_client=None):

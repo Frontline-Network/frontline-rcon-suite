@@ -10,7 +10,7 @@ import logging
 import time
 from datetime import datetime, timezone
 
-from sqlalchemy import case, or_, select, text
+from sqlalchemy import JSON, case, literal, or_, select, text
 
 from rcon.leadership_vote import storage as votes
 from rcon.leadership_vote.domain import identity
@@ -44,6 +44,12 @@ from rcon.user_config.utils import _invalidate_user_config_cache
 logger = logging.getLogger(__name__)
 ACTOR = "system:report-admin"
 OPEN = {"classifying", "queued", "waiting", "sending", "voice"}
+# Keep the two fixed parts of the partial expression index visible even
+# to generic PostgreSQL plans. All runtime values remain bound parameters.
+IS_REPORT_ADMIN = AdminIncidentEvent.event_type == literal("report_admin", literal_execute=True)
+REPORT_STATUS = AdminIncidentEvent.payload[
+    literal("status", type_=JSON.JSONStrIndexType(), literal_execute=True)
+].as_string()
 CONTEXT_RETRY_SECONDS = 15
 enter_session = votes.enter_session  # Commit errors must propagate.
 
@@ -67,8 +73,8 @@ def pending(sess, server, limit=None, due_at=None):
         .join(AdminIncident)
         .where(
             AdminIncident.server_number == server,
-            AdminIncidentEvent.event_type == "report_admin",
-            AdminIncidentEvent.payload["status"].as_string().in_(OPEN),
+            IS_REPORT_ADMIN,
+            REPORT_STATUS.in_(OPEN),
         )
     )
     if due_at is not None:

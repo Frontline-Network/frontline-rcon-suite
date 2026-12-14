@@ -6,6 +6,7 @@ from contextvars import ContextVar
 from datetime import timedelta
 from typing import Any, Generator, List, Literal, Sequence
 
+from rcon.cache_utils import current_refresh_name
 from rcon.connection import (
     Handle,
     HLLBrokenConnectionError,
@@ -218,10 +219,15 @@ class ServerCtl:
                     raise
                 self.conns[thread_id] = conn
                 self._connection_threads[thread_id] = current_thread
-                self.perf_stats.increment("connection_established")
+                metric = "connection_established"
+                self.perf_stats.increment(metric)
                 self._publish_connection_pool_size_locked()
             else:
-                self.perf_stats.increment("connection_from_pool")
+                metric = "connection_from_pool"
+                self.perf_stats.increment(metric)
+            # Only the decorated function name is recorded, never key arguments.
+            if refresh := current_refresh_name.get():
+                self.perf_stats.increment(f"{metric}.{refresh}")
         finally:
             self.mu.release()
 

@@ -85,13 +85,13 @@ from rcon.utils import (
     layer_matches_match_log,
 )
 from rcon.vote_map import VoteMap
+from rcon.steam_jobs import update_player_steaminfo_on_connect_worker
 from rcon.workers import (
     get_queue,
     save_missing_match_logs_worker,
     record_stats_worker,
     temporary_broadcast,
     temporary_welcome,
-    update_player_steaminfo_on_connect_worker,
 )
 
 logger = logging.getLogger(__name__)
@@ -560,8 +560,11 @@ def should_ban(
     return False
 
 
-def ban_if_has_vac_bans(rcon: Rcon, player_id: str, name: str):
-    config = VacGameBansUserConfig.load_from_db()
+def ban_if_has_vac_bans(
+    rcon: Rcon, player_id: str, name: str, *, config: VacGameBansUserConfig | None = None
+):
+    if config is None:
+        config = VacGameBansUserConfig.load_from_db()
 
     max_days_since_ban = config.vac_history_days
     max_game_bans = (
