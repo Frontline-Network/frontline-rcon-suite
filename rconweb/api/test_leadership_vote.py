@@ -37,7 +37,16 @@ class LeadershipMessageEndpointTests(SimpleTestCase):
             self.assertIn("message_player", names)
             self.assertNotIn("message_player_info", names)
             self.assertNotIn("_send_player_message", names)
+        parameters = inspect.signature(views.rcon_api.message_player).parameters
         self.assertEqual(
-            set(inspect.signature(views.rcon_api.message_player).parameters),
-            {"player_id", "message", "by", "save_message", "player_name"},
+            set(parameters),
+            {
+                "player_id",
+                "message",
+                "by",
+                "save_message",
+                "player_name",
+                "reviewed_translation",
+            },
         )
+        self.assertIs(parameters["reviewed_translation"].default, False)
