@@ -68,7 +68,7 @@ export default function IntegrationsHub({
   const revalidator = useRevalidator();
   const theme = useTheme();
   const compact = useMediaQuery(theme.breakpoints.down("md"));
-  const phone = compact && theme.frontline?.appearance?.preset === "wardogs";
+  const phone = compact && theme.frontline?.wardogsLayout;
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("all");
   const [knownStatuses, setKnownStatuses] = useState({});

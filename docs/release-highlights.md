@@ -51,9 +51,12 @@ features into older release notes.
   selects a bundled `aurora-mobile-{de,en,fr}.jpg` according to the active language.
   Ship new assets with the frontend and register them in both server validation and
   `ReleaseHighlightsDialog.jsx`. Remote URLs are not accepted.
-- `action` is optional. Allowed IDs: `appearance`, `documentation`, `overview`.
-  These map to built-in app destinations, not arbitrary release-supplied URLs.
-- Item icons: `shortcuts`, `book`, `palette`, `overview`. `items` may be empty.
+- Optional actions are `appearance`, `documentation`, `overview` and `install-guide`.
+  The installation guide stays in the dialog and offers Android and iPhone steps.
+  On larger displays it generates a QR code locally for the HTTPS origin and
+  `/views/live`. It never encodes query parameters or authentication data.
+- Supported icons include `shortcuts`, `book`, `palette`, `overview`, `android` and
+  `ios`. The `items` list may be empty.
 - Invalid, oversized (>16,000 characters), duplicate or incomplete blocks do not
   produce a spotlight. The technical notes still display without the metadata.
 

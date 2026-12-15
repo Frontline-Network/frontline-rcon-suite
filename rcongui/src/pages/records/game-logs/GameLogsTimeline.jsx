@@ -71,7 +71,7 @@ const eventColor = (category) => {
 };
 
 const sectionSx = {
-  borderRadius: (theme) => theme.frontline?.appearance?.preset === "wardogs" ? "12px" : 0,
+  borderRadius: (theme) => theme.frontline?.wardogsLayout ? "12px" : 0,
   border: "1px solid",
   borderColor: "divider",
   bgcolor: "background.paper",

@@ -158,7 +158,7 @@ function semanticColor(main, mode, accessible = false) {
   };
 }
 
-function appearancePalette(mode, appearance) {
+function appearancePalette(mode, appearance, wardogsLayout) {
   const selected = APPEARANCE_PRESETS[appearance.preset];
   const surfaces = selected[mode];
   const isWardogs = appearance.preset === "wardogs";
@@ -170,13 +170,13 @@ function appearancePalette(mode, appearance) {
     requestedAccent,
     surfaces.background,
     mode,
-    isWardogs ? 4.5 : 3
+    wardogsLayout ? 4.5 : 3
   );
   const semantic = Object.fromEntries(
     Object.entries(COLOR_VISION_PALETTES[appearance.colorVision]).map(
       ([key, color]) => [
         key,
-        isWardogs
+        wardogsLayout
           ? makeAccessibleAccent(color, surfaces.paper, mode, 4.5)
           : color,
       ]
@@ -243,6 +243,7 @@ export function applyAppearanceToThemeOptions(
   systemMode = "dark"
 ) {
   const appearance = normalizeAppearance(value);
+  const wardogsLayout = Boolean(baseOptions.frontline?.wardogsLayout);
   const defaultColorScheme =
     appearance.mode === "system" ? systemMode : appearance.mode;
 
@@ -252,16 +253,16 @@ export function applyAppearanceToThemeOptions(
     colorSchemes: {
       light: {
         palette: {
-          ...(appearance.preset === "wardogs" &&
+          ...(wardogsLayout &&
             baseOptions.colorSchemes?.light?.palette),
-          ...appearancePalette("light", appearance),
+          ...appearancePalette("light", appearance, wardogsLayout),
         },
       },
       dark: {
         palette: {
-          ...(appearance.preset === "wardogs" &&
+          ...(wardogsLayout &&
             baseOptions.colorSchemes?.dark?.palette),
-          ...appearancePalette("dark", appearance),
+          ...appearancePalette("dark", appearance, wardogsLayout),
         },
       },
     },

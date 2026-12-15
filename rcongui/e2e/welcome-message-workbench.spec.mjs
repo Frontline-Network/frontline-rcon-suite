@@ -23,13 +23,14 @@ for (const [viewportName, viewport] of Object.entries(VIEWPORTS)) {
         exact: true,
       })
     ).toBeVisible();
-    await expect(
-      shell.getByRole("navigation", {
-        name: "Bereiche der Willkommensnachricht",
-      })
-    ).toBeVisible();
     await expect(shell.getByTestId("welcome-message-input")).toBeVisible();
-    await expect(shell.getByTestId("config-save-button")).toBeVisible();
+    if (viewportName === "desktop") {
+      await expect(shell.getByRole("navigation", { name: "Bereiche der Willkommensnachricht" })).toBeVisible();
+      await expect(shell.getByTestId("config-save-button")).toBeVisible();
+    } else {
+      await expect(shell.getByRole("button", { name: "Vorschau", exact: true })).toBeVisible();
+      await expect(shell.getByText("Willkommensnachricht gespeichert", { exact: true })).toBeVisible();
+    }
     await expectNoHorizontalPageOverflow(page);
     expect(runtimeErrors).toEqual([]);
   });

@@ -46,7 +46,11 @@ const locales={
 async function open(page,language,section='',query={},player=id){
  await openDemoPage(page,`/records/players/${player}${section}`,{language,query:{...fixture,...query}});
  await expect(page.locator('html')).toHaveAttribute('lang',language);
- await expect(page.getByRole('tab')).toHaveCount(7);
+  if (page.viewportSize().width < 900) {
+    await expect(page.getByRole('button', { name: /^Sections de la fiche du joueur ·/ })).toBeVisible();
+  } else {
+    await expect(page.getByRole('tab')).toHaveCount(7);
+  }
 }
 async function dialogClose(page,name){
  await page.getByRole('dialog').getByRole('button',{name,exact:true}).click();
@@ -260,8 +264,11 @@ test('French evidence filters and player identity fit a narrow screen',async({pa
  await expect(page.getByTestId('evidence-collection')).toContainText(originalFile);
  await page.getByRole('button',{name:locales.fr.moreFilters,exact:true}).click();
  await expectNoHorizontalPageOverflow(page);
- await page.getByRole('tab',{name:locales.fr.tabs[6],exact:true}).click();
- await expect(page.getByTestId('player-identity')).toContainText(locales.fr.notMember);
+  await page.getByRole('dialog').getByRole('button',{name:'Terminé',exact:true}).click();
+  await page.getByRole('button',{name:/^Sections de la fiche du joueur ·/}).click();
+  await page.getByRole('dialog').getByRole('button',{name:locales.fr.tabs[6],exact:true}).click();
+  await page.getByTestId('player-identity').getByRole('button',{name:'Compte',exact:true}).click();
+  await expect(page.getByTestId('player-identity')).toContainText(locales.fr.notMember);
  await expectNoHorizontalPageOverflow(page);
 });
 

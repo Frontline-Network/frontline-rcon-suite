@@ -43,7 +43,7 @@ test.describe("mobile navigation", () => {
   test("menu opens and exposes the primary navigation", async ({ page }) => {
     await openDemoPage(page, "/");
 
-    await page.getByRole("button", { name: "Navigation öffnen" }).click();
+    await page.getByRole("button", { name: "Mehr", exact: true }).click();
     const navigation = page.getByRole("navigation", {
       name: "Hauptnavigation",
     });
@@ -51,17 +51,17 @@ test.describe("mobile navigation", () => {
     await expect(
       navigation.getByPlaceholder("Navigation durchsuchen …")
     ).toHaveCount(0);
-    await expect(page.getByTestId("global-server-switcher")).toBeVisible();
+    await expect(navigation.getByRole("link", { name: "Übersicht" })).toBeVisible();
   });
 
   test("map operations are reachable with the keyboard", async ({ page }) => {
     await openDemoPage(page, "/views/live");
 
-    const menuButton = page.getByRole("button", { name: "Navigation öffnen" });
+    const menuButton = page.getByRole("button", { name: "Mehr", exact: true });
     await menuButton.focus();
     await page.keyboard.press("Enter");
 
-    const navigation = page.getByTestId("mobile-command-navigation");
+    const navigation = page.getByTestId("wardogs-navigation-panel");
     const mapsGroup = navigation.getByRole("button", {
       name: "Spielbetrieb",
     });

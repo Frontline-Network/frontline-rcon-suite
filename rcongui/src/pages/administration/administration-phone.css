@@ -1,15 +1,15 @@
-html[data-crcon-theme="wardogs"][data-crcon-embedded="true"] .crcon-quick-search:not([hidden]) {
+html[data-crcon-theme][data-crcon-embedded="true"] .crcon-quick-search:not([hidden]) {
   grid-template-columns: minmax(0, 1fr) 48px;
   gap: 8px;
 }
 .crcon-quick-search select {
   grid-column: 1 / -1;
 }
-html[data-crcon-theme="wardogs"][data-crcon-embedded="true"] .crcon-admin-cards {
+html[data-crcon-theme][data-crcon-embedded="true"] .crcon-admin-cards {
   grid-template-columns: minmax(0, 1fr);
   gap: 8px;
 }
-html[data-crcon-theme="wardogs"][data-crcon-embedded="true"] .crcon-admin-card {
+html[data-crcon-theme][data-crcon-embedded="true"] .crcon-admin-card {
   display: grid;
   grid-template-columns: 44px minmax(0, 1fr);
   align-items: center;
@@ -17,7 +17,7 @@ html[data-crcon-theme="wardogs"][data-crcon-embedded="true"] .crcon-admin-card {
   padding: 8px 14px;
   position: relative;
 }
-html[data-crcon-theme="wardogs"][data-crcon-embedded="true"] .crcon-admin-card .crcon-card-icon {
+html[data-crcon-theme][data-crcon-embedded="true"] .crcon-admin-card .crcon-card-icon {
   margin: 0;
 }
 .crcon-admin-card h3 a::before {
@@ -26,6 +26,6 @@ html[data-crcon-theme="wardogs"][data-crcon-embedded="true"] .crcon-admin-card .
   inset: 0;
 }
 /* Keep creation reachable for accounts with add permission only. */
-html[data-crcon-theme="wardogs"][data-crcon-embedded="true"] .crcon-admin-card:has(h3 a) .crcon-card-actions {
+html[data-crcon-theme][data-crcon-embedded="true"] .crcon-admin-card:has(h3 a) .crcon-card-actions {
   display: none;
 }

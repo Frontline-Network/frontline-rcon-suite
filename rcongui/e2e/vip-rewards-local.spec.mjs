@@ -350,16 +350,14 @@ test("mobile rule selector and compact actions preserve unsaved values", async (
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await openDemoPage(page, path);
-  await expect(
-    page
-      .getByRole("navigation", { name: "Belohnungsregeln" })
-      .getByRole("button")
-  ).toHaveCount(0);
-  await page.getByRole("combobox", { name: /^Belohnungsregel/ }).click();
-  await page
-    .getByRole("option", { name: "Rundentreue · Aus", exact: true })
-    .click();
+  await openDemoPage(page, path, { query: { demo_vip_notice: "1" } });
+  const selectSection = async (name) => {
+    await page.getByRole("button", { name: /^VIP-Bereiche ·/ }).click();
+    await page.getByRole("dialog").getByRole("button", { name, exact: true }).click();
+  };
+  const rule = page.getByRole("navigation", { name: "Belohnungsregeln" })
+    .getByRole("button", { name: /^Rundentreue/ });
+  await rule.click();
   await page.getByLabel("Rundentreue aktivieren", { exact: true }).check();
   await expect(
     page.getByRole("heading", { name: "Voraussetzungen", exact: true })
@@ -371,18 +369,20 @@ test("mobile rule selector and compact actions preserve unsaved values", async (
   await minutes.focus();
   await page.keyboard.press("ArrowRight");
   await expect(minutes).toHaveAttribute("aria-valuetext", "31");
-  await general(page);
-  await rules(page);
+  const done = page.getByRole("button", { name: "Fertig", exact: true });
+  await done.click();
+  await selectSection("Grundeinstellungen");
+  await selectSection("Belohnungen");
+  await rule.click();
   await expect(minutes).toHaveAttribute("aria-valuetext", "31");
+  await done.click();
   await page
     .getByRole("button", { name: "Einstellungen speichern", exact: true })
     .click();
   await expect(page.getByText(/Einstellungen gespeichert/)).toBeVisible();
   await expectNoHorizontalPageOverflow(page);
-  await page.getByRole("tab", { name: "Vergabejournal", exact: true }).click();
-  await expect(
-    page.getByRole("table", { name: "VIP-Vergabejournal" })
-  ).toBeVisible();
+  await selectSection("Vergabejournal");
+  await expect(page.getByRole("list", { name: "VIP-Vergabejournal" })).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Einstellungen speichern", exact: true })
   ).toHaveCount(0);
@@ -470,15 +470,11 @@ test("read-only users can navigate rules without editing configuration", async (
   ).toBeDisabled();
   await rules(page);
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.getByRole("combobox", { name: /^Belohnungsregel/ }).click();
-  await page
-    .getByRole("option", { name: "Rundentreue · Aus", exact: true })
-    .click();
+  await chooseRule(page, "Rundentreue");
   await expect(
     page.getByRole("heading", { name: "Rundentreue", exact: true })
   ).toBeVisible();
   await expect(page.getByLabel("Rundentreue aktivieren")).toBeDisabled();
-  await expect(
-    page.getByRole("button", { name: "Einstellungen speichern", exact: true })
-  ).toBeDisabled();
+  await page.getByRole("button", { name: "Fertig", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Einstellungen speichern", exact: true })).toHaveCount(0);
 });

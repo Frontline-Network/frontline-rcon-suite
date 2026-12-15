@@ -64,7 +64,7 @@ for (const preset of ["wardogs", "frontline-gold"]) {
         "data-theme-preset",
         preset
       );
-      if (size === "mobile" && preset === "wardogs") {
+      if (size === "mobile") {
         await main.getByRole("button", { name: /••••/ }).click();
       }
       const input = page.locator('input[type="password"]:visible');
@@ -136,10 +136,8 @@ for (const path of [
     const main = await openDemoPage(page, path);
     const shell = main.getByTestId("config-page-shell");
 
-    await expect(
-      shell.getByRole("navigation", { name: "Konfigurationsbereiche" })
-    ).toBeVisible();
-    await expect(shell.getByTestId("config-save-button")).toBeVisible();
+    await expect(shell.getByRole("button", { name: /^Bereich auswählen ·/ })).toBeVisible();
+    await expect(shell.getByText("Alle Änderungen gespeichert", { exact: true })).toBeVisible();
     await expectNoHorizontalPageOverflow(page);
     expect(
       runtimeErrors.filter((error) => !error.startsWith("console: Warning:"))

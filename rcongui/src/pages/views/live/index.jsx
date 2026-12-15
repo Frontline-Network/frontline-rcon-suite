@@ -69,7 +69,7 @@ const Live = () => {
   const theme = useTheme();
   const compact = useMediaQuery(theme.breakpoints.down("md"));
   const mobileLive =
-    compact && theme.frontline?.appearance?.preset === "wardogs";
+    compact && theme.frontline?.wardogsLayout;
   const [toolsOpen, setToolsOpen] = useState(false);
   const liveViewSettings = useLiveViewPreferences();
   const [displaySettingsOpen, setDisplaySettingsOpen] = useState(false);

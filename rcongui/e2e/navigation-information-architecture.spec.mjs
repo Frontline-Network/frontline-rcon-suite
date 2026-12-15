@@ -230,14 +230,14 @@ test.describe("permission-aware navigation", () => {
 test.describe("task-oriented mobile navigation", () => {
   test.use({ viewport: VIEWPORTS.mobile });
 
-  test("uses the operations hub as the mobile start destination", async ({
+  test("shows the current map and marks the server hub as active", async ({
     page,
   }) => {
     await openDemoPage(page, "/");
 
     await expect(page).toHaveURL(/\/$/);
-    await expect(page.getByRole("heading", { name: "Betrieb" })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Betrieb" })).toHaveAttribute(
+    await expect(page.getByRole("heading", { level: 1, name: "Foy" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Server", exact: true })).toHaveAttribute(
       "aria-current",
       "page"
     );
@@ -245,32 +245,30 @@ test.describe("task-oriented mobile navigation", () => {
 
   test("uses the same compact workspace index on mobile", async ({ page }) => {
     await openDemoPage(page, "/views/live");
-    await page.getByRole("button", { name: "Navigation öffnen" }).click();
+    await expect(page.getByRole("button", { name: /^Server auswählen/ })).toBeVisible();
+    await page.getByRole("button", { name: "Mehr", exact: true }).click();
 
-    const navigation = page.getByTestId("mobile-command-navigation");
+    const navigation = page.getByTestId("wardogs-navigation-panel");
     await expect(navigation).toBeVisible();
-    await expect(page.getByTestId("global-server-switcher")).toBeVisible();
-    await expect(navigation.getByTestId("global-server-switcher")).toHaveCount(
-      0
-    );
+    await expect(navigation.getByRole("button", { name: /^Server auswählen/ })).toHaveCount(0);
     await expect(
       navigation.getByPlaceholder("Navigation durchsuchen …")
     ).toHaveCount(0);
     await expect(
-      navigation.getByRole("heading", { name: "Live-Betrieb" })
-    ).toBeVisible();
+      navigation.getByRole("button", { name: "Live", exact: true })
+    ).toHaveAttribute("aria-expanded", "true");
     await expect(
       navigation.getByRole("link", { name: "Live-Ansicht" })
-    ).toHaveCSS("border-radius", "0px");
+    ).toHaveAttribute("href", "/views/live");
   });
 
   test("switches workspaces and closes after mobile navigation", async ({
     page,
   }) => {
     await openDemoPage(page, "/");
-    await page.getByRole("button", { name: "Navigation öffnen" }).click();
+    await page.getByRole("button", { name: "Mehr", exact: true }).click();
 
-    const navigation = page.getByTestId("mobile-command-navigation");
+    const navigation = page.getByTestId("wardogs-navigation-panel");
     const moderation = navigation.getByRole("button", {
       name: "Moderation",
       exact: true,
@@ -289,7 +287,7 @@ test.describe("task-oriented mobile navigation", () => {
     await expect(changeMap).toBeVisible();
     await changeMap.click();
     await expect(page).toHaveURL(/\/settings\/maps\/change$/);
-    await expect(page.getByTestId("mobile-command-navigation")).toHaveCount(0);
+    await expect(page.getByTestId("wardogs-navigation-panel")).toHaveCount(0);
   });
 
   test("provides a clear parent route on mobile detail pages", async ({
@@ -297,7 +295,7 @@ test.describe("task-oriented mobile navigation", () => {
   }) => {
     await openDemoPage(page, "/stats/games/fln-demo-1");
 
-    await expect(page.getByTestId("mobile-route-back")).toHaveAttribute(
+    await expect(page.getByRole("link", { name: "Zurück", exact: true })).toHaveAttribute(
       "href",
       "/stats/games"
     );

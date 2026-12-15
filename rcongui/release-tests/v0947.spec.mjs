@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { test, expect } from "@playwright/test";
+import { guides } from "../src/features/updates/install-guides.mjs";
 
 const version = "v0.9.47";
 test.skip(process.env.RELEASE_VERSION !== version, "localized Aurora announcement");
@@ -70,5 +71,22 @@ test("mobile announcement follows the saved language and switches copy, artwork 
     await expect(dialog.getByRole("button", { name: content.action.label[lang] })).toBeVisible();
     await expect.poll(() => dialog.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
     await page.screenshot({ path: testInfo.outputPath(`aurora-${lang}.png`), animations: "disabled" });
+    await dialog.getByRole("button", { name: content.action.label[lang] }).click();
+    const guide = guides[lang];
+    await expect(dialog.locator("#release-spotlight-title")).toHaveText(guide.title);
+    for (const [platform, button] of [["android", "Android"], ["ios", "iPhone"]]) {
+      await dialog.getByRole("button", { name: button, exact: true }).click();
+      const list = dialog.getByRole("list", { name: guide[platform].title });
+      await expect(list.getByRole("listitem")).toHaveCount(5);
+      for (const [step, text] of guide[platform].steps) {
+        await expect(list).toContainText(step);
+        await expect(list).toContainText(text);
+        expect(current.body).toContain(text);
+      }
+      await expect(dialog).toContainText(guide[platform].tip);
+      await expect.poll(() => list.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+      await page.screenshot({ path: testInfo.outputPath(`guide-${platform}-${lang}.png`), animations: "disabled" });
+    }
+    await dialog.getByRole("button", { name: guide.back, exact: true }).click();
   }
 });

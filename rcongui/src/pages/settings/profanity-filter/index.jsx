@@ -96,7 +96,7 @@ const ProfanityFilter = () => {
   const submit = useSubmit();
   const theme = useTheme();
   const compact = useMediaQuery(theme.breakpoints.down("md"));
-  const phone = compact && theme.frontline?.appearance?.preset === "wardogs";
+  const phone = compact && theme.frontline?.wardogsLayout;
   const [selecting, setSelecting] = useState(false);
 
   const filteredProfanities = useMemo(() => {

@@ -40,15 +40,16 @@ for (const viewportName of ["desktop", "mobile"]) {
         await expect(preview).toBeVisible();
         await preview.screenshot({ path: `test-results/khe-sanh-preview-${viewportName}.png` });
       } else {
-        // The compact mobile dashboard shows the current map in its status
-        // header rather than duplicating the desktop preview card.
-        await expect(page.getByTestId("global-match-status").filter({ visible: true }).first()).toContainText("Khe Sanh");
+        await expect(page.getByRole("heading", { level: 1, name: "Khe Sanh" })).toBeVisible();
+        await expect(page.locator('main img[src="/backgrounds/aurora-khe-sanh.jpg"]')).toBeVisible();
       }
       await expectDecodedImage(page, "/maps/wdev_g-day.webp", 960, 540);
       await expectNoHorizontalPageOverflow(page);
 
       await openDemoPage(page, "/settings/maps/change", { query });
-      const icon = page.locator('img[src="/maps/icons/wdev_g-day.webp"]').first();
+      const icon = page.locator(viewportName === "mobile"
+        ? 'img[src="/maps/wdev_g-day.webp"]'
+        : 'img[src="/maps/icons/wdev_g-day.webp"]').first();
       await expect(icon).toBeVisible();
       await expectDecodedImage(page, "/maps/icons/wdev_g-day.webp", 64, 36);
       await expectNoHorizontalPageOverflow(page);
@@ -92,11 +93,11 @@ for (const viewportName of ["desktop", "mobile"]) {
       await expectDecodedImage(page, tacticalPath, 4340, 4340);
       await expect(page.getByTestId("player-map-marker")).toHaveCount(0);
       await expect(page.getByTestId("live-map-grid")).toHaveCount(0);
-      if (viewportName === "mobile") await page.getByRole("tab", { name: "Details & Monitor", exact: true }).click();
+      if (viewportName === "mobile") await page.getByRole("button", { name: "Details & Monitor", exact: true }).click();
       const quality = page.getByTestId("map-projection-details");
       await quality.locator("summary").click();
       await expect(quality).toContainText("fehlt noch eine passende Positionsabbildung");
-      if (viewportName === "mobile") await page.getByRole("tab", { name: "Karte", exact: true }).click();
+      if (viewportName === "mobile") await page.getByRole("button", { name: "Karte", exact: true }).click();
       const canvas = camera.locator("..");
       await canvas.scrollIntoViewIfNeeded();
       await canvas.screenshot({ path: `test-results/khe-sanh-live-${viewportName}.png` });

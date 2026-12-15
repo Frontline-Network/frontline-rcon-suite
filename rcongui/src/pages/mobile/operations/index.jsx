@@ -305,7 +305,7 @@ function PhoneHub({ overview }) {
 export default function MobileOperationsHub({ overview }) {
   const { t } = useTranslation();
   const phone = useAuroraPhone();
-  const aurora = useTheme().frontline?.appearance?.preset === "wardogs";
+  const aurora = useTheme().frontline?.wardogsLayout;
 
   if (phone) return <PhoneHub overview={overview} />;
   return (

@@ -103,7 +103,7 @@ export function MapListBuilder({
     selectedMaps.map(withSelectionId)
   );
   const [filteredMapOptions, setFilteredMapOptions] = useState(allMaps);
-  const phone = mobile && theme.frontline?.appearance?.preset === "wardogs";
+  const phone = mobile && theme.frontline?.wardogsLayout;
   const [view, setView] = useState(() =>
     phone && selectedMaps.length ? "draft" : "catalog"
   );

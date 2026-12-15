@@ -37,7 +37,12 @@ for (const width of [320, 768, 1440]) test(`overview and logs fit ${width}px`, a
   await page.setViewportSize({ width, height: 1000 });
   await openDemoPage(page, profile, { query: { demo_player_evidence: 1 } });
   await expectNoHorizontalPageOverflow(page);
-  await page.getByRole('tab', { name: 'Protokolle', exact: true }).click();
-  await expect(page.getByRole('tab', { name: 'Protokolle', exact: true })).toHaveAttribute('aria-selected', 'true');
+  if (width < 900) {
+    await page.getByRole('button', { name: 'Protokolle', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Bereiche der Spielerakte · Protokolle' })).toBeVisible();
+  } else {
+    await page.getByRole('tab', { name: 'Protokolle', exact: true }).click();
+    await expect(page.getByRole('tab', { name: 'Protokolle', exact: true })).toHaveAttribute('aria-selected', 'true');
+  }
   await expectNoHorizontalPageOverflow(page);
 });

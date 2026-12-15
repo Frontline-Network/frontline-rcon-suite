@@ -71,7 +71,6 @@ export default function WardogsNavigation() {
   const setOpen = useAppStore((state) =>
     desktop ? state.setWardogsDrawerOpen : state.setMobileMenuOpen
   );
-  const closeMobile = useAppStore((state) => state.setMobileMenuOpen);
   const setAppearanceOpen = useAppStore(
     (state) => state.setAppearanceDialogOpen
   );
@@ -130,10 +129,6 @@ export default function WardogsNavigation() {
   useEffect(() => {
     if (currentId) setExpanded((value) => ({ ...value, [currentId]: true }));
   }, [currentId]);
-
-  useEffect(() => {
-    closeMobile(false);
-  }, [desktop, pathname, closeMobile]);
 
   const panel = (
     <Stack

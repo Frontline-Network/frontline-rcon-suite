@@ -115,7 +115,7 @@ export const ActionDialog = () => {
     add_blacklist_record: "mobileLive.ban",
     message_player: "actions.sendMessage.name",
   }[action?.safety?.command];
-  const aurora = compact && theme.frontline?.appearance?.preset === "wardogs";
+  const aurora = compact && theme.frontline?.wardogsLayout;
   const singleTarget = compact && recipients?.length === 1;
   const kickName =
     aurora &&

@@ -746,7 +746,7 @@ function CompactLogsList({
                     sx={{
                       minWidth: 0,
                       mb: mobileLive ? 0 : 0.35,
-                      ...(mobileLive && { mr: -1 }),
+                      ...(mobileLive && !stackedDetail && { mr: -1 }),
                     }}
                   >
                     <Stack

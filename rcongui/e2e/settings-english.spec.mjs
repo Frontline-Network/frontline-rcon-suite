@@ -154,10 +154,10 @@ for (const viewportName of ["desktop", "mobile"]) {
     for (const [index, label] of steps.entries()) {
       if (viewportName === "mobile") {
         await navigation
-          .getByRole("combobox", { name: "Current setup step" })
+          .getByRole("button", { name: /^Step/ })
           .click();
         await page
-          .getByRole("option", { name: `${index + 1}. ${label}`, exact: true })
+          .getByRole("button", { name: `${index + 1}. ${label}`, exact: true })
           .click();
       } else {
         await navigation

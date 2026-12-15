@@ -35,7 +35,7 @@ export default function getWardogsTheme(themeComponents) {
     typography,
     shape: { borderRadius: geometry.radius.control },
     shadows: ["none", "0 2px 8px rgba(0,0,0,0.12)", ...mui.shadows.slice(2)],
-    frontline: { geometry },
+    frontline: { geometry, wardogsLayout: true },
     components: {
       MuiCssBaseline: { styleOverrides: (theme) => legacySurfaces(theme) },
       MuiButtonBase: {

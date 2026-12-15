@@ -173,7 +173,7 @@ export default function PlayersRecords() {
 
 function PlayerResults({ data }) {
   const { t, i18n } = useTranslation();
-  const isWardogs = useTheme().frontline?.appearance?.preset === "wardogs";
+  const isWardogs = useTheme().frontline?.wardogsLayout;
   const {
     players: playersData,
     total_pages,

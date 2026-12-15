@@ -386,7 +386,7 @@ export default function OperationsMatrix({ settings, autokickSettings }) {
   const queryClient = useQueryClient();
   const theme = useTheme();
   const compact = useMediaQuery(theme.breakpoints.down("md"));
-  const phone = compact && theme.frontline?.appearance?.preset === "wardogs";
+  const phone = compact && theme.frontline?.wardogsLayout;
   const language = i18n.resolvedLanguage?.split("-")[0] || "de";
   const copy =
     language === "fr"

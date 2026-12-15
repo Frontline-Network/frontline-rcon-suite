@@ -189,10 +189,9 @@ for (const { path, modeLabel } of [
     await expect(shell.getByRole("group", { name: modeLabel })).toBeVisible();
     await expect(shell.getByTestId("config-mode-toggle")).toHaveCount(0);
     await expect(shell.getByTestId("config-json-editor")).toHaveCount(0);
-    await expect(shell.getByTestId("config-save-button")).toBeVisible();
-    await expect(
-      shell.getByRole("navigation", { name: "Konfigurationsbereiche" })
-    ).toBeVisible();
+    await expect(shell.getByText("Alle Änderungen gespeichert", { exact: true })).toBeVisible();
+    await shell.getByRole("button", { name: /^Bereich auswählen ·/ }).click();
+    await expect(page.getByRole("dialog", { name: "Bereich auswählen" })).toBeVisible();
     await expectNoHorizontalPageOverflow(page);
     expect(runtimeErrors).toEqual([]);
   });

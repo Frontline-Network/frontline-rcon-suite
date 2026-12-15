@@ -28,7 +28,7 @@ async function display(page) {
   await page.getByRole("button", { name: /^Anzeige anpassen$/i }).click();
   const dialog = page.getByRole("dialog", { name: "Live-Ansicht anpassen" });
   await expect(
-    dialog.getByRole("tab", { name: "Live-Protokoll", exact: true })
+    dialog.getByRole("tab", { name: page.viewportSize().width < 900 ? "Protokoll" : "Live-Protokoll", exact: true })
   ).toHaveAttribute("aria-selected", "true");
   await expect(
     dialog.getByRole("button", { name: /^Speichern$/i })
@@ -160,7 +160,10 @@ test("mobile filters and three display tabs fit and remain reachable", async ({
 }) => {
   await page.setViewportSize(VIEWPORTS.mobile);
   await openDemoPage(page, "/views/live", { query: fixture });
+  await page.getByRole("button", { name: "Filter und Live-Ansicht" }).click();
   await page.getByRole("tab", { name: "Protokoll", exact: true }).click();
+  const menu = page.getByRole("button", { name: "Ereignisse filtern" });
+  await menu.click();
   let dialog = await filters(page);
   const bounds = await dialog.boundingBox();
   expect(bounds.width).toBeLessThanOrEqual(VIEWPORTS.mobile.width);
@@ -169,9 +172,10 @@ test("mobile filters and three display tabs fit and remain reachable", async ({
     dialog.getByRole("button", { name: /^Übernehmen$/i })
   ).toBeInViewport();
   await dialog.getByRole("button", { name: /^Abbrechen$/i }).click();
+  await menu.click();
   dialog = await display(page);
   await expect(
-    dialog.getByRole("tab", { name: "Live-Protokoll", exact: true })
+    dialog.getByRole("tab", { name: page.viewportSize().width < 900 ? "Protokoll" : "Live-Protokoll", exact: true })
   ).toBeVisible();
   await expect(
     dialog.getByRole("button", { name: /^Speichern$/i })

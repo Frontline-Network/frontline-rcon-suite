@@ -23,9 +23,9 @@ async function openReportAdmin(page, language = "de", query = {}) {
     name: language === "de" ? "Einrichtungsfortschritt Discord Report Bot" : "Discord Report Bot setup progress",
   });
   const label = language === "de" ? "KI & Report-Admin" : "AI & report admin";
-  if (page.viewportSize().width < 600) {
-    await wizard.getByRole("combobox").click();
-    await page.getByRole("option", { name: `5. ${label}`, exact: true }).click();
+  if (page.viewportSize().width < 900) {
+    await wizard.getByRole("button").click();
+    await page.getByRole("button", { name: `5. ${label}`, exact: true }).click();
   } else {
     await wizard.getByRole("button", { name: label, exact: true }).click();
   }

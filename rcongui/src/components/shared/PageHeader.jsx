@@ -70,7 +70,7 @@ export default function PageHeader({
             letterSpacing: "0.045em",
             textTransform: "uppercase",
             lineHeight: 1,
-            ...(theme.frontline.appearance.preset === "wardogs" && {
+            ...(theme.frontline?.wardogsLayout && {
               ...theme.typography.h4,
             }),
           })}

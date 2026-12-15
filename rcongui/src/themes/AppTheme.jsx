@@ -3,6 +3,7 @@ import {
   ThemeProvider,
   createTheme,
   useColorScheme,
+  useTheme,
 } from "@mui/material/styles";
 import useMediaQuery from "@mui/material/useMediaQuery";
 import { useTranslation } from "react-i18next";
@@ -14,17 +15,20 @@ import {
 
 function AppearanceModeSync({ appearance }) {
   const { setMode } = useColorScheme();
+  const wardogsLayout = useTheme().frontline?.wardogsLayout;
 
   React.useEffect(() => {
     setMode(appearance.mode);
     document.documentElement.dataset.colorVision = appearance.colorVision;
     document.documentElement.dataset.themePreset = appearance.preset;
+    document.documentElement.dataset.themeLayout = wardogsLayout ? "wardogs" : "default";
     document.documentElement.dataset.wardogsStyle = appearance.wardogsStyle;
   }, [
     appearance.colorVision,
     appearance.mode,
     appearance.preset,
     appearance.wardogsStyle,
+    wardogsLayout,
     setMode,
   ]);
 
@@ -44,6 +48,11 @@ function AppTheme(props) {
   const systemDark = useMediaQuery("(prefers-color-scheme: dark)");
   const appearance = React.useMemo(() => normalizeAppearance(value), [value]);
 
+  // Both presets share the phone layout. Palette and saved preferences stay
+  // account-specific, even when a window crosses the desktop breakpoint.
+  const compact = useMediaQuery(useTheme().breakpoints.down("md"));
+  const wardogsLayout = compact || appearance.preset === "wardogs";
+
   React.useEffect(() => {
     let active = true;
     setLoadFailed(false);
@@ -55,7 +64,7 @@ function AppTheme(props) {
 
       const defaultTheme = await loadThemeWithRetry(
         async () => {
-          const module = await (appearance.preset === "wardogs"
+          const module = await (wardogsLayout
             ? import("./wardogs/getWardogsTheme")
             : import("./default/getDefaultTheme"));
           return module.default(themeComponents);
@@ -69,7 +78,7 @@ function AppTheme(props) {
             applyAppearanceToThemeOptions(
               defaultTheme,
               appearance,
-              appearance.preset === "wardogs" && !systemDark ? "light" : "dark"
+              wardogsLayout && !systemDark ? "light" : "dark"
             )
           )
         );
@@ -82,7 +91,7 @@ function AppTheme(props) {
     return () => {
       active = false;
     };
-  }, [appearance, disableCustomTheme, themeComponents, systemDark]);
+  }, [appearance, disableCustomTheme, themeComponents, systemDark, wardogsLayout]);
 
   if (disableCustomTheme) {
     return <React.Fragment>{children}</React.Fragment>;

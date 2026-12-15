@@ -313,7 +313,7 @@ test.describe("touch", () => {
     await button(page, "Kicken").tap();
     await button(page, "Gespeicherte Gründe").tap();
     await page.getByRole("button", { name: /Regelverstoß Wiederholter/ }).tap();
-    await button(page, "Vorlage übernehmen").tap();
+    await button(page, "Grund übernehmen").tap();
     await expect(page.locator('textarea[name="reason"]')).toHaveValue(
       "Wiederholter Verstoß gegen die Serverregeln."
     );

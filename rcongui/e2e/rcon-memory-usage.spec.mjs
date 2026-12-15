@@ -194,15 +194,19 @@ test("fresh RCON telemetry survives unavailable local CPU and backend metrics", 
 });
 
 test("memory dialog fits a narrow viewport", async ({ page }) => {
-  const memory = await openSystem(page);
-  await memory.click();
-  await expect(page.getByTestId("resource-telemetry-card")).toBeVisible();
   await page.setViewportSize(VIEWPORTS.mobile);
+  await openDemoPage(page, "/views/live");
+  await page.getByRole("button", { name: "Mehr", exact: true }).click();
+  const panel = page.getByTestId("wardogs-navigation-panel");
+  await panel.getByRole("button", { name: "System", exact: true })
+    .and(panel.locator('[role="button"]:not([aria-expanded])')).click();
+  await page.getByTestId("sidebar-rcon-memory").click();
+  await expect(page.getByTestId("resource-telemetry-card")).toBeVisible();
   await page
     .getByRole("button", { name: "Speicher aufschlüsseln", exact: true })
     .click();
   await expectNoHorizontalPageOverflow(page);
-  const dialog = await page.getByRole("dialog").boundingBox();
+  const dialog = await page.getByRole("dialog").filter({ has: page.getByTestId("resource-telemetry-card") }).boundingBox();
   expect(dialog.x).toBeGreaterThanOrEqual(0);
   expect(dialog.x + dialog.width).toBeLessThanOrEqual(VIEWPORTS.mobile.width);
 });

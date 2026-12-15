@@ -90,6 +90,7 @@ test("English mobile compact balance retains indices and actions without overflo
 }) => {
   await page.setViewportSize(VIEWPORTS.mobile);
   await openDemoPage(page, "/views/live", { language: "en" });
+  await page.getByRole("button", { name: "Filters and live view" }).click();
   const card = page.getByRole("region", { name: "Live balance assistant" });
   await card.getByRole("switch").click();
   await expect(card.getByRole("switch")).not.toBeChecked();

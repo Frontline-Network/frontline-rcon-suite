@@ -12,7 +12,7 @@ import { useTheme } from "@mui/material/styles";
 
 export default function Header() {
   const { t } = useTranslation();
-  const isWardogs = useTheme().frontline?.appearance?.preset === "wardogs";
+  const isWardogs = useTheme().frontline?.wardogsLayout;
   const openDrawer = useAppStore((state) => isWardogs ? state.wardogsDrawerOpen : state.openDrawer);
   const toggleDrawer = useAppStore((state) => isWardogs ? state.toggleWardogsDrawer : state.toggleDrawer);
   const isDesktop = useMediaQuery((theme) => theme.breakpoints.up("md"));

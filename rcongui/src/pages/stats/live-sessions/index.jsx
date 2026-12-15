@@ -131,7 +131,7 @@ export default function LiveSessionsPage() {
   const wideInspector = useMediaQuery("(min-width:1280px)");
   const theme = useTheme();
   const compact = useMediaQuery(theme.breakpoints.down("md"));
-  const phone = compact && theme.frontline?.appearance?.preset === "wardogs";
+  const phone = compact && theme.frontline?.wardogsLayout;
   const [showTable, setShowTable] = useState(false);
   const listMode = phone && !showTable;
   const [selecting, setSelecting] = useState(false);

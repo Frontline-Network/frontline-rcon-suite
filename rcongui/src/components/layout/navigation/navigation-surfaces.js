@@ -6,7 +6,7 @@ const tintStrength = (theme, darkValue, lightValue) =>
 export const getCommandRailSurface = (theme) => ({
   backgroundColor: theme.palette.background.default,
   backgroundImage:
-    theme.frontline?.appearance?.preset === "wardogs"
+    theme.frontline?.wardogsLayout
       ? "none"
       : `linear-gradient(180deg, ${alpha(
           theme.palette.primary.main,
@@ -16,7 +16,7 @@ export const getCommandRailSurface = (theme) => ({
           tintStrength(theme, 0.09, 0.055)
         )} 48%, transparent 100%)`,
   boxShadow:
-    theme.frontline?.appearance?.preset === "wardogs"
+    theme.frontline?.wardogsLayout
       ? `inset -1px 0 0 ${theme.palette.divider}`
       : `inset -1px 0 0 ${alpha(
           theme.palette.primary.main,
@@ -27,7 +27,7 @@ export const getCommandRailSurface = (theme) => ({
 export const getContextNavigationSurface = (theme) => ({
   backgroundColor: theme.palette.background.paper,
   backgroundImage:
-    theme.frontline?.appearance?.preset === "wardogs"
+    theme.frontline?.wardogsLayout
       ? "none"
       : `linear-gradient(180deg, ${alpha(
           theme.palette.primary.main,

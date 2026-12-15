@@ -72,9 +72,24 @@ for (const [viewportName, viewport] of [
     await expect(
       shell.getByRole("group", { name: noLeaderFormContract.de.mode })
     ).toBeVisible();
-    await expect(shell.getByRole("complementary").first()).toBeVisible();
+    if (viewport.width < 900) {
+      await shell.getByRole("button", { name: "Zusammenfassung", exact: true }).click();
+      await expect(page.getByRole("complementary", { name: "Regelübersicht" })).toBeVisible();
+      await page.getByRole("button", { name: "Fertig", exact: true }).click();
+    } else {
+      await expect(shell.getByRole("complementary").first()).toBeVisible();
+    }
 
     for (const [index, sectionId] of noLeaderSectionIds.entries()) {
+      if (viewport.width < 900) {
+        const picker = shell.getByRole("button", { name: /^Bereich auswählen ·/ });
+        await picker.click();
+        const section = noLeaderFormContract.de.sections[index];
+        await page.getByRole("dialog").getByRole("button", { name: new RegExp("^" + escapeRegExp(section)) }).click();
+        await expect(picker).toContainText(section);
+        await expect(shell.locator(`[data-section="${sectionId}"]`)).toBeVisible();
+        continue;
+      }
       await openSection(
         shell,
         noLeaderFormContract.de.sections[index],

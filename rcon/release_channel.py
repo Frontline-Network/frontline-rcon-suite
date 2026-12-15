@@ -53,14 +53,14 @@ def normalize_highlights(value):
             result.update(image=image, image_alt=translated(value.get("image_alt"), 180))
         action = value.get("action")
         if action is not None:
-            if not isinstance(action, dict) or action.get("id") not in ("appearance", "documentation", "overview"):
+            if not isinstance(action, dict) or action.get("id") not in ("appearance", "documentation", "overview", "install-guide"):
                 return None
             result["action"] = {"id": action["id"], "label": translated(action.get("label"), 60)}
         items = value.get("items", [])
         if not isinstance(items, list) or len(items) > 2:
             return None
         for item in items:
-            if not isinstance(item, dict) or item.get("icon") not in ("shortcuts", "book", "palette", "overview"):
+            if not isinstance(item, dict) or item.get("icon") not in ("shortcuts", "book", "palette", "overview", "android", "ios"):
                 return None
             result["items"].append({
                 "icon": item["icon"], "title": translated(item.get("title"), 100),

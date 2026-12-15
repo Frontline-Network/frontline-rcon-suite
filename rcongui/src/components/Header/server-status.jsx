@@ -249,6 +249,7 @@ const ServerStatus = ({
         >
           <Box
             component="span"
+            role="img"
             aria-label={t(`connectionStates.${gameDataState}`)}
             sx={{
               width: 11,
