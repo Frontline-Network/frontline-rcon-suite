@@ -1,3 +1,5 @@
+import PhoneTask from "@/components/shared/PhoneTask";
+import DnsOutlined from "@mui/icons-material/DnsOutlined";
 import PhoneTemplatePicker from "@/components/shared/PhoneTemplatePicker";
 import MobileDisclosure from "@/components/shared/MobileDisclosure";
 import PhoneRules from "./PhoneRules";
@@ -392,7 +394,7 @@ const Autosettings = () => {
           direction={phone ? "row" : "column"}
           sx={{
             ...(phone && {
-              "& > *": { flex: 1, minWidth: 0 },
+              "& > .MuiButton-root": { flex: 1, minWidth: 0 },
               "& .MuiButton-root": { px: 1 },
             }),
             bottom: "var(--mobile-action-offset, 0px)",
@@ -412,19 +414,29 @@ const Autosettings = () => {
               ? t("common.processing")
               : t("settings.autosettings.apply")}
           </Button>
-          <ConfirmButton
+          <PhoneTask
+            compact
+            title={t("settings.autosettings.applyAllServers")}
+            icon={<DnsOutlined />}
             disabled={submitting}
-            onConfirm={handleApplyClick(INTENT.APPLY_ALL)}
-            title={t("settings.autosettings.applyAllTitle")}
-            description={t("settings.autosettings.applyAllDescription")}
-            buttonText={t("settings.autosettings.applyAllServers")}
-            buttonProps={{
-              color: "secondary",
-              variant: "outlined",
-              fullWidth: true,
-              sx: { minHeight: 44 },
-            }}
-          />
+          >
+            <Typography>
+              {t("settings.autosettings.applyAllDescription")}
+            </Typography>{" "}
+            <ConfirmButton
+              disabled={submitting}
+              onConfirm={handleApplyClick(INTENT.APPLY_ALL)}
+              title={t("settings.autosettings.applyAllTitle")}
+              description={t("settings.autosettings.applyAllDescription")}
+              buttonText={t("settings.autosettings.applyAllServers")}
+              buttonProps={{
+                color: "secondary",
+                variant: "outlined",
+                fullWidth: true,
+                sx: { minHeight: 44 },
+              }}
+            />
+          </PhoneTask>
         </Stack>
       ) : null}
     </Stack>

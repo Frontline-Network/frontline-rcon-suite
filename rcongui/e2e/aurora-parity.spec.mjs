@@ -85,6 +85,8 @@ test.describe("RCON on touch screens", () => {
       const main = await openDemoPage(page, path);
       const all = main.getByRole("checkbox", { name: label, exact: true });
       const player = main.getByRole("checkbox", { name: /FLN_Raven/ });
+      await expect(all).toBeHidden();
+      await button(main, "Auswählen").tap();
       await all.tap();
       await expect(player).toBeChecked();
       await expectNoHorizontalPageOverflow(page);

@@ -6,6 +6,11 @@ import { operatorMessagesEn } from "./operator-messages.js";
 
 const en = {
   mobileLive: {
+    eventNames: { CONNECTED:"Connected", DISCONNECTED:"Disconnected", CHAT:"Chat", KILL:"Kill", "TEAM KILL":"Teamkill", "MATCH START":"Round start", "MATCH ENDED":"Round end", MESSAGE:"Message", TEAMSWITCH:"Team change", "ADMIN KICKED":"Player kicked", "ADMIN BANNED":"Player banned" },
+    webhookUnchecked: "No checks recorded for saved destinations yet.",
+    chatAdd: "Add command",
+    helpAdd: "Add help command",
+    mapOrder: "Tap a map to move it with the arrows or drag its handle.",
     searchOrAdd: "Search or add",
     addValue: "Add “{{value}}”",
     openCases: "{{count}} open",

@@ -86,13 +86,17 @@ test("simulation action stays reachable on a short screen", async ({
   await expectNoHorizontalPageOverflow(page);
 });
 
-test("single chat command reveals its settings inline", async ({ page }) => {
+test("single chat command reveals its settings in a sheet", async ({
+  page,
+}) => {
   const main = await openDemoPage(page, "/settings/integrations/chat-commands");
   const command = button(main, /!rules/).first();
   await expect(command).toHaveAttribute("aria-expanded", "false");
   await command.tap();
-  await expect(command).toHaveAttribute("aria-expanded", "true");
-  await expect(main.locator('input[value="!rules"]').first()).toBeVisible();
+  await expect(dialog(page)).toBeVisible();
+  await expect(
+    dialog(page).locator('input[value="!rules"]').first()
+  ).toBeVisible();
   await expectNoHorizontalPageOverflow(page);
 });
 
@@ -230,7 +234,8 @@ test("weighting labels stay above the field and clear of helper text", async ({
 }) => {
   await page.setViewportSize({ width: 320, height: 710 });
   const main = await openDemoPage(page, "/settings/others/end-match-stats");
-  const field = main.getByLabel("Verteidigungsfaktor", { exact: true });
+  await button(main, /^Angezeigte Statistiken/).tap();
+  const field = dialog(page).getByLabel("Verteidigungsfaktor", { exact: true });
   await field.scrollIntoViewIfNeeded();
   const gap = await field.evaluate(
     (input) =>

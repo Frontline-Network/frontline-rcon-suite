@@ -48,8 +48,8 @@ export default function MobileBottomNavigation({
   const location = useLocation();
   const navigate = useNavigate();
   const value = useMemo(
-    () => getMobileNavigationValue(location.pathname),
-    [location.pathname]
+    () => getMobileNavigationValue(location.pathname, aurora),
+    [location.pathname, aurora]
   );
 
   return (

@@ -486,6 +486,7 @@ export function mobileSurfaces(theme) {
           minHeight: 44,
         },
         "& .MuiSwitch-root": { flexShrink: 0 },
+        "& .MuiSwitch-switchBase .MuiSwitch-input": { width: "100%", left: 0 },
         "& .MuiTableCell-root": { overflowWrap: "normal" },
         "& pre": { overflowX: "auto", maxWidth: "100%" },
         "& .MuiAlert-message, & .MuiFormControl-root, & .MuiFormControlLabel-label, & .MuiInputBase-root":

@@ -293,6 +293,7 @@ function MapObjectivesPage() {
       {mobile && (
         <ToggleButtonGroup
           value={mobileView}
+          data-phone-tabs={phone || undefined}
           exclusive
           fullWidth
           onChange={(_, next) => next && setMobileView(next)}
@@ -309,6 +310,7 @@ function MapObjectivesPage() {
           <ToggleButton value="selection">
             <FormatListNumberedIcon fontSize="small" sx={{ mr: 0.75 }} />
             {t("maps.objectivesWorkbench.selectionTab")}
+            {phone && ` · ${selectedCount}/5`}
           </ToggleButton>
         </ToggleButtonGroup>
       )}

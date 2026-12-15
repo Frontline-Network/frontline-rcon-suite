@@ -496,6 +496,17 @@ export default function IntegrationsHub({
                             >
                               {t(module.purposeKey)}
                             </Typography>
+                            {phone && status !== "available" && (
+                              <Typography
+                                variant="caption"
+                                sx={{
+                                  display: "block",
+                                  color: statusColor[status],
+                                }}
+                              >
+                                {t(`settings.integrations.status.${status}`)}
+                              </Typography>
+                            )}
                           </Box>
                         </Stack>
                         <Typography
@@ -511,15 +522,19 @@ export default function IntegrationsHub({
                           alignItems="center"
                           sx={{ justifySelf: { xs: "end", md: "start" } }}
                         >
-                          <StatusIcon
-                            titleAccess={t(
-                              `settings.integrations.status.${status}`
-                            )}
-                            sx={{
-                              fontSize: phone ? 22 : 18,
-                              color: statusColor[status],
-                            }}
-                          />
+                          {phone ? (
+                            <ChevronRightIcon />
+                          ) : (
+                            <StatusIcon
+                              titleAccess={t(
+                                `settings.integrations.status.${status}`
+                              )}
+                              sx={{
+                                fontSize: phone ? 22 : 18,
+                                color: statusColor[status],
+                              }}
+                            />
+                          )}
                           <Typography
                             sx={{ display: phone ? "none" : undefined }}
                             variant="body2"

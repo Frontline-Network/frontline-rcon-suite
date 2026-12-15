@@ -166,6 +166,8 @@ test("live statistics on a narrow phone allow selection and player inspection", 
   await page.setViewportSize({ width: 320, height: 670 });
   const main = await openDemoPage(page, "/stats/live-game");
   const checkbox = main.getByRole("checkbox", { name: /FLN_Raven/ });
+  await expect(checkbox).toBeHidden();
+  await button(main, "Auswählen").tap();
   await checkbox.tap();
   await expect(checkbox).toBeChecked();
   await button(main, /FLN_Raven/)
@@ -360,7 +362,7 @@ test("server name preview restores the saved value", async ({ page }) => {
   ).toBeVisible();
   await button(main, "Namen wiederherstellen").tap();
   await expect(name).toHaveValue(saved);
-  await expect(button(main, "Namen wiederherstellen")).toBeDisabled();
+  await expect(button(main, "Namen wiederherstellen")).toBeHidden();
 });
 
 test("the word filter tests the local draft without adding the sample", async ({
@@ -368,14 +370,15 @@ test("the word filter tests the local draft without adding the sample", async ({
 }) => {
   const main = await openDemoPage(page, "/settings/profanity-filter");
   await button(main, "Filter testen").tap();
-  const sample = main.getByRole("textbox", { name: "Filter testen" });
+  const testSheet = page.getByRole("dialog", { name: "Filter testen" });
+  const sample = testSheet.getByRole("textbox", { name: "Filter testen" });
   await sample.fill("Das ist SPAM-demo.");
   await expect(
-    main.getByRole("status").filter({ hasText: "spam-demo" })
+    testSheet.getByRole("status").filter({ hasText: "spam-demo" })
   ).toBeVisible();
   await sample.fill("abc");
   await expect(
-    main.getByText("Keine Ergebnisse", { exact: true })
+    testSheet.getByText("Keine Ergebnisse", { exact: true })
   ).toBeVisible();
 });
 
@@ -402,14 +405,14 @@ test("log type filters preserve the draft and other selections", async ({
   const search = main.getByRole("searchbox", { name: /Ereignistypen/ });
   await search.fill("connected");
   const connected = main.getByRole("checkbox", {
-    name: "CONNECTED",
+    name: "Beitritt",
     exact: true,
   });
   await connected.tap();
   await search.fill("");
   await expect(connected).toBeChecked();
   await expect(
-    main.getByRole("checkbox", { name: "CHAT", exact: true })
+    main.getByRole("checkbox", { name: "Chat", exact: true })
   ).toBeChecked();
   await connected.tap();
   await expect(connected).not.toBeChecked();
@@ -492,12 +495,19 @@ test("mobile campaigns switch editor without resetting an unsaved draft", async 
   page,
 }) => {
   const main = await openDemoPage(page, "/settings/broadcast-message");
-  const name = main.getByRole("textbox", { name: "Kampagnenname" });
-  await name.fill("Testentwurf");
   const list = button(main, /^Kampagnenliste/);
+  const edit = button(main, "Aktionen");
+  const actions = page.getByRole("dialog", { name: "Aktionen" });
+  const name = actions.getByRole("textbox", { name: "Kampagnenname" });
+  await edit.tap();
+  await name.fill("Testentwurf");
+  await button(actions, "Fertig").tap();
   await choose(page, list, /^Discord-Community/);
+  await edit.tap();
   await expect(name).toHaveValue("Discord-Community");
+  await button(actions, "Fertig").tap();
   await choose(page, list, /^Testentwurf/);
+  await edit.tap();
   await expect(name).toHaveValue("Testentwurf");
 });
 

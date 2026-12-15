@@ -1,3 +1,8 @@
+import { PhoneRow } from "@/components/shared/PhoneControls";
+import MobileSheet from "@/components/shared/MobileSheet";
+
+import PhoneTask from "@/components/shared/PhoneTask";
+import EditOutlined from "@mui/icons-material/EditOutlined";
 import { EventTypeList, ScoreboardPreview } from "./PhoneIntegrationFields";
 import useAuroraPhone from "@/hooks/useAuroraPhone";
 import MobileDisclosure from "@/components/shared/MobileDisclosure";
@@ -166,6 +171,7 @@ function PrimitiveField({
           )}
         </Box>
         <Switch
+          sx={{ mr: 0.5 }}
           checked={Boolean(value)}
           disabled={disabled}
           onChange={(_, checked) => onChange(checked)}
@@ -530,6 +536,9 @@ function ConfigField({
   value,
 }) {
   const phone = useAuroraPhone();
+  const [editingIndex, setEditingIndex] = useState(null);
+  const commandList =
+    phone && ["command_words", "describe_words"].includes(fieldKey);
   const { t, i18n } = useTranslation();
   const workbenchCopy = getIntegrationWorkbenchCopy(i18n.resolvedLanguage);
   const schema = resolveSchema(rootSchema, inputSchema);
@@ -580,14 +589,19 @@ function ConfigField({
               <Box
                 data-theme-surface="panel"
                 data-phone-entry={
-                  phone ? (group ? "group" : "scalar") : undefined
+                  phone
+                    ? group || commandList
+                      ? "group"
+                      : "scalar"
+                    : undefined
                 }
                 key={`${fieldKey}-${index}`}
                 sx={{
                   display: "grid",
-                  gridTemplateColumns: logTargets
-                    ? "minmax(0,1fr)"
-                    : "minmax(0, 1fr) auto",
+                  gridTemplateColumns:
+                    logTargets || commandList
+                      ? "minmax(0,1fr)"
+                      : "minmax(0, 1fr) auto",
                   gap: 1,
                   alignItems: "start",
                   border: "1px solid",
@@ -672,35 +686,71 @@ function ConfigField({
                     }}
                   />
                 )}
-                <IconButton
-                  size="small"
-                  disabled={disabled}
-                  aria-label={t("settings.integrations.form.removeEntry", {
-                    number: index + 1,
-                  })}
-                  onClick={() =>
-                    onChange(
-                      items.filter((_, itemIndex) => itemIndex !== index)
-                    )
-                  }
-                >
-                  <DeleteOutlineIcon fontSize="small" />
-                </IconButton>
+                {logTargets || commandList ? (
+                  <Button
+                    color="error"
+                    disabled={disabled}
+                    startIcon={<DeleteOutlineIcon />}
+                    onClick={() => {
+                      setEditingIndex(null);
+                      onChange(items.filter((_, i) => i !== index));
+                    }}
+                  >
+                    {t("settings.integrations.form.removeEntry", {
+                      number: index + 1,
+                    })}{" "}
+                    · {label}
+                  </Button>
+                ) : (
+                  <IconButton
+                    size="small"
+                    disabled={disabled}
+                    aria-label={t("settings.integrations.form.removeEntry", {
+                      number: index + 1,
+                    })}
+                    onClick={() =>
+                      onChange(
+                        items.filter((_, itemIndex) => itemIndex !== index)
+                      )
+                    }
+                  >
+                    <DeleteOutlineIcon fontSize="small" />
+                  </IconButton>
+                )}
               </Box>
             );
-            if (!group || fieldKey !== "command_words") return entry;
-            const words = Array.isArray(item?.words)
-              ? item.words.filter(Boolean).join(" · ")
-              : "";
-            return (
-              <MobileDisclosure
-                key={index}
-                label={words || label}
-                defaultExpanded={!words}
-              >
-                {entry}
-              </MobileDisclosure>
-            );
+            if (commandList) {
+              const words = Array.isArray(item?.words)
+                ? item.words.filter(Boolean).join(" · ")
+                : typeof item === "string"
+                ? item
+                : "";
+              const close = () => setEditingIndex(null);
+              return (
+                <Box key={index}>
+                  <PhoneRow
+                    title={words || label + " · " + (index + 1)}
+                    detail={item?.description}
+                    aria-haspopup="dialog"
+                    aria-expanded={editingIndex === index}
+                    onClick={() => setEditingIndex(index)}
+                  />
+                  <MobileSheet
+                    open={editingIndex === index}
+                    onClose={close}
+                    title={label + " · " + (index + 1)}
+                    footer={
+                      <Button variant="contained" fullWidth onClick={close}>
+                        {t("mobileLive.done")}
+                      </Button>
+                    }
+                  >
+                    {entry}
+                  </MobileSheet>
+                </Box>
+              );
+            }
+            return entry;
           })}
           {items.length === 0 && (
             <Box
@@ -722,12 +772,19 @@ function ConfigField({
             variant="outlined"
             startIcon={<AddIcon />}
             disabled={disabled}
-            onClick={() =>
-              onChange([...items, defaultForSchema(rootSchema, itemSchema)])
-            }
+            onClick={() => {
+              if (commandList) setEditingIndex(items.length);
+              onChange([...items, defaultForSchema(rootSchema, itemSchema)]);
+            }}
             sx={{ alignSelf: phone ? "stretch" : "flex-start" }}
           >
-            {t("settings.integrations.form.addEntry")}
+            {t(
+              phone && fieldKey === "command_words"
+                ? "mobileLive.chatAdd"
+                : phone && fieldKey === "describe_words"
+                ? "mobileLive.helpAdd"
+                : "settings.integrations.form.addEntry"
+            )}
           </Button>
         </Stack>
       </Box>
@@ -977,6 +1034,7 @@ export default function IntegrationConfigEditor({
           )}
           <IntegrationSection
             phone={phone}
+            data={data}
             command={command}
             id={section.id}
             title={t(
@@ -1023,7 +1081,26 @@ export default function IntegrationConfigEditor({
   );
 }
 
-function IntegrationSection({ phone, command, id, title, count, children }) {
+function IntegrationSection({
+  phone,
+  data,
+  command,
+  id,
+  title,
+  count,
+  children,
+}) {
+  if (phone && command === "server_name_change_config" && id === "connection")
+    return (
+      <PhoneTask
+        title={title}
+        detail={[data?.ip, data?.port].filter(Boolean).join(":") || "—"}
+        icon={<EditOutlined fontSize="small" />}
+      >
+        {children}
+      </PhoneTask>
+    );
+  if (phone && ["commands", "operation"].includes(id)) return children;
   // A configured destination should not crowd out switches for events or commands.
   if (phone && command === "log_line_webhook_config" && id === "destinations")
     return children;

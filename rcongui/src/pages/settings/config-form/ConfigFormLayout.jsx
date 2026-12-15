@@ -26,7 +26,7 @@ export default function ConfigFormLayout({
 }) {
   const phone = useAuroraPhone();
   const { t } = useTranslation();
-  const hasNavigation = sections.length > 0;
+  const hasNavigation = sections.length > 0 && (!phone || sections.length > 1);
   const hasSummary = Boolean(summary);
   return (
     <Box
@@ -42,55 +42,67 @@ export default function ConfigFormLayout({
     >
       <Stack spacing={1.5} sx={{ mb: 1 }}>
         {!embedded && (phone ? (
-          <MobileHeading
-            title={title}
-            subtitle={description}
-            badge={
-              status && <Chip label={status} color={statusColor} size="small" />
-            }
-          />
-        ) :
-          <Box>
-            {eyebrow && (
-              <Typography
-                variant="overline"
-                color="primary.main"
-                sx={{ display: "block", mb: 0.35 }}
-              >
-                {eyebrow}
-              </Typography>
-            )}
-            <Stack
-              direction="row"
-              spacing={1.25}
-              alignItems="center"
-              useFlexGap
-              flexWrap="wrap"
-            >
-              <Typography component="h1" variant="h4" fontWeight={800}>
-                {title}
-              </Typography>
-              {status && (
-                <Chip
-                  label={status}
-                  color={statusColor}
-                  size="small"
-                  sx={{ borderRadius: 0.75, fontWeight: 800 }}
-                />
+            <MobileHeading
+              title={title}
+              subtitle={description}
+              badge={
+                status && (
+                  <Chip label={status} color={statusColor} size="small" />
+                )
+              }
+            />
+          ) : (
+            <Box>
+              {eyebrow && (
+                <Typography
+                  variant="overline"
+                  color="primary.main"
+                  sx={{ display: "block", mb: 0.35 }}
+                >
+                  {eyebrow}
+                </Typography>
               )}
-            </Stack>
-            {description && (
-              <Typography
-                variant="body2"
-                color="text.secondary"
-                sx={{ mt: 0.75, maxWidth: 820 }}
+              <Stack
+                direction="row"
+                spacing={1.25}
+                alignItems="center"
+                useFlexGap
+                flexWrap="wrap"
               >
-                {description}
-              </Typography>
-            )}
+                <Typography component="h1" variant="h4" fontWeight={800}>
+                  {title}
+                </Typography>
+                {status && (
+                  <Chip
+                    label={status}
+                    color={statusColor}
+                    size="small"
+                    sx={{ borderRadius: 0.75, fontWeight: 800 }}
+                  />
+                )}
+              </Stack>
+              {description && (
+                <Typography
+                  variant="body2"
+                  color="text.secondary"
+                  sx={{ mt: 0.75, maxWidth: 820 }}
+                >
+                  {description}
+                </Typography>
+              )}
+            </Box>
+          ))}
+        {headerActions && (
+          <Box
+            sx={
+              phone
+                ? { pb: 1, "& .MuiToggleButtonGroup-root": { width: "100%" } }
+                : undefined
+            }
+          >
+            {headerActions}
           </Box>
         )}
-        {headerActions && <Box>{headerActions}</Box>}
       </Stack>
 
       <Box

@@ -1,3 +1,4 @@
+import useAuroraPhone from "@/hooks/useAuroraPhone";
 import { useMemo, useState } from "react";
 import {
   Alert,
@@ -70,6 +71,7 @@ export default function NameKickRulesField({
   onChange,
 }) {
   const { t } = useTranslation();
+  const phone = useAuroraPhone();
   const [customPattern, setCustomPattern] = useState("");
   const [testName, setTestName] = useState("");
   const patterns = Array.isArray(value) ? value : [];
@@ -100,14 +102,32 @@ export default function NameKickRulesField({
   };
 
   return (
-    <Stack spacing={3} data-testid="name-kick-rules-editor">
+    <Stack spacing={phone ? 1 : 3} data-testid="name-kick-rules-editor">
       <Alert severity="info">
         <Typography variant="body2" fontWeight={850}>
           {t("settings.configForms.nameKicks.rulesEditor.noticeTitle")}
         </Typography>
-        <Typography variant="body2">
-          {t("settings.configForms.nameKicks.rulesEditor.noticeBody")}
-        </Typography>
+        {phone ? (
+          <details>
+            <summary
+              style={{
+                minHeight: 44,
+                display: "flex",
+                alignItems: "center",
+                cursor: "pointer",
+              }}
+            >
+              {t("common.information")} ＋
+            </summary>
+            <Typography variant="body2">
+              {t("settings.configForms.nameKicks.rulesEditor.noticeBody")}
+            </Typography>
+          </details>
+        ) : (
+          <Typography variant="body2">
+            {t("settings.configForms.nameKicks.rulesEditor.noticeBody")}
+          </Typography>
+        )}
       </Alert>
 
       <Box>
@@ -130,7 +150,8 @@ export default function NameKickRulesField({
           {NAME_KICK_PRESETS.map((preset) => {
             const active = patterns.includes(preset.pattern);
             return (
-              <Box data-theme-surface="panel"
+              <Box
+                data-theme-surface="panel"
                 key={preset.id}
                 sx={{
                   p: 1.5,
@@ -326,7 +347,8 @@ export default function NameKickRulesField({
         </Stack>
       </Box>
 
-      <Box data-theme-surface="panel"
+      <Box
+        data-theme-surface="panel"
         sx={{
           p: 1.5,
           border: "1px solid",

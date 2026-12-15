@@ -160,7 +160,19 @@ const BlacklistRecords = () => {
     <Stack
       direction={phone ? "row" : { xs: "column", sm: "row" }}
       gap={1}
-      sx={phone ? { "& > button, & > a": { flex: 1, px: 1 } } : undefined}
+      sx={
+        phone
+          ? {
+              width: "100%",
+              "& > button": {
+                width: "100%",
+                bgcolor: "primary.main",
+                color: "primary.contrastText",
+                minHeight: 50,
+              },
+            }
+          : undefined
+      }
     >
       <BlacklistRecordCreateButton
         blacklists={blacklists}
@@ -171,16 +183,18 @@ const BlacklistRecords = () => {
           <span>{t("records.blacklists.createRecordShort")}</span>
         </Stack>
       </BlacklistRecordCreateButton>
-      <Button
-        component={Link}
-        to="manage"
-        variant="outlined"
-        color="inherit"
-        startIcon={<ListAltIcon />}
-        sx={{ borderRadius: 0, minHeight: 42 }}
-      >
-        {t("records.blacklists.manageLists")}
-      </Button>
+      {!phone && (
+        <Button
+          component={Link}
+          to="manage"
+          variant="outlined"
+          color="inherit"
+          startIcon={<ListAltIcon />}
+          sx={{ borderRadius: 0, minHeight: 42 }}
+        >
+          {t("records.blacklists.manageLists")}
+        </Button>
+      )}
     </Stack>
   );
 
@@ -191,6 +205,18 @@ const BlacklistRecords = () => {
         title={t("records.blacklists.title")}
         subtitle={t("records.blacklists.subtitle")}
         actions={phone ? null : headerActions}
+        mobileAction={
+          phone && (
+            <Button
+              component={Link}
+              to="manage"
+              aria-label={t("records.blacklists.manageLists")}
+              sx={{ minWidth: 46, minHeight: 46 }}
+            >
+              <ListAltIcon />
+            </Button>
+          )
+        }
       />
 
       <Box

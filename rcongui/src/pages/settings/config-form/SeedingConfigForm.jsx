@@ -1,3 +1,4 @@
+import PhoneTask from "@/components/shared/PhoneTask";
 import MobileSectionPicker from "@/components/shared/MobileSectionPicker";
 import useAuroraPhone from "@/hooks/useAuroraPhone";
 import { useEffect, useMemo, useState } from "react";
@@ -67,11 +68,13 @@ const isNestedRule = (value) =>
 function SectionHeader({ section }) {
   const { t } = useTranslation();
   const phone = useAuroraPhone();
-  if (phone) return (
-    <Typography variant="body2" color="text.secondary">
-      {t(`${ROOT}.sections.${section}.description`)}
-    </Typography>
-  );
+  if (phone && section === "operation") return null;
+  if (phone)
+    return (
+      <Typography variant="body2" color="text.secondary">
+        {t(`${ROOT}.sections.${section}.description`)}
+      </Typography>
+    );
   return (
     <Stack direction="row" spacing={1.25} alignItems="flex-start">
       <Box data-theme-surface="control"
@@ -1274,9 +1277,11 @@ function OperationSection({ data, disabled, patch }) {
         max={100}
         unit={t(`${ROOT}.players`)}
       />
-      <Alert severity="info" icon={<InfoOutlinedIcon />}>
-        {t(`${ROOT}.operation.note`)}
-      </Alert>
+      <PhoneTask button title={t("common.information")}>
+        <Alert severity="info" icon={<InfoOutlinedIcon />}>
+          {t(`${ROOT}.operation.note`)}
+        </Alert>
+      </PhoneTask>
     </Stack>
   );
 }

@@ -10,7 +10,12 @@ import { useTranslation } from "react-i18next";
 import PlayerInitials from "@/components/shared/PlayerInitials";
 import { getPlayerKdr, getRoleLabel, getTeamLabel } from "./live-session-utils";
 
-export default function MobileSessions({ table, loading, onInspect }) {
+export default function MobileSessions({
+  table,
+  loading,
+  onInspect,
+  selecting,
+}) {
   const { t } = useTranslation();
   const rows = table.getRowModel().rows;
   const sort = table.getState().sorting[0]?.id || "time";
@@ -38,14 +43,16 @@ export default function MobileSessions({ table, loading, onInspect }) {
               bgcolor: row.getIsSelected() ? "action.selected" : undefined,
             }}
           >
-            <Checkbox
-              checked={row.getIsSelected()}
-              onChange={row.getToggleSelectedHandler()}
-              inputProps={{
-                "aria-label": t("common.selectPlayer", { name: player.name }),
-              }}
-              sx={{ width: 44, height: 44 }}
-            />
+            {selecting && (
+              <Checkbox
+                checked={row.getIsSelected()}
+                onChange={row.getToggleSelectedHandler()}
+                inputProps={{
+                  "aria-label": t("common.selectPlayer", { name: player.name }),
+                }}
+                sx={{ width: 44, height: 44 }}
+              />
+            )}
             <ButtonBase
               onClick={() => onInspect(player)}
               aria-haspopup="dialog"
@@ -56,6 +63,7 @@ export default function MobileSessions({ table, loading, onInspect }) {
                 textAlign: "left",
                 py: 1,
                 pr: 1,
+                pl: selecting ? 0 : 1,
               }}
             >
               <PlayerInitials player={player} />

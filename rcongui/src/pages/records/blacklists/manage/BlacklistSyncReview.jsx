@@ -24,6 +24,7 @@ export default function BlacklistSyncReview() {
   const canInspect = !!has("can_view_blacklists");
   const canReview = !!has("can_change_blacklists");
   const [journal, setJournal] = useState({ total: 0, results: [] });
+  const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const load = useCallback(async () => {
@@ -32,6 +33,7 @@ export default function BlacklistSyncReview() {
       const data = await response.json();
       if (data.failed || data.error || !data.result) throw new Error();
       setJournal(data.result);
+      setLoaded(true);
       setError("");
     } catch {
       setError(t("blacklistSyncReview.loadError"));
@@ -65,7 +67,11 @@ export default function BlacklistSyncReview() {
           gap={1}
         >
           <Typography variant="subtitle1" fontWeight={700}>
-            {t("blacklistSyncReview.title")}
+            {phone && !error && !journal.results.length
+              ? loaded
+                ? t("blacklistSyncReview.empty")
+                : t("common.loading")
+              : t("blacklistSyncReview.title")}
           </Typography>
           {phone ? (
             <IconButton
@@ -82,9 +88,17 @@ export default function BlacklistSyncReview() {
             </Button>
           )}
         </Stack>
-        <Typography variant="body2" color="text.secondary">{t("blacklistSyncReview.help")}</Typography>
+        {(!phone || !!journal.results.length) && (
+          <Typography variant="body2" color="text.secondary">
+            {t("blacklistSyncReview.help")}
+          </Typography>
+        )}
         {error && <Alert severity="error">{error}</Alert>}
-        {!error && journal.results.length === 0 && <Typography variant="body2">{t("blacklistSyncReview.empty")}</Typography>}
+        {!phone && !error && journal.results.length === 0 && (
+          <Typography variant="body2">
+            {t("blacklistSyncReview.empty")}
+          </Typography>
+        )}
         {journal.results.map((row) => (
           <Box key={row.id}>
             <Divider sx={{ mb: 1 }} />

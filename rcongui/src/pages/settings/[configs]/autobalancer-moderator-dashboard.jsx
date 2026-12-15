@@ -1567,7 +1567,7 @@ const AutobalancerModeratorDashboard = ({
         />
       </Tabs>
 
-      {section === "settings" && (
+      {!phone && section === "settings" && (
         <Alert severity="info" sx={{ mt: 2 }}>
           {i18n.t("settingsPanels.autobalancer.settingsOpened")}
         </Alert>
@@ -1635,7 +1635,9 @@ const AutobalancerModeratorDashboard = ({
             </CardContent>
           </Card>
 
-          <OperationsTimeline steps={timelineSteps} />
+          <OperationsTimeline
+            steps={phone ? timelineSteps.slice(1) : timelineSteps}
+          />
 
           <Box
             sx={{

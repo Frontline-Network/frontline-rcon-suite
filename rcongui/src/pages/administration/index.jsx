@@ -1,3 +1,4 @@
+import phoneStyles from "./administration-phone.css?inline";
 import useAuroraPhone from "@/hooks/useAuroraPhone";
 import MobileSectionPicker from "@/components/shared/MobileSectionPicker";
 import { useEffect, useRef, useState } from "react";
@@ -162,6 +163,28 @@ export default function Administration() {
   }, [ready]);
 
   const phone = useAuroraPhone();
+
+  // The embedded Django page owns its markup. Apply the phone layout only
+  // inside this same-origin frame and remove it when the breakpoint changes.
+  useEffect(() => {
+    const iframe = frame.current;
+    if (!phone || !iframe) return;
+    let style;
+    function applyLayout() {
+      const doc = iframe.contentDocument;
+      if (!doc?.head || !adminPath(doc.location.pathname)) return;
+      style?.remove();
+      style = doc.createElement("style");
+      style.textContent = phoneStyles;
+      doc.head.appendChild(style);
+    }
+    applyLayout();
+    iframe.addEventListener("load", applyLayout);
+    return () => {
+      iframe.removeEventListener("load", applyLayout);
+      style?.remove();
+    };
+  }, [phone]);
   const items = [
     { url: "/admin/", title: copy("Übersicht", "Overview", "Vue d’ensemble") },
     ...links,

@@ -1,3 +1,5 @@
+import MobileSheet from "@/components/shared/MobileSheet";
+import { PhoneRow } from "@/components/shared/PhoneControls";
 import MobileHeading from "@/components/shared/MobileHeading";
 import { PhoneSegments } from "@/components/shared/PhoneControls";
 import PhoneRewardJournal from "./PhoneRewardJournal";
@@ -447,6 +449,7 @@ export default function VipRewards() {
   const canInspect = has("can_view_vip_ids");
   const [section, setSection] = useState("rules");
   const [selectedRule, setSelectedRule] = useState("weekly_support");
+  const [phoneRule,setPhoneRule]=useState(null);
   const [config, setConfig] = useState(null);
   const [saved, setSaved] = useState(null);
   const [status, setStatus] = useState(null);
@@ -903,9 +906,7 @@ export default function VipRewards() {
                   pr: { md: 2 },
                 }}
               >
-                {phone ? <MobileSectionPicker field label={tr("Belohnungsregel")} value={selectedRule}
-                  options={Object.entries(ruleLabels).map(([key,title])=>({value:key,label:title,description:isRuleEnabled(config,key)?tr("Aktiv"):tr("Aus")}))}
-                  onSelect={setSelectedRule}/> : <TextField
+{phone ? <Stack>{Object.entries(ruleLabels).map(([key,title])=><PhoneRow key={key} title={title} end={<Typography color={isRuleEnabled(config,key)?"primary.main":"text.secondary"} variant="body2">{tr(isRuleEnabled(config,key)?"Aktiv":"Aus")}</Typography>} aria-haspopup="dialog" onClick={()=>{setSelectedRule(key);setPhoneRule(key)}}/>)}</Stack> : <TextField
                   select
                   fullWidth
                   size="small"
@@ -983,7 +984,7 @@ export default function VipRewards() {
                   })}
                 </List>
               </Box>
-              <Box
+<RuleEditor phone={phone} title={ruleLabels[phoneRule]} open={Boolean(phoneRule)} onClose={()=>setPhoneRule(null)}>              <Box
                 sx={{
                   minWidth: 0,
                   "& > .MuiCard-root": {
@@ -1010,9 +1011,10 @@ export default function VipRewards() {
                           alignItems={{ xs: "flex-start", sm: "center" }}
                           sx={{ mb: 1 }}
                         >
-                          <Typography variant="h5">{title}</Typography>
+                          {!phone && <Typography variant="h5">{title}</Typography>}
                           <FormControlLabel
-                            sx={{ m: 0, flexShrink: 0 }}
+                            labelPlacement={phone ? "start" : "end"}
+                            sx={{ m: 0, flexShrink: 0, ...(phone && { width: "100%", justifyContent: "space-between", pr: 1.5 }) }}
                             label={
                               config[key].enabled ? tr("Aktiv") : tr("Aus")
                             }
@@ -1510,7 +1512,7 @@ export default function VipRewards() {
                       </CardContent>
                     </Card>
                   ))}
-              </Box>
+              </Box></RuleEditor>
             </Box>
           )}
           {section !== "journal" && (!phone || changed || busy) && (
@@ -1841,4 +1843,10 @@ export default function VipRewards() {
       )}
     </Stack>
   );
+}
+
+function RuleEditor({phone,title,open,onClose,children}){
+  const {t}=useTranslation();
+  if(!phone)return children;
+  return <MobileSheet open={open} title={title} onClose={onClose} footer={<Button fullWidth onClick={onClose} variant="contained">{t("mobileLive.done")}</Button>}>{children}</MobileSheet>
 }

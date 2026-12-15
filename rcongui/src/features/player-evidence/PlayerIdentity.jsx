@@ -76,6 +76,9 @@ export default function PlayerIdentity({ profile }) {
     ...(phone && {
       '&& .MuiCardHeader-title, & h3.MuiTypography-root': { fontSize: 18 },
       '&& .MuiCardHeader-subheader': { fontSize: 14 },
+"&& .MuiListItem-root .MuiStack-root:has(button)":{width:"100%",justifyContent:"space-between"},
+"&& .MuiListItem-root button, && dd button":{minHeight:44,minWidth:44},
+"&& .MuiListItem-root > :last-child":{justifySelf:"stretch"},
       '&& .MuiListItem-root, && .MuiListItem-root > .MuiBox-root, && .MuiListItem-root .MuiStack-root': { fontSize: 15 },
       '&& .MuiListItem-root': { py: 0.75, minHeight:44, borderBottom: '1px solid', borderColor:'divider' },
     }),
@@ -97,7 +100,7 @@ export default function PlayerIdentity({ profile }) {
           <Box component="dd" sx={{ m: 0, minWidth: 0, overflowWrap: 'anywhere' }}>
             {profile.player_id ? <CopyableText text={profile.player_id} size="1rem"
               label={<Box component="span" sx={{ minWidth: 0, flex: '1 1 auto', overflowWrap: 'anywhere' }}>{profile.player_id}</Box>}
-              sx={{ minWidth: 0, maxWidth: '100%', width: 'fit-content', overflowWrap: 'anywhere' }} /> : copy("Nicht aufgezeichnet")}
+              sx={{ minWidth: 0, maxWidth: '100%', width: phone?'100%':'fit-content',justifyContent:phone?'space-between':undefined, overflowWrap: 'anywhere' }} /> : copy("Nicht aufgezeichnet")}
           </Box>
         </Box>
         <Divider />

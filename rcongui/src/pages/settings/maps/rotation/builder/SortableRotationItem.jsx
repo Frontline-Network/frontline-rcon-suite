@@ -1,7 +1,7 @@
 import PhoneMapImage from "../../PhoneMapImage";
 import { useState } from "react";
 import { ButtonBase } from "@mui/material";
-import { ExpandMore } from "@mui/icons-material";
+import MoreVertIcon from "@mui/icons-material/MoreVert";
 import useAuroraPhone from "@/hooks/useAuroraPhone";
 import { phonePanel } from "@/components/shared/PhoneControls";
 import {
@@ -179,9 +179,11 @@ function SortableRotationItem({
               </Box>
             )}
           </Box>
-          <ExpandMore
-            fontSize="small"
-            sx={{ transform: expanded ? "rotate(180deg)" : "none" }}
+          <MoreVertIcon
+            sx={{
+              color: expanded ? "primary.main" : "text.secondary",
+              mx: 0.5,
+            }}
           />
         </ButtonBase>
       ) : (
@@ -242,7 +244,13 @@ function SortableRotationItem({
           sx={{
             px: 0.5,
             ...(phone && {
-              justifyContent: "space-around",
+              justifyContent: "space-between",
+              "& .MuiIconButton-root": {
+                minWidth: 52,
+                minHeight: 46,
+                borderRadius: 2,
+                bgcolor: "action.hover",
+              },
               borderTop: "1px solid",
               pt: 0.75,
             }),
@@ -261,6 +269,7 @@ function SortableRotationItem({
                 })}
               >
                 <ArrowUpwardIcon fontSize="small" />
+                {phone && <Box sx={{ fontSize: 13, ml: 0.5 }}>−1</Box>}
               </IconButton>
             </span>
           </Tooltip>
@@ -275,6 +284,7 @@ function SortableRotationItem({
                 })}
               >
                 <ArrowDownwardIcon fontSize="small" />
+                {phone && <Box sx={{ fontSize: 13, ml: 0.5 }}>+1</Box>}
               </IconButton>
             </span>
           </Tooltip>

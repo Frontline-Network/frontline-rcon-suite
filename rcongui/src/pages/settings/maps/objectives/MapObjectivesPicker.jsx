@@ -1,3 +1,4 @@
+import useAuroraPhone from "@/hooks/useAuroraPhone";
 import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircleOutline";
 import {
   alpha,
@@ -101,6 +102,7 @@ export function MapObjectivesPicker({
   disabled = false,
 }) {
   const { t } = useTranslation();
+  const phone = useAuroraPhone();
 
   return (
     <InteractiveContainer data-testid="objective-tactical-map">
@@ -151,7 +153,8 @@ export function MapObjectivesPicker({
                 aria-pressed={state === null ? undefined : state}
               >
                 {state === true && (
-                  <Box data-theme-surface="panel"
+                  <Box
+                    data-theme-surface="panel"
                     aria-hidden="true"
                     sx={{
                       display: "flex",
@@ -159,21 +162,45 @@ export function MapObjectivesPicker({
                       gap: 0.5,
                       px: 0.75,
                       py: 0.35,
-                      bgcolor: "background.paper",
+                      ...(phone
+                        ? {
+                            bgcolor: "primary.main",
+                            color: "primary.contrastText",
+                            minHeight: 34,
+                            minWidth: 34,
+                            justifyContent: "center",
+                            borderRadius: "50%",
+                            p: 0,
+                          }
+                        : { bgcolor: "background.paper" }),
                       border: "1px solid",
                       borderColor: "primary.main",
                     }}
                   >
-                    <CheckCircleOutlineIcon sx={{ fontSize: 16 }} />
+                    {!phone && <CheckCircleOutlineIcon sx={{ fontSize: 16 }} />}
                     <Typography
                       component="span"
-                      variant="caption"
+                      variant={phone ? "body1" : "caption"}
                       fontWeight={850}
                     >
                       {objectiveNumber}
                     </Typography>
                   </Box>
                 )}
+                {phone &&
+                  state === false &&
+                  !isButtonDisabled(state, index, map, objectives) && (
+                    <Box
+                      aria-hidden="true"
+                      sx={{
+                        borderRadius: "50%",
+                        width: "64%",
+                        aspectRatio: "1",
+                        bgcolor: "rgba(0,0,0,.4)",
+                        border: "2px solid white",
+                      }}
+                    />
+                  )}
               </ControlButton>
             );
           })

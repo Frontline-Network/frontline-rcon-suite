@@ -1,3 +1,4 @@
+import PhoneTask from "@/components/shared/PhoneTask";
 import { PhoneSegments } from "@/components/shared/PhoneControls";
 import MobileSectionPicker from "@/components/shared/MobileSectionPicker";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -131,6 +132,7 @@ export default function LiveSessionsPage() {
   const phone = compact && theme.frontline?.appearance?.preset === "wardogs";
   const [showTable, setShowTable] = useState(false);
   const listMode = phone && !showTable;
+  const [selecting, setSelecting] = useState(false);
   const { data, isLoading, isFetching, error, dataUpdatedAt } = teamsLiveQuery({
     refetchInterval: 15 * 1000,
   });
@@ -328,30 +330,62 @@ export default function LiveSessionsPage() {
             borderColor: "divider",
           }}
         >
-          <DebouncedSearchInput
-            placeholder={t("stats.liveSessions.searchPlayer")}
-            initialValue={globalFilter}
-            onChange={setGlobalFilter}
-            sx={{ width: "100%", maxWidth: "none" }}
-          />
+          <Box
+            sx={
+              phone
+                ? {
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 0.75,
+                    "& > :first-child": { minWidth: 0, flex: 1 },
+                  }
+                : undefined
+            }
+          >
+            {" "}
+            <DebouncedSearchInput
+              placeholder={t("stats.liveSessions.searchPlayer")}
+              initialValue={globalFilter}
+              onChange={setGlobalFilter}
+              sx={{ width: "100%", maxWidth: "none" }}
+            />
+            {phone && (
+              <PhoneTask
+                compact
+                active={activeFilter !== "all" || sorting[0]?.id !== "time"}
+                icon={<FilterListIcon />}
+                title={t("mobileLive.filters")}
+              >
+                <PhoneSegments
+                  label={t("stats.liveSessions.sorting")}
+                  options={[
+                    { value: "time", label: t("mobileLive.timeLabel") },
+                    { value: "kdr", label: t("stats.liveSessions.kdrShort") },
+                    {
+                      value: "kills",
+                      label: t("stats.liveSessions.sortKills").split(" ")[0],
+                    },
+                    { value: "name", label: t("mobileLive.names") },
+                  ]}
+                  value={sorting[0]?.id}
+                  onChange={(id) => setSorting([{ id, desc: id !== "name" }])}
+                />
+                <MobileSectionPicker
+                  sx={{ flex: 1, minWidth: 0 }}
+                  label={t("mobileLive.filters")}
+                  value={activeFilter}
+                  onSelect={setActiveFilter}
+                  options={filterOptions.map(([value, label, count]) => ({
+                    value,
+                    label: label + " · " + count,
+                  }))}
+                />
+              </PhoneTask>
+            )}
+          </Box>
         </Box>
 
-        {phone ? (
-          <PhoneSegments
-            label={t("stats.liveSessions.sorting")}
-            options={[
-              { value: "time", label: t("mobileLive.timeLabel") },
-              { value: "kdr", label: t("stats.liveSessions.kdrShort") },
-              {
-                value: "kills",
-                label: t("stats.liveSessions.sortKills").split(" ")[0],
-              },
-              { value: "name", label: t("mobileLive.names") },
-            ]}
-            value={sorting[0]?.id}
-            onChange={(id) => setSorting([{ id, desc: id !== "name" }])}
-          />
-        ) : (
+        {!phone && (
           <Stack
             direction="row"
             alignItems="center"
@@ -478,34 +512,43 @@ export default function LiveSessionsPage() {
         )}
       </Box>
       {phone ? (
-        <Stack direction="row" gap={1} alignItems="stretch">
-          {listMode && (
-            <Checkbox
-              checked={table.getIsAllPageRowsSelected()}
-              indeterminate={table.getIsSomePageRowsSelected()}
-              disabled={isLoading || !table.getRowModel().rows.length}
-              onChange={table.getToggleAllPageRowsSelectedHandler()}
-              inputProps={{ "aria-label": t("common.selectAll") }}
-              sx={{ width: 44, minHeight: 44 }}
-            />
+        <Stack
+          direction="row"
+          alignItems="center"
+          justifyContent="space-between"
+        >
+          {listMode && selecting && (
+            <>
+              {" "}
+              <Checkbox
+                checked={table.getIsAllPageRowsSelected()}
+                indeterminate={table.getIsSomePageRowsSelected()}
+                disabled={isLoading || !table.getRowModel().rows.length}
+                onChange={table.getToggleAllPageRowsSelectedHandler()}
+                inputProps={{ "aria-label": t("common.selectAll") }}
+                sx={{ width: 44, minHeight: 44 }}
+              />
+              <Box sx={{ flex: 1, fontSize: 14 }}>{t("common.selectAll")}</Box>
+            </>
           )}
-          <MobileSectionPicker
-            sx={{ flex: 1, minWidth: 0 }}
-            label={t("mobileLive.filters")}
-            value={activeFilter}
-            onSelect={setActiveFilter}
-            options={filterOptions.map(([value, label, count]) => ({
-              value,
-              label: label + " · " + count,
-            }))}
-          />
-          <Button
-            onClick={() => setShowTable(!showTable)}
-            variant="outlined"
-            sx={{ px: 2 }}
-          >
-            {t(listMode ? "mobileLive.table" : "records.players.listView")}
-          </Button>
+          {!selecting && (
+            <Button
+              onClick={() => setShowTable(!showTable)}
+              sx={{ textTransform: "none" }}
+            >
+              {t(listMode ? "mobileLive.table" : "records.players.listView")}
+            </Button>
+          )}
+          {listMode && (
+            <Button
+              onClick={() => {
+                if (selecting) table.resetRowSelection();
+                setSelecting(!selecting);
+              }}
+            >
+              {t(selecting ? "mobileLive.done" : "mobileLive.choose")}
+            </Button>
+          )}
         </Stack>
       ) : (
         <Stack
@@ -558,6 +601,7 @@ export default function LiveSessionsPage() {
         >
           {listMode ? (
             <MobileSessions
+              selecting={selecting}
               table={table}
               loading={isLoading}
               onInspect={handlePlayerSelect}
@@ -585,91 +629,93 @@ export default function LiveSessionsPage() {
             />
           )}
 
-          <Stack
-            data-theme-surface="control"
-            direction={{ xs: "column", sm: "row" }}
-            alignItems={{ xs: "stretch", sm: "center" }}
-            justifyContent="space-between"
-            gap={1}
-            sx={{
-              minHeight: 48,
-              px: 1.25,
-              py: 0.75,
-              border: "1px solid",
-              borderTop: 0,
-              borderColor: "divider",
-              bgcolor: "background.paper",
-            }}
-          >
-            <Typography variant="caption" color="text.secondary">
-              {t("stats.liveSessions.range", {
-                from: rangeStart,
-                to: rangeEnd,
-                total: filteredRows.length,
-              })}
-            </Typography>
+          {(!listMode || table.getPageCount() > 1) && (
             <Stack
-              direction="row"
-              alignItems="center"
-              justifyContent="flex-end"
-              flexWrap="wrap"
-              gap={0.5}
+              data-theme-surface="control"
+              direction={{ xs: "column", sm: "row" }}
+              alignItems={{ xs: "stretch", sm: "center" }}
+              justifyContent="space-between"
+              gap={1}
+              sx={{
+                minHeight: 48,
+                px: 1.25,
+                py: 0.75,
+                border: "1px solid",
+                borderTop: 0,
+                borderColor: "divider",
+                bgcolor: "background.paper",
+              }}
             >
-              <IconButton
-                aria-label={t("common.pagination.previous")}
-                onClick={() => table.previousPage()}
-                disabled={!table.getCanPreviousPage()}
-                size="small"
-                sx={{
-                  borderRadius: 0,
-                  border: "1px solid",
-                  borderColor: "divider",
-                }}
-              >
-                <KeyboardArrowLeftIcon fontSize="small" />
-              </IconButton>
-              <Typography
-                variant="caption"
-                sx={{ minWidth: 62, textAlign: "center" }}
-              >
-                {t("common.pagination.page", {
-                  current: pageIndex + 1,
-                  total: Math.max(1, table.getPageCount()),
+              <Typography variant="caption" color="text.secondary">
+                {t("stats.liveSessions.range", {
+                  from: rangeStart,
+                  to: rangeEnd,
+                  total: filteredRows.length,
                 })}
               </Typography>
-              <IconButton
-                aria-label={t("common.pagination.next")}
-                onClick={() => table.nextPage()}
-                disabled={!table.getCanNextPage()}
-                size="small"
-                sx={{
-                  borderRadius: 0,
-                  border: "1px solid",
-                  borderColor: "divider",
-                }}
+              <Stack
+                direction="row"
+                alignItems="center"
+                justifyContent="flex-end"
+                flexWrap="wrap"
+                gap={0.5}
               >
-                <KeyboardArrowRightIcon fontSize="small" />
-              </IconButton>
-              <FormControl size="small">
-                <Select
-                  value={pageSize}
-                  onChange={(event) =>
-                    table.setPageSize(Number(event.target.value))
-                  }
-                  inputProps={{
-                    "aria-label": t("common.pagination.pageSize"),
+                <IconButton
+                  aria-label={t("common.pagination.previous")}
+                  onClick={() => table.previousPage()}
+                  disabled={!table.getCanPreviousPage()}
+                  size="small"
+                  sx={{
+                    borderRadius: 0,
+                    border: "1px solid",
+                    borderColor: "divider",
                   }}
-                  sx={{ borderRadius: 0 }}
                 >
-                  {[16, 25, 50, 100].map((size) => (
-                    <MenuItem key={size} value={size}>
-                      {t("common.pagination.show", { count: size })}
-                    </MenuItem>
-                  ))}
-                </Select>
-              </FormControl>
+                  <KeyboardArrowLeftIcon fontSize="small" />
+                </IconButton>
+                <Typography
+                  variant="caption"
+                  sx={{ minWidth: 62, textAlign: "center" }}
+                >
+                  {t("common.pagination.page", {
+                    current: pageIndex + 1,
+                    total: Math.max(1, table.getPageCount()),
+                  })}
+                </Typography>
+                <IconButton
+                  aria-label={t("common.pagination.next")}
+                  onClick={() => table.nextPage()}
+                  disabled={!table.getCanNextPage()}
+                  size="small"
+                  sx={{
+                    borderRadius: 0,
+                    border: "1px solid",
+                    borderColor: "divider",
+                  }}
+                >
+                  <KeyboardArrowRightIcon fontSize="small" />
+                </IconButton>
+                <FormControl size="small">
+                  <Select
+                    value={pageSize}
+                    onChange={(event) =>
+                      table.setPageSize(Number(event.target.value))
+                    }
+                    inputProps={{
+                      "aria-label": t("common.pagination.pageSize"),
+                    }}
+                    sx={{ borderRadius: 0 }}
+                  >
+                    {[16, 25, 50, 100].map((size) => (
+                      <MenuItem key={size} value={size}>
+                        {t("common.pagination.show", { count: size })}
+                      </MenuItem>
+                    ))}
+                  </Select>
+                </FormControl>
+              </Stack>
             </Stack>
-          </Stack>
+          )}
         </Box>
 
         {wideInspector && (

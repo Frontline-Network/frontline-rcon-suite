@@ -1,3 +1,5 @@
+import MobileSheet from "@/components/shared/MobileSheet";
+import { TextField } from "@mui/material";
 import PlayerInitials from "@/components/shared/PlayerInitials";
 import {phonePanel} from "@/components/shared/PhoneControls";
 import useAuroraPhone from "@/hooks/useAuroraPhone";
@@ -20,6 +22,12 @@ export default function SessionEventReview() {
   const canInspect = !!has("can_view_player_profile");
   const canResolve = canInspect && !!has("can_run_raw_commands");
   const [journal, setJournal] = useState(null);
+  const [approval, setApproval] = useState(null);
+  const [note, setNote] = useState("");
+  const formatLegacy = (value) =>
+    phone && value && /^\d{4}-\d\d-\d\dT/.test(value)
+      ? value.replace("T", " · ")
+      : value;
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const load = useCallback(async () => {
@@ -35,10 +43,22 @@ export default function SessionEventReview() {
   }, [t]);
   useEffect(() => { if (canInspect) load(); }, [canInspect, load]);
 
-  async function resolve(row, decision, sessionId) {
-    const confirmKey = { link: "confirmLink", create: "confirmCreate", discard: "confirmDiscard" }[decision];
-    if (!window.confirm(t(`sessionEventReview.${confirmKey}`))) return;
-    const reason = window.prompt(t("sessionEventReview.reasonPrompt"));
+  async function resolve(row, decision, sessionId, message) {
+    const confirmKey = {
+      link: "confirmLink",
+      create: "confirmCreate",
+      discard: "confirmDiscard",
+    }[decision];
+    if (phone && !message) {
+      setError("");
+      setNote("");
+      setApproval({ row, decision, sessionId, confirmKey });
+      return;
+    }
+    if (!message && !window.confirm(t(`sessionEventReview.${confirmKey}`)))
+      return;
+    const reason =
+      message || window.prompt(t("sessionEventReview.reasonPrompt"));
     if (!reason?.trim()) return;
     setBusy(true);
     try {
@@ -49,6 +69,7 @@ export default function SessionEventReview() {
       });
       const data = await response.json();
       if (data.failed || data.error || data.result !== true) throw new Error();
+      setApproval(null);
       await load();
     } catch {
       setError(t("sessionEventReview.saveError"));
@@ -64,6 +85,50 @@ export default function SessionEventReview() {
       data-testid="session-event-review"
       sx={{ p: phone ? 0 : 2 }}
     >
+      {approval && (
+        <MobileSheet
+          open
+          onClose={() => {
+            if (!busy) setApproval(null);
+          }}
+          title={t(`sessionEventReview.${approval.decision}`, {
+            id: approval.sessionId,
+          })}
+        >
+          <Stack gap={2} p={1}>
+            <Typography fontWeight={700}>
+              {approval.row.player_name || approval.row.player_id}
+            </Typography>
+            <Typography>
+              {t(`sessionEventReview.${approval.confirmKey}`)}
+            </Typography>
+            <TextField
+              multiline
+              minRows={2}
+              required
+              label={t("sessionEventReview.reasonPrompt")}
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+            />
+            {error && <Alert severity="error">{error}</Alert>}
+            <Button
+              disabled={busy || !note.trim()}
+              color={approval.decision === "discard" ? "error" : "primary"}
+              variant="contained"
+              onClick={() =>
+                resolve(
+                  approval.row,
+                  approval.decision,
+                  approval.sessionId,
+                  note
+                )
+              }
+            >
+              {t("common.confirm")}
+            </Button>
+          </Stack>
+        </MobileSheet>
+      )}{" "}
       <Stack spacing={1.5}>
         {phone ? (
           <MobileHeading
@@ -123,15 +188,53 @@ export default function SessionEventReview() {
               {row.kind === "unidentified" && <Alert severity="warning">{t("sessionEventReview.unidentified")} {row.raw}</Alert>}
               {row.kind === "connect" && !row.identity_exists && <Alert severity="warning">{t("sessionEventReview.missingIdentity")}</Alert>}
               {row.legacy_candidates?.map((candidate) => (
-                <Stack key={candidate.id} direction={{ xs: "column", sm: "row" }} alignItems={{ sm: "center" }} gap={1}>
-                  <Typography variant="body2">{t("sessionEventReview.legacy")}: {candidate.start} – {candidate.end || t("sessionEventReview.noEnd")}</Typography>
-                  {canResolve && <Button variant="outlined" size="small" disabled={busy} onClick={() => resolve(row, "link", candidate.id)}>{t("sessionEventReview.link", { id: candidate.id })}</Button>}
+                <Stack
+                  key={candidate.id}
+                  direction={{ xs: "column", sm: "row" }}
+                  alignItems={{ sm: "center" }}
+                  gap={1}
+                >
+                  <Typography variant="body2">
+                    {t("sessionEventReview.legacy")}:{" "}
+                    {formatLegacy(candidate.start)} –{" "}
+                    {formatLegacy(candidate.end) ||
+                      t("sessionEventReview.noEnd")}
+                  </Typography>
+                  {canResolve && (
+                    <Button
+                      variant={phone ? "contained" : "outlined"}
+                      size="small"
+                      disabled={busy}
+                      onClick={() => resolve(row, "link", candidate.id)}
+                    >
+                      {t("sessionEventReview.link", { id: candidate.id })}
+                    </Button>
+                  )}
                 </Stack>
               ))}
-              {canResolve && <Stack direction={{ xs: "column", sm: "row" }} gap={1}>
-                {row.kind === "connect" && row.identity_exists && <Button variant="outlined" size="small" disabled={busy} onClick={() => resolve(row, "create")}>{t("sessionEventReview.create")}</Button>}
-                <Button variant="outlined" size="small" disabled={busy} onClick={() => resolve(row, "discard")}>{t("sessionEventReview.discard")}</Button>
-              </Stack>}
+              {canResolve && (
+                <Stack direction={{ xs: "column", sm: "row" }} gap={1}>
+                  {row.kind === "connect" && row.identity_exists && (
+                    <Button
+                      variant="outlined"
+                      size="small"
+                      disabled={busy}
+                      onClick={() => resolve(row, "create")}
+                    >
+                      {t("sessionEventReview.create")}
+                    </Button>
+                  )}
+                  <Button
+                    variant={phone ? "text" : "outlined"}
+                    color={phone ? "error" : "primary"}
+                    size="small"
+                    disabled={busy}
+                    onClick={() => resolve(row, "discard")}
+                  >
+                    {t("sessionEventReview.discard")}
+                  </Button>
+                </Stack>
+              )}
             </Stack>
           </Box>
         ))}

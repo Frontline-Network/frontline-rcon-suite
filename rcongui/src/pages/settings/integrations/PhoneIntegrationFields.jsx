@@ -1,3 +1,4 @@
+import { logEventLabel } from "@/utils/log-event-label";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Box, Checkbox, Stack, TextField, Typography } from "@mui/material";
@@ -9,9 +10,15 @@ import { phonePanel } from "@/components/shared/PhoneControls";
 export function EventTypeList({ label, options, items, onChange, disabled }) {
   const { t } = useTranslation();
   const [query, setQuery] = useState("");
+  const eventName = (option) =>
+    t("mobileLive.eventNames." + option, {
+      defaultValue: logEventLabel(option, t),
+    });
   // Keep old server values visible and removable if the schema has changed.
   const choices = [...new Set([...options, ...items])].filter((option) =>
-    option.toLowerCase().includes(query.trim().toLowerCase())
+    [option, eventName(option)].some((text) =>
+      text.toLowerCase().includes(query.trim().toLowerCase())
+    )
   );
   return (
     <Box
@@ -70,7 +77,7 @@ export function EventTypeList({ label, options, items, onChange, disabled }) {
               )
             }
           />
-          {option}
+          {eventName(option)}
         </Stack>
       ))}
       {!choices.length && (

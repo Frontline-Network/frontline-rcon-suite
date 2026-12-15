@@ -1,3 +1,6 @@
+import PhoneTask from "@/components/shared/PhoneTask";
+import { Tune } from "@mui/icons-material";
+
 import MobileSectionPicker from "@/components/shared/MobileSectionPicker";
 import MobileSheet from "@/components/shared/MobileSheet";
 import PhoneSearch from "@/components/shared/PhoneSearch";
@@ -259,6 +262,7 @@ export default function ConsoleAdminsPage() {
   const [removedIds, setRemovedIds] = useState(new Set());
   const phone = useAuroraPhone();
   const [checked, setChecked] = useState(new Set());
+  const [selecting, setSelecting] = useState(false);
   const [searched, setSearched] = useState("");
   const [roleFilter, setRoleFilter] = useState("all");
   const [newAdmin, setNewAdmin] = useState(initialAdmin);
@@ -392,6 +396,7 @@ export default function ConsoleAdminsPage() {
       return next;
     });
     setNewAdmin(initialAdmin);
+    if (phone) setAddPanelOpen(false);
   };
 
   const handleRoleChange = (playerId, role) => {
@@ -742,6 +747,8 @@ export default function ConsoleAdminsPage() {
     );
   };
 
+  const [inspect, setInspect] = useState(null);
+  const inspected = phone && admins.find((item) => item.player_id === inspect);
   const changing =
     phone && editingRoleId
       ? filteredAdmins.find((item) => item.player_id === editingRoleId)
@@ -755,6 +762,63 @@ export default function ConsoleAdminsPage() {
 
   return (
     <Box sx={{ width: "100%", minWidth: 0 }}>
+      {inspected && !changing && (
+        <MobileSheet
+          open
+          onClose={() => setInspect(null)}
+          title={inspected.name}
+        >
+          <Stack gap={1.5} sx={{ p: 1 }}>
+            <Typography sx={{ overflowWrap: "anywhere" }}>
+              {inspected.player_id}
+            </Typography>
+            <Stack direction="row" gap={1}>
+              {renderRole(inspected)}
+              {renderChangeStatus(inspected)}
+            </Stack>
+            <PhoneRow
+              icon={<PersonOutlineIcon />}
+              title={t("settings.consoleAdmins.openProfile", {
+                name: inspected.name,
+              })}
+              onClick={() => {
+                setInspect(null);
+                openWithId(inspected.player_id);
+              }}
+            />
+            {!removedIds.has(inspected.player_id) && (
+              <PhoneRow
+                icon={<EditOutlinedIcon />}
+                title={t("settings.consoleAdmins.editRole", {
+                  name: inspected.name,
+                })}
+                onClick={() => setEditingRoleId(inspected.player_id)}
+              />
+            )}
+            <Button
+              startIcon={
+                removedIds.has(inspected.player_id) ? (
+                  <ReplayIcon />
+                ) : (
+                  <DeleteOutlineIcon />
+                )
+              }
+              color={removedIds.has(inspected.player_id) ? "warning" : "error"}
+              onClick={() => {
+                handleToggleRemoval(inspected.player_id);
+                setInspect(null);
+              }}
+            >
+              {t(
+                removedIds.has(inspected.player_id)
+                  ? "settings.consoleAdmins.undoRemoval"
+                  : "settings.consoleAdmins.removeAdmin",
+                { name: inspected.name }
+              )}
+            </Button>
+          </Stack>
+        </MobileSheet>
+      )}
       {changing && (
         <MobileSheet
           open
@@ -850,100 +914,112 @@ export default function ConsoleAdminsPage() {
           >
             {t("settings.consoleAdmins.addTitle")}
           </Button>
-          <Collapse in={!isMobile || addPanelOpen} timeout="auto">
-            <Stack spacing={2} sx={{ p: 1.5 }}>
-              <Box>
-                <Typography variant="overline" color="text.secondary">
-                  {t("settings.consoleAdmins.stepSearch")}
-                </Typography>
-                <PlayerAutocompletion
-                  player={newAdmin}
-                  setPlayer={setNewAdmin}
-                />
-                <FormHelperText>
-                  {t("settings.consoleAdmins.searchHelp")}
-                </FormHelperText>
-              </Box>
+          <PhoneAddAdmin
+            phone={phone}
+            open={addPanelOpen}
+            close={() => setAddPanelOpen(false)}
+            title={t("settings.consoleAdmins.addTitle")}
+          >
+            {" "}
+            <Collapse in={phone || !isMobile || addPanelOpen} timeout="auto">
+              <Stack spacing={2} sx={{ p: 1.5 }}>
+                <Box>
+                  <Typography variant="overline" color="text.secondary">
+                    {t("settings.consoleAdmins.stepSearch")}
+                  </Typography>
+                  <PlayerAutocompletion
+                    player={newAdmin}
+                    setPlayer={setNewAdmin}
+                  />
+                  <FormHelperText>
+                    {t("settings.consoleAdmins.searchHelp")}
+                  </FormHelperText>
+                </Box>
 
-              <Box>
-                <Typography variant="overline" color="text.secondary">
-                  {t("settings.consoleAdmins.stepId")}
-                </Typography>
-                <TextField
-                  fullWidth
-                  autoComplete="off"
-                  value={newAdmin.player_id}
-                  onChange={(event) =>
-                    setNewAdmin((previous) => ({
-                      ...previous,
-                      player_id: event.target.value,
-                    }))
-                  }
-                  label={t("settings.consoleAdmins.steamId")}
-                />
-                <FormHelperText>
-                  {t("settings.consoleAdmins.idHelp")}
-                </FormHelperText>
-              </Box>
+                <Box>
+                  <Typography variant="overline" color="text.secondary">
+                    {t("settings.consoleAdmins.stepId")}
+                  </Typography>
+                  <TextField
+                    fullWidth
+                    autoComplete="off"
+                    value={newAdmin.player_id}
+                    onChange={(event) =>
+                      setNewAdmin((previous) => ({
+                        ...previous,
+                        player_id: event.target.value,
+                      }))
+                    }
+                    label={t("settings.consoleAdmins.steamId")}
+                  />
+                  <FormHelperText>
+                    {t("settings.consoleAdmins.idHelp")}
+                  </FormHelperText>
+                </Box>
 
-              <Box>
-                <Typography variant="overline" color="text.secondary">
-                  {t("settings.consoleAdmins.stepRole")}
-                </Typography>
-                <Stack spacing={0.75}>
-                  {adminGroups.map((role) => {
-                    const selected = normalizeRole(newAdmin.role) === role;
-                    return (
-                      <Button
-                        key={role}
-                        variant="outlined"
-                        color={getRoleColor(role)}
-                        onClick={() =>
-                          setNewAdmin((previous) => ({ ...previous, role }))
-                        }
-                        aria-pressed={selected}
-                        startIcon={<RoleIcon role={role} />}
-                        sx={{
-                          minHeight: 52,
-                          justifyContent: "flex-start",
-                          textAlign: "left",
-                          bgcolor: selected
-                            ? (currentTheme) =>
-                                alpha(
-                                  currentTheme.palette[getRoleColor(role)].main,
-                                  0.1
-                                )
-                            : "transparent",
-                        }}
-                      >
-                        <Box>
-                          <Typography variant="body2" fontWeight={800}>
-                            {roleLabel(role)}
-                          </Typography>
-                          <Typography variant="caption" color="text.secondary">
-                            {roleDescription(role)}
-                          </Typography>
-                        </Box>
-                      </Button>
-                    );
-                  })}
-                </Stack>
-                <FormHelperText>
-                  {t("settings.consoleAdmins.roleHelp")}
-                </FormHelperText>
-              </Box>
+                <Box>
+                  <Typography variant="overline" color="text.secondary">
+                    {t("settings.consoleAdmins.stepRole")}
+                  </Typography>
+                  <Stack spacing={0.75}>
+                    {adminGroups.map((role) => {
+                      const selected = normalizeRole(newAdmin.role) === role;
+                      return (
+                        <Button
+                          key={role}
+                          variant="outlined"
+                          color={getRoleColor(role)}
+                          onClick={() =>
+                            setNewAdmin((previous) => ({ ...previous, role }))
+                          }
+                          aria-pressed={selected}
+                          startIcon={<RoleIcon role={role} />}
+                          sx={{
+                            minHeight: 52,
+                            justifyContent: "flex-start",
+                            textAlign: "left",
+                            bgcolor: selected
+                              ? (currentTheme) =>
+                                  alpha(
+                                    currentTheme.palette[getRoleColor(role)]
+                                      .main,
+                                    0.1
+                                  )
+                              : "transparent",
+                          }}
+                        >
+                          <Box>
+                            <Typography variant="body2" fontWeight={800}>
+                              {roleLabel(role)}
+                            </Typography>
+                            <Typography
+                              variant="caption"
+                              color="text.secondary"
+                            >
+                              {roleDescription(role)}
+                            </Typography>
+                          </Box>
+                        </Button>
+                      );
+                    })}
+                  </Stack>
+                  <FormHelperText>
+                    {t("settings.consoleAdmins.roleHelp")}
+                  </FormHelperText>
+                </Box>
 
-              <Button
-                variant="contained"
-                startIcon={<AddIcon />}
-                disabled={!isValidAdminInput}
-                onClick={handleAddItem}
-                sx={{ minHeight: 44 }}
-              >
-                {t("settings.consoleAdmins.addToDraft")}
-              </Button>
-            </Stack>
-          </Collapse>
+                <Button
+                  variant="contained"
+                  startIcon={<AddIcon />}
+                  disabled={!isValidAdminInput}
+                  onClick={handleAddItem}
+                  sx={{ minHeight: 44 }}
+                >
+                  {t("settings.consoleAdmins.addToDraft")}
+                </Button>
+              </Stack>
+            </Collapse>
+          </PhoneAddAdmin>
         </SectionSurface>
 
         <SectionSurface sx={{ minWidth: 0 }}>
@@ -954,29 +1030,38 @@ export default function ConsoleAdminsPage() {
             sx={{ p: 1, borderBottom: "1px solid", borderColor: "divider" }}
           >
             {phone ? (
-              <>
-                <PhoneSearch
-                  label={t("mobileLive.search")}
-                  value={searched}
-                  onChange={setSearched}
-                />
-                <MobileSectionPicker
-                  field
-                  label={t("settings.consoleAdmins.role")}
-                  value={roleFilter}
-                  onSelect={setRoleFilter}
-                  options={[
-                    {
-                      value: "all",
-                      label: t("settings.consoleAdmins.allRoles"),
-                    },
-                    ...adminGroups.map((role) => ({
-                      value: role,
-                      label: roleLabel(role),
-                    })),
-                  ]}
-                />
-              </>
+              <Stack direction="row" gap={1} alignItems="center">
+                <Box sx={{ minWidth: 0, flex: 1 }}>
+                  <PhoneSearch
+                    label={t("mobileLive.search")}
+                    value={searched}
+                    onChange={setSearched}
+                  />
+                </Box>
+                <PhoneTask
+                  compact
+                  title={t("mobileLive.filters")}
+                  active={roleFilter !== "all"}
+                  icon={<Tune />}
+                >
+                  <MobileSectionPicker
+                    field
+                    label={t("settings.consoleAdmins.role")}
+                    value={roleFilter}
+                    onSelect={setRoleFilter}
+                    options={[
+                      {
+                        value: "all",
+                        label: t("settings.consoleAdmins.allRoles"),
+                      },
+                      ...adminGroups.map((role) => ({
+                        value: role,
+                        label: roleLabel(role),
+                      })),
+                    ]}
+                  />
+                </PhoneTask>
+              </Stack>
             ) : (
               <>
                 <Box
@@ -1017,36 +1102,71 @@ export default function ConsoleAdminsPage() {
                 </FormControl>
               </>
             )}
-            <Typography variant="caption" color="text.secondary" noWrap>
-              {t("settings.consoleAdmins.resultCount", {
-                count: filteredAdmins.length,
-              })}
-            </Typography>
-            {checked.size > 0 && (
-              <Button
-                variant="outlined"
-                color="error"
-                onClick={handleDeleteSelectedItems}
-                startIcon={<DeleteOutlineIcon />}
-                sx={{ minHeight: 40, whiteSpace: "nowrap" }}
-              >
-                {t("settings.consoleAdmins.removeSelected", {
-                  count: checked.size,
-                })}
-              </Button>
-            )}
-            <Button
-              variant="outlined"
-              color="secondary"
-              startIcon={<ImportExportOutlinedIcon />}
-              endIcon={<KeyboardArrowDownIcon />}
-              onClick={(event) => setToolsAnchor(event.currentTarget)}
-              aria-haspopup="menu"
-              aria-expanded={Boolean(toolsAnchor)}
-              sx={{ minHeight: 40, whiteSpace: "nowrap" }}
+            <Box
+              sx={
+                phone
+                  ? {
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      gap: 0.75,
+                      flexWrap: "wrap",
+                    }
+                  : { display: "contents" }
+              }
             >
-              {t("settings.consoleAdmins.importExport")}
-            </Button>
+              {" "}
+              <Typography variant="caption" color="text.secondary" noWrap>
+                {t("settings.consoleAdmins.resultCount", {
+                  count: filteredAdmins.length,
+                })}
+              </Typography>
+              {checked.size > 0 && (
+                <Button
+                  variant="outlined"
+                  color="error"
+                  onClick={handleDeleteSelectedItems}
+                  startIcon={<DeleteOutlineIcon />}
+                  sx={{ minHeight: 40, whiteSpace: "nowrap" }}
+                >
+                  {t("settings.consoleAdmins.removeSelected", {
+                    count: checked.size,
+                  })}
+                </Button>
+              )}
+              {phone && (
+                <Button
+                  onClick={() => {
+                    if (selecting) setChecked(new Set());
+                    setSelecting(!selecting);
+                  }}
+                >
+                  {t(selecting ? "mobileLive.done" : "mobileLive.choose")}
+                </Button>
+              )}
+              {phone ? (
+                <IconButton
+                  sx={{ width: 44, height: 44 }}
+                  aria-label={t("settings.consoleAdmins.importExport")}
+                  onClick={(e) => setToolsAnchor(e.currentTarget)}
+                >
+                  <ImportExportOutlinedIcon />
+                </IconButton>
+              ) : (
+                <Button
+                  variant="outlined"
+                  color="secondary"
+                  startIcon={<ImportExportOutlinedIcon />}
+                  endIcon={<KeyboardArrowDownIcon />}
+                  onClick={(event) => setToolsAnchor(event.currentTarget)}
+                  aria-haspopup="menu"
+                  aria-expanded={Boolean(toolsAnchor)}
+                  sx={{ minHeight: 40, whiteSpace: "nowrap" }}
+                >
+                  {t("settings.consoleAdmins.importExport")}
+                </Button>
+              )}
+            </Box>
             <Menu
               anchorEl={toolsAnchor}
               open={Boolean(toolsAnchor)}
@@ -1200,64 +1320,80 @@ export default function ConsoleAdminsPage() {
                     opacity: removed ? 0.68 : 1,
                   }}
                 >
-                  <Stack
-                    direction="row"
-                    alignItems="flex-start"
-                    spacing={phone ? 0.65 : 1}
-                    sx={phone ? { flexWrap: "wrap", rowGap: 1 } : undefined}
-                  >
-                    <Checkbox
-                      checked={checked.has(admin.player_id)}
-                      onChange={() => handleToggle(admin.player_id)}
-                      inputProps={{
-                        "aria-label": t("settings.consoleAdmins.selectAdmin", {
-                          name: admin.name,
-                        }),
-                      }}
+                  {phone && !selecting ? (
+                    <PhoneRow
+                      onClick={() => setInspect(admin.player_id)}
+                      title={admin.name}
+                      icon={<PlayerInitials player={admin} />}
+                      detail={roleLabel(admin.role)}
+                      end={renderChangeStatus(admin)}
                     />
-                    {phone && <PlayerInitials player={admin} />}
-                    <Box sx={{ minWidth: 0, flex: 1 }}>
-                      <Typography fontWeight={700}>{admin.name}</Typography>
-                      <Typography
-                        variant="caption"
-                        color="text.secondary"
-                        sx={{ fontFamily: "monospace", wordBreak: "break-all" }}
-                      >
-                        {admin.player_id}
-                      </Typography>
-                      {!phone && (
-                        <Stack spacing={0.75} sx={{ mt: 1 }}>
-                          {renderRole(admin)}
-                          {renderChangeStatus(admin)}
-                        </Stack>
-                      )}
-                    </Box>
-                    {phone ? (
-                      <Stack
-                        direction="row"
-                        alignItems="center"
-                        justifyContent="space-between"
-                        gap={1}
-                        flexWrap="wrap"
-                        sx={{ width: "100%", pl: 0.5 }}
-                      >
-                        <Stack
-                          gap={0.25}
+                  ) : (
+                    <Stack
+                      direction="row"
+                      alignItems="flex-start"
+                      spacing={phone ? 0.65 : 1}
+                      sx={phone ? { flexWrap: "wrap", rowGap: 1 } : undefined}
+                    >
+                      <Checkbox
+                        checked={checked.has(admin.player_id)}
+                        onChange={() => handleToggle(admin.player_id)}
+                        inputProps={{
+                          "aria-label": t(
+                            "settings.consoleAdmins.selectAdmin",
+                            {
+                              name: admin.name,
+                            }
+                          ),
+                        }}
+                      />
+                      {phone && <PlayerInitials player={admin} />}
+                      <Box sx={{ minWidth: 0, flex: 1 }}>
+                        <Typography fontWeight={700}>{admin.name}</Typography>
+                        <Typography
+                          variant="caption"
+                          color="text.secondary"
                           sx={{
-                            flex: 1,
-                            minWidth: 0,
-                            alignItems: "flex-start",
+                            fontFamily: "monospace",
+                            wordBreak: "break-all",
                           }}
                         >
-                          {renderRole(admin)}
-                          {renderChangeStatus(admin)}
+                          {admin.player_id}
+                        </Typography>
+                        {!phone && (
+                          <Stack spacing={0.75} sx={{ mt: 1 }}>
+                            {renderRole(admin)}
+                            {renderChangeStatus(admin)}
+                          </Stack>
+                        )}
+                      </Box>
+                      {phone ? (
+                        <Stack
+                          direction="row"
+                          alignItems="center"
+                          justifyContent="space-between"
+                          gap={1}
+                          flexWrap="wrap"
+                          sx={{ width: "100%", pl: 0.5 }}
+                        >
+                          <Stack
+                            gap={0.25}
+                            sx={{
+                              flex: 1,
+                              minWidth: 0,
+                              alignItems: "flex-start",
+                            }}
+                          >
+                            {renderRole(admin)}
+                            {renderChangeStatus(admin)}
+                          </Stack>
+                          {renderRowActions(admin, true)}
                         </Stack>
-                        {renderRowActions(admin, true)}
-                      </Stack>
-                    ) : (
-                      renderRowActions(admin, true)
-                    )}
-                  </Stack>
+                      ) : (
+                        renderRowActions(admin, true)
+                      )}
+                    </Stack>
+                  )}
                 </Box>
               );
             })}
@@ -1412,5 +1548,14 @@ export default function ConsoleAdminsPage() {
         </DialogActions>
       </Dialog>
     </Box>
+  );
+}
+
+function PhoneAddAdmin({ phone, open, close, title, children }) {
+  if (!phone) return children;
+  return (
+    <MobileSheet title={title} open={open} onClose={close}>
+      {children}
+    </MobileSheet>
   );
 }

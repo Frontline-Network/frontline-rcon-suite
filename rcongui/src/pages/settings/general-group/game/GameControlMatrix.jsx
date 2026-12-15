@@ -297,7 +297,7 @@ export default function GameControlMatrix({ loaderData }) {
             )}
             <ControlRow
               title={t("maps.current")}
-              description={t("settingsPanels.game.mapHelp")}
+              description={phone ? null : t("settingsPanels.game.mapHelp")}
               value={
                 <MapAutocomplete
                   options={loaderData.maps}
@@ -314,7 +314,9 @@ export default function GameControlMatrix({ loaderData }) {
             />
             <ControlRow
               title={t("settings.game.dynamicWeatherToggle")}
-              description={t("settings.game.dynamicWeatherDescription")}
+              description={
+                phone ? null : t("settings.game.dynamicWeatherDescription")
+              }
               value={
                 <ToggleButtons
                   value={weatherDraft.enabled}

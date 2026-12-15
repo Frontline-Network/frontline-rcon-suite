@@ -160,7 +160,7 @@ export default function Updates() {
           </MobileDisclosure>
         }
       />
-      <Stack gap={2.5}>
+      <Stack gap={phone ? 1.25 : 2.5}>
         {channel.data?.preview && (
           <Alert severity="info">{t("updates.preview")}</Alert>
         )}
@@ -191,13 +191,15 @@ export default function Updates() {
                 )}
               </Stack>
             </Box>
-            <Typography
-              variant="body2"
-              color="text.secondary"
-              sx={{ maxWidth: 540 }}
-            >
-              {t("updates.scope")}
-            </Typography>
+            {!phone && (
+              <Typography
+                variant="body2"
+                color="text.secondary"
+                sx={{ maxWidth: 540 }}
+              >
+                {t("updates.scope")}
+              </Typography>
+            )}
           </Stack>
         </SectionSurface>
         {channel.isFetching && (
@@ -334,14 +336,19 @@ export default function Updates() {
                     flexWrap="wrap"
                     sx={{ mb: 1.5 }}
                   >
-                    <Chip size="small" label={selected.tag_name} />
-                    {selected.current && (
-                      <Chip
-                        size="small"
-                        color="success"
-                        variant="outlined"
-                        label={t("updates.current")}
-                      />
+                    {!phone && (
+                      <>
+                        {" "}
+                        <Chip size="small" label={selected.tag_name} />
+                        {selected.current && (
+                          <Chip
+                            size="small"
+                            color="success"
+                            variant="outlined"
+                            label={t("updates.current")}
+                          />
+                        )}
+                      </>
                     )}
                     {selected.prerelease && (
                       <Chip

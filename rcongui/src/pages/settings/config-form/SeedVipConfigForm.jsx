@@ -1,3 +1,4 @@
+import PhoneTask from "@/components/shared/PhoneTask";
 import MobileSectionPicker from "@/components/shared/MobileSectionPicker";
 import useAuroraPhone from "@/hooks/useAuroraPhone";
 import { useState } from "react";
@@ -432,19 +433,28 @@ function OperationSection({ data, disabled, patch }) {
               <PresetButtons
                 values={field.presets}
                 value={data[field.name]}
-                unit="Sek."
+                unit={phone ? "s" : "Sek."}
                 disabled={disabled}
                 onChange={(value) => patch({ [field.name]: value })}
               />
-              <StableNumberField
-                size="small"
-                label={t(`${ROOT}.custom`)}
-                value={data[field.name] ?? 0}
-                disabled={disabled}
-                onChange={(value) => patch({ [field.name]: value })}
-                inputProps={{ min: 0, step: 5 }}
-                sx={{ width: { xs: "100%", sm: 150 }, ml: { sm: "auto" } }}
-              />
+              <PhoneTask
+                title={t(`${ROOT}.custom`)}
+                detail={
+                  field.presets.includes(data[field.name])
+                    ? undefined
+                    : String(data[field.name] ?? 0) + " s"
+                }
+              >
+                <StableNumberField
+                  size="small"
+                  label={t(`${ROOT}.custom`)}
+                  value={data[field.name] ?? 0}
+                  disabled={disabled}
+                  onChange={(value) => patch({ [field.name]: value })}
+                  inputProps={{ min: 0, step: 5 }}
+                  sx={{ width: { xs: "100%", sm: 150 }, ml: { sm: "auto" } }}
+                />
+              </PhoneTask>
             </Stack>
             {Number(data[field.name]) === 0 && (
               <Alert severity="warning">

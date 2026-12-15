@@ -955,8 +955,7 @@ export default function IncidentsPage() {
               actionLabel={t("common.retry")}
               onAction={() => query.refetch()}
             />
-          ) : filtered.length === 0 &&
-            !(phone && filter === "new" && counts.claimed) ? (
+          ) : filtered.length === 0 ? (
             <PageState
               kind="empty"
               title={t("incidents.emptyTitle")}
@@ -976,26 +975,6 @@ export default function IncidentsPage() {
                   onOpen={setSelected}
                 />
               ))}
-              {phone && filter === "new" && counts.claimed > 0 && (
-                <>
-                  <Typography
-                    component="h2"
-                    sx={{ pt: 1.25, fontSize: 15, fontWeight: 600 }}
-                  >
-                    {filterLabel("claimed")}
-                  </Typography>
-                  {incidents
-                    .filter((item) => item.status === "claimed")
-                    .map((incident) => (
-                      <IncidentCard
-                        key={incident.id}
-                        incident={incident}
-                        isSelected={detailIncident?.id === incident.id}
-                        onOpen={setSelected}
-                      />
-                    ))}
-                </>
-              )}
             </Stack>
           )}
         </Box>

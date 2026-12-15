@@ -1,5 +1,6 @@
+import PhoneTask from "@/components/shared/PhoneTask";
 import { mobileSearch } from "@/components/shared/AuroraMapHeader";
-import MobileDisclosure from "@/components/shared/MobileDisclosure";
+
 import { useEffect, useMemo, useState } from "react";
 import {
   Box,
@@ -96,6 +97,7 @@ const ProfanityFilter = () => {
   const theme = useTheme();
   const compact = useMediaQuery(theme.breakpoints.down("md"));
   const phone = compact && theme.frontline?.appearance?.preset === "wardogs";
+  const [selecting, setSelecting] = useState(false);
 
   const filteredProfanities = useMemo(() => {
     const query = searched.trim().toLocaleLowerCase();
@@ -258,8 +260,8 @@ const ProfanityFilter = () => {
           }}
         >
           {phone && (
-            <Box sx={{ py: 1.75 }}>
-              <Box sx={{ mb: 2 }}>
+            <Box sx={{ py: 1, display: "flex", gap: 1, alignItems: "center" }}>
+              <Box sx={{ flex: 1, minWidth: 0 }}>
                 <SearchInput
                   value={searched}
                   onChange={(event) => setSearched(event.target.value)}
@@ -267,95 +269,13 @@ const ProfanityFilter = () => {
                   sx={{ ...mobileSearch, width: "100%" }}
                 />
               </Box>
-              <Stack direction="row" gap={1} alignItems="start">
-                <TextField
-                  autoComplete="off"
-                  value={newProfanity}
-                  onChange={(event) => setNewProfanity(event.target.value)}
-                  onKeyDown={(event) =>
-                    event.key === "Enter" && handleAddProfanity()
-                  }
-                  fullWidth
-                  label={t("settings.profanity.newEntry")}
-                  error={duplicateEntry}
-                  helperText={
-                    duplicateEntry
-                      ? t("settings.profanity.duplicateEntry")
-                      : t("settings.profanity.entryHint")
-                  }
-                />
-                <Button
-                  onClick={handleAddProfanity}
-                  variant="contained"
-                  aria-label={t("settings.profanity.add")}
-                  disabled={!normalizedNewProfanity || duplicateEntry}
-                  sx={{ minHeight: 48, minWidth: 48 }}
-                >
-                  <AddIcon />
-                </Button>
-              </Stack>
-            </Box>
-          )}
-          {phone && (
-            <MobileDisclosure label={t("mobileLive.testPhrase")}>
-              <TextField
-                fullWidth
-                multiline
-                minRows={2}
-                maxRows={5}
-                label={t("mobileLive.testPhrase")}
-                value={sample}
-                onChange={(event) => setSample(event.target.value)}
-                helperText={t("mobileLive.localOnly")}
-              />
-              <Box
-                role="status"
-                sx={{
-                  mb: 1,
-                  overflowWrap: "anywhere",
-                  color: matches.length ? "warning.main" : "text.secondary",
-                }}
+              <PhoneTask
+                compact
+                title={t("settings.profanity.newEntry")}
+                icon={<AddIcon />}
               >
-                {sample.trim() &&
-                  (matches.join(" · ") || t("common.noResults"))}
-              </Box>
-            </MobileDisclosure>
-          )}
-          <MobileDisclosure
-            label={
-              phone
-                ? t("records.vips.importExport")
-                : t("settings.profanity.addSection") +
-                  " · " +
-                  t("records.vips.importExport")
-            }
-          >
-            <Stack
-              component="aside"
-              spacing={2}
-              sx={{
-                p: 2,
-                borderRight: { md: "1px solid" },
-                borderBottom: { xs: "1px solid", md: 0 },
-                borderColor: "divider",
-                bgcolor: "background.default",
-              }}
-            >
-              <Box>
-                <Typography variant="h6">
-                  {t("settings.profanity.addSection")}
-                </Typography>
-                <Typography
-                  variant="body2"
-                  color="text.secondary"
-                  sx={{ mt: 0.5 }}
-                >
-                  {t("settings.profanity.addDescription")}
-                </Typography>
-              </Box>
-
-              {!phone && (
-                <Stack spacing={1}>
+                {" "}
+                <Stack direction="row" gap={1} alignItems="start">
                   <TextField
                     autoComplete="off"
                     value={newProfanity}
@@ -375,67 +295,173 @@ const ProfanityFilter = () => {
                   <Button
                     onClick={handleAddProfanity}
                     variant="contained"
-                    startIcon={<AddIcon />}
+                    aria-label={t("settings.profanity.add")}
                     disabled={!normalizedNewProfanity || duplicateEntry}
-                    sx={{ minHeight: 44 }}
+                    sx={{ minHeight: 48, minWidth: 48 }}
                   >
-                    {t("settings.profanity.add")}
+                    <AddIcon />
                   </Button>
                 </Stack>
-              )}
-
-              <Box
-                sx={{ borderTop: "1px solid", borderColor: "divider", pt: 2 }}
-              >
-                <Typography variant="overline" color="text.secondary">
-                  {t("settings.profanity.fileTools")}
-                </Typography>
-                <Typography
-                  variant="body2"
-                  color="text.secondary"
-                  sx={{ mt: 0.5 }}
-                >
-                  {t("settings.profanity.fileToolsDescription")}
-                </Typography>
-              </Box>
-
-              <Stack
-                direction={{ xs: "column", sm: "row", md: "column" }}
-                spacing={1}
-              >
-                <InputFileUpload
-                  text={t("settings.profanity.upload")}
-                  color="secondary"
-                  variant="outlined"
-                  onChange={handleFileUpload}
-                  accept=".txt"
-                  sx={{ minHeight: 44, flex: 1 }}
+              </PhoneTask>
+            </Box>
+          )}
+          <Box
+            sx={
+              phone
+                ? {
+                    display: "grid",
+                    gridTemplateColumns: "repeat(2,minmax(0,1fr))",
+                    gap: 1,
+                  }
+                : { display: "contents" }
+            }
+          >
+            {phone && (
+              <PhoneTask button title={t("mobileLive.testPhrase")}>
+                <TextField
+                  fullWidth
+                  multiline
+                  minRows={2}
+                  maxRows={5}
+                  label={t("mobileLive.testPhrase")}
+                  value={sample}
+                  onChange={(event) => setSample(event.target.value)}
+                  helperText={t("mobileLive.localOnly")}
                 />
-                <Button
-                  onClick={() => exportFile(profanities, "profanities")}
-                  variant="outlined"
-                  color="secondary"
-                  startIcon={<DownloadIcon />}
-                  sx={{ minHeight: 44, flex: 1 }}
+                <Box
+                  role="status"
+                  sx={{
+                    mb: 1,
+                    overflowWrap: "anywhere",
+                    color: matches.length ? "warning.main" : "text.secondary",
+                  }}
                 >
-                  {t("settings.profanity.download")}
-                </Button>
+                  {sample.trim() &&
+                    (matches.join(" · ") || t("common.noResults"))}
+                </Box>
+              </PhoneTask>
+            )}
+            <PhoneTask
+              button
+              title={
+                phone
+                  ? t("records.vips.importExport")
+                  : t("settings.profanity.addSection") +
+                    " · " +
+                    t("records.vips.importExport")
+              }
+            >
+              <Stack
+                component="aside"
+                spacing={2}
+                sx={{
+                  p: 2,
+                  borderRight: { md: "1px solid" },
+                  borderBottom: { xs: "1px solid", md: 0 },
+                  borderColor: "divider",
+                  bgcolor: "background.default",
+                }}
+              >
+                {!phone && (
+                  <Box>
+                    <Typography variant="h6">
+                      {t("settings.profanity.addSection")}
+                    </Typography>
+                    <Typography
+                      variant="body2"
+                      color="text.secondary"
+                      sx={{ mt: 0.5 }}
+                    >
+                      {t("settings.profanity.addDescription")}
+                    </Typography>
+                  </Box>
+                )}
+
+                {!phone && (
+                  <Stack spacing={1}>
+                    <TextField
+                      autoComplete="off"
+                      value={newProfanity}
+                      onChange={(event) => setNewProfanity(event.target.value)}
+                      onKeyDown={(event) =>
+                        event.key === "Enter" && handleAddProfanity()
+                      }
+                      fullWidth
+                      label={t("settings.profanity.newEntry")}
+                      error={duplicateEntry}
+                      helperText={
+                        duplicateEntry
+                          ? t("settings.profanity.duplicateEntry")
+                          : t("settings.profanity.entryHint")
+                      }
+                    />
+                    <Button
+                      onClick={handleAddProfanity}
+                      variant="contained"
+                      startIcon={<AddIcon />}
+                      disabled={!normalizedNewProfanity || duplicateEntry}
+                      sx={{ minHeight: 44 }}
+                    >
+                      {t("settings.profanity.add")}
+                    </Button>
+                  </Stack>
+                )}
+
+                <Box
+                  sx={{ borderTop: "1px solid", borderColor: "divider", pt: 2 }}
+                >
+                  <Typography variant="overline" color="text.secondary">
+                    {t("settings.profanity.fileTools")}
+                  </Typography>
+                  <Typography
+                    variant="body2"
+                    color="text.secondary"
+                    sx={{ mt: 0.5 }}
+                  >
+                    {t("settings.profanity.fileToolsDescription")}
+                  </Typography>
+                </Box>
+
+                <Stack
+                  direction={{ xs: "column", sm: "row", md: "column" }}
+                  spacing={1}
+                >
+                  <InputFileUpload
+                    text={t("settings.profanity.upload")}
+                    color="secondary"
+                    variant="outlined"
+                    onChange={handleFileUpload}
+                    accept=".txt"
+                    sx={{ minHeight: 44, flex: 1 }}
+                  />
+                  <Button
+                    onClick={() => exportFile(profanities, "profanities")}
+                    variant="outlined"
+                    color="secondary"
+                    startIcon={<DownloadIcon />}
+                    sx={{ minHeight: 44, flex: 1 }}
+                  >
+                    {t("settings.profanity.download")}
+                  </Button>
+                </Stack>
               </Stack>
-            </Stack>
-          </MobileDisclosure>
+            </PhoneTask>
+          </Box>
 
           <Box sx={{ minWidth: 0 }}>
             <Stack
-              direction={{ xs: "column", sm: "row" }}
-              alignItems={{ xs: "stretch", sm: "center" }}
+              direction={phone ? "row" : { xs: "column", sm: "row" }}
+              alignItems="center"
               justifyContent="space-between"
               gap={1.5}
               sx={{ p: 2, borderBottom: "1px solid", borderColor: "divider" }}
             >
               <Box>
-                <Typography variant="h6">
-                  {t("settings.profanity.listSection")}
-                </Typography>
+                {!phone && (
+                  <Typography variant="h6">
+                    {t("settings.profanity.listSection")}
+                  </Typography>
+                )}
                 <Typography
                   variant="body2"
                   color="text.secondary"
@@ -447,6 +473,16 @@ const ProfanityFilter = () => {
                   })}
                 </Typography>
               </Box>
+              {phone && (
+                <Button
+                  onClick={() => {
+                    if (selecting) setChecked([]);
+                    setSelecting(!selecting);
+                  }}
+                >
+                  {t(selecting ? "mobileLive.done" : "mobileLive.choose")}
+                </Button>
+              )}{" "}
               {!phone && (
                 <SearchInput
                   value={searched}
@@ -457,56 +493,58 @@ const ProfanityFilter = () => {
               )}
             </Stack>
 
-            <Box
-              sx={{
-                display: "grid",
-                gridTemplateColumns: phone
-                  ? "44px minmax(0, 1fr)"
-                  : "44px minmax(0, 1fr) auto",
-                alignItems: "center",
-                minHeight: 52,
-                px: 1.5,
-                py: 0.5,
-                borderBottom: "1px solid",
-                borderColor: "divider",
-              }}
-            >
-              <Checkbox
-                checked={allVisibleSelected}
-                indeterminate={
-                  selectedVisible.length > 0 && !allVisibleSelected
-                }
-                size="small"
-                onChange={handleToggleSelectAll}
-                inputProps={{
-                  "aria-label": t("settings.profanity.selectVisible"),
-                }}
-                sx={{ justifySelf: "center" }}
-              />
-              <Typography variant="subtitle2" sx={{ pl: 1 }}>
-                {t("settings.profanity.selectVisible")}
-              </Typography>
-              <Button
-                onClick={handleDeleteSelectedProfanities}
-                color="error"
-                variant="outlined"
-                startIcon={<DeleteIcon />}
-                disabled={!checked.length}
+            {(!phone || selecting) && (
+              <Box
                 sx={{
-                  minHeight: 40,
-                  justifySelf: "end",
-                  ...(phone && {
-                    display: checked.length ? "inline-flex" : "none",
-                    gridColumn: "1 / -1",
-                    width: "100%",
-                  }),
+                  display: "grid",
+                  gridTemplateColumns: phone
+                    ? "44px minmax(0, 1fr)"
+                    : "44px minmax(0, 1fr) auto",
+                  alignItems: "center",
+                  minHeight: 52,
+                  px: 1.5,
+                  py: 0.5,
+                  borderBottom: "1px solid",
+                  borderColor: "divider",
                 }}
               >
-                {t("settings.profanity.deleteSelectedWithCount", {
-                  count: checked.length,
-                })}
-              </Button>
-            </Box>
+                <Checkbox
+                  checked={allVisibleSelected}
+                  indeterminate={
+                    selectedVisible.length > 0 && !allVisibleSelected
+                  }
+                  size="small"
+                  onChange={handleToggleSelectAll}
+                  inputProps={{
+                    "aria-label": t("settings.profanity.selectVisible"),
+                  }}
+                  sx={{ justifySelf: "center" }}
+                />
+                <Typography variant="subtitle2" sx={{ pl: 1 }}>
+                  {t("settings.profanity.selectVisible")}
+                </Typography>
+                <Button
+                  onClick={handleDeleteSelectedProfanities}
+                  color="error"
+                  variant="outlined"
+                  startIcon={<DeleteIcon />}
+                  disabled={!checked.length}
+                  sx={{
+                    minHeight: 40,
+                    justifySelf: "end",
+                    ...(phone && {
+                      display: checked.length ? "inline-flex" : "none",
+                      gridColumn: "1 / -1",
+                      width: "100%",
+                    }),
+                  }}
+                >
+                  {t("settings.profanity.deleteSelectedWithCount", {
+                    count: checked.length,
+                  })}
+                </Button>
+              </Box>
+            )}
 
             {filteredProfanities.length ? (
               <FixedSizeList
@@ -545,24 +583,33 @@ const ProfanityFilter = () => {
                     >
                       <ListItemButton
                         role={undefined}
-                        onClick={handleToggle(word)}
+                        onClick={
+                          phone && !selecting
+                            ? () => {
+                                setSelecting(true);
+                                handleToggle(word)();
+                              }
+                            : handleToggle(word)
+                        }
                         sx={{ minHeight: "100%", px: 1.5, pr: 8 }}
                       >
-                        <ListItemIcon
-                          sx={{
-                            width: 44,
-                            minWidth: 44,
-                            justifyContent: "center",
-                          }}
-                        >
-                          <Checkbox
-                            size="small"
-                            checked={selected}
-                            tabIndex={-1}
-                            disableRipple
-                            inputProps={{ "aria-labelledby": labelId }}
-                          />
-                        </ListItemIcon>
+                        {(!phone || selecting) && (
+                          <ListItemIcon
+                            sx={{
+                              width: 44,
+                              minWidth: 44,
+                              justifyContent: "center",
+                            }}
+                          >
+                            <Checkbox
+                              size="small"
+                              checked={selected}
+                              tabIndex={-1}
+                              disableRipple
+                              inputProps={{ "aria-labelledby": labelId }}
+                            />
+                          </ListItemIcon>
+                        )}
                         <ListItemText
                           id={labelId}
                           primary={word}

@@ -1,3 +1,4 @@
+import PhoneTask from "@/components/shared/PhoneTask";
 import useAuroraPhone from "@/hooks/useAuroraPhone";
 import { PhoneSegments } from "@/components/shared/PhoneControls";
 import MobileDisclosure from "@/components/shared/MobileDisclosure";
@@ -370,16 +371,18 @@ const TeamViewPage = () => {
             : { display: "contents" }
         }
       >
-        <MobileDisclosure label={t("mobileLive.matchDetails")}>
+        <PhoneTask button title={t("mobileLive.matchDetails")}>
           <BattleSummary gameData={gameData} teams={summaryTeams} />
           <AutobalancerCard
             teams={teams}
             gameState={gameState}
             onHighlightPlayers={setAutobalancerHighlights}
           />
-        </MobileDisclosure>
+        </PhoneTask>
 
-        <MobileDisclosure
+        <PhoneTask
+          button
+          title={t("mobileLive.filters")}
           active={
             [
               !!searchTerm,
@@ -534,7 +537,7 @@ const TeamViewPage = () => {
               {isFetching && <LinearProgress sx={{ height: 2 }} />}
             </Box>
           </StickyContainer>
-        </MobileDisclosure>
+        </PhoneTask>
       </Box>
 
       {singlePanel && !phone && (

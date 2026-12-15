@@ -280,7 +280,13 @@ export default function LiveGamePage() {
     });
   };
 
+  const [selecting, setSelecting] = useState(false);
   const commonTableProps = {
+    selecting,
+    onSelectMode: () => {
+      if (selecting) setCheckedIds(new Set());
+      setSelecting(!selecting);
+    },
     selectedPlayerId,
     checkedIds,
     onPlayerSelect: handlePlayerSelect,
@@ -410,6 +416,7 @@ export default function LiveGamePage() {
         }}
       >
         <MobileDisclosure
+          sheet
           leading={
             <Box
               sx={{

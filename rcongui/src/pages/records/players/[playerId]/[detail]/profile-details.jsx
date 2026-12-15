@@ -74,6 +74,7 @@ const ProfileDetails = () => {
 export const SoldierCard = ({ profile, record = false }) => {
   const { t } = useTranslation();
   const { soldier } = profile;
+  const compactSoldier = useAuroraPhone() && record;
   const { permissions } = useAuth();
   const { openModal: editSoldier, modal: soldierEditForm } =
     useEditSoldierModal(profile.player_id, soldier);
@@ -88,18 +89,26 @@ export const SoldierCard = ({ profile, record = false }) => {
           title={
             <Stack direction={"row"} gap={1} alignItems={"center"} fontSize={"1rem"}>
               <MilitaryTechIcon sx={{ width: "1rem", height: "1rem" }} />
-              {t("records.playerDetails.soldier")}
+              {compactSoldier && soldier.name
+                ? soldier.name
+                : t("records.playerDetails.soldier")}
             </Stack>
           }
-          subheader={t("records.playerDetails.soldierDescription")}
-          action={allowed(permissions, "can_edit_player_soldier") &&
-            <IconButton
-              aria-label={t("playerEditor.soldier.title")}
-              onClick={editSoldier}
-              size={"small"}
-            >
-              <EditIcon sx={{ width: "1rem", height: "1rem" }} />
-            </IconButton>
+          subheader={
+            compactSoldier
+              ? null
+              : t("records.playerDetails.soldierDescription")
+          }
+          action={
+            allowed(permissions, "can_edit_player_soldier") && (
+              <IconButton
+                aria-label={t("playerEditor.soldier.title")}
+                onClick={editSoldier}
+                size={"small"}
+              >
+                <EditIcon sx={{ width: "1rem", height: "1rem" }} />
+              </IconButton>
+            )
           }
         />
         <CardContent sx={{ display: "flex" }}>

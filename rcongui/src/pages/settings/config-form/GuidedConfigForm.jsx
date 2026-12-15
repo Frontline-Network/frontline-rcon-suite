@@ -1,3 +1,4 @@
+import PhoneTask from "@/components/shared/PhoneTask";
 import MobileSectionPicker from "@/components/shared/MobileSectionPicker";
 import useAuroraPhone from "@/hooks/useAuroraPhone";
 import {
@@ -50,11 +51,12 @@ const cardSx = {
 function SectionHeader({ section, translationRoot }) {
   const { t } = useTranslation();
   const phone = useAuroraPhone();
-  if (phone) return (
-    <Typography variant="body2" color="text.secondary">
-      {t(`${translationRoot}.sections.${section}.description`)}
-    </Typography>
-  );
+  if (phone)
+    return section === "operation" ? null : (
+      <Typography variant="body2" color="text.secondary">
+        {t(`${translationRoot}.sections.${section}.description`)}
+      </Typography>
+    );
   return (
     <Stack direction="row" spacing={1.25} alignItems="flex-start">
       <Box data-theme-surface="control"
@@ -1017,9 +1019,13 @@ function OperationSection({
   translationRoot,
 }) {
   const { t } = useTranslation();
+  const phone = useAuroraPhone();
   return (
     <Stack spacing={2}>
-      <Box data-theme-surface="panel" sx={{ ...cardSx, p: { xs: 1.5, md: 2 } }}>
+      <Box
+        data-theme-surface={phone ? undefined : "panel"}
+        sx={phone ? {} : { ...cardSx, p: { xs: 1.5, md: 2 } }}
+      >
         <Box sx={{ maxWidth: 620 }}>
           <FieldRenderer
             name="dont_do_anything_below_this_number_of_players"
@@ -1031,9 +1037,11 @@ function OperationSection({
           />
         </Box>
       </Box>
-      <Alert severity="info" icon={<InfoOutlinedIcon />}>
-        {t(`${translationRoot}.workbench.operation.help`)}
-      </Alert>
+      <PhoneTask button title={t("common.information")}>
+        <Alert severity="info" icon={<InfoOutlinedIcon />}>
+          {t(`${translationRoot}.workbench.operation.help`)}
+        </Alert>
+      </PhoneTask>
     </Stack>
   );
 }
@@ -1351,7 +1359,7 @@ export default function GuidedConfigForm({
   const { t } = useTranslation();
   const translationRoot =
     profile.translationRoot || "settings.configForms.noLeader";
-
+  const compactOperation = useAuroraPhone() && activeSection === "operation";
   return (
     <Stack spacing={2} data-testid="config-guided-form">
       {!data.enabled && (
@@ -1364,7 +1372,7 @@ export default function GuidedConfigForm({
           section={activeSection}
           translationRoot={translationRoot}
         />
-        <Divider sx={{ my: 2 }} />
+        {!compactOperation && <Divider sx={{ my: 2 }} />}
         {activeSection === "operation" && (
           <OperationSection
             profile={profile}

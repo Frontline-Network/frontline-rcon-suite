@@ -100,24 +100,26 @@ function NamePreview({ form, saved, error, disabled }) {
           </Box>
         </Stack>
       </Box>
-      <Stack gap={0.75} sx={{ ...phonePanel, p: 1.75 }}>
-        <Typography color="text.secondary">
-          {t("mobileLive.namePrevious")}
-        </Typography>
-        <Box sx={{ fontSize: 18, fontWeight: 700, overflowWrap: "anywhere" }}>
-          {saved || "—"}
-        </Box>
-        <Button
-          type="button"
-          variant="outlined"
-          disabled={disabled || !form.formState.isDirty}
-          onClick={() => form.reset({ serverName: saved ?? "" })}
-          startIcon={<RestoreRounded />}
-          sx={{ mt: 1 }}
-        >
-          {t("mobileLive.nameRestore")}
-        </Button>
-      </Stack>
+      {form.formState.isDirty && (
+        <Stack gap={0.75} sx={{ ...phonePanel, p: 1.75 }}>
+          <Typography color="text.secondary">
+            {t("mobileLive.namePrevious")}
+          </Typography>
+          <Box sx={{ fontSize: 18, fontWeight: 700, overflowWrap: "anywhere" }}>
+            {saved || "—"}
+          </Box>
+          <Button
+            type="button"
+            variant="outlined"
+            disabled={disabled || !form.formState.isDirty}
+            onClick={() => form.reset({ serverName: saved ?? "" })}
+            startIcon={<RestoreRounded />}
+            sx={{ mt: 1 }}
+          >
+            {t("mobileLive.nameRestore")}
+          </Button>
+        </Stack>
+      )}
       <Typography variant="body2" color="text.secondary">
         {t("mobileLive.nameScope")}
       </Typography>

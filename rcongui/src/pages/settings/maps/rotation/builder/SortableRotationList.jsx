@@ -1,3 +1,4 @@
+import useAuroraPhone from "@/hooks/useAuroraPhone";
 import { Box, Button, Stack, Typography } from "@mui/material";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
 import MapOutlinedIcon from "@mui/icons-material/MapOutlined";
@@ -33,6 +34,7 @@ export function SortableRotationList({
   showNext = true,
 }) {
   const { t } = useTranslation();
+  const phone = useAuroraPhone();
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 10 } }),
     useSensor(KeyboardSensor, {
@@ -68,7 +70,9 @@ export function SortableRotationList({
         }}
       >
         <Typography variant="caption" color="text.secondary">
-          {t("maps.rotationWorkbench.orderHint")}
+          {t(
+            phone ? "mobileLive.mapOrder" : "maps.rotationWorkbench.orderHint"
+          )}
         </Typography>
         <Stack direction="row" spacing={0.75} justifyContent="flex-end">
           {actions}

@@ -145,7 +145,12 @@ const RankedMetric = ({
                 display: "grid",
                 gridTemplateColumns: "24px minmax(0, 1fr) auto",
                 alignItems: "baseline",
-                minHeight: compact ? 30 : 20,
+                minHeight: compact ? 44 : 20,
+                ...(compact && {
+                  borderBottom: "1px solid",
+                  borderColor: "divider",
+                  "& .MuiTypography-root": { fontSize: "15px !important" },
+                }),
                 gap: 0.75,
               }}
             >

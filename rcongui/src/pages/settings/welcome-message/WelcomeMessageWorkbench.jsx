@@ -1,3 +1,4 @@
+import PhoneTask from "@/components/shared/PhoneTask";
 import MobileDisclosure from "@/components/shared/MobileDisclosure";
 import { useGlobalStore } from "@/stores/global-state";
 import { phonePanel } from "@/components/shared/PhoneControls";
@@ -95,12 +96,13 @@ function WelcomeSummary({ message }) {
   );
 }
 
-function MessageEditor({ message, onMessageChange }) {
+function MessageEditor({ message, templatePicker, onMessageChange }) {
   const phone = useAuroraPhone();
   const { t } = useTranslation();
 
   return (
     <ConfigFormSection
+      compactHeading={phone}
       plain
       id="welcome-message-editor"
       eyebrow={phone ? undefined : t(`${ROOT}.messageEyebrow`)}
@@ -139,7 +141,14 @@ function MessageEditor({ message, onMessageChange }) {
           slotProps={{ htmlInput: { "data-testid": "welcome-message-input" } }}
         />
 
-        {phone && <Preview message={message} />}
+        {phone && (
+          <>
+            {templatePicker}
+            <PhoneTask title={t(`${ROOT}.previewSection`)}>
+              <Preview message={message} />
+            </PhoneTask>
+          </>
+        )}
         <MobileDisclosure label={t(`${ROOT}.writingGuideTitle`)}>
           {" "}
           <Stack
@@ -317,7 +326,7 @@ export default function WelcomeMessageWorkbench({
       description={t(`${ROOT}.subtitle`)}
       status={t(active ? `${ROOT}.active` : `${ROOT}.inactive`)}
       statusColor={active ? "success" : "default"}
-      sections={sections}
+      sections={phone && activeSection === "messages" ? [] : sections}
       activeSection={activeSection}
       onSectionChange={onSectionChange}
       navigationLabel={t(`${ROOT}.sectionNavigation`)}
@@ -380,8 +389,22 @@ export default function WelcomeMessageWorkbench({
     >
       {activeSection === "messages" && (
         <Stack spacing={2}>
-          {phone && templatePicker}
-          <MessageEditor message={message} onMessageChange={onMessageChange} />
+          <MessageEditor
+            message={message}
+            onMessageChange={onMessageChange}
+            templatePicker={
+              <>
+                {templatePicker}
+                <Button
+                  component={Link}
+                  startIcon={<AddCommentOutlinedIcon />}
+                  to="/settings/templates/welcome"
+                >
+                  {t("settings.broadcast.createTemplate")}
+                </Button>
+              </>
+            }
+          />
         </Stack>
       )}
 

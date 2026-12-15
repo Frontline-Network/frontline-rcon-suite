@@ -79,9 +79,19 @@ for (const path of [
       const filter = main.getByRole("button", { name: /^Filter( · \d+)?$/ });
       await expect(filter).toHaveAttribute("aria-expanded", "false");
       await filter.tap();
-      await expect(filter).toHaveAttribute("aria-expanded", "true");
-      await expectPageFits(page, main);
-      await filter.tap();
+      if (path === "/views/team") {
+        const sheet = page.getByRole("dialog", { name: /^Filter/ });
+        await expect(sheet).toBeVisible();
+        await expectNoHorizontalPageOverflow(page);
+        await sheet.getByRole("button", { name: "Fertig" }).tap();
+        await expect(sheet).toBeHidden();
+        await expect(filter).toHaveAttribute("aria-expanded", "false");
+        await expectPageFits(page, main);
+      } else {
+        await expect(filter).toHaveAttribute("aria-expanded", "true");
+        await expectPageFits(page, main);
+        await filter.tap();
+      }
     }
     await page.setViewportSize({ width: 844, height: 390 });
     await expectPageFits(page, main);

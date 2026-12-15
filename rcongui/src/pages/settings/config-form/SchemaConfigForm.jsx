@@ -1,3 +1,8 @@
+import useAuroraPhone from "@/hooks/useAuroraPhone";
+import { withJsonFormsControlProps } from "@jsonforms/react";
+import { rankWith, isStringControl } from "@jsonforms/core";
+import { TextField } from "@mui/material";
+import PhoneTask from "@/components/shared/PhoneTask";
 import { useMemo } from "react";
 import { Alert, Box } from "@mui/material";
 import PowerSettingsNewIcon from "@mui/icons-material/PowerSettingsNew";
@@ -33,6 +38,65 @@ import ConfigFormSection from "./ConfigFormSection";
 import NameKickFlagsField from "./NameKickFlagsField";
 import NameKickRulesField from "./NameKickRulesField";
 
+const phoneStrings = new Set([
+  "api_key",
+  "short_name",
+  "server_url",
+  "discord_invite_url",
+  "kick_reason",
+]);
+const phoneText = {
+  tester: rankWith(
+    6,
+    (ui, schema, context) =>
+      isStringControl(ui, schema, context) &&
+      phoneStrings.has(ui.scope?.split("/").pop())
+  ),
+  renderer: withJsonFormsControlProps(function PhoneSetting({
+    visible,
+    enabled,
+    label,
+    data,
+    path,
+    errors,
+    handleChange,
+    id,
+    required,
+  }) {
+    if (!visible) return null;
+    const key = path.split(".").pop();
+    const secret = key === "api_key",
+      message = key === "kick_reason";
+    const field = (
+      <TextField
+        fullWidth
+        id={id}
+        required={required}
+        label={label}
+        disabled={!enabled}
+        multiline={message}
+        minRows={message ? 3 : undefined}
+        type={secret ? "password" : "text"}
+        autoComplete={secret ? "new-password" : "off"}
+        value={data ?? ""}
+        onChange={(e) => handleChange(path, e.target.value)}
+        error={!!errors}
+        helperText={errors || undefined}
+      />
+    );
+    if (message) return field;
+    return (
+      <PhoneTask
+        title={label}
+        disabled={!enabled}
+        detail={errors || (secret && data ? "••••••••" : data || "—")}
+        sx={errors ? { color: "error.main" } : undefined}
+      >
+        {field}
+      </PhoneTask>
+    );
+  }),
+};
 const sectionIcons = {
   operation: <PowerSettingsNewIcon fontSize="small" />,
   intervention: <BalanceOutlinedIcon fontSize="small" />,
@@ -140,6 +204,7 @@ export default function SchemaConfigForm({
   onChange,
 }) {
   const { t, i18n } = useTranslation();
+  const phone = useAuroraPhone();
   const section = profile.sections.find(({ id }) => id === activeSection);
   const activeSchema = useMemo(
     () => sectionSchema(schema, section?.fields || []),
@@ -199,6 +264,7 @@ export default function SchemaConfigForm({
         description={t(section.descriptionKey)}
         disabled={disabled}
         plain
+        compactHeading={phone}
       >
         {isNameKickRules ? (
           <NameKickRulesField
@@ -217,7 +283,8 @@ export default function SchemaConfigForm({
             }
           />
         ) : (
-          <Box data-theme-surface="field-group"
+          <Box
+            data-theme-surface="field-group"
             sx={{
               border: "1px solid",
               borderColor: "divider",
@@ -256,7 +323,15 @@ export default function SchemaConfigForm({
               }
               schema={localizedActiveSchema}
               uischema={uiSchema}
-              renderers={[...schemaFormCustomRenderers, ...materialRenderers]}
+              renderers={
+                phone
+                  ? [
+                      phoneText,
+                      ...schemaFormCustomRenderers,
+                      ...materialRenderers,
+                    ]
+                  : [...schemaFormCustomRenderers, ...materialRenderers]
+              }
               cells={materialCells}
             />
           </Box>

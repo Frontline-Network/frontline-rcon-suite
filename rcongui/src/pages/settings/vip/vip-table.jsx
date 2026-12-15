@@ -163,6 +163,7 @@ const VipRecordDetail = ({
 
 const VipMobileRow = ({
   row,
+  selecting,
   isFetching,
   mutationScope,
   onEdit,
@@ -189,16 +190,18 @@ const VipMobileRow = ({
           p: 1,
           ...(phone && {
             display: "grid",
-            gridTemplateColumns: "36px 42px minmax(0,1fr) 44px",
+            gridTemplateColumns: selecting
+              ? "44px minmax(0,1fr) 44px"
+              : "48px minmax(0,1fr) 44px",
             p: 0.5,
             gap: 0.6,
-            "& > :last-child": { gridColumn: 4, gridRow: "1/3" },
-            "& > :nth-child(4)": {
-              gridColumn: "3",
+            "& > :last-child": { gridColumn: 3, gridRow: "1/3" },
+            "& > :nth-child(3)": {
+              gridColumn: 2,
               maxWidth: "100%",
               justifySelf: "start",
             },
-            "& > :nth-child(3) button": {
+            "& > :nth-child(2) button": {
               minHeight: 44,
               fontSize: 16,
               fontWeight: 700,
@@ -206,16 +209,18 @@ const VipMobileRow = ({
           }),
         }}
       >
-        <Checkbox
-          checked={row.getIsSelected()}
-          onChange={row.getToggleSelectedHandler()}
-          disabled={isFetching}
-          inputProps={{
-            "aria-label": t("records.vips.selectPlayer", { name: vip.name }),
-          }}
-          sx={{ p: 0.75 }}
-        />
-        {phone && <PlayerInitials player={vip} />}
+        {(!phone || selecting) && (
+          <Checkbox
+            checked={row.getIsSelected()}
+            onChange={row.getToggleSelectedHandler()}
+            disabled={isFetching}
+            inputProps={{
+              "aria-label": t("records.vips.selectPlayer", { name: vip.name }),
+            }}
+            sx={{ p: 0.75 }}
+          />
+        )}
+        {phone && !selecting && <PlayerInitials player={vip} />}
         <Box minWidth={0} flex={1}>
           <Typography
             component="button"
@@ -297,6 +302,7 @@ const VipTable = memo(function VipTable({
   const phone = useAuroraPhone();
   const [pagination, setPagination] = useState({ pageIndex: 0, pageSize: 50 });
   const [rowSelection, setRowSelection] = useState({});
+  const [selecting, setSelecting] = useState(false);
   const [expanded, setExpanded] = useState({});
 
   const columns = useMemo(
@@ -346,7 +352,7 @@ const VipTable = memo(function VipTable({
             : { px: 1.25, py: 0.75, minHeight: 46, bgcolor: "background.paper" }
         }
       >
-        {phone && (
+        {phone && selecting && (
           <Checkbox
             checked={table.getIsAllPageRowsSelected()}
             indeterminate={table.getIsSomePageRowsSelected()}
@@ -366,6 +372,16 @@ const VipTable = memo(function VipTable({
             total: totalCount,
           })}
         </Typography>
+        {phone && (
+          <Button
+            onClick={() => {
+              if (selecting) setRowSelection({});
+              setSelecting(!selecting);
+            }}
+          >
+            {t(selecting ? "mobileLive.done" : "mobileLive.choose")}
+          </Button>
+        )}{" "}
         {phone ? (
           <Box
             sx={{
@@ -405,6 +421,7 @@ const VipTable = memo(function VipTable({
       <Box sx={{ display: { xs: "block", md: "none" } }}>
         {visibleRows.map((row) => (
           <VipMobileRow
+            selecting={selecting}
             key={row.id}
             row={row}
             isFetching={isFetching}
@@ -416,7 +433,7 @@ const VipTable = memo(function VipTable({
         ))}
       </Box>
 
-      {phone && <TablePagination table={table} />}
+      {phone && table.getPageCount() > 1 && <TablePagination table={table} />}
       {selectedRows > 0 ? (
         <Stack
           direction={{ xs: "column", sm: "row" }}

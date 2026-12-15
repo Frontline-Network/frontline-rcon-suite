@@ -1,3 +1,5 @@
+import PhoneTask from "@/components/shared/PhoneTask";
+import { useLocation } from "react-router-dom";
 import useDraftNavigationGuard from "@/hooks/useDraftNavigationGuard";
 import useAuroraPhone from "@/hooks/useAuroraPhone";
 import {
@@ -133,7 +135,8 @@ const diagnosticColor = {
   unverified: "default",
 };
 
-const ChatWebhookDiagnostics = ({ canChange }) => {
+const ChatWebhookDiagnostics = ({ canChange, configured = false }) => {
+  const phone = useAuroraPhone();
   const { t } = useTranslation();
   const [diagnostics, setDiagnostics] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -168,80 +171,100 @@ const ChatWebhookDiagnostics = ({ canChange }) => {
   };
 
   return (
-    <Card variant="outlined">
-      <CardContent>
-        <Stack spacing={1.5}>
-          <Box>
-            <Typography variant="h6">
-              {t("settings.config.webhookDiagnostics.title")}
-            </Typography>
-            <Typography variant="body2" color="text.secondary">
-              {t("settings.config.webhookDiagnostics.help")}
-            </Typography>
-          </Box>
-          {diagnostics.length === 0 ? (
-            <Typography variant="body2" color="text.secondary">
-              {t("settings.config.webhookDiagnostics.empty")}
-            </Typography>
-          ) : (
-            diagnostics.map((diagnostic) => (
-              <Stack
-                direction="row"
-                spacing={1}
-                alignItems="center"
-                key={diagnostic.index}
-              >
-                <Typography variant="body2" sx={{ minWidth: 100 }}>
-                  {t("settings.config.webhookDiagnostics.webhook", {
-                    number: diagnostic.index + 1,
-                  })}
+    <PhoneTask
+      title={t("settings.config.webhookDiagnostics.title")}
+      detail={
+        phone && configured && !diagnostics.length
+          ? t("mobileLive.webhookUnchecked")
+          : undefined
+      }
+    >
+      {" "}
+      <Card variant="outlined">
+        <CardContent>
+          <Stack spacing={1.5}>
+            <Box>
+              {!phone && (
+                <Typography variant="h6">
+                  {t("settings.config.webhookDiagnostics.title")}
                 </Typography>
-                <Chip
-                  size="small"
-                  color={diagnosticColor[diagnostic.status] || "default"}
-                  label={t(
-                    `settings.config.webhookDiagnostics.status_${
-                      diagnostic.status || "unverified"
-                    }`
-                  )}
-                />
-                {diagnostic.last_error && (
-                  <Typography variant="body2" color="text.secondary">
-                    {diagnostic.last_error}
-                  </Typography>
+              )}
+              <Typography variant="body2" color="text.secondary">
+                {t("settings.config.webhookDiagnostics.help")}
+              </Typography>
+            </Box>
+            {diagnostics.length === 0 ? (
+              <Typography variant="body2" color="text.secondary">
+                {t(
+                  phone && configured
+                    ? "mobileLive.webhookUnchecked"
+                    : "settings.config.webhookDiagnostics.empty"
                 )}
-              </Stack>
-            ))
-          )}
-          <Stack direction="row" spacing={1} flexWrap="wrap">
-            <Button
-              variant="outlined"
-              disabled={loading || !canChange}
-              onClick={() =>
-                run(
-                  "diagnose_chat_webhooks",
-                  "settings.config.webhookDiagnostics.checked"
-                )
-              }
+              </Typography>
+            ) : (
+              diagnostics.map((diagnostic) => (
+                <Stack
+                  direction="row"
+                  spacing={1}
+                  alignItems="center"
+                  key={diagnostic.index}
+                >
+                  <Typography variant="body2" sx={{ minWidth: 100 }}>
+                    {t("settings.config.webhookDiagnostics.webhook", {
+                      number: diagnostic.index + 1,
+                    })}
+                  </Typography>
+                  <Chip
+                    size="small"
+                    color={diagnosticColor[diagnostic.status] || "default"}
+                    label={t(
+                      `settings.config.webhookDiagnostics.status_${
+                        diagnostic.status || "unverified"
+                      }`
+                    )}
+                  />
+                  {diagnostic.last_error && (
+                    <Typography variant="body2" color="text.secondary">
+                      {diagnostic.last_error}
+                    </Typography>
+                  )}
+                </Stack>
+              ))
+            )}
+            <Stack
+              direction={phone ? "column" : "row"}
+              spacing={1}
+              flexWrap="wrap"
             >
-              {t("settings.config.webhookDiagnostics.check")}
-            </Button>
-            <Button
-              variant="contained"
-              disabled={loading || !canChange || diagnostics.length === 0}
-              onClick={() =>
-                run(
-                  "test_chat_webhooks",
-                  "settings.config.webhookDiagnostics.testSent"
-                )
-              }
-            >
-              {t("settings.config.webhookDiagnostics.test")}
-            </Button>
+              <Button
+                variant="outlined"
+                disabled={loading || !canChange}
+                onClick={() =>
+                  run(
+                    "diagnose_chat_webhooks",
+                    "settings.config.webhookDiagnostics.checked"
+                  )
+                }
+              >
+                {t("settings.config.webhookDiagnostics.check")}
+              </Button>
+              <Button
+                variant="contained"
+                disabled={loading || !canChange || diagnostics.length === 0}
+                onClick={() =>
+                  run(
+                    "test_chat_webhooks",
+                    "settings.config.webhookDiagnostics.testSent"
+                  )
+                }
+              >
+                {t("settings.config.webhookDiagnostics.test")}
+              </Button>
+            </Stack>
           </Stack>
-        </Stack>
-      </CardContent>
-    </Card>
+        </CardContent>
+      </Card>
+    </PhoneTask>
   );
 };
 
@@ -548,9 +571,11 @@ const ConfigPage = () => {
   const displayName = nameKey ? t(nameKey) : name;
   const [validationErrors, setValidationErrors] = useState(null);
   const [jsonData, setJsonData] = useState(data);
-  const [editorContent, setEditorContent] = useState("");
-  const [activeSection, setActiveSection] = useState("operation");
+  const { pathname } = useLocation();
+  const phone = useAuroraPhone();
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [activeSection, setActiveSection] = useState("operation");
+  const [editorContent, setEditorContent] = useState("");
   const [testOpen, setTestOpen] = useState(false);
   const revalidator = useRevalidator();
   const actionData = useActionData();
@@ -560,7 +585,9 @@ const ConfigPage = () => {
   const isAutobalancer = command === "autobalancer_config";
   const isChatWebhookConfig = command === "chat_discord_webhooks_config";
   const isSystemDiagnostics = systemDiagnosticsCommands.has(command);
-  const phone = useAuroraPhone();
+
+  const directBalancer =
+    phone && isAutobalancer && pathname === "/settings/others/autobalancer";
   const isIntegrationHub = Boolean(integrationSlug);
   const formProfile = useMemo(
     () => getConfigFormProfile(command, schema),
@@ -863,7 +890,10 @@ const ConfigPage = () => {
           )}
 
           {isChatWebhookConfig && (
-            <ChatWebhookDiagnostics canChange={canChange} />
+            <ChatWebhookDiagnostics
+              configured={jsonData?.hooks?.some?.((hook) => !!hook?.url)}
+              canChange={canChange}
+            />
           )}
 
           <ConfigActionBar
@@ -946,14 +976,14 @@ const ConfigPage = () => {
           : undefined
       }
     >
-      {isAutobalancer && (
+      {isAutobalancer && !directBalancer && (
         <AutobalancerShadowOverview
           config={jsonData}
           onOpenSettings={handleOpenAutobalancerSettings}
         />
       )}
       {isChatWebhookConfig && <ChatWebhookDiagnostics canChange={canChange} />}
-      {isAutobalancer && (
+      {isAutobalancer && !directBalancer && (
         <Button
           id="autobalancer-settings"
           fullWidth
@@ -985,7 +1015,7 @@ const ConfigPage = () => {
         </Button>
       )}
       <Collapse
-        in={!isAutobalancer || settingsOpen}
+        in={!isAutobalancer || directBalancer || settingsOpen}
         timeout="auto"
         unmountOnExit={isAutobalancer}
       >
@@ -1014,6 +1044,15 @@ const ConfigPage = () => {
             )}
             headerActions={
               <Stack
+                sx={
+                  phone
+                    ? {
+                        width: "100%",
+                        pb: 1,
+                        "& .MuiToggleButtonGroup-root": { width: "100%" },
+                      }
+                    : undefined
+                }
                 direction={{ xs: "column", lg: "row" }}
                 spacing={1}
                 alignItems={{ xs: "stretch", lg: "center" }}

@@ -1,3 +1,5 @@
+import PlayerInitials from "@/components/shared/PlayerInitials";
+import { Button } from "@mui/material";
 import useAuroraPhone from "@/hooks/useAuroraPhone";
 import {
   ButtonBase,
@@ -64,6 +66,8 @@ const TeamMetric = ({ label, value, tone }) => (
 
 export default function LiveTeamTable({
   team,
+  selecting,
+  onSelectMode,
   label,
   players,
   selectedPlayerId,
@@ -100,113 +104,145 @@ export default function LiveTeamTable({
         bgcolor: "background.paper",
       }}
     >
-      <Box
-        sx={{
-          px: 1.25,
-          py: 1,
-          borderTop: "2px solid",
-          borderTopColor: accent,
-          borderBottom: "1px solid",
-          borderBottomColor: "divider",
-        }}
-      >
-        <Stack direction="row" alignItems="center" justifyContent="space-between" gap={1}>
-          <Stack direction="row" alignItems="center" gap={0.85} minWidth={0}>
-            <Box
-              component="img"
-              src={getColoredFactionIconSrc(team)}
-              alt=""
-              width={22}
-              height={22}
-              sx={{ objectFit: "contain", flexShrink: 0 }}
-            />
-            <Box minWidth={0}>
-              <Typography
-                component="h2"
-                sx={{
-                  color: accent,
-                  fontSize: "0.92rem",
-                  fontWeight: 700,
-                  letterSpacing: "0.055em",
-                  lineHeight: 1.1,
-                  textTransform: "uppercase",
-                }}
-              >
-                {label}
-              </Typography>
-              <Typography
-                sx={{
-                  mt: 0.25,
-                  color: "text.secondary",
-                  fontSize: "0.67rem",
-                  fontVariantNumeric: "tabular-nums",
-                }}
-              >
-                {t("stats.liveGame.playerCount", { count: players.length })}
-              </Typography>
-            </Box>
-          </Stack>
-          <Stack direction="row" gap={{ xs: 0.75, sm: 1.1 }} flexWrap="wrap" justifyContent="flex-end">
-            <TeamMetric label={t("stats.liveGame.killsShort")} value={summary.kills} />
-            <TeamMetric label="K/D" value={summary.kdr.toFixed(2)} />
-            <TeamMetric
-              label="TK"
-              value={summary.teamkills}
-              tone={summary.teamkills > 0 ? "warning.main" : undefined}
-            />
-          </Stack>
+      {phone ? (
+        <Stack direction="row" alignItems="center" gap={1} px={1} py={0.5}>
+          <Box sx={{ flex: 1, fontSize: 14, fontWeight: 650 }}>
+            {t("stats.liveGame.killsShort")} {summary.kills} · K/D{" "}
+            {summary.kdr.toFixed(2)} · TK {summary.teamkills}
+          </Box>
+          <Button onClick={onSelectMode}>
+            {t(selecting ? "mobileLive.done" : "mobileLive.choose")}
+          </Button>
         </Stack>
-      </Box>
+      ) : (
+        <Box
+          sx={{
+            px: 1.25,
+            py: 1,
+            borderTop: "2px solid",
+            borderTopColor: accent,
+            borderBottom: "1px solid",
+            borderBottomColor: "divider",
+          }}
+        >
+          <Stack
+            direction="row"
+            alignItems="center"
+            justifyContent="space-between"
+            gap={1}
+          >
+            <Stack direction="row" alignItems="center" gap={0.85} minWidth={0}>
+              <Box
+                component="img"
+                src={getColoredFactionIconSrc(team)}
+                alt=""
+                width={22}
+                height={22}
+                sx={{ objectFit: "contain", flexShrink: 0 }}
+              />
+              <Box minWidth={0}>
+                <Typography
+                  component="h2"
+                  sx={{
+                    color: accent,
+                    fontSize: "0.92rem",
+                    fontWeight: 700,
+                    letterSpacing: "0.055em",
+                    lineHeight: 1.1,
+                    textTransform: "uppercase",
+                  }}
+                >
+                  {label}
+                </Typography>
+                <Typography
+                  sx={{
+                    mt: 0.25,
+                    color: "text.secondary",
+                    fontSize: "0.67rem",
+                    fontVariantNumeric: "tabular-nums",
+                  }}
+                >
+                  {t("stats.liveGame.playerCount", { count: players.length })}
+                </Typography>
+              </Box>
+            </Stack>
+            <Stack
+              direction="row"
+              gap={{ xs: 0.75, sm: 1.1 }}
+              flexWrap="wrap"
+              justifyContent="flex-end"
+            >
+              <TeamMetric
+                label={t("stats.liveGame.killsShort")}
+                value={summary.kills}
+              />
+              <TeamMetric label="K/D" value={summary.kdr.toFixed(2)} />
+              <TeamMetric
+                label="TK"
+                value={summary.teamkills}
+                tone={summary.teamkills > 0 ? "warning.main" : undefined}
+              />
+            </Stack>
+          </Stack>
+        </Box>
+      )}
 
-      <Box
-        sx={{
-          display: "grid",
-          gridTemplateColumns: phone
-            ? "44px minmax(0,1fr) 58px"
-            : GRID_TEMPLATE,
-          alignItems: "center",
-          minHeight: 34,
-          px: 0.55,
-          columnGap: 0.35,
-          borderBottom: "1px solid",
-          borderColor: "divider",
-          bgcolor: "rgba(255,255,255,0.018)",
-        }}
-      >
-        <Checkbox
-          size="small"
-          checked={allChecked}
-          indeterminate={partiallyChecked}
-          onChange={(event) => onTeamCheck(players, event.target.checked)}
-          inputProps={{ "aria-label": t("stats.liveGame.selectTeam", { team: label }) }}
-          sx={{ p: 0.5, borderRadius: 0 }}
-        />
-        <MetricHeader
-          label={t("stats.liveGame.player")}
-          title={t("stats.liveGame.player")}
-          align="left"
-        />
-        {phone ? (
-          <MetricHeader label="K/D" title={t("stats.liveGame.kdr")} />
-        ) : (
-          <>
-            <MetricHeader
-              label="K"
-              title={t("stats.gameDetails.metrics.kills")}
-            />
-            <MetricHeader
-              label={t("liveViews.deathsShort")}
-              title={t("stats.gameDetails.deaths")}
-            />
+      {(!phone || selecting) && (
+        <Box
+          sx={{
+            display: "grid",
+            gridTemplateColumns: phone
+              ? "44px minmax(0,1fr) 58px"
+              : GRID_TEMPLATE,
+            alignItems: "center",
+            minHeight: 34,
+            px: 0.55,
+            columnGap: 0.35,
+            borderBottom: "1px solid",
+            borderColor: "divider",
+            bgcolor: "rgba(255,255,255,0.018)",
+          }}
+        >
+          <Checkbox
+            size="small"
+            checked={allChecked}
+            indeterminate={partiallyChecked}
+            onChange={(event) => onTeamCheck(players, event.target.checked)}
+            inputProps={{
+              "aria-label": t("stats.liveGame.selectTeam", { team: label }),
+            }}
+            sx={{ p: 0.5, borderRadius: 0 }}
+          />
+          <MetricHeader
+            label={t("stats.liveGame.player")}
+            title={t("stats.liveGame.player")}
+            align="left"
+          />
+          {phone ? (
             <MetricHeader label="K/D" title={t("stats.liveGame.kdr")} />
-            <MetricHeader label="TK" title={t("stats.gameDetails.teamKills")} />
-            <MetricHeader
-              label={t("stats.liveGame.timeShort")}
-              title={t("stats.gameDetails.duration")}
-            />
-          </>
-        )}
-      </Box>
+          ) : (
+            <>
+              <MetricHeader
+                label="K"
+                title={t("stats.gameDetails.metrics.kills")}
+              />
+              <MetricHeader
+                label={t("liveViews.deathsShort")}
+                title={t("stats.gameDetails.deaths")}
+              />
+              <MetricHeader label="K/D" title={t("stats.liveGame.kdr")} />
+              <MetricHeader
+                label="TK"
+                title={t("stats.gameDetails.teamKills")}
+              />
+              <MetricHeader
+                label={t("stats.liveGame.timeShort")}
+                title={t("stats.gameDetails.duration")}
+              />
+            </>
+          )}
+        </Box>
+      )}
 
       <Box role="rowgroup">
         {players.length === 0 ? (
@@ -235,17 +271,28 @@ export default function LiveTeamTable({
                     bgcolor: checked ? "action.selected" : "transparent",
                   }}
                 >
-                  <Checkbox
-                    checked={checked}
-                    onChange={(event) =>
-                      onPlayerCheck(player, event.target.checked)
-                    }
-                    inputProps={{
-                      "aria-label": t("stats.liveGame.selectPlayer", {
-                        player: player.player,
-                      }),
-                    }}
-                  />
+                  {selecting ? (
+                    <Checkbox
+                      checked={checked}
+                      onChange={(event) =>
+                        onPlayerCheck(player, event.target.checked)
+                      }
+                      inputProps={{
+                        "aria-label": t("stats.liveGame.selectPlayer", {
+                          player: player.player,
+                        }),
+                      }}
+                    />
+                  ) : (
+                    <Box sx={{ pl: 1, pr: 1.25 }}>
+                      <PlayerInitials
+                        player={{
+                          name: player.player,
+                          player_id: player.player_id,
+                        }}
+                      />
+                    </Box>
+                  )}
                   <ButtonBase
                     type="button"
                     onClick={() => onPlayerSelect(player)}
@@ -401,40 +448,75 @@ export default function LiveTeamTable({
         )}
       </Box>
 
-      <Stack
-        direction="row"
-        alignItems="center"
-        justifyContent="space-between"
-        gap={1}
-        sx={{ minHeight: 44, px: 1, py: 0.6, borderTop: "1px solid", borderColor: "divider" }}
-      >
-        <Typography sx={{ color: "text.secondary", fontSize: "0.65rem", fontVariantNumeric: "tabular-nums" }}>
-          {t("stats.liveGame.range", { from: rangeStart, to: rangeEnd, total: players.length })}
-        </Typography>
-        <Stack direction="row" alignItems="center" gap={0.35}>
-          <IconButton
-            size="small"
-            disabled={safePage <= 0}
-            onClick={() => onPageChange(Math.max(0, safePage - 1))}
-            aria-label={t("common.pagination.previous")}
-            sx={{ border: "1px solid", borderColor: "divider", borderRadius: 0 }}
+      {(!phone || pageCount > 1) && (
+        <Stack
+          direction="row"
+          alignItems="center"
+          justifyContent="space-between"
+          gap={1}
+          sx={{
+            minHeight: 44,
+            px: 1,
+            py: 0.6,
+            borderTop: "1px solid",
+            borderColor: "divider",
+          }}
+        >
+          <Typography
+            sx={{
+              color: "text.secondary",
+              fontSize: "0.65rem",
+              fontVariantNumeric: "tabular-nums",
+            }}
           >
-            <KeyboardArrowLeftIcon sx={{ fontSize: 16 }} />
-          </IconButton>
-          <Typography sx={{ minWidth: 36, textAlign: "center", fontSize: "0.65rem", fontVariantNumeric: "tabular-nums" }}>
-            {safePage + 1}/{pageCount}
+            {t("stats.liveGame.range", {
+              from: rangeStart,
+              to: rangeEnd,
+              total: players.length,
+            })}
           </Typography>
-          <IconButton
-            size="small"
-            disabled={safePage >= pageCount - 1}
-            onClick={() => onPageChange(Math.min(pageCount - 1, safePage + 1))}
-            aria-label={t("common.pagination.next")}
-            sx={{ border: "1px solid", borderColor: "divider", borderRadius: 0 }}
-          >
-            <KeyboardArrowRightIcon sx={{ fontSize: 16 }} />
-          </IconButton>
+          <Stack direction="row" alignItems="center" gap={0.35}>
+            <IconButton
+              size="small"
+              disabled={safePage <= 0}
+              onClick={() => onPageChange(Math.max(0, safePage - 1))}
+              aria-label={t("common.pagination.previous")}
+              sx={{
+                border: "1px solid",
+                borderColor: "divider",
+                borderRadius: 0,
+              }}
+            >
+              <KeyboardArrowLeftIcon sx={{ fontSize: 16 }} />
+            </IconButton>
+            <Typography
+              sx={{
+                minWidth: 36,
+                textAlign: "center",
+                fontSize: "0.65rem",
+                fontVariantNumeric: "tabular-nums",
+              }}
+            >
+              {safePage + 1}/{pageCount}
+            </Typography>
+            <IconButton
+              size="small"
+              disabled={safePage >= pageCount - 1}
+              onClick={() =>
+                onPageChange(Math.min(pageCount - 1, safePage + 1))
+              }
+              aria-label={t("common.pagination.next")}
+              sx={{
+                border: "1px solid",
+                borderColor: "divider",
+                borderRadius: 0,
+              }}
+            >
+              <KeyboardArrowRightIcon sx={{ fontSize: 16 }} />
+            </IconButton>
+          </Stack>
         </Stack>
-      </Stack>
+      )}
     </Box>
   );
 }

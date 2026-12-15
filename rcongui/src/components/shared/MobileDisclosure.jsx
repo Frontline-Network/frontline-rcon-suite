@@ -1,3 +1,4 @@
+import PhoneTask from "@/components/shared/PhoneTask";
 import { useId, useState } from "react";
 import { Box, Button } from "@mui/material";
 import useAuroraPhone from "@/hooks/useAuroraPhone";
@@ -6,6 +7,7 @@ import { useTranslation } from "react-i18next";
 
 // Keep the form and queries mounted on close and across screen rotations.
 export default function MobileDisclosure({
+  sheet = false,
   label,
   leading,
   active = 0,
@@ -17,6 +19,27 @@ export default function MobileDisclosure({
   const mobile = useAuroraPhone();
   const [open, setOpen] = useState(defaultExpanded);
   const id = useId();
+  if (mobile && sheet && leading)
+    return (
+      <Box
+        sx={{
+          display: "grid",
+          gridTemplateColumns: "minmax(0,1fr) 46px",
+          gap: 1,
+          alignItems: "center",
+        }}
+      >
+        {leading}
+        <PhoneTask
+          title={label || t("mobileLive.filters")}
+          compact
+          active={active}
+          icon={icon ?? <Tune />}
+        >
+          {children}
+        </PhoneTask>
+      </Box>
+    );
   const trigger = mobile && (
     <Button
       fullWidth

@@ -17,6 +17,13 @@ import { discordReportsFr } from "./fr-discord-reports.js";
 
 const fr = {
   mobileLive: {
+    eventNames: { CONNECTED:"Connexion", DISCONNECTED:"Déconnexion", CHAT:"Discussion", KILL:"Élimination", "TEAM KILL":"Tir allié", "MATCH START":"Début de manche", "MATCH ENDED":"Fin de manche", MESSAGE:"Message", TEAMSWITCH:"Changement d’équipe", "ADMIN KICKED":"Joueur expulsé", "ADMIN BANNED":"Joueur banni" },
+    webhookUnchecked: "Aucun contrôle enregistré pour les destinations enregistrées.",
+    events: {},
+    unverified: "Aucun contrôle enregistré pour les destinations enregistrées.",
+    chatAdd: "Ajouter une commande",
+    helpAdd: "Ajouter une commande d’aide",
+    mapOrder: "Touchez une carte pour utiliser les flèches ou faites glisser sa poignée.",
     searchOrAdd: "Rechercher ou ajouter",
     addValue: "Ajouter « {{value}} »",
     openCases: "{{count}} en cours",

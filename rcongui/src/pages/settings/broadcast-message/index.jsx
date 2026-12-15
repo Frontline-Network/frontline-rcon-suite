@@ -1,3 +1,5 @@
+import PhoneTask from "@/components/shared/PhoneTask";
+import MoreVertIcon from "@mui/icons-material/MoreVert";
 import PhoneTemplatePicker from "@/components/shared/PhoneTemplatePicker";
 import MobileSectionPicker from "@/components/shared/MobileSectionPicker";
 import useAuroraPhone from "@/hooks/useAuroraPhone";
@@ -247,42 +249,46 @@ const CampaignCard = ({
     >
       <CardContent
         className="wardogs-campaign-editor"
-        sx={{ p: { xs: 2, md: 2.5 }, "&:last-child": { pb: 2.5 } }}
+        sx={{ p: { xs: phone ? 0 : 2, md: 2.5 }, "&:last-child": { pb: 2.5 } }}
       >
         <Stack spacing={2}>
           <Stack
             direction={{ xs: "column", sm: "row" }}
-            className="wardogs-campaign-header"
+            className={phone ? undefined : "wardogs-campaign-header"}
             justifyContent="space-between"
-            alignItems={{ xs: "stretch", sm: "center" }}
+            alignItems={phone ? "stretch" : { xs: "stretch", sm: "center" }}
             gap={1}
           >
-            <Stack direction="row" alignItems="center" gap={1} minWidth={0}>
-              <CampaignIcon color={campaign.enabled ? "primary" : "disabled"} />
-              <TextField
-                label={t("settings.campaigns.campaignName")}
-                value={campaign.title}
-                onChange={(event) => update("title", event.target.value)}
-                placeholder={t("settings.campaigns.namePlaceholder")}
-                size="small"
-                fullWidth
-                slotProps={{ htmlInput: { maxLength: 80 } }}
-                sx={{ maxWidth: 420 }}
-              />
-              <Chip
-                size="small"
-                color={campaign.enabled ? "success" : "default"}
-                label={t(
-                  campaign.enabled
-                    ? "settings.campaigns.active"
-                    : "settings.campaigns.paused"
-                )}
-              />
-            </Stack>
+            {!phone && (
+              <Stack direction="row" alignItems="center" gap={1} minWidth={0}>
+                <CampaignIcon
+                  color={campaign.enabled ? "primary" : "disabled"}
+                />
+                <TextField
+                  label={t("settings.campaigns.campaignName")}
+                  value={campaign.title}
+                  onChange={(event) => update("title", event.target.value)}
+                  placeholder={t("settings.campaigns.namePlaceholder")}
+                  size="small"
+                  fullWidth
+                  slotProps={{ htmlInput: { maxLength: 80 } }}
+                  sx={{ maxWidth: 420 }}
+                />
+                <Chip
+                  size="small"
+                  color={campaign.enabled ? "success" : "default"}
+                  label={t(
+                    campaign.enabled
+                      ? "settings.campaigns.active"
+                      : "settings.campaigns.paused"
+                  )}
+                />
+              </Stack>
+            )}
             <Stack
               direction="row"
               alignItems="center"
-              justifyContent="flex-end"
+              justifyContent={phone ? "space-between" : "flex-end"}
             >
               <FormControlLabel
                 control={
@@ -295,25 +301,58 @@ const CampaignCard = ({
                 }
                 label={t("common.enabled")}
               />
-              <Tooltip title={t("settings.campaigns.duplicate")}>
-                <IconButton
-                  onClick={() => onDuplicate(index)}
-                  aria-label={t("settings.campaigns.duplicate")}
-                  sx={{ minWidth: 44, minHeight: 44 }}
+              {phone ? (
+                <PhoneTask
+                  title={t("common.actions")}
+                  compact
+                  icon={<MoreVertIcon />}
+                  key={campaign.id}
                 >
-                  <ContentCopyIcon />
-                </IconButton>
-              </Tooltip>
-              <Tooltip title={t("common.delete")}>
-                <IconButton
-                  color="error"
-                  onClick={() => onDelete(index)}
-                  aria-label={t("common.delete")}
-                  sx={{ minWidth: 44, minHeight: 44 }}
-                >
-                  <DeleteOutlineIcon />
-                </IconButton>
-              </Tooltip>
+                  <TextField
+                    label={t("settings.campaigns.campaignName")}
+                    value={campaign.title}
+                    onChange={(event) => update("title", event.target.value)}
+                    slotProps={{ htmlInput: { maxLength: 80 } }}
+                    fullWidth
+                  />
+                  <Button
+                    startIcon={<ContentCopyIcon />}
+                    onClick={() => onDuplicate(index)}
+                  >
+                    {t("settings.campaigns.duplicate")}
+                  </Button>
+                  <Button
+                    startIcon={<DeleteOutlineIcon />}
+                    color="error"
+                    onClick={() => onDelete(index)}
+                  >
+                    {t("common.delete")}
+                  </Button>
+                </PhoneTask>
+              ) : (
+                <>
+                  {" "}
+                  <Tooltip title={t("settings.campaigns.duplicate")}>
+                    <IconButton
+                      onClick={() => onDuplicate(index)}
+                      aria-label={t("settings.campaigns.duplicate")}
+                      sx={{ minWidth: 44, minHeight: 44 }}
+                    >
+                      <ContentCopyIcon />
+                    </IconButton>
+                  </Tooltip>
+                  <Tooltip title={t("common.delete")}>
+                    <IconButton
+                      color="error"
+                      onClick={() => onDelete(index)}
+                      aria-label={t("common.delete")}
+                      sx={{ minWidth: 44, minHeight: 44 }}
+                    >
+                      <DeleteOutlineIcon />
+                    </IconButton>
+                  </Tooltip>
+                </>
+              )}
             </Stack>
           </Stack>
 

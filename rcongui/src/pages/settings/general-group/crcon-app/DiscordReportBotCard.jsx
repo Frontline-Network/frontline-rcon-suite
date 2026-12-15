@@ -970,11 +970,13 @@ export default function DiscordReportBotCard() {
 
   const stepContent = [
     <Stack spacing={2.5} key="install">
-      <SectionTitle
-        icon={<DiscordBotIcon />}
-        title={t("settings.discordReports.step_install")}
-        help={t("settings.discordReports.installHint")}
-      />
+      {!phone && (
+        <SectionTitle
+          icon={<DiscordBotIcon />}
+          title={t("settings.discordReports.step_install")}
+          help={t("settings.discordReports.installHint")}
+        />
+      )}
       {config?.connected ? (
         <Alert severity="success">
           {t("settings.discordReports.appInstalled")}
@@ -988,7 +990,18 @@ export default function DiscordReportBotCard() {
         variant="contained"
         onClick={installDiscordApp}
         disabled={busyAction === "install"}
-        sx={{ alignSelf: "flex-start" }}
+        sx={
+          phone
+            ? {
+                width: "100%",
+                minHeight: 50,
+                "&&": {
+                  backgroundColor: (theme) => theme.palette.primary.main + " !important",
+                  color: (theme) => theme.palette.primary.contrastText + " !important",
+                },
+              }
+            : { alignSelf: "flex-start" }
+        }
       >
         {t("settings.discordReports.install")}
       </Button>

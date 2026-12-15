@@ -268,6 +268,7 @@ function ServiceDependencyFlow({ services }) {
 
 function ServiceControl({ service }) {
   const { t } = useTranslation();
+  const phone = useAuroraPhone();
   const role = getServiceRole(service);
   const Icon = role.icon;
   const running = isRunning(service);
@@ -310,14 +311,16 @@ function ServiceControl({ service }) {
             <Typography variant="subtitle2" noWrap>
               {service.title}
             </Typography>
-            <Typography
-              variant="caption"
-              color="text.secondary"
-              noWrap
-              component="div"
-            >
-              {service.info || t("settings.services.missingDescription")}
-            </Typography>
+            {!phone && (
+              <Typography
+                variant="caption"
+                color="text.secondary"
+                noWrap
+                component="div"
+              >
+                {service.info || t("settings.services.missingDescription")}
+              </Typography>
+            )}
           </Box>
           <Chip
             size="small"
@@ -331,6 +334,11 @@ function ServiceControl({ service }) {
 
       <AccordionDetails id={`${service.name}-content`}>
         <Stack spacing={1.25}>
+          {phone && (
+            <Typography variant="body2" color="text.secondary">
+              {service.info || t("settings.services.missingDescription")}
+            </Typography>
+          )}
           {service.spawnerr && (
             <Alert severity="error">
               <AlertTitle>{t("settings.services.error")}</AlertTitle>

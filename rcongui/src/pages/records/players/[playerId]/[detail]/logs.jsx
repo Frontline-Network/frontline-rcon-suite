@@ -82,29 +82,88 @@ function PhoneLogList({ table }) {
   const rows = table.getRowModel().rows;
   return (
     <Box>
-      <Button onClick={time.getToggleSortingHandler()} sx={{ minHeight: 44 }}>
-        {t("views.table.time")} {time.getIsSorted() === "asc" ? "↑" : time.getIsSorted() ? "↓" : "↕"}
+      <Button
+        onClick={time.getToggleSortingHandler()}
+        sx={{ minHeight: 44, float: "right" }}
+      >
+        {t("views.table.time")}{" "}
+        {time.getIsSorted() === "asc" ? "↑" : time.getIsSorted() ? "↓" : "↕"}
       </Button>
       {!rows.length && <Box sx={{ p: 2 }}>{t("common.noResults")}</Box>}
-      {rows.map((row) => {
-        const cells = Object.fromEntries(row.getVisibleCells().map((cell) => [cell.column.id, cell]));
+      {rows.map((row, index) => {
+        const dateFor = (r) => dayjs.utc(r.original.event_time).local();
+        const date = dateFor(row);
+        const first = !index || !date.isSame(dateFor(rows[index - 1]), "day");
+        const cells = Object.fromEntries(
+          row.getVisibleCells().map((cell) => [cell.column.id, cell])
+        );
         const render = (key) => {
           const cell = cells[key];
           return cell && flexRender(cell.column.columnDef.cell, cell.getContext());
         };
         return (
-          <Box component="article" key={row.id} sx={{ py: 1.5, borderTop: "1px solid", borderColor: "divider", overflowWrap: "anywhere" }}>
-            <Stack direction="row" useFlexGap flexWrap="wrap" alignItems="center" justifyContent="space-between" gap={1}>
-              {render("type")}
-              <Box color="text.secondary" sx={{ fontSize: 13 }}>{render("event_time")}</Box>
-            </Stack>
-            <Stack direction="row" useFlexGap gap={1} alignItems="center" flexWrap="wrap"
-              sx={{ "& button": { minHeight: 44, whiteSpace: "normal", fontSize: 16, maxWidth: "100%" } }}>
-              {render("player1_name")}
-              {row.original.player2_name && <span aria-hidden>→</span>}
-              {render("player2_name")}
-            </Stack>
-            {row.original.content && <Box sx={{ fontSize: 15 }}>{render("content")}</Box>}
+          <Box key={row.id}>
+            {first && (
+              <Box
+                component="h3"
+                sx={{
+                  fontSize: 14,
+                  display: "flex",
+                  alignItems: "center",
+                  minHeight: 44,
+                  m: 0,
+                  color: "text.secondary",
+                }}
+              >
+                {date.format("DD.MM.YYYY")}
+              </Box>
+            )}{" "}
+            <Box
+              component="article"
+              key={row.id}
+              sx={{
+                py: 1.5,
+                borderTop: "1px solid",
+                borderColor: "divider",
+                overflowWrap: "anywhere",
+              }}
+            >
+              <Stack
+                direction="row"
+                useFlexGap
+                flexWrap="wrap"
+                alignItems="center"
+                justifyContent="space-between"
+                gap={1}
+              >
+                {render("type")}
+                <Box color="text.secondary" sx={{ fontSize: 13 }}>
+                  {date.format("HH:mm:ss")}
+                </Box>
+              </Stack>
+              <Stack
+                direction="row"
+                useFlexGap
+                gap={1}
+                alignItems="center"
+                flexWrap="wrap"
+                sx={{
+                  "& button": {
+                    minHeight: 44,
+                    whiteSpace: "normal",
+                    fontSize: 16,
+                    maxWidth: "100%",
+                  },
+                }}
+              >
+                {render("player1_name")}
+                {row.original.player2_name && <span aria-hidden>→</span>}
+                {render("player2_name")}
+              </Stack>
+              {row.original.content && (
+                <Box sx={{ fontSize: 15 }}>{render("content")}</Box>
+              )}
+            </Box>
           </Box>
         );
       })}
@@ -401,49 +460,84 @@ export default function PlayerLogs() {
       <Stack spacing={1} sx={{ mt: 2 }}>
         {phone ? (
           <>
-            <Button fullWidth variant="outlined" startIcon={<Tune />} aria-haspopup="dialog"
-              aria-expanded={filtersOpen} onClick={() => setFiltersOpen(true)}
-              sx={{ minHeight: 50, fontSize: 16, justifyContent: "flex-start" }}>
-              {t("mobileLive.filters")}
-            </Button>
-            <RecordFilterSheet title={t("mobileLive.filters")} open={filtersOpen}
-              onClose={() => setFiltersOpen(false)} clearLabel={t("records.gameLogs.clear")}
-              onClear={handleClear} applyLabel={t("common.search")} formId="player-logs-filter-form">
+            <Stack direction="row" gap={1} alignItems="center">
+              <Box sx={{ minWidth: 0, flex: 1 }}>
+                {" "}
+                <DebouncedSearchInput
+                  placeholder={t("records.gameLogs.searchLogs")}
+                  onChange={(value) => {
+                    table.getColumn("content")?.setFilterValue(value);
+                  }}
+                  sx={{ maxWidth: (theme) => theme.breakpoints.values.sm }}
+                />
+              </Box>
+              <Button
+                variant="outlined"
+                sx={{ minWidth: 46, minHeight: 46 }}
+                aria-label={t("mobileLive.filters")}
+                aria-expanded={filtersOpen}
+                onClick={() => setFiltersOpen(true)}
+              >
+                <Tune />
+              </Button>
+              <Button
+                sx={{ minWidth: 44, minHeight: 44 }}
+                aria-label={t("records.gameLogs.download")}
+                onClick={handleDownload}
+              >
+                <DownloadIcon />
+              </Button>
+            </Stack>
+            <RecordFilterSheet
+              title={t("mobileLive.filters")}
+              open={filtersOpen}
+              onClose={() => setFiltersOpen(false)}
+              clearLabel={t("records.gameLogs.clear")}
+              onClear={handleClear}
+              applyLabel={t("common.search")}
+              formId="player-logs-filter-form"
+            >
               {filters}
             </RecordFilterSheet>
           </>
         ) : filters}
 
         <DetailCard elevation={0} variant="outlined" sx={{ flexGrow: 1 }}>
-          <TableToolbar position="top">
-            <DebouncedSearchInput
-              placeholder={t("records.gameLogs.searchLogs")}
-              onChange={(value) => {
-                table.getColumn("content")?.setFilterValue(value);
+          {!phone && (
+            <TableToolbar position="top">
+              <DebouncedSearchInput
+                placeholder={t("records.gameLogs.searchLogs")}
+                onChange={(value) => {
+                  table.getColumn("content")?.setFilterValue(value);
+                }}
+                sx={{ maxWidth: (theme) => theme.breakpoints.values.sm }}
+              />
+              <Box sx={{ flexGrow: 1 }} />
+              {!phone && <TablePagination table={table} />}
+              {!phone && <Divider flexItem orientation="vertical" />}
+              <Button
+                size="small"
+                variant="contained"
+                color="primary"
+                onClick={handleDownload}
+                startIcon={<DownloadIcon />}
+              >
+                {t("records.gameLogs.download")}
+              </Button>
+            </TableToolbar>
+          )}
+          {phone ? (
+            <PhoneLogList table={table} />
+          ) : (
+            <LiveLogsTable
+              table={table}
+              config={{
+                actions: [],
+                fontSize: "small",
+                density: "dense",
               }}
-              sx={{ maxWidth: (theme) => theme.breakpoints.values.sm }}
             />
-            <Box sx={{ flexGrow: 1 }} />
-            {!phone && <TablePagination table={table} />}
-            {!phone && <Divider flexItem orientation="vertical" />}
-            <Button
-              size="small"
-              variant="contained"
-              color="primary"
-              onClick={handleDownload}
-              startIcon={<DownloadIcon />}
-            >
-              {t("records.gameLogs.download")}
-            </Button>
-          </TableToolbar>
-          {phone ? <PhoneLogList table={table} /> : <LiveLogsTable
-            table={table}
-            config={{
-              actions: [],
-              fontSize: "small",
-              density: "dense",
-            }}
-          />}
+          )}
           <TableToolbar position="bottom">
             <Box sx={{ flexGrow: 1 }} />
             <TablePagination table={table} />

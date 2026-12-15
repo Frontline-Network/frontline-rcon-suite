@@ -283,6 +283,7 @@ const MapListPage = () => {
   const isWardogs = useTheme().frontline?.appearance?.preset === "wardogs";
   const { maps } = useRouteLoaderData("maps");
   const [choice, setChoice] = useState(null);
+  const [quickMap, setQuickMap] = useState(null);
   const [confirmDialogOpen, setConfirmDialogOpen] = useState(false);
   const [mapToConfirm, setMapToConfirm] = useState(null);
   const [filteredMaps, setFilteredMaps] = useState(maps);
@@ -333,7 +334,8 @@ const MapListPage = () => {
     []
   );
 
-  const picked = choice && filteredMaps.find((m) => m.id === choice);
+  const picked =
+    quickMap?.layer ?? (choice && filteredMaps.find((m) => m.id === choice));
   const currentPlayers = status?.current_players;
   const maxPlayers = status?.max_players;
   const playerImpact =
@@ -395,11 +397,30 @@ const MapListPage = () => {
               layer && (
                 <Stack
                   key={label}
+                  component={ButtonBase}
+                  type="button"
+                  aria-pressed={quickMap?.label === label}
+                  onClick={() => {
+                    setChoice(null);
+                    setQuickMap(
+                      quickMap?.label === label
+                        ? null
+                        : { layer, label, action }
+                    );
+                  }}
                   direction="row"
                   gap={1.5}
                   alignItems="center"
                   sx={{
                     py: 1,
+                    width: "100%",
+                    textAlign: "left",
+                    px: 1,
+                    borderRadius: 2,
+                    bgcolor:
+                      quickMap?.label === label
+                        ? "action.selected"
+                        : "transparent",
                     borderBottom: "1px solid",
                     borderColor: "divider",
                   }}
@@ -426,17 +447,11 @@ const MapListPage = () => {
                       · {getMapEnvironmentLabel(t, layer.environment)}
                     </Box>
                   </Box>
-                  <Button
-                    sx={{
-                      maxWidth: "34%",
-                      px: 0.5,
-                      lineHeight: 1.3,
-                      textWrap: "balance",
-                    }}
-                    onClick={() => openConfirmation(layer)}
-                  >
-                    {t(action)}
-                  </Button>
+                  {quickMap?.label === label ? (
+                    <CheckCircle color="primary" />
+                  ) : (
+                    <RadioButtonUnchecked />
+                  )}
                 </Stack>
               )
           )}
@@ -528,7 +543,10 @@ const MapListPage = () => {
                   type="button"
                   key={layer.id}
                   aria-pressed={choice === layer.id}
-                  onClick={() => setChoice(layer.id)}
+                  onClick={() => {
+                    setQuickMap(null);
+                    setChoice(layer.id);
+                  }}
                   sx={{
                     position: "relative",
                     alignItems: "end",
@@ -601,7 +619,8 @@ const MapListPage = () => {
             sx={mobilePrimary}
             onClick={() => openConfirmation(picked)}
           >
-            {t("mobileLive.reviewMap")} · {picked.map.pretty_name}
+            {quickMap ? t(quickMap.action) : t("mobileLive.reviewMap")} ·{" "}
+            {picked.map.pretty_name}
           </Button>
         </Box>
       )}
