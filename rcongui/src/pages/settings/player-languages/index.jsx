@@ -1,6 +1,11 @@
+import PhoneLanguageLibrary from "./PhoneLanguageLibrary";
+import { PhoneSegments } from "@/components/shared/PhoneControls";
+import MobileSectionPicker from "@/components/shared/MobileSectionPicker";
+import { mobilePrimary } from "@/components/shared/AuroraMapHeader";
+import { ArrowBackRounded, TranslateRounded } from "@mui/icons-material";
 import useAuroraPhone from "@/hooks/useAuroraPhone";
 import MobileDisclosure from "@/components/shared/MobileDisclosure";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Accordion, AccordionDetails, AccordionSummary, Alert, Autocomplete, Box, Button, Card, CardContent, Chip, Dialog, DialogActions, DialogContent, DialogTitle, Divider, FormControlLabel, LinearProgress, MenuItem, Stack, Switch, Tab, Tabs, TextField, Typography, createFilterOptions } from "@mui/material";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import AddIcon from "@mui/icons-material/Add";
@@ -26,6 +31,8 @@ export default function PlayerLanguages() {
   const [locale, setLocale] = useState("de"), [moreLocale, setMoreLocale] = useState("");
   const [group, setGroup] = useState("all"), [status, setStatus] = useState("all");
   const [tab, setTab] = useState("templates"), [createOpen, setCreateOpen] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [query, setQuery] = useState("");
   const [pending, setPending] = useState(null);
   const [error, setError] = useState(""), [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false), [previewInput, setPreviewInput] = useState("");
@@ -43,6 +50,7 @@ export default function PlayerLanguages() {
   const select = item => {
     if (!item) { setKey(""); setDraft({}); setInitial({}); setPreview(null); return; }
     const next = item.needs_review ? item.saved_translations : item.translations;
+    setLocale(old => ["de", "en", "fr"].includes(old) || next?.[old] != null ? old : "de");
     setKey(item.key); setDraft({ ...next }); setInitial({ ...next }); setPreview(null); setNotice("");
   };
   const load = async (selectedKey = key) => {
@@ -95,17 +103,32 @@ export default function PlayerLanguages() {
     const id = await write("add_message_template", newTemplate);
     setNewTemplate({ title: "", content: "", category: "REASON" });
     setGroup("moderation"); setStatus("all"); setCreateOpen(false);
-    await load("manual:" + id);
+    await load("manual:" + id); setQuery(""); libraryPosition.current=0; setEditing(true);
   });
   const phone=useAuroraPhone();
+  const detail = phone && (editing || dirty) && !!template;
+  const container = useRef(null);
+  const libraryPosition = useRef(0);
+  useEffect(() => { if (phone && dirty) setEditing(true); }, [phone, dirty]);
+  useLayoutEffect(() => {
+    const main = container.current?.closest("main");
+    if (phone && main) main.scrollTop = detail || tab !== "templates" ? 0 : libraryPosition.current;
+  }, [detail, phone, tab]);
+  const rememberLibrary = () => {
+    libraryPosition.current = container.current?.closest("main")?.scrollTop ?? 0;
+  };
+  const goBack = () => {
+    if (dirty) setPending({ back: true });
+    else setEditing(false);
+  };
   const missing = template?.source.trim() ? ["de", "en", "fr"].filter(language => !draft[language]?.trim()) : [];
 
-  return <Stack spacing={phone?1.25:2.5} sx={{ minWidth: 0, maxWidth: 1600, ...(phone&&{"& .MuiCard-root":{background:"transparent",border:0,padding:0},"& .MuiCardContent-root":{px:0,py:1},"& .MuiTabs-root":{mb:0},"& .MuiTab-root":{flex:1,minWidth:0,px:.5}}) }}>
+  return <Stack ref={container} spacing={phone?1.25:2.5} sx={{ minWidth: 0, maxWidth: 1600, ...(phone&&{"& .MuiCard-root":{background:"transparent",border:0,padding:0},"& .MuiCardContent-root":{px:0,py:1},"& .MuiTabs-root":{mb:0},"& .MuiTab-root":{flex:1,minWidth:0,px:.5}}) }}>
     <PageHeader title={tr("title")} subtitle={tr("subtitle")} />
     {error && !createOpen && <Alert severity="error" action={!data ? <Button onClick={() => run(() => load())} disabled={busy}>{tr("reload")}</Button> : undefined}>{error}</Alert>}
     {notice && <Alert severity="success">{notice}</Alert>}
     {!data && !error && <LinearProgress aria-label={tr("reload")} />}
-    <MobileDisclosure label={tr("routingTitle")+(data?" · "+tr(data.enabled?"active":"inactive"):"")}>
+    {(!detail || tab === "players") && <MobileDisclosure icon={<TranslateRounded />} label={(phone ? tr("language") : tr("routingTitle"))+(data?" · "+tr(data.enabled?"active":"inactive"):"")}>
     <Card><CardContent>
       <Stack direction={{ xs: "column", sm: "row" }} justifyContent="space-between" spacing={2} alignItems={{ sm: "center" }}>
         <Stack spacing={0.75}>
@@ -122,13 +145,22 @@ export default function PlayerLanguages() {
       </Stack>
       {data && !data.enabled && <Alert severity="info" sx={{ mt: 2 }}>{tr("disabledHint")}</Alert>}
     </CardContent></Card>
-    </MobileDisclosure>
+    </MobileDisclosure>}
+    {phone ? (canProfile && (!detail || tab==="players") && <PhoneSegments label={tr("workspace")} value={tab}
+      onChange={next=>{ if(tab==="templates") rememberLibrary(); setTab(next); }}
+      options={[{value:"templates",label:t("mobileLive.templates")},{value:"players",label:tr("managePlayers")}]}/>) :
     <Tabs value={tab} onChange={(_, next) => setTab(next)} aria-label={tr("workspace")} variant="scrollable">
       <Tab value="templates" label={tr("manageTemplates")} id="language-templates-tab" aria-controls="language-templates-panel" />
       {canProfile && <Tab value="players" label={tr("managePlayers")} id="language-players-tab" aria-controls="language-players-panel" />}
-    </Tabs>
-    <Stack role="tabpanel" id="language-templates-panel" aria-labelledby="language-templates-tab" hidden={tab !== "templates"} spacing={2.5} sx={{ display: tab === "templates" ? undefined : "none" }}>
-      <Card><CardContent><Stack spacing={2}>
+    </Tabs>}
+    <Stack role={phone?"region":"tabpanel"} id="language-templates-panel" aria-label={phone?tr("manageTemplates"):undefined} aria-labelledby={phone?undefined:"language-templates-tab"} hidden={tab !== "templates"} spacing={phone ? 1 : 2.5} sx={{ display: tab === "templates" ? undefined : "none" }}>
+      {phone ? detail ?
+        <Button startIcon={<ArrowBackRounded/>} disabled={busy} onClick={goBack} sx={{alignSelf:"flex-start"}}>{t("mobileLive.templates")}</Button> :
+        <PhoneLanguageLibrary options={options} group={group} status={status} query={query} setQuery={setQuery}
+          disabled={!data || busy} dirty={dirty} filter={filter}
+          onSelect={item=>{ rememberLibrary(); if(item.key!==key) requestSelection({item}); setEditing(true); }}
+          onCreate={canCreate?()=>{setError(""); setCreateOpen(true)}:null} />
+      : <Card><CardContent><Stack spacing={2}>
         <Stack direction={{ xs: "column", sm: "row" }} justifyContent="space-between" spacing={1}>
           <Box><Typography component="h2" variant="h6">{tr("templates")}</Typography>
             <Typography variant="body2" color="text.secondary">{tr("templateHint")}</Typography></Box>
@@ -160,29 +192,35 @@ export default function PlayerLanguages() {
         </Stack>
         <Typography variant="caption" color="text.secondary">{tr("templateCount", { count: options.length })}</Typography>
         {data && !options.length && <Alert severity="info">{tr("noTemplates")}</Alert>}
-      </Stack></CardContent></Card>
-      {template && <Card><CardContent><Stack spacing={2.5}>
+      </Stack></CardContent></Card>}
+      {template && (!phone || detail) && <Card><CardContent><Stack spacing={phone?1.5:2.5}>
         <Stack direction={{ xs: "column", sm: "row" }} justifyContent="space-between" spacing={1}>
           <Box><Typography variant="overline" color="text.secondary">{templateSection(template, t)}</Typography>
             <Typography component="h2" variant="h6">{templateLabel(template, t)}</Typography></Box>
-          <Stack direction="row" alignItems="center" spacing={0.75} flexWrap="wrap" useFlexGap>
+          {!phone && <Stack direction="row" alignItems="center" spacing={0.75} flexWrap="wrap" useFlexGap>
             {["de", "en", "fr"].map(code => <Chip key={code} size="small" label={languageNames[code]} color={draft[code]?.trim() ? "success" : "default"} variant="outlined" />)}
-          </Stack>
+          </Stack>}
         </Stack>
         {template.needs_review && <Alert severity="warning">{tr("review")}</Alert>}
         {!!missing.length && <Alert severity="info">{tr("missing", { languages: missing.map(code => languageNames[code]).join(", ") })}</Alert>}
+        {phone ? <PhoneSegments label={tr("translations")} value={locale} onChange={setLocale}
+          options={languages.map(code=>({ value:code, label:languageNames[code]||code }))}/> :
         <Tabs value={locale} onChange={(_, value) => setLocale(value)} variant="scrollable" scrollButtons="auto" aria-label={tr("translations")}>
           {languages.map(language => <Tab key={language} value={language} label={languageNames[language] || language} />)}
-        </Tabs>
-        <Box sx={{ display: "grid", gridTemplateColumns: { xs: "minmax(0, 1fr)", lg: "repeat(2, minmax(0, 1fr))" }, gap: 3 }}>
+        </Tabs>}
+        <Box sx={{ display: "grid", gridTemplateColumns: { xs: "minmax(0, 1fr)", lg: "repeat(2, minmax(0, 1fr))" }, gap: phone ? 1.5 : 3 }}>
+          {phone ? <Box sx={{ bgcolor:"background.paper",borderRadius:"12px",p:1.5 }}>
+            <Typography component="h3" color="text.secondary" sx={{fontSize:13,mb:.5}}>{tr("original")}</Typography>
+            <Typography sx={{fontSize:16,whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{template.source || "–"}</Typography>
+          </Box> :
           <Stack spacing={1.5} sx={{ minWidth: 0 }}>
             <Typography component="h3" variant="subtitle2">{tr("original")}</Typography>
             <TextField multiline rows={6} label={tr("original")} value={template.source} slotProps={{ input: { readOnly: true } }} fullWidth />
             <Typography variant="caption" color="text.secondary">{tr("sourceHint")}</Typography>
-          </Stack>
+          </Stack>}
           <Stack spacing={1.5} sx={{ minWidth: 0 }}>
-            <Typography component="h3" variant="subtitle2">{tr("translation")}</Typography>
-            <TextField multiline rows={6} label={tr("translation") + " · " + locale} value={draft[locale] || ""} disabled={!canEdit || busy} onChange={e => {
+            {!phone && <Typography component="h3" variant="subtitle2">{tr("translation")}</Typography>}
+            <TextField multiline {...(phone?{minRows:3,maxRows:8}:{rows:6})} label={tr("translation") + " · " + locale} value={draft[locale] || ""} disabled={!canEdit || busy} onChange={e => {
               setDraft(old => ({ ...old, [locale]: e.target.value })); setNotice(""); setPreview(null);
             }} fullWidth />
             <Typography variant="caption" color="text.secondary">{tr("editHint")}</Typography>
@@ -204,14 +242,14 @@ export default function PlayerLanguages() {
         <Divider />
         <Stack direction={{ xs: "column", sm: "row" }} justifyContent="space-between" alignItems={{ sm: "center" }} spacing={1.5}>
           <Typography role="status" variant="body2" color={dirty ? "warning.main" : "text.secondary"}>{tr(dirty ? "dirtyState" : "savedState")}</Typography>
-          <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+          <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap sx={phone?{"& > button":{flex:"1 0 auto",maxWidth:"100%"}}:undefined}>
             <Button disabled={busy || dirty} onClick={() => run(() => load())}>{tr("reload")}</Button>
             <Button disabled={!dirty || busy} onClick={() => { setDraft({ ...initial }); setNotice(""); setPreview(null); }}>{tr("discard")}</Button>
-            <Button variant="contained" disabled={!canEdit || busy || !dirty} onClick={save}>{tr("save")}</Button>
+            <Button variant="contained" sx={phone?{...mobilePrimary,width:"100%"}:undefined} disabled={!canEdit || busy || !dirty} onClick={save}>{tr("save")}</Button>
           </Stack>
         </Stack>
       </Stack></CardContent></Card>}
-      {template && <Card><CardContent><Stack spacing={2}>
+      {template && (!phone || detail) && <MobileDisclosure label={tr("previewTitle")}><Card><CardContent><Stack spacing={2}>
         <Box><Typography component="h2" variant="subtitle1" fontWeight={600}>{tr("previewTitle")}</Typography>
           <Typography variant="body2" color="text.secondary">{tr("previewHelp")}</Typography></Box>
         <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5} alignItems={{ sm: "flex-start" }}>
@@ -223,9 +261,9 @@ export default function PlayerLanguages() {
           <Typography sx={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{preview.text}</Typography>
         </Stack></Alert>}
         <Typography variant="caption" color="text.secondary">{tr("preserve")}</Typography>
-      </Stack></CardContent></Card>}
+      </Stack></CardContent></Card></MobileDisclosure>}
     </Stack>
-    {canProfile && <Card role="tabpanel" id="language-players-panel" aria-labelledby="language-players-tab" hidden={tab !== "players"} sx={{ display: tab === "players" ? undefined : "none" }}>
+    {canProfile && <Card role={phone?"region":"tabpanel"} id="language-players-panel" aria-label={phone?tr("managePlayers"):undefined} aria-labelledby={phone?undefined:"language-players-tab"} hidden={tab !== "players"} sx={{ display: tab === "players" ? undefined : "none" }}>
       <CardContent><Stack spacing={2}>
         <Typography component="h2" variant="h6">{tr("editProfile")}</Typography>
         <Typography variant="body2" color="text.secondary">{tr("profileHint")}</Typography>
@@ -237,16 +275,19 @@ export default function PlayerLanguages() {
         <Divider /><Typography variant="body2" color="text.secondary">{tr("help")}</Typography>
       </Stack></CardContent>
     </Card>}
-    <Dialog open={createOpen} onClose={() => { if (!busy) setCreateOpen(false); }} fullWidth maxWidth="sm" aria-labelledby="new-language-template-title">
+    <Dialog fullScreen={phone} open={createOpen} onClose={() => { if (!busy) setCreateOpen(false); }} fullWidth maxWidth="sm" aria-labelledby="new-language-template-title">
       <DialogTitle id="new-language-template-title">{tr("createTitle")}</DialogTitle>
       <DialogContent><Stack spacing={2} sx={{ pt: 1 }}>
         {error && <Alert severity="error">{error}</Alert>}
         <Typography variant="body2" color="text.secondary">{tr("createHint")}</Typography>
         <TextField label={tr("templateTitle")} value={newTemplate.title} disabled={busy} onChange={e => setNewTemplate(old => ({ ...old, title: e.target.value }))} />
         <TextField label={tr("original")} multiline minRows={4} disabled={busy} value={newTemplate.content} onChange={e => setNewTemplate(old => ({ ...old, content: e.target.value }))} />
+        {phone ? <MobileSectionPicker field label={tr("category")} value={newTemplate.category} disabled={busy}
+          options={[{value:"REASON",label:tr("reason")},{value:"MESSAGE",label:tr("message")}]}
+          onSelect={category=>setNewTemplate(old=>({...old,category}))}/> :
         <TextField select label={tr("category")} value={newTemplate.category} disabled={busy} onChange={e => setNewTemplate(old => ({ ...old, category: e.target.value }))}>
           <MenuItem value="REASON">{tr("reason")}</MenuItem><MenuItem value="MESSAGE">{tr("message")}</MenuItem>
-        </TextField>
+        </TextField>}
       </Stack></DialogContent>
       <DialogActions><Button disabled={busy} onClick={() => setCreateOpen(false)}>{tr("cancel")}</Button>
         <Button variant="contained" disabled={busy || dirty || !newTemplate.title.trim() || !newTemplate.content.trim()} onClick={create}>{tr("create")}</Button></DialogActions>
@@ -254,7 +295,9 @@ export default function PlayerLanguages() {
     <Dialog open={!!pending || blocker.state === "blocked"} onClose={() => { setPending(null); blocker.reset?.(); }}>
       <DialogTitle>{tr("pending")}</DialogTitle><DialogContent>{tr("confirmDiscard")}</DialogContent>
       <DialogActions><Button onClick={() => { setPending(null); blocker.reset?.(); }}>{tr("cancel")}</Button><Button onClick={() => {
-        if (pending) {
+        if (pending?.back) {
+          setDraft({...initial}); setPreview(null); setEditing(false); setPending(null);
+        } else if (pending) {
           select(pending.item);
           if (pending.group !== undefined) setGroup(pending.group);
           if (pending.status !== undefined) setStatus(pending.status);

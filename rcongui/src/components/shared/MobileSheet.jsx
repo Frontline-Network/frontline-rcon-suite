@@ -45,9 +45,9 @@ export default function MobileSheet({ open, onClose, title, children, id }) {
       >
         <Box
           sx={{
-            width: 36,
+            width: 44,
             height: 4,
-            bgcolor: "divider",
+            bgcolor: "text.disabled",
             borderRadius: 3,
             mx: "auto",
             mt: 1,
@@ -67,12 +67,23 @@ export default function MobileSheet({ open, onClose, title, children, id }) {
           >
             {title}
           </Typography>
-          <IconButton aria-label={t("common.close")} onClick={onClose}>
+          <IconButton
+            sx={{ width: 44, height: 44 }}
+            aria-label={t("common.close")}
+            onClick={onClose}
+          >
             <CloseRounded />
           </IconButton>
         </Stack>
       </Box>
-      <Box sx={{ overflowY: "auto", overscrollBehavior: "contain" }}>
+      <Box
+        sx={{
+          minWidth: 0,
+          overflowWrap: "anywhere",
+          overflowY: "auto",
+          overscrollBehavior: "contain",
+        }}
+      >
         {children}
       </Box>
     </Drawer>

@@ -101,6 +101,19 @@ export function mobileSurfaces(theme) {
         "& [data-mobile-heading][data-long] h1.MuiTypography-root": {
           fontSize: "clamp(20px,6.45vw,26px)",
         },
+        "& .wardogs-campaign-workspace, & .wardogs-campaign-workspace .MuiCard-root":
+          {
+            background: "transparent",
+            border: 0,
+            padding: 0,
+          },
+        "& .wardogs-campaign-editor": { paddingInline: 0, paddingTop: 4 },
+        "& .MuiPagination-ul": { justifyContent: "center", rowGap: 4 },
+        "& .MuiPaginationItem-root:not(.MuiPaginationItem-ellipsis)": {
+          minWidth: 44,
+          minHeight: 44,
+          marginInline: 1,
+        },
         "& .MuiToggleButtonGroup-root": {
           backgroundColor: palette.background.paper,
           borderRadius: "12px !important",
@@ -427,6 +440,12 @@ export function mobileSurfaces(theme) {
         "& .wardogs-completed-game": { padding: 0 },
         "& .MuiTabs-root": {
           borderBottom: 0,
+          backgroundColor: palette.background.paper,
+          border: "1px solid " + palette.divider,
+          borderRadius: "12px",
+          padding: 3,
+          "& .MuiTabs-indicator": { display: "none" },
+          "& .MuiTabs-list": { gap: 3 },
           marginBottom: 14,
           maxWidth: "100%",
           "& .MuiTabs-scroller": {
@@ -442,8 +461,10 @@ export function mobileSurfaces(theme) {
             lineHeight: 1.3,
           },
           "& .MuiTab-root.Mui-selected": {
-            color: palette.primary.main,
-            background: alpha(palette.primary.main, 0.12),
+            color: palette.text.primary,
+            fontWeight: 650,
+            boxShadow: "inset 0 0 0 1px " + palette.primary.main,
+            background: alpha(palette.primary.main, 0.21),
           },
         },
         "& .MuiTableContainer-root": {
@@ -508,11 +529,44 @@ export function mobileSurfaces(theme) {
         overflowWrap: "anywhere",
       },
       "& .MuiMenuItem-root": { whiteSpace: "normal", overflowWrap: "anywhere" },
-      "& #votemap-default-method": {
+      "& .MuiAutocomplete-option": {
+        minHeight: 48,
         whiteSpace: "normal",
         overflowWrap: "anywhere",
-        height: "auto",
-        lineHeight: 1.4,
+      },
+      // MUI Select renders into a portal. Keep its keyboard handling and
+      // listbox roles while anchoring options within thumb reach.
+      "& .MuiMenu-root:has(> .MuiMenu-paper > [role='listbox'])": {
+        "& > .MuiBackdrop-root": { backgroundColor: "rgba(0,0,0,.5)" },
+        "& > .MuiMenu-paper": {
+          top: "auto !important",
+          bottom: 0,
+          left: "0 !important",
+          right: 0,
+          width: "100%",
+          minWidth: "0 !important",
+          maxWidth: "min(100%,620px)",
+          maxHeight: "min(78dvh, calc(100dvh - env(safe-area-inset-top)))",
+          marginInline: "auto",
+          borderRadius: "22px 22px 0 0 !important",
+          transformOrigin: "center bottom !important",
+          overscrollBehavior: "contain",
+          backgroundColor: palette.background.paper,
+          padding:
+            "8px max(12px,env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left))",
+        },
+        "& .MuiMenuItem-root": {
+          minHeight: 50,
+          fontSize: 16,
+          borderRadius: 12,
+          padding: "10px 14px",
+          gap: 8,
+          "&.Mui-selected": {
+            background: alpha(palette.primary.main, 0.14),
+            color: palette.primary.main,
+            fontWeight: 650,
+          },
+        },
       },
       "& .MuiIconButton-root:not(.MuiAutocomplete-popupIndicator):not(.MuiAutocomplete-clearIndicator)":
         {
@@ -530,12 +584,40 @@ export function mobileSurfaces(theme) {
         paddingRight: "env(safe-area-inset-right)",
         paddingBottom: "env(safe-area-inset-bottom)",
       },
-      "& .MuiDialog-paper:not(.MuiDialog-paperFullScreen)": {
-        maxWidth: "calc(100% - 16px)",
-        maxHeight:
-          "calc(100% - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 16px)",
-        margin: 8,
-      },
+      "& .MuiDialog-container:has(> .MuiDialog-paper:not(.MuiDialog-paperFullScreen))":
+        {
+          alignItems: "flex-end",
+          "& > .MuiDialog-paper": {
+            width: "100%",
+            maxWidth: 620,
+            margin: 0,
+            maxHeight: "calc(96dvh - env(safe-area-inset-top))",
+            paddingBottom: "env(safe-area-inset-bottom)",
+            paddingLeft: "env(safe-area-inset-left)",
+            paddingRight: "env(safe-area-inset-right)",
+            borderRadius: "22px 22px 0 0 !important",
+            overflowWrap: "anywhere",
+            overscrollBehavior: "contain",
+          },
+          "& .MuiDialogTitle-root": {
+            fontSize: 20,
+            fontWeight: 650,
+            lineHeight: 1.3,
+            padding: "18px 18px 12px",
+          },
+          "& .MuiDialogContent-root": { minWidth: 0, paddingInline: 18 },
+          "& .MuiDialogActions-root": {
+            padding: "10px 16px 14px",
+            gap: 8,
+            "& > .MuiButton-root": {
+              minWidth: 0,
+              minHeight: 48,
+              margin: 0,
+              flex: "1 1 auto",
+              maxWidth: "100%",
+            },
+          },
+        },
       "& .MuiDialogContent-root": {
         overscrollBehavior: "contain",
         overflowWrap: "anywhere",

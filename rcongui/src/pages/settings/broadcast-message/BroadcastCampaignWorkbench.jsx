@@ -1,3 +1,5 @@
+import MobileSectionPicker from "@/components/shared/MobileSectionPicker";
+import useAuroraPhone from "@/hooks/useAuroraPhone";
 import {
   Alert,
   Box,
@@ -155,6 +157,29 @@ function BroadcastSummary({ config, activeCount }) {
 
 function CampaignList({ campaigns, selectedCampaignId, onSelect, onAdd }) {
   const { t } = useTranslation();
+  const phone = useAuroraPhone();
+  if (phone) return <Stack component="nav" direction="row" gap={1} alignItems="stretch" sx={{pb:2}}>
+    <MobileSectionPicker field={!!campaigns.length}
+      label={t(`${ROOT}.campaignList`)}
+      disabled={!campaigns.length}
+      value={selectedCampaignId}
+      options={campaigns.map((campaign,index)=>({
+        value:campaign.id,
+        label:campaign.title || t(`${ROOT}.untitledCampaign`, {count:index+1}),
+        description:[
+          campaignChannelLabel(campaign,t),
+          t(campaign.enabled?`${ROOT}.active`:`${ROOT}.paused`),
+          campaign.delivery_mode === "player_message"
+            ? t(`${ROOT}.afterSessionMinutes`, {minutes:campaign.min_session_minutes})
+            : t(`${ROOT}.broadcastSeconds`, {seconds:campaign.time_sec}),
+          campaign.min_players + "–" + campaign.max_players,
+        ].join(" · "),
+        search:campaign.message,
+      }))}
+      onSelect={onSelect} sx={{minWidth:0,flex:1}}
+    />
+    <Button variant="outlined" startIcon={<AddIcon/>} onClick={onAdd} aria-label={t(`${ROOT}.add`)}>{t(`${ROOT}.addShort`)}</Button>
+  </Stack>;
 
   return (
     <Box

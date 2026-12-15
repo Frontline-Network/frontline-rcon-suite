@@ -1,3 +1,7 @@
+import MobileSectionPicker from "@/components/shared/MobileSectionPicker";
+import useAuroraPhone from "@/hooks/useAuroraPhone";
+import MobileDisclosure from "@/components/shared/MobileDisclosure";
+import PhoneSearch from "@/components/shared/PhoneSearch";
 import { useMemo, useState } from "react";
 import {
   Box,
@@ -309,6 +313,7 @@ const PlayersTable = ({ table, selectedPlayers, onColumnVisibilityChange }) => {
       ].sort((a, b) => a.localeCompare(b)),
     [table.options.data]
   );
+  const phone = useAuroraPhone();
   const teamFilter = table.getColumn("team")?.getFilterValue() ?? "all";
   const roleFilter = table.getColumn("role")?.getFilterValue() ?? "all";
   const rows = table.getRowModel().rows;
@@ -322,7 +327,8 @@ const PlayersTable = ({ table, selectedPlayers, onColumnVisibilityChange }) => {
   };
 
   return (
-    <Box data-theme-surface="panel"
+    <Box
+      data-theme-surface="panel"
       component="section"
       aria-labelledby="completed-game-players-heading"
       sx={{
@@ -359,63 +365,119 @@ const PlayersTable = ({ table, selectedPlayers, onColumnVisibilityChange }) => {
           minHeight: 48,
         }}
       >
-        <DebouncedSearchInput
-          placeholder={t("stats.liveSessions.searchPlayer")}
-          initialValue={table.getColumn("name")?.getFilterValue() ?? ""}
-          onChange={(value) => {
-            table.getColumn("name")?.setFilterValue(value);
-            table.setPageIndex(0);
-          }}
-          sx={{
-            flex: { xs: "1 1 100%", md: "1 1 280px" },
-            maxWidth: { md: 360 },
-            "& .MuiOutlinedInput-root": { borderRadius: 0, height: 48 },
-            "& fieldset": { borderTop: 0, borderBottom: 0, borderLeft: 0 },
-          }}
-        />
-        <FormControl
-          size="small"
-          sx={{
-            flex: { xs: "1 1 50%", sm: "0 0 170px" },
-            "& .MuiOutlinedInput-root": { borderRadius: 0, height: 48 },
-          }}
-        >
-          <Select
-            value={teamFilter}
-            onChange={(event) => updateFilter("team", event.target.value)}
-            inputProps={{ "aria-label": t("stats.gameDetails.teamFilter") }}
-          >
-            <MenuItem value="all">{t("stats.gameDetails.allTeams")}</MenuItem>
-            <MenuItem value="allies">{t("views.team.allies")}</MenuItem>
-            <MenuItem value="axis">{t("views.team.axis")}</MenuItem>
-            <MenuItem value="review">
-              {t("stats.gameDetails.teamReview")}
-            </MenuItem>
-          </Select>
-        </FormControl>
-        {table.getColumn("role") ? (
-          <FormControl
-            size="small"
-            sx={{
-              flex: { xs: "1 1 50%", sm: "0 0 170px" },
-              "& .MuiOutlinedInput-root": { borderRadius: 0, height: 48 },
-            }}
-          >
-            <Select
-              value={roleFilter}
-              onChange={(event) => updateFilter("role", event.target.value)}
-              inputProps={{ "aria-label": t("stats.gameDetails.roleFilter") }}
+        {phone ? (
+          <Box sx={{ width: "100%", p: 1.25 }}>
+            <MobileDisclosure
+              active={
+                Number(teamFilter !== "all") + Number(roleFilter !== "all")
+              }
+              leading={
+                <PhoneSearch
+                  label={t("mobileLive.search")}
+                  value={table.getColumn("name")?.getFilterValue() ?? ""}
+                  onChange={(value) => {
+                    table.getColumn("name")?.setFilterValue(value);
+                    table.setPageIndex(0);
+                  }}
+                />
+              }
             >
-              <MenuItem value="all">{t("stats.gameDetails.allRoles")}</MenuItem>
-              {roleOptions.map((role) => (
-                <MenuItem key={role} value={role}>
-                  {formatRoleLabel(t, role)}
+              <MobileSectionPicker
+                field
+                label={t("stats.gameDetails.teamFilter")}
+                value={teamFilter}
+                options={[
+                  { value: "all", label: t("stats.gameDetails.allTeams") },
+                  { value: "allies", label: t("views.team.allies") },
+                  { value: "axis", label: t("views.team.axis") },
+                  { value: "review", label: t("stats.gameDetails.teamReview") },
+                ]}
+                onSelect={(value) => updateFilter("team", value)}
+              />
+              {table.getColumn("role") && (
+                <MobileSectionPicker
+                  field
+                  label={t("stats.gameDetails.roleFilter")}
+                  value={roleFilter}
+                  options={[
+                    { value: "all", label: t("stats.gameDetails.allRoles") },
+                    ...roleOptions.map((role) => ({
+                      value: role,
+                      label: formatRoleLabel(t, role),
+                    })),
+                  ]}
+                  onSelect={(value) => updateFilter("role", value)}
+                />
+              )}
+            </MobileDisclosure>
+          </Box>
+        ) : (
+          <>
+            <DebouncedSearchInput
+              placeholder={t("stats.liveSessions.searchPlayer")}
+              initialValue={table.getColumn("name")?.getFilterValue() ?? ""}
+              onChange={(value) => {
+                table.getColumn("name")?.setFilterValue(value);
+                table.setPageIndex(0);
+              }}
+              sx={{
+                flex: { xs: "1 1 100%", md: "1 1 280px" },
+                maxWidth: { md: 360 },
+                "& .MuiOutlinedInput-root": { borderRadius: 0, height: 48 },
+                "& fieldset": { borderTop: 0, borderBottom: 0, borderLeft: 0 },
+              }}
+            />
+            <FormControl
+              size="small"
+              sx={{
+                flex: { xs: "1 1 50%", sm: "0 0 170px" },
+                "& .MuiOutlinedInput-root": { borderRadius: 0, height: 48 },
+              }}
+            >
+              <Select
+                value={teamFilter}
+                onChange={(event) => updateFilter("team", event.target.value)}
+                inputProps={{ "aria-label": t("stats.gameDetails.teamFilter") }}
+              >
+                <MenuItem value="all">
+                  {t("stats.gameDetails.allTeams")}
                 </MenuItem>
-              ))}
-            </Select>
-          </FormControl>
-        ) : null}
-        <Box sx={{ flex: { md: 1 } }} />
+                <MenuItem value="allies">{t("views.team.allies")}</MenuItem>
+                <MenuItem value="axis">{t("views.team.axis")}</MenuItem>
+                <MenuItem value="review">
+                  {t("stats.gameDetails.teamReview")}
+                </MenuItem>
+              </Select>
+            </FormControl>
+            {table.getColumn("role") ? (
+              <FormControl
+                size="small"
+                sx={{
+                  flex: { xs: "1 1 50%", sm: "0 0 170px" },
+                  "& .MuiOutlinedInput-root": { borderRadius: 0, height: 48 },
+                }}
+              >
+                <Select
+                  value={roleFilter}
+                  onChange={(event) => updateFilter("role", event.target.value)}
+                  inputProps={{
+                    "aria-label": t("stats.gameDetails.roleFilter"),
+                  }}
+                >
+                  <MenuItem value="all">
+                    {t("stats.gameDetails.allRoles")}
+                  </MenuItem>
+                  {roleOptions.map((role) => (
+                    <MenuItem key={role} value={role}>
+                      {formatRoleLabel(t, role)}
+                    </MenuItem>
+                  ))}
+                </Select>
+              </FormControl>
+            ) : null}
+            <Box sx={{ flex: { md: 1 } }} />
+          </>
+        )}
         {selectedPlayers.length ? (
           <ActionMenuButton
             actions={generatePlayerActions({

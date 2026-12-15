@@ -1,3 +1,4 @@
+import PhoneTemplatePicker from "@/components/shared/PhoneTemplatePicker";
 import MobileDisclosure from "@/components/shared/MobileDisclosure";
 import PhoneRules from "./PhoneRules";
 import { HelpOutline } from "@mui/icons-material";
@@ -187,35 +188,44 @@ const Autosettings = () => {
           <AsyncClientError title={t("settings.autosettings.templates")} />
         }
       >
-        {(templates) => (
-          <Autocomplete
-            id="template-select"
-            fullWidth
-            options={templates}
-            onChange={handleTemplateChange}
-            autoHighlight
-            getOptionLabel={(option) => option.title}
-            renderOption={(props, option) => {
-              const { key, ...optionProps } = props;
-              return (
-                <Box key={key} component="li" {...optionProps}>
-                  #{option.id} {option.title}
-                </Box>
-              );
-            }}
-            renderInput={(params) => (
-              <TextField
-                {...params}
-                label={t("settings.templates.select")}
-                slotProps={{
-                  htmlInput: {
-                    ...params.inputProps,
-                  },
-                }}
-              />
-            )}
-          />
-        )}
+        {(templates) =>
+          phone ? (
+            <PhoneTemplatePicker
+              templates={templates}
+              label={t("settings.templates.select")}
+              onSelect={(item) => handleTemplateChange(null, item)}
+              onReset={() => handleTemplateChange(null, null)}
+            />
+          ) : (
+            <Autocomplete
+              id="template-select"
+              fullWidth
+              options={templates}
+              onChange={handleTemplateChange}
+              autoHighlight
+              getOptionLabel={(option) => option.title}
+              renderOption={(props, option) => {
+                const { key, ...optionProps } = props;
+                return (
+                  <Box key={key} component="li" {...optionProps}>
+                    #{option.id} {option.title}
+                  </Box>
+                );
+              }}
+              renderInput={(params) => (
+                <TextField
+                  {...params}
+                  label={t("settings.templates.select")}
+                  slotProps={{
+                    htmlInput: {
+                      ...params.inputProps,
+                    },
+                  }}
+                />
+              )}
+            />
+          )
+        }
       </Await>
     </Suspense>
   );

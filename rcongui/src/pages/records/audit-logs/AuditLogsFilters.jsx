@@ -1,3 +1,4 @@
+import PhoneSearch from "@/components/shared/PhoneSearch";
 import useAuroraPhone from "@/hooks/useAuroraPhone";
 import { useEffect, useState } from "react";
 import {
@@ -254,30 +255,30 @@ export default function AuditLogsFilters({
             alignItems: "stretch",
           }}
         >
-          <TextField
-            size="small"
-            name="parameters"
-            value={formFields.parameters}
-            onChange={(event) => update("parameters", event.target.value)}
-            label={phone ? undefined : t("records.auditLogs.parameters")}
-            inputProps={
-              phone
-                ? { "aria-label": t("records.auditLogs.parameters") }
-                : undefined
-            }
-            placeholder={t(
-              phone
-                ? "records.auditLogs.parameters"
-                : "records.auditLogs.searchPlaceholder"
-            )}
-            InputProps={{
-              startAdornment: (
-                <InputAdornment position="start">
-                  <SearchIcon fontSize="small" />
-                </InputAdornment>
-              ),
-            }}
-          />
+          {phone ? (
+            <PhoneSearch
+              name="parameters"
+              label={t("records.auditLogs.parameters")}
+              value={formFields.parameters}
+              onChange={(value) => update("parameters", value)}
+            />
+          ) : (
+            <TextField
+              size="small"
+              name="parameters"
+              value={formFields.parameters}
+              onChange={(event) => update("parameters", event.target.value)}
+              label={t("records.auditLogs.parameters")}
+              placeholder={t("records.auditLogs.searchPlaceholder")}
+              InputProps={{
+                startAdornment: (
+                  <InputAdornment position="start">
+                    <SearchIcon fontSize="small" />
+                  </InputAdornment>
+                ),
+              }}
+            />
+          )}
 
           {phone ? (
             <IconButton

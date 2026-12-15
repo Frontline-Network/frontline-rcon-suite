@@ -99,7 +99,12 @@ const SectionHeading = ({ children, id, component = "h2" }) => (
   </Typography>
 );
 
-const RankedMetric = ({ playerStats, statsKey, limit = 6 }) => {
+const RankedMetric = ({
+  playerStats,
+  statsKey,
+  limit = 6,
+  compact = false,
+}) => {
   const { t } = useTranslation();
   const Icon = METRIC_ICONS[statsKey];
   const title = t("stats.gameDetails.metrics." + statsKey, {
@@ -117,15 +122,20 @@ const RankedMetric = ({ playerStats, statsKey, limit = 6 }) => {
 
   return (
     <Box sx={{ minWidth: 0, p: { xs: 1.25, md: 1.5 } }}>
-      <Stack direction="row" alignItems="center" gap={1} sx={{ mb: 0.75 }}>
-        <Icon aria-hidden="true" sx={{ color: "primary.main", fontSize: 19 }} />
-        <Typography
-          variant="overline"
-          sx={{ fontWeight: 900, letterSpacing: "0.1em" }}
-        >
-          {title}
-        </Typography>
-      </Stack>
+      {!compact && (
+        <Stack direction="row" alignItems="center" gap={1} sx={{ mb: 0.75 }}>
+          <Icon
+            aria-hidden="true"
+            sx={{ color: "primary.main", fontSize: 19 }}
+          />
+          <Typography
+            variant="overline"
+            sx={{ fontWeight: 900, letterSpacing: "0.1em" }}
+          >
+            {title}
+          </Typography>
+        </Stack>
+      )}
       {leaders.length ? (
         <Stack gap={0.25}>
           {leaders.map((player, index) => (
@@ -135,7 +145,7 @@ const RankedMetric = ({ playerStats, statsKey, limit = 6 }) => {
                 display: "grid",
                 gridTemplateColumns: "24px minmax(0, 1fr) auto",
                 alignItems: "baseline",
-                minHeight: 20,
+                minHeight: compact ? 30 : 20,
                 gap: 0.75,
               }}
             >
@@ -231,7 +241,11 @@ export const PerformanceMatrix = ({ playerStats }) => {
         </Tabs>
       )}
       <Box sx={{ display: { xs: "block", sm: "none" } }}>
-        <RankedMetric playerStats={playerStats} statsKey={mobileMetric} />
+        <RankedMetric
+          playerStats={playerStats}
+          statsKey={mobileMetric}
+          compact={phone}
+        />
       </Box>
       <Box
         sx={{

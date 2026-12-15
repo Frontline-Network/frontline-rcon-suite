@@ -456,3 +456,126 @@ for (const path of ["/records/game-logs", "/records/audit-logs"]) {
     }
   );
 }
+
+test("translation filters and search survive editing and a cancelled discard", async ({
+  page,
+}) => {
+  const main = await openDemoPage(page, "/settings/player-languages");
+  const search = main.getByRole("textbox", { name: "Vorlage suchen" });
+  await button(main, "Filter").tap();
+  const filters = page.getByRole("dialog", { name: "Filter" });
+  await button(filters, "Moderation").tap();
+  await button(filters, "Fertig").tap();
+  await expect(main.getByText("1 Vorlage", { exact: true })).toBeVisible();
+  await search.fill("beachte");
+  await button(main, /^Serverregeln/).tap();
+  await button(main, "English").tap();
+  const edit = main.getByRole("textbox", { name: "Übersetzung · en" });
+  await expect(edit).toHaveValue("Please follow the server rules.");
+  await edit.fill("Test draft");
+  await button(main, "Vorlagen").tap();
+  const dialog = page.getByRole("dialog", {
+    name: "Nicht gespeicherte Übersetzungen",
+  });
+  await button(dialog, "Zurück").tap();
+  await expect(edit).toHaveValue("Test draft");
+  await button(main, "Vorlagen").tap();
+  await button(dialog, "Änderungen verwerfen").tap();
+  await expect(search).toHaveValue("beachte");
+  await expect(main.getByText("1 Vorlage", { exact: true })).toBeVisible();
+  await button(main, /^Serverregeln/).tap();
+  await expect(edit).toHaveValue("Please follow the server rules.");
+  await expectNoHorizontalPageOverflow(page);
+});
+
+test("mobile campaigns switch editor without resetting an unsaved draft", async ({
+  page,
+}) => {
+  const main = await openDemoPage(page, "/settings/broadcast-message");
+  const name = main.getByRole("textbox", { name: "Kampagnenname" });
+  await name.fill("Testentwurf");
+  const list = button(main, /^Kampagnenliste/);
+  await choose(page, list, /^Discord-Community/);
+  await expect(name).toHaveValue("Discord-Community");
+  await choose(page, list, /^Testentwurf/);
+  await expect(name).toHaveValue("Testentwurf");
+});
+
+test("welcome templates can be found by content and applied to the draft by touch", async ({
+  page,
+}) => {
+  const main = await openDemoPage(page, "/settings/welcome-message");
+  await button(main, "Nachrichtenvorlage auswählen").tap();
+  const sheet = page.getByRole("dialog", {
+    name: "Nachrichtenvorlage auswählen",
+  });
+  await sheet.getByRole("textbox").fill("kein Treffer");
+  await expect(button(sheet, /^FLN Willkommen/)).toBeHidden();
+  await sheet.getByRole("textbox").fill("beim Frontline");
+  await button(sheet, /^FLN Willkommen/).tap();
+  await expect(sheet).toBeHidden();
+  await expect(main.getByTestId("welcome-message-input")).toHaveValue(
+    "Willkommen beim Frontline Network."
+  );
+  await expectNoHorizontalPageOverflow(page);
+});
+
+test("mobile map search is dismissible and changes only the weather draft", async ({
+  page,
+}) => {
+  const main = await openDemoPage(page, "/settings/game");
+  const picker = button(main, /^Aktuelle Karte/);
+  const old = await picker.innerText();
+  await picker.tap();
+  const sheet = page.getByRole("dialog", { name: "Aktuelle Karte" });
+  await sheet.getByRole("textbox").fill("Carentan");
+  await button(sheet, "Schließen").tap();
+  await expect(picker).toHaveText(old);
+  await picker.tap();
+  await expect(sheet.getByRole("textbox")).toHaveValue("");
+  await sheet.getByRole("textbox").fill("Carentan");
+  await button(sheet, /Carentan/)
+    .first()
+    .tap();
+  await expect(picker).toContainText("Carentan");
+  await expect(main.locator(".wardogs-action-bar")).toBeVisible();
+  await expectNoHorizontalPageOverflow(page);
+});
+
+test("a narrow phone can open Discord setup steps and keeps the selected game visible", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 670 });
+  const main = await openDemoPage(page, "/apps/discord-report-bot", {
+    query: { demo_discord: "connected", demo_game: "hll_vietnam" },
+  });
+  await expect(main.getByText("Frontline #2", { exact: true })).toBeVisible();
+  await expect(
+    main.getByText("Hell Let Loose: Vietnam", { exact: true })
+  ).toBeVisible();
+  const wizard = main.getByRole("navigation", {
+    name: "Einrichtungsfortschritt Discord Report Bot",
+  });
+  await choose(page, button(wizard, /Schritt/), "3. Kanal & Rollen");
+  await expect(
+    main.getByTestId("discord-wizard-step-channelRoles")
+  ).toBeVisible();
+});
+
+test("the keyboard search action submits server-side log filters", async ({
+  page,
+}) => {
+  for (const [path, parameter] of [
+    ["audit-logs", "parameters"],
+    ["game-logs", "player_name"],
+  ]) {
+    const main = await openDemoPage(page, "/records/" + path);
+    const input = main.getByRole("textbox").first();
+    await input.fill("FLN_Raven");
+    await input.press("Enter");
+    await expect
+      .poll(() => new URL(page.url()).searchParams.get(parameter))
+      .toBe("FLN_Raven");
+    await expect(input).toHaveValue("FLN_Raven");
+  }
+});

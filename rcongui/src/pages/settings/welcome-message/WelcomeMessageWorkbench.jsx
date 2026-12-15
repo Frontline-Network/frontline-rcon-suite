@@ -103,10 +103,10 @@ function MessageEditor({ message, onMessageChange }) {
     <ConfigFormSection
       plain
       id="welcome-message-editor"
-      eyebrow={t(`${ROOT}.messageEyebrow`)}
+      eyebrow={phone ? undefined : t(`${ROOT}.messageEyebrow`)}
       title={t(`${ROOT}.editorTitle`)}
-      description={t(`${ROOT}.editorDescription`)}
-      icon={<MessageOutlinedIcon />}
+      description={phone ? undefined : t(`${ROOT}.editorDescription`)}
+      icon={phone ? undefined : <MessageOutlinedIcon />}
     >
       <Box
         sx={{

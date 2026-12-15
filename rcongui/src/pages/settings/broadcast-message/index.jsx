@@ -1,3 +1,6 @@
+import PhoneTemplatePicker from "@/components/shared/PhoneTemplatePicker";
+import MobileSectionPicker from "@/components/shared/MobileSectionPicker";
+import useAuroraPhone from "@/hooks/useAuroraPhone";
 import { Suspense, useEffect, useMemo, useState } from "react";
 import {
   Await,
@@ -209,6 +212,7 @@ const CampaignCard = ({
   testResult,
 }) => {
   const { t } = useTranslation();
+  const phone = useAuroraPhone();
   const update = (field, value) =>
     onChange(index, { ...campaign, [field]: value });
   const rawIntervalSeconds = Number(campaign.time_sec);
@@ -339,7 +343,14 @@ const CampaignCard = ({
             direction={{ xs: "column", md: "row" }}
             gap={1.5}
           >
-            <TextField
+            {phone ? <MobileSectionPicker field
+              label={t("settings.campaigns.deliveryMode")}
+              value={campaign.delivery_mode}
+              onSelect={value => update("delivery_mode",value)}
+              options={[
+                {value:"broadcast",label:t("settings.campaigns.deliveryBroadcast")},
+                {value:"player_message",label:t("settings.campaigns.deliveryPlayerMessage")},
+              ]} /> : <TextField
               select
               label={t("settings.campaigns.deliveryMode")}
               value={campaign.delivery_mode}
@@ -352,7 +363,7 @@ const CampaignCard = ({
               <MenuItem value="player_message">
                 {t("settings.campaigns.deliveryPlayerMessage")}
               </MenuItem>
-            </TextField>
+            </TextField>}
             {isPlayerMessage ? (
               <>
                 <TextField
@@ -371,7 +382,15 @@ const CampaignCard = ({
                   }
                   sx={{ minWidth: 190 }}
                 />
-                <TextField
+                {phone ? <MobileSectionPicker field
+                  label={t("settings.campaigns.recipientGroup")}
+                  value={campaign.recipient_group}
+                  onSelect={value => update("recipient_group",value)}
+                  options={[
+                    {value:"all",label:t("settings.campaigns.allPlayers")},
+                    {value:"vip",label:t("settings.campaigns.vipPlayers")},
+                    {value:"non_vip",label:t("settings.campaigns.nonVipPlayers")},
+                  ]} /> : <TextField
                   select
                   label={t("settings.campaigns.recipientGroup")}
                   value={campaign.recipient_group}
@@ -389,7 +408,7 @@ const CampaignCard = ({
                   <MenuItem value="non_vip">
                     {t("settings.campaigns.nonVipPlayers")}
                   </MenuItem>
-                </TextField>
+                </TextField>}
               </>
             ) : (
               <TextField
@@ -552,6 +571,7 @@ const CampaignCard = ({
 
 const BroadcastCampaignPage = () => {
   const { t } = useTranslation();
+  const phone = useAuroraPhone();
   const data = useLoaderData();
   const actionData = useActionData();
   const navigation = useNavigation();
@@ -827,7 +847,11 @@ const BroadcastCampaignPage = () => {
         }
       >
         {(templates) =>
-          templates.length > 0 ? (
+          templates.length > 0 ? phone ? (
+            <PhoneTemplatePicker templates={templates}
+              label={t("settings.campaigns.importTemplate")}
+              onSelect={item=>handleTemplateChange(null,item)} />
+          ) : (
             <Autocomplete
               options={templates}
               onChange={handleTemplateChange}
@@ -921,7 +945,18 @@ const BroadcastCampaignPage = () => {
           {testResult?.severity === "error" && (
             <Alert severity="error" sx={{ mt: 1 }}>{testResult.text}</Alert>
           )}
-          <TextField
+          {phone ? <Stack gap={1} sx={{mt:1}}>
+            <MobileSectionPicker searchable field={!!selectedPlayerId}
+              label={t("settings.campaigns.onlinePlayer")}
+              value={selectedPlayerId}
+              disabled={loadingPlayers || !onlinePlayers.length || !!testingId}
+              onSelect={setSelectedPlayerId}
+              options={onlinePlayers.map(player=>({value:player.player_id,label:player.name,description:player.player_id}))}
+            />
+            <Typography variant="body2" color="text.secondary">
+              {loadingPlayers ? t("common.loading") : !onlinePlayers.length ? t("settings.campaigns.noOnlinePlayers") : t("settings.campaigns.testDoesNotCount")}
+            </Typography>
+          </Stack> : <TextField
             select
             fullWidth
             sx={{ mt: 1 }}
@@ -942,7 +977,7 @@ const BroadcastCampaignPage = () => {
                 {player.name} · {player.player_id}
               </MenuItem>
             ))}
-          </TextField>
+          </TextField>}
         </DialogContent>
         <DialogActions>
           <Button

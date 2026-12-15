@@ -1,12 +1,7 @@
+import PhonePlayerDetails from "./PhonePlayerDetails";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  Box,
-  Button,
-  Stack,
-  Typography,
-  alpha,
-} from "@mui/material";
+import { Box, Button, Stack, Typography, alpha } from "@mui/material";
 import GavelIcon from "@mui/icons-material/Gavel";
 import PersonSearchOutlinedIcon from "@mui/icons-material/PersonSearchOutlined";
 import SportsEsportsOutlinedIcon from "@mui/icons-material/SportsEsportsOutlined";
@@ -182,7 +177,8 @@ const Stat = ({ label, value, tone = "text.primary" }) => (
 );
 
 const StatusFact = ({ label, value, tone = "text.primary", icon }) => (
-  <Stack data-theme-surface="control"
+  <Stack
+    data-theme-surface="control"
     className="player-detail-status"
     direction="row"
     alignItems="center"
@@ -211,7 +207,12 @@ const StatusFact = ({ label, value, tone = "text.primary", icon }) => (
       <Typography
         component="strong"
         variant="caption"
-        sx={{ color: tone, display: "block", fontWeight: 700, lineHeight: 1.25 }}
+        sx={{
+          color: tone,
+          display: "block",
+          fontWeight: 700,
+          lineHeight: 1.25,
+        }}
       >
         {value}
       </Typography>
@@ -232,6 +233,7 @@ export default function PlayerDetailPanel({
   onOpenProfile,
   onActionStart,
   renderActions,
+  sheet = false,
 }) {
   const { t, i18n } = useTranslation();
   const detail = useMemo(() => getPlayerDetailModel(player), [player]);
@@ -342,6 +344,19 @@ export default function PlayerDetailPanel({
     </Stack>
   );
 
+  if (sheet) {
+    return (
+      <PhonePlayerDetails
+        player={player}
+        detail={detail}
+        decimalFormatter={decimalFormatter}
+        riskColor={riskColor}
+      >
+        {actionContent}
+      </PhonePlayerDetails>
+    );
+  }
+
   return (
     <Box
       component="section"
@@ -419,7 +434,11 @@ export default function PlayerDetailPanel({
           },
         })}
       >
-        <Stack className="player-detail-group" direction="row" sx={{ flexWrap: "wrap" }}>
+        <Stack
+          className="player-detail-group"
+          direction="row"
+          sx={{ flexWrap: "wrap" }}
+        >
           <InlineFact
             icon={
               <SportsEsportsOutlinedIcon

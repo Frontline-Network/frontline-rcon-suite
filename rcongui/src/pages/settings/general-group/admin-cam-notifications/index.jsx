@@ -1,3 +1,4 @@
+import useAuroraPhone from "@/hooks/useAuroraPhone";
 import React, { useState } from "react";
 import { Alert, Button, ButtonGroup, Stack, Typography } from "@mui/material";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -7,6 +8,7 @@ import { toast } from "react-toastify";
 import { useTranslation } from "react-i18next";
 import { cmd } from "@/utils/fetchUtils";
 import {
+  PhoneActivityToggle,
   ControlActionBar,
   ControlPageLayout,
   ControlRow,
@@ -21,6 +23,16 @@ const ADMIN_CAM_KEY = {
 
 function ToggleButtons({ value, onChange, disabled, label }) {
   const { t } = useTranslation();
+  const phone = useAuroraPhone();
+  if (phone)
+    return (
+      <PhoneActivityToggle
+        label={label}
+        value={value}
+        onChange={onChange}
+        disabled={disabled}
+      />
+    );
   return (
     <ButtonGroup
       size="small"

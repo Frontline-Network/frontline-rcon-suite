@@ -1,5 +1,6 @@
 import MobileSheet from "./MobileSheet";
 import { useState } from "react";
+import PhoneSearch from "./PhoneSearch";
 import { Box, ButtonBase, ListItemButton, Typography } from "@mui/material";
 import {
   CheckRounded,
@@ -15,10 +16,25 @@ export default function MobileSectionPicker({
   onSelect,
   icon,
   compact = false,
+  field = false,
+  disabled = false,
+  searchable = options.length > 8,
   sx,
 }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const term = query.trim().toLocaleLowerCase();
+  const shown =
+    !searchable || !term
+      ? options
+      : options.filter(({ label, description, search }) =>
+          [label, description, search]
+            .filter(Boolean)
+            .join(" ")
+            .toLocaleLowerCase()
+            .includes(term)
+        );
   const current = options.find((option) => option.value === value);
   const title = label || t("common.section");
   return (
@@ -27,8 +43,12 @@ export default function MobileSectionPicker({
         type="button"
         aria-haspopup="dialog"
         aria-expanded={open}
-        aria-label={title + " · " + (current?.label ?? "")}
-        onClick={() => setOpen(true)}
+        aria-label={current ? title + " · " + current.label : title}
+        disabled={disabled}
+        onClick={() => {
+          setQuery("");
+          setOpen(true);
+        }}
         sx={{
           width: "100%",
           minHeight: 50,
@@ -48,6 +68,7 @@ export default function MobileSectionPicker({
             bgcolor: "transparent",
             border: 0,
           }),
+          "&.Mui-disabled": { opacity: 0.6 },
           ...sx,
         }}
       >
@@ -70,18 +91,57 @@ export default function MobileSectionPicker({
         )}
         {!compact && (
           <>
-            <Typography
+            <Box
               component="span"
-              sx={{ flex: 1, minWidth: 0, fontWeight: 700, fontSize: 15 }}
+              sx={{ flex: 1, minWidth: 0, overflowWrap: "anywhere" }}
             >
-              {current?.label ?? title}
-            </Typography>
+              {field && (
+                <Box
+                  component="span"
+                  sx={{
+                    display: "block",
+                    fontSize: 13,
+                    color: "text.secondary",
+                    mb: 0.25,
+                  }}
+                >
+                  {title}
+                </Box>
+              )}
+              <Typography
+                component="span"
+                sx={{ fontWeight: 650, fontSize: 15 }}
+              >
+                {current?.label ?? (field ? "–" : title)}
+              </Typography>
+            </Box>
             <ExpandMoreRounded color="primary" />
           </>
         )}
       </ButtonBase>
       <MobileSheet open={open} onClose={() => setOpen(false)} title={title}>
-        {options.map((option) => {
+        {searchable && (
+          <PhoneSearch
+            label={t("common.search")}
+            value={query}
+            onChange={setQuery}
+            sx={{
+              position: "sticky",
+              top: 0,
+              zIndex: 1,
+              bgcolor: "background.paper",
+              mb: 1,
+              boxShadow: (theme) =>
+                "0 0 0 5px " + theme.palette.background.paper,
+            }}
+          />
+        )}
+        {!shown.length && (
+          <Typography sx={{ p: 2 }} color="text.secondary">
+            {t("common.noResults")}
+          </Typography>
+        )}
+        {shown.map((option) => {
           const selected = option.value === value;
           return (
             <ListItemButton
@@ -100,6 +160,7 @@ export default function MobileSectionPicker({
                 minHeight: 54,
                 borderRadius: "12px !important",
                 textAlign: "left",
+                overflowWrap: "anywhere",
                 gap: 1.5,
                 color: selected ? "primary.main" : "text.primary",
               }}
@@ -112,7 +173,17 @@ export default function MobileSectionPicker({
                   {option.label}
                 </Typography>
                 {option.description && (
-                  <Typography variant="body2" color="text.secondary">
+                  <Typography
+                    variant="body2"
+                    color="text.secondary"
+                    sx={{
+                      display: "-webkit-box",
+                      WebkitLineClamp: 3,
+                      WebkitBoxOrient: "vertical",
+                      overflow: "hidden",
+                      whiteSpace: "pre-line",
+                    }}
+                  >
                     {option.description}
                   </Typography>
                 )}

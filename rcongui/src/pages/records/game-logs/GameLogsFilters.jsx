@@ -1,3 +1,4 @@
+import PhoneSearch from "@/components/shared/PhoneSearch";
 import { PhoneSegments } from "@/components/shared/PhoneControls";
 import useAuroraPhone from "@/hooks/useAuroraPhone";
 import MobileSectionPicker from "@/components/shared/MobileSectionPicker";
@@ -364,30 +365,32 @@ export default function GameLogsFilters({
             alignItems: "stretch",
           }}
         >
-          <TextField
-            name="player_query"
-            value={formFields.player_query}
-            onChange={(event) =>
-              updateField("player_query", event.target.value)
-            }
-            label={
-              phone ? undefined : t("records.gameLogs.timeline.playerSearch")
-            }
-            inputProps={
-              phone
-                ? { "aria-label": t("records.gameLogs.timeline.playerSearch") }
-                : undefined
-            }
-            placeholder={t("records.gameLogs.timeline.playerSearch")}
-            size="small"
-            InputProps={{
-              startAdornment: (
-                <InputAdornment position="start">
-                  <SearchIcon fontSize="small" />
-                </InputAdornment>
-              ),
-            }}
-          />
+          {phone ? (
+            <PhoneSearch
+              name="player_query"
+              label={t("records.gameLogs.timeline.playerSearch")}
+              value={formFields.player_query}
+              onChange={(value) => updateField("player_query", value)}
+            />
+          ) : (
+            <TextField
+              size="small"
+              name="player_query"
+              value={formFields.player_query}
+              onChange={(event) =>
+                updateField("player_query", event.target.value)
+              }
+              label={t("records.gameLogs.timeline.playerSearch")}
+              placeholder={t("records.gameLogs.timeline.playerSearch")}
+              InputProps={{
+                startAdornment: (
+                  <InputAdornment position="start">
+                    <SearchIcon fontSize="small" />
+                  </InputAdornment>
+                ),
+              }}
+            />
+          )}
 
           {phone ? (
             <IconButton

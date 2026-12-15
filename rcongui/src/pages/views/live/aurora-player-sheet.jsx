@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   Box,
@@ -10,6 +10,8 @@ import {
   alpha,
 } from "@mui/material";
 import {
+  ArrowBackRounded,
+  ExpandLessRounded,
   Block,
   ChatBubbleOutline,
   ChevronRight,
@@ -148,6 +150,10 @@ export function AuroraPlayerRow({ row, selecting, active, onOpen, children }) {
 export default function AuroraPlayerSheet({ player, onClose, onOpenProfile }) {
   const { t } = useTranslation();
   const [expanded, setExpanded] = useState(false);
+  const paper = useRef(null);
+  useLayoutEffect(() => {
+    if (paper.current) paper.current.scrollTop = 0;
+  }, [expanded]);
   const drag = useRef(null);
   const swiped = useRef(false);
   const watched = player.profile?.watchlist?.is_watched;
@@ -177,6 +183,7 @@ export default function AuroraPlayerSheet({ player, onClose, onOpenProfile }) {
       }}
       onClose={onClose}
       PaperProps={{
+        ref: paper,
         role: "dialog",
         "aria-modal": true,
         "aria-labelledby": "mobile-player-sheet-title",
@@ -185,6 +192,9 @@ export default function AuroraPlayerSheet({ player, onClose, onOpenProfile }) {
         zIndex: theme.zIndex.modal,
         "& .MuiDrawer-paper": {
           ...mobileGutters,
+          boxSizing: "border-box",
+          width: "100%",
+          "& > *": { flexShrink: 0, minWidth: 0 },
           pb: "calc(16px + env(safe-area-inset-bottom))",
           maxHeight: "calc(96dvh - env(safe-area-inset-top))",
           overscrollBehavior: "contain",
@@ -208,11 +218,42 @@ export default function AuroraPlayerSheet({ player, onClose, onOpenProfile }) {
         },
       })}
     >
-      <Stack direction="row" sx={{ position: "relative", minHeight: 44 }}>
+      <Stack
+        direction="row"
+        sx={{
+          position: "sticky",
+          top: 0,
+          bgcolor: "inherit",
+          zIndex: 2,
+          minHeight: 44,
+        }}
+      >
+        {expanded && (
+          <IconButton
+            aria-label={t("mobileLive.actions")}
+            onClick={() => setExpanded(false)}
+            sx={{
+              position: "absolute",
+              left: -6,
+              zIndex: 1,
+              width: 44,
+              height: 44,
+              color: "primary.main",
+            }}
+          >
+            <ArrowBackRounded />
+          </IconButton>
+        )}
         <ButtonBase
           aria-label={t("mobileLive.sheetHandle")}
           aria-expanded={expanded}
-          sx={{ flex: 1, touchAction: "none", minHeight: 44, cursor: "grab" }}
+          sx={{
+            flex: 1,
+            mx: "40px",
+            touchAction: "none",
+            minHeight: 44,
+            cursor: "grab",
+          }}
           onPointerDown={(event) => {
             swiped.current = false;
             drag.current = event.clientY;
@@ -299,80 +340,89 @@ export default function AuroraPlayerSheet({ player, onClose, onOpenProfile }) {
           </Stack>
         </Box>
       </Stack>
-      <ActionButton
-        {...shared}
-        action={messageAction}
-        label={t("mobileLive.message")}
-        icon={ChatBubbleOutline}
-        variant="contained"
-        fullWidth
-        sx={mobilePrimary}
-      />
-      <Stack
-        divider={
-          <Box
-            sx={{
-              borderBottom: "1px solid",
-              borderColor: (theme) => alpha(theme.palette.text.primary, 0.14),
-              mx: 1,
-            }}
+      {!expanded && (
+        <>
+          <ActionButton
+            {...shared}
+            action={messageAction}
+            label={t("mobileLive.message")}
+            icon={ChatBubbleOutline}
+            variant="contained"
+            fullWidth
+            sx={mobilePrimary}
           />
-        }
-        sx={{ mt: 0.75 }}
-      >
+          <Stack
+            divider={
+              <Box
+                sx={{
+                  borderBottom: "1px solid",
+                  borderColor: (theme) =>
+                    alpha(theme.palette.text.primary, 0.14),
+                  mx: 1,
+                }}
+              />
+            }
+            sx={{ mt: 0.75 }}
+          >
+            <Button
+              {...button}
+              startIcon={<PersonOutline />}
+              onClick={() => {
+                onClose();
+                onOpenProfile(player);
+              }}
+            >
+              {t("actions.viewProfile")}
+            </Button>
+            <ActionButton
+              {...shared}
+              {...button}
+              action={watched ? removeWatchAction : watchAction}
+              label={
+                watched ? t("actions.removeWatch.name") : t("mobileLive.watch")
+              }
+              icon={watched ? VisibilityOffOutlined : VisibilityOutlined}
+            />
+            <ActionButton
+              {...shared}
+              {...button}
+              action={punishAction}
+              label={t("mobileLive.punish")}
+              icon={WarningAmber}
+            />
+            <ActionButton
+              {...shared}
+              {...button}
+              action={kickAction}
+              color="error"
+              label={t("mobileLive.kick")}
+              icon={Logout}
+            />
+            <ActionButton
+              {...shared}
+              {...button}
+              action={blacklistAction}
+              color="error"
+              label={t("mobileLive.ban")}
+              icon={Block}
+            />
+          </Stack>
+        </>
+      )}
+      {!expanded && (
         <Button
-          {...button}
-          startIcon={<PersonOutline />}
-          onClick={() => {
-            onClose();
-            onOpenProfile(player);
-          }}
+          color="inherit"
+          aria-expanded={false}
+          startIcon={<ExpandLessRounded />}
+          sx={{ color: "text.secondary", fontSize: 15, whiteSpace: "normal" }}
+          onClick={() => setExpanded(true)}
         >
-          {t("actions.viewProfile")}
+          {t("mobileLive.moreDetails")}
         </Button>
-        <ActionButton
-          {...shared}
-          {...button}
-          action={watched ? removeWatchAction : watchAction}
-          label={
-            watched ? t("actions.removeWatch.name") : t("mobileLive.watch")
-          }
-          icon={watched ? VisibilityOffOutlined : VisibilityOutlined}
-        />
-        <ActionButton
-          {...shared}
-          {...button}
-          action={punishAction}
-          label={t("mobileLive.punish")}
-          icon={WarningAmber}
-        />
-        <ActionButton
-          {...shared}
-          {...button}
-          action={kickAction}
-          color="error"
-          label={t("mobileLive.kick")}
-          icon={Logout}
-        />
-        <ActionButton
-          {...shared}
-          {...button}
-          action={blacklistAction}
-          color="error"
-          label={t("mobileLive.ban")}
-          icon={Block}
-        />
-      </Stack>
-      <Button
-        color="inherit"
-        aria-expanded={expanded}
-        sx={{ color: "text.secondary" }}
-        onClick={() => setExpanded(!expanded)}
-      >
-        {t("mobileLive.moreDetails")}
-      </Button>
+      )}
       {expanded && (
         <PlayerDetailPanel
+          sheet
           player={player}
           renderActions={({ secondaryActions }) => (
             <Stack className="player-detail-actions">
@@ -383,6 +433,7 @@ export default function AuroraPlayerSheet({ player, onClose, onOpenProfile }) {
                 .map((action) => (
                   <ActionButton
                     {...shared}
+                    {...button}
                     key={action.name}
                     action={action}
                     fullWidth

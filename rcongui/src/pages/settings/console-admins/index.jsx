@@ -1,3 +1,7 @@
+import MobileSectionPicker from "@/components/shared/MobileSectionPicker";
+import MobileSheet from "@/components/shared/MobileSheet";
+import PhoneSearch from "@/components/shared/PhoneSearch";
+import { PhoneRow } from "@/components/shared/PhoneControls";
 import useAuroraPhone from "@/hooks/useAuroraPhone";
 import PlayerInitials from "@/components/shared/PlayerInitials";
 import MobileDisclosure from "@/components/shared/MobileDisclosure";
@@ -649,7 +653,7 @@ export default function ConsoleAdminsPage() {
   const renderRole = (admin) => {
     const isEditing = editingRoleId === admin.player_id;
 
-    if (isEditing) {
+    if (isEditing && !phone) {
       return (
         <FormControl size="small" sx={{ minWidth: 150 }}>
           <InputLabel id={`role-${admin.player_id}`}>
@@ -738,6 +742,10 @@ export default function ConsoleAdminsPage() {
     );
   };
 
+  const changing =
+    phone && editingRoleId
+      ? filteredAdmins.find((item) => item.player_id === editingRoleId)
+      : null;
   const allVisibleChecked =
     filteredAdmins.length > 0 &&
     filteredAdmins.every((admin) => checked.has(admin.player_id));
@@ -747,6 +755,35 @@ export default function ConsoleAdminsPage() {
 
   return (
     <Box sx={{ width: "100%", minWidth: 0 }}>
+      {changing && (
+        <MobileSheet
+          open
+          title={t("settings.consoleAdmins.editRole", { name: changing.name })}
+          onClose={() => setEditingRoleId(null)}
+        >
+          {adminGroups.map((role) => (
+            <PhoneRow
+              key={role}
+              icon={<RoleIcon role={role} />}
+              title={roleLabel(role)}
+              detail={roleDescription(role)}
+              aria-pressed={normalizeRole(changing.role) === role}
+              sx={{
+                px: 1,
+                "&[aria-pressed=true]": {
+                  color: "primary.main",
+                  bgcolor: "action.selected",
+                },
+              }}
+              onClick={() => {
+                if (normalizeRole(changing.role) !== role)
+                  handleRoleChange(changing.player_id, role);
+                setEditingRoleId(null);
+              }}
+            />
+          ))}
+        </MobileSheet>
+      )}
       <PageHeader
         eyebrow={t("settings.consoleAdmins.register")}
         title={t("settings.consoleAdmins.title")}
@@ -916,42 +953,70 @@ export default function ConsoleAdminsPage() {
             spacing={1}
             sx={{ p: 1, borderBottom: "1px solid", borderColor: "divider" }}
           >
-            <Box
-              data-theme-surface="panel"
-              sx={{
-                flex: { xs: "0 0 auto", md: "1 1 320px" },
-                minWidth: 0,
-                border: "1px solid",
-                borderColor: "divider",
-              }}
-            >
-              <SearchInput
-                value={searched}
-                onChange={(event) => setSearched(event.target.value)}
-                onClear={searched ? () => setSearched("") : undefined}
-                placeholder={t("settings.consoleAdmins.searchPlaceholder")}
-              />
-            </Box>
-            <FormControl size="small" sx={{ minWidth: { md: 150 } }}>
-              <InputLabel id="console-admin-role-filter">
-                {t("settings.consoleAdmins.role")}
-              </InputLabel>
-              <Select
-                labelId="console-admin-role-filter"
-                value={roleFilter}
-                label={t("settings.consoleAdmins.role")}
-                onChange={(event) => setRoleFilter(event.target.value)}
-              >
-                <MenuItem value="all">
-                  {t("settings.consoleAdmins.allRoles")}
-                </MenuItem>
-                {adminGroups.map((role) => (
-                  <MenuItem value={role} key={role}>
-                    {roleLabel(role)}
-                  </MenuItem>
-                ))}
-              </Select>
-            </FormControl>
+            {phone ? (
+              <>
+                <PhoneSearch
+                  label={t("mobileLive.search")}
+                  value={searched}
+                  onChange={setSearched}
+                />
+                <MobileSectionPicker
+                  field
+                  label={t("settings.consoleAdmins.role")}
+                  value={roleFilter}
+                  onSelect={setRoleFilter}
+                  options={[
+                    {
+                      value: "all",
+                      label: t("settings.consoleAdmins.allRoles"),
+                    },
+                    ...adminGroups.map((role) => ({
+                      value: role,
+                      label: roleLabel(role),
+                    })),
+                  ]}
+                />
+              </>
+            ) : (
+              <>
+                <Box
+                  data-theme-surface="panel"
+                  sx={{
+                    flex: { xs: "0 0 auto", md: "1 1 320px" },
+                    minWidth: 0,
+                    border: "1px solid",
+                    borderColor: "divider",
+                  }}
+                >
+                  <SearchInput
+                    value={searched}
+                    onChange={(event) => setSearched(event.target.value)}
+                    onClear={searched ? () => setSearched("") : undefined}
+                    placeholder={t("settings.consoleAdmins.searchPlaceholder")}
+                  />
+                </Box>
+                <FormControl size="small" sx={{ minWidth: { md: 150 } }}>
+                  <InputLabel id="console-admin-role-filter">
+                    {t("settings.consoleAdmins.role")}
+                  </InputLabel>
+                  <Select
+                    labelId="console-admin-role-filter"
+                    value={roleFilter}
+                    label={t("settings.consoleAdmins.role")}
+                    onChange={(event) => setRoleFilter(event.target.value)}
+                  >
+                    <MenuItem value="all">
+                      {t("settings.consoleAdmins.allRoles")}
+                    </MenuItem>
+                    {adminGroups.map((role) => (
+                      <MenuItem value={role} key={role}>
+                        {roleLabel(role)}
+                      </MenuItem>
+                    ))}
+                  </Select>
+                </FormControl>
+              </>
+            )}
             <Typography variant="caption" color="text.secondary" noWrap>
               {t("settings.consoleAdmins.resultCount", {
                 count: filteredAdmins.length,
@@ -1135,7 +1200,12 @@ export default function ConsoleAdminsPage() {
                     opacity: removed ? 0.68 : 1,
                   }}
                 >
-                  <Stack direction="row" alignItems="flex-start" spacing={1}>
+                  <Stack
+                    direction="row"
+                    alignItems="flex-start"
+                    spacing={phone ? 0.65 : 1}
+                    sx={phone ? { flexWrap: "wrap", rowGap: 1 } : undefined}
+                  >
                     <Checkbox
                       checked={checked.has(admin.player_id)}
                       onChange={() => handleToggle(admin.player_id)}
@@ -1155,12 +1225,38 @@ export default function ConsoleAdminsPage() {
                       >
                         {admin.player_id}
                       </Typography>
-                      <Stack spacing={0.75} sx={{ mt: 1 }}>
-                        {renderRole(admin)}
-                        {renderChangeStatus(admin)}
-                      </Stack>
+                      {!phone && (
+                        <Stack spacing={0.75} sx={{ mt: 1 }}>
+                          {renderRole(admin)}
+                          {renderChangeStatus(admin)}
+                        </Stack>
+                      )}
                     </Box>
-                    {renderRowActions(admin, true)}
+                    {phone ? (
+                      <Stack
+                        direction="row"
+                        alignItems="center"
+                        justifyContent="space-between"
+                        gap={1}
+                        flexWrap="wrap"
+                        sx={{ width: "100%", pl: 0.5 }}
+                      >
+                        <Stack
+                          gap={0.25}
+                          sx={{
+                            flex: 1,
+                            minWidth: 0,
+                            alignItems: "flex-start",
+                          }}
+                        >
+                          {renderRole(admin)}
+                          {renderChangeStatus(admin)}
+                        </Stack>
+                        {renderRowActions(admin, true)}
+                      </Stack>
+                    ) : (
+                      renderRowActions(admin, true)
+                    )}
                   </Stack>
                 </Box>
               );

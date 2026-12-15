@@ -1,3 +1,5 @@
+import MobileSectionPicker from "@/components/shared/MobileSectionPicker";
+import useAuroraPhone from "@/hooks/useAuroraPhone";
 import MobileDisclosure from "@/components/shared/MobileDisclosure";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLoaderData } from "react-router-dom";
@@ -390,6 +392,7 @@ function FlagChooserGroup({ title, help, items, addLabel, onEdit, onAdd }) {
 
 function VotemapSettingsPage() {
   const { t } = useTranslation();
+  const phone = useAuroraPhone();
   const loaderData = useLoaderData();
   const queryClient = useQueryClient();
   const theme = useTheme();
@@ -900,7 +903,10 @@ function VotemapSettingsPage() {
             component="section"
             aria-labelledby="votemap-modes-heading"
             variant="outlined"
-            sx={workbenchCardSx}
+            sx={[
+              workbenchCardSx,
+              phone && { p: 0, borderRadius: "15px !important" },
+            ]}
           >
             <CardContent
               sx={{
@@ -923,7 +929,16 @@ function VotemapSettingsPage() {
                     justifyContent="space-between"
                     alignItems="center"
                     gap={2}
-                    sx={{ minHeight: 45, py: 0.35 }}
+                    sx={{
+                      minHeight: phone ? 58 : 45,
+                      py: 0.35,
+                      ...(phone && {
+                        gap: 1,
+                        "& .MuiIconButton-root": {
+                          borderRadius: "10px !important",
+                        },
+                      }),
+                    }}
                   >
                     <Stack
                       direction="row"
@@ -931,10 +946,12 @@ function VotemapSettingsPage() {
                       alignItems="center"
                       sx={{ minWidth: 0 }}
                     >
-                      <MapOutlinedIcon
-                        fontSize="small"
-                        sx={{ color: "text.secondary", flex: "0 0 auto" }}
-                      />
+                      {!phone && (
+                        <MapOutlinedIcon
+                          fontSize="small"
+                          sx={{ color: "text.secondary", flex: "0 0 auto" }}
+                        />
+                      )}
                       <Typography variant="body2" fontWeight={750}>
                         {getLabel(configItem)}
                       </Typography>
@@ -967,24 +984,37 @@ function VotemapSettingsPage() {
                 </Typography>
               )}
               <Divider sx={{ my: 1.25 }} />
-              <FormControl fullWidth size="small">
-                <InputLabel id="votemap-default-method-label">
-                  {t("maps.votemapWorkbench.fallbackSelection")}
-                </InputLabel>
-                <Select
-                  id="votemap-default-method"
-                  value={workingConfig.default_method ?? ""}
-                  onChange={handleWorkingChanges("default_method")}
+              {phone ? (
+                <MobileSectionPicker
+                  field
                   label={t("maps.votemapWorkbench.fallbackSelection")}
-                  labelId="votemap-default-method-label"
-                >
-                  {defaultMapOptions.map((option) => (
-                    <MenuItem key={option.name} value={option.name}>
-                      {t(`maps.votemapSettings.${option.labelKey}`)}
-                    </MenuItem>
-                  ))}
-                </Select>
-              </FormControl>
+                  value={workingConfig.default_method ?? ""}
+                  onSelect={handleWorkingChanges("default_method")}
+                  options={defaultMapOptions.map((o) => ({
+                    value: o.name,
+                    label: t(`maps.votemapSettings.${o.labelKey}`),
+                  }))}
+                />
+              ) : (
+                <FormControl fullWidth size="small">
+                  <InputLabel id="votemap-default-method-label">
+                    {t("maps.votemapWorkbench.fallbackSelection")}
+                  </InputLabel>
+                  <Select
+                    id="votemap-default-method"
+                    value={workingConfig.default_method ?? ""}
+                    onChange={handleWorkingChanges("default_method")}
+                    label={t("maps.votemapWorkbench.fallbackSelection")}
+                    labelId="votemap-default-method-label"
+                  >
+                    {defaultMapOptions.map((option) => (
+                      <MenuItem key={option.name} value={option.name}>
+                        {t(`maps.votemapSettings.${option.labelKey}`)}
+                      </MenuItem>
+                    ))}
+                  </Select>
+                </FormControl>
+              )}
             </CardContent>
           </Card>
 
@@ -992,7 +1022,10 @@ function VotemapSettingsPage() {
             component="section"
             aria-labelledby="votemap-rules-heading"
             variant="outlined"
-            sx={workbenchCardSx}
+            sx={[
+              workbenchCardSx,
+              phone && { p: 0, borderRadius: "15px !important" },
+            ]}
           >
             <CardContent
               sx={{

@@ -1,3 +1,4 @@
+import useAuroraPhone from "@/hooks/useAuroraPhone";
 import React, { useMemo, useState } from "react";
 import {
   Button,
@@ -13,6 +14,7 @@ import { toast } from "react-toastify";
 import MapAutocomplete from "@/components/shared/MapAutocomplete";
 import { cmd } from "@/utils/fetchUtils";
 import {
+  PhoneActivityToggle,
   ControlActionBar,
   ControlPageLayout,
   ControlRow,
@@ -78,6 +80,16 @@ function TimerControl({
 
 function ToggleButtons({ value, onChange, disabled }) {
   const { t } = useTranslation();
+  const phone = useAuroraPhone();
+  if (phone)
+    return (
+      <PhoneActivityToggle
+        label={t("settings.game.dynamicWeatherToggle")}
+        value={value}
+        onChange={onChange}
+        disabled={disabled}
+      />
+    );
   return (
     <ButtonGroup
       size="small"
@@ -102,6 +114,7 @@ function ToggleButtons({ value, onChange, disabled }) {
 }
 
 export default function GameControlMatrix({ loaderData }) {
+  const phone = useAuroraPhone();
   const { t } = useTranslation();
   const sections = [
     { key: "weather", label: t("settings.game.dynamicWeather") },
@@ -237,10 +250,12 @@ export default function GameControlMatrix({ loaderData }) {
       >
         {active === "weather" ? (
           <>
-            <ControlSectionHeader
-              title={t("settings.game.dynamicWeather")}
-              description={t("settings.game.dynamicWeatherDescription")}
-            />
+            {!phone && (
+              <ControlSectionHeader
+                title={t("settings.game.dynamicWeather")}
+                description={t("settings.game.dynamicWeatherDescription")}
+              />
+            )}
             <ControlRow
               title={t("maps.current")}
               description={t("settingsPanels.game.mapHelp")}
@@ -252,9 +267,10 @@ export default function GameControlMatrix({ loaderData }) {
                     setWeatherDraft((current) => ({ ...current, map_name }))
                   }
                   label={t("maps.current")}
+                  showLabel={!phone}
                 />
               }
-              meta={t("settingsPanels.game.mapSpecific")}
+              meta={phone ? null : t("settingsPanels.game.mapSpecific")}
               status={<RowStatus dirty={weatherDirty} error={errors.weather} />}
             />
             <ControlRow
@@ -269,11 +285,15 @@ export default function GameControlMatrix({ loaderData }) {
                   disabled={saving}
                 />
               }
-              meta={t(
-                weatherDraft.enabled
-                  ? "settingsPanels.game.dynamic"
-                  : "settingsPanels.game.static"
-              )}
+              meta={
+                phone
+                  ? null
+                  : t(
+                      weatherDraft.enabled
+                        ? "settingsPanels.game.dynamic"
+                        : "settingsPanels.game.static"
+                    )
+              }
               status={<RowStatus dirty={weatherDirty} error={errors.weather} />}
             />
           </>
@@ -327,15 +347,19 @@ export default function GameControlMatrix({ loaderData }) {
       </ControlPageLayout>
 
       <Stack spacing={0.35} sx={{ mt: 1.25 }}>
-        <Typography variant="caption" color="text.secondary">
-          {t("settings.game.timerExample")}
-        </Typography>
+        {(!phone || active !== "weather") && (
+          <Typography variant="caption" color="text.secondary">
+            {t("settings.game.timerExample")}
+          </Typography>
+        )}
         <Typography variant="caption" color="text.secondary">
           {t("settings.game.changeNote")}
         </Typography>
-        <Typography variant="caption" color="text.secondary">
-          {t("settings.game.removeTimerNote")}
-        </Typography>
+        {(!phone || active !== "weather") && (
+          <Typography variant="caption" color="text.secondary">
+            {t("settings.game.removeTimerNote")}
+          </Typography>
+        )}
       </Stack>
       <ControlActionBar
         dirtyCount={dirtyCount}

@@ -638,7 +638,7 @@ export default function VipRewards() {
         boxSizing: "border-box",
         maxWidth: 1440,
         mx: "auto",
-        p: { xs: 1, md: 2 },
+        p: phone ? 0 : { xs: 1, md: 2 },
       }}
     >
       {isFakeMode() && (
@@ -762,7 +762,12 @@ export default function VipRewards() {
                   (v) => change("notify_player", v)
                 )}
               </Stack>
-              <TextField
+              {phone ? <Stack gap={.5} sx={{my:2}}><MobileSectionPicker field label={tr("Sprache der Spielernachrichten")}
+                value={config.message_language || "de"}
+                options={[{value:"de",label:tr("Deutsch")},{value:"en",label:tr("Englisch")},{value:"fr",label:tr("Französisch")}]}
+                onSelect={value=>change("message_language",value)}/>
+                <Typography variant="caption" color="text.secondary">{tr("Gilt für automatische VIP-Benachrichtigungen und die private Statusantwort.")}</Typography>
+              </Stack> : <TextField
                 select
                 fullWidth
                 size="small"
@@ -775,7 +780,7 @@ export default function VipRewards() {
                 <MenuItem value="de">{tr("Deutsch")}</MenuItem>
                 <MenuItem value="en">{tr("Englisch")}</MenuItem>
                 <MenuItem value="fr">{tr("Französisch")}</MenuItem>
-              </TextField>
+              </TextField>}
               <Typography variant="body2" sx={{ mb: 2 }}>
                 {tr(
                   "Seed-VIP-Zielzahlen müssen fünf Minuten gehalten werden. Prüfung alle 30 Sekunden. Vorschau und Livebetrieb haben getrennte Fortschritte und Budgets."
@@ -877,7 +882,9 @@ export default function VipRewards() {
                   pr: { md: 2 },
                 }}
               >
-                <TextField
+                {phone ? <MobileSectionPicker field label={tr("Belohnungsregel")} value={selectedRule}
+                  options={Object.entries(ruleLabels).map(([key,title])=>({value:key,label:title,description:isRuleEnabled(config,key)?tr("Aktiv"):tr("Aus")}))}
+                  onSelect={setSelectedRule}/> : <TextField
                   select
                   fullWidth
                   size="small"
@@ -892,7 +899,7 @@ export default function VipRewards() {
                       {isRuleEnabled(config, key) ? tr("Aktiv") : tr("Aus")}
                     </MenuItem>
                   ))}
-                </TextField>
+                </TextField>}
                 <Typography
                   variant="h6"
                   sx={{ display: { xs: "none", md: "block" } }}

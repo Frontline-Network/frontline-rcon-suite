@@ -1,3 +1,5 @@
+import MobileSectionPicker from "@/components/shared/MobileSectionPicker";
+import useAuroraPhone from "@/hooks/useAuroraPhone";
 import React, {
   useCallback,
   useEffect,
@@ -203,6 +205,7 @@ export default function DiscordReportBotCard() {
   const { t, i18n } = useTranslation();
   const theme = useTheme();
   const compact = useMediaQuery(theme.breakpoints.down("sm"));
+  const phone = useAuroraPhone();
   const serverState = useGlobalStore((state) => state.serverState);
   const [config, setConfig] = useState(null);
   const [status, setStatus] = useState(null);
@@ -289,6 +292,12 @@ export default function DiscordReportBotCard() {
     discordRequest("integration")
       .then(async (next) => {
         apply(next);
+        // Select the initial step before the operator can navigate while
+        // channel options and diagnostics are still loading.
+        if (!stepInitialized.current) {
+          setActiveStep(next.connected ? 5 : 0);
+          stepInitialized.current = true;
+        }
         const operationalResults = await Promise.allSettled([
           loadDiscordOptions(),
           loadStatus(),
@@ -300,10 +309,6 @@ export default function DiscordReportBotCard() {
         else setError("");
         if (next.connected) {
           await loadAiStatus().catch(() => setAiStatus(null));
-        }
-        if (!stepInitialized.current) {
-          setActiveStep(next.connected ? 5 : 0);
-          stepInitialized.current = true;
         }
       })
       .catch(captureError);
@@ -511,12 +516,17 @@ export default function DiscordReportBotCard() {
       : serverState?.game === "hll"
       ? "Hell Let Loose"
       : t("settings.discordReports.gameUnknown");
+  const serverName =
+    serverState?.short_name ||
+    serverState?.name ||
+    t("settings.discordReports.serverFallback");
+  const number = "#" + (serverState?.server_number ?? "–");
+  const serverDetails =
+    phone && serverName.endsWith(number)
+      ? gameLabel
+      : number + " · " + gameLabel;
   const serverLabel = serverState
-    ? `${
-        serverState.short_name ||
-        serverState.name ||
-        t("settings.discordReports.serverFallback")
-      } · #${serverState.server_number ?? "–"} · ${gameLabel}`
+    ? serverName + " · " + serverDetails
     : t("settings.discordReports.serverContextUnavailable");
 
   const renderChannelAndRoles = () => (
@@ -1171,7 +1181,8 @@ export default function DiscordReportBotCard() {
           icon={<AiIcon fontSize="small" />}
           label={t("settings.discordReports.sectionAi")}
           state={
-            config?.ai_config?.chat_enabled || config?.ai_config?.names_enabled ||
+            config?.ai_config?.chat_enabled ||
+            config?.ai_config?.names_enabled ||
             config?.ai_config?.player_translation_enabled
               ? "active"
               : "disabled"
@@ -1243,6 +1254,21 @@ export default function DiscordReportBotCard() {
         border: "1px solid",
         borderColor: "divider",
         borderRadius: 3,
+        ...(phone && {
+          border: 0,
+          p: 0,
+          bgcolor: "transparent !important",
+          "& > .MuiCardHeader-root": {
+            p: 0,
+            pb: 1.75,
+            flexWrap: "wrap",
+            gap: 1.25,
+            "& .MuiCardHeader-avatar": { mr: 0 },
+            "& .MuiCardHeader-content": { minWidth: 110 },
+            "& .MuiCardHeader-action": { m: 0, alignSelf: "center" },
+          },
+          "& > .MuiCardContent-root": { px: 0 },
+        }),
       }}
     >
       <CardHeader
@@ -1261,8 +1287,16 @@ export default function DiscordReportBotCard() {
             <DiscordBotIcon />
           </Box>
         }
-        title={t("settings.discordReports.title")}
-        subheader={serverLabel}
+        title={
+          phone
+            ? serverState
+              ? serverName
+              : serverLabel
+            : t("settings.discordReports.title")
+        }
+        subheader={
+          phone && serverState ? serverDetails : phone ? null : serverLabel
+        }
         action={
           config && (
             <Chip
@@ -1282,7 +1316,7 @@ export default function DiscordReportBotCard() {
           "& .MuiCardHeader-action": { mt: 0.5, mr: 0.5 },
         }}
       />
-      <Divider />
+      {!phone && <Divider />}
       <CardContent sx={{ p: { xs: 2, md: 3 } }}>
         <Stack spacing={3}>
           {error && activeStep !== 5 && (
@@ -1297,7 +1331,26 @@ export default function DiscordReportBotCard() {
             component="nav"
             aria-label={t("settings.discordReports.wizardProgress")}
           >
-            {compact ? (
+            {phone ? (
+              <MobileSectionPicker
+                field
+                label={t("settings.discordReports.stepCount", {
+                  current: activeStep + 1,
+                  total: steps.length,
+                })}
+                value={activeStep}
+                onSelect={setActiveStep}
+                options={steps.map((step, index) => ({
+                  value: index,
+                  label:
+                    index +
+                    1 +
+                    ". " +
+                    t(`settings.discordReports.step_${step}`),
+                  disabled: !canOpenStep(index),
+                }))}
+              />
+            ) : compact ? (
               <Stack spacing={1}>
                 <Typography variant="caption" color="text.secondary">
                   {t("settings.discordReports.stepCount", {

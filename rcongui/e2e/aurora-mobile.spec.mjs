@@ -142,7 +142,13 @@ test.describe("touch", () => {
       );
       await input.fill("Ungesendeter Text");
       await button(page, label).tap();
-      const picker = page.getByRole("dialog", { name: message ? "Vorlagen" : ban ? "Banngrund wählen" : "Kickgrund wählen" });
+      const picker = page.getByRole("dialog", {
+        name: message
+          ? "Vorlagen"
+          : ban
+          ? "Banngrund wählen"
+          : "Kickgrund wählen",
+      });
       await expect(picker).toBeVisible();
       await expect(picker.locator("img").first()).toHaveAttribute(
         "src",
@@ -157,13 +163,18 @@ test.describe("touch", () => {
       await button(picker, "Zurück").tap();
       await expect(input).toHaveValue("Ungesendeter Text");
       await button(page, label).tap();
-      const search = picker.getByPlaceholder(message ? "Vorlage suchen" : "Gründe durchsuchen");
+      const search = picker.getByPlaceholder(
+        message ? "Vorlage suchen" : "Gründe durchsuchen"
+      );
       await search.fill(message ? "aktivier" : "absichtlich");
       await search.press("Enter");
       await choice.tap();
       await expect(choice).toHaveAttribute("aria-pressed", "true");
       expect(await commands(page)).toEqual([]);
-      await button(picker, message ? "Vorlage übernehmen" : "Grund übernehmen").tap();
+      await button(
+        picker,
+        message ? "Vorlage übernehmen" : "Grund übernehmen"
+      ).tap();
       await expect(input).toHaveValue(content);
       if (cmd === "kick") {
         await button(page, "Bearbeiten").tap();
@@ -227,10 +238,60 @@ test.describe("touch", () => {
     }
     await swipe(-55);
     await expect(handle).toHaveAttribute("aria-expanded", "true");
+    await expect(sheet.getByTestId("live-player-detail-panel")).toBeVisible();
     await swipe(55);
     await expect(handle).toHaveAttribute("aria-expanded", "false");
+    await expect(sheet.getByTestId("live-player-detail-panel")).toBeHidden();
     await swipe(55);
     await expect(sheet).toBeHidden();
+    expect(await commands(page)).toEqual([]);
+  });
+
+  test("Steam and EOS identifiers and copy buttons fit the sheet after rotation", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 670 });
+    await open(page, { ...vietnam, demo_platform_identities: "1" });
+    await page.evaluate(() => {
+      window.testCopies = [];
+      Object.defineProperty(navigator, "clipboard", {
+        value: {
+          writeText: async (text) => {
+            window.testCopies.push(text);
+          },
+        },
+      });
+    });
+    await button(page, "Details zu FLN_Raven öffnen").tap();
+    const sheet = page.getByRole("dialog", { name: "FLN_Raven" });
+    await button(sheet, "Spielerdetails ein- oder ausklappen").tap();
+    const copies = sheet.locator(".player-id-copy");
+    await expect(copies).toHaveCount(2);
+    for (const [width, height] of [
+      [320, 670],
+      [844, 390],
+      [390, 844],
+    ]) {
+      await page.setViewportSize({ width, height });
+      await expect
+        .poll(() => sheet.evaluate((el) => el.scrollWidth - el.clientWidth))
+        .toBeLessThanOrEqual(1);
+      for (const copy of await copies.all()) {
+        await copy.tap();
+        const rect = await copy.boundingBox();
+        expect(rect.width).toBeGreaterThanOrEqual(44);
+        expect(rect.height).toBeGreaterThanOrEqual(44);
+        expect(rect.x + rect.width).toBeLessThanOrEqual(width - 8);
+      }
+    }
+    const ids = ["76561198000000001", "0".repeat(31) + "1"];
+    expect(await page.evaluate(() => window.testCopies)).toEqual([
+      ...ids,
+      ...ids,
+      ...ids,
+    ]);
+    await button(sheet, "Spieleraktionen").tap();
+    await expect(button(sheet, "Nachricht schreiben")).toBeInViewport();
     expect(await commands(page)).toEqual([]);
   });
 

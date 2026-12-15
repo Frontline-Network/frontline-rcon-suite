@@ -1,3 +1,6 @@
+import MobileSectionPicker from "@/components/shared/MobileSectionPicker";
+import useAuroraPhone from "@/hooks/useAuroraPhone";
+import { PhoneSegments } from "@/components/shared/PhoneControls";
 import MobileDisclosure from "@/components/shared/MobileDisclosure";
 import { useEffect, useMemo, useState } from "react";
 import { Alert, Box, Card, CardContent, Checkbox, Chip, FormControlLabel, FormGroup, MenuItem, Skeleton, Stack, Switch, TextField, Typography } from "@mui/material";
@@ -54,7 +57,8 @@ const asPayload = (config) => ({ ...config, ...Object.fromEntries(numericFields.
 const choicesGrid = { display: "grid", gridTemplateColumns: { xs: "1fr", sm: "repeat(2, minmax(0, 1fr))" }, gap: { xs: 0, sm: "0 16px" } };
 
 function Section({ title, description, children }) {
-  return <Card variant="outlined"><CardContent sx={{ p: { xs: 2, md: 2.5 }, "&:last-child": { pb: { xs: 2, md: 2.5 } } }}>
+  const phone = useAuroraPhone();
+  return <Card variant="outlined" sx={phone ? {p:0,"& > .MuiCardContent-root":{p:1.75}} : undefined}><CardContent sx={{ p: { xs: 2, md: 2.5 }, "&:last-child": { pb: { xs: 2, md: 2.5 } } }}>
     <Typography component="h2" variant="h6">{title}</Typography>
     {description && <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>{description}</Typography>}
     <Stack spacing={2} sx={{ mt: 2 }}>{children}</Stack>
@@ -62,6 +66,7 @@ function Section({ title, description, children }) {
 }
 
 export default function EndMatchStats() {
+  const phone = useAuroraPhone();
   const { i18n } = useTranslation();
   const language = (i18n.resolvedLanguage || i18n.language || "de").split("-")[0];
   const tr = (value) => language === "fr" ? (french[value] || english[value] || value) : language === "en" ? (english[value] || value) : value;
@@ -120,7 +125,7 @@ export default function EndMatchStats() {
     return [`${labelFor(i)}: ${entries.join(", ")}`];
   });
   const disabled = !canEdit || busy;
-  return <Stack spacing={2} sx={{ maxWidth: 1440, mx: "auto", px: { xs: 1, md: 2 }, pb: 3 }}>
+  return <Stack spacing={2} sx={{ maxWidth: 1440, mx: "auto", px: phone ? 0 : { xs: 1, md: 2 }, pb: 3 }}>
     <PageHeader eyebrow={tr("Automatisierung")} title={tr("Match-Statistiken")} subtitle={tr("Sende die besten Leistungen nach einem regulären Match automatisch als Admin-Nachricht an alle Spieler.")} actions={config && <Chip size="small" color={config.enabled ? "success" : "default"} label={tr(config.enabled ? "Aktiv" : "Pausiert")} />} />
     {error && <Alert severity="error" role="alert">{error}</Alert>}{notice && <Alert severity="success" role="status">{tr(notice)}</Alert>}
     {!config && !error && <><Skeleton variant="rounded" height={160} /><Skeleton variant="rounded" height={240} /></>}
@@ -130,7 +135,8 @@ export default function EndMatchStats() {
         <Stack spacing={2}>
           <Section title={tr("Versand")} description={tr("Nachrichtensprache unabhängig von der Sprache dieser Oberfläche.")}>
             <FormControlLabel control={<Switch checked={config.enabled} disabled={disabled} onChange={(e) => change("enabled", e.target.checked)} />} label={tr("Automatisch am Matchende senden")} />
-            <TextField select label={tr("Sprache der Nachricht")} value={config.language} disabled={disabled} onChange={(e) => change("language", e.target.value)} fullWidth>{Object.entries(languages).map(([key, value]) => <MenuItem key={key} value={key}>{value[0]}</MenuItem>)}</TextField>
+            {phone ? <MobileSectionPicker field label={tr("Sprache der Nachricht")} value={config.language} disabled={disabled}
+              options={Object.entries(languages).map(([code,items])=>({value:code,label:items[0]}))} onSelect={code=>change("language",code)}/> : <TextField select label={tr("Sprache der Nachricht")} value={config.language} disabled={disabled} onChange={(e) => change("language", e.target.value)} fullWidth>{Object.entries(languages).map(([key, value]) => <MenuItem key={key} value={key}>{value[0]}</MenuItem>)}</TextField>}
             <TextField label={tr("Eigene Überschrift (optional)")} value={config.title} placeholder={languages[config.language][1]} disabled={disabled} inputProps={{ maxLength: 60 }} onChange={(e) => change("title", e.target.value)} helperText={tr("Optionaler eigener Text ersetzt die übersetzte Überschrift.")} fullWidth />
           </Section>
           <MobileDisclosure label={tr("Ranglisten und Trupparten")}><Section title={tr("Ranglisten und Trupparten")} description={tr("Wähle, welche Ranglisten automatisch gesendet werden.")}>
@@ -142,7 +148,10 @@ export default function EndMatchStats() {
             {config.include_squads && !config.unit_types.some((unit) => unit !== "commander") && <Alert severity="warning">{tr("Wähle mindestens eine Squad-Truppart für die Rangliste.")}</Alert>}
             <Typography variant="body2" color="text.secondary">{tr("Eine Nachricht pro Rangliste; die Squad-Nachricht folgt nach dem eingestellten Abstand.")}</Typography>
             <Box sx={choicesGrid}>
-              <TextField select label={tr("Platzierungen je Kategorie")} value={config.top_count} disabled={disabled} onChange={(e) => change("top_count", Number(e.target.value))} fullWidth>{[1, 2, 3].map((n) => <MenuItem key={n} value={n}>Top {n}</MenuItem>)}</TextField>
+              {phone ? <Stack gap={.5}><Typography>{tr("Platzierungen je Kategorie")}</Typography>
+                <PhoneSegments label={tr("Platzierungen je Kategorie")} options={[1,2,3].map(n=>({value:n,label:"Top "+n,disabled}))}
+                  value={Number(config.top_count)} onChange={n=>change("top_count",n)}/>
+              </Stack> : <TextField select label={tr("Platzierungen je Kategorie")} value={config.top_count} disabled={disabled} onChange={(e) => change("top_count", Number(e.target.value))} fullWidth>{[1, 2, 3].map((n) => <MenuItem key={n} value={n}>Top {n}</MenuItem>)}</TextField>}
               <TextField type="number" label={tr("Abstand zwischen Nachrichten (Sekunden)")} value={config.message_gap_seconds} disabled={disabled} error={issues.includes("Der Nachrichtenabstand muss eine ganze Zahl von 5 bis 30 sein.")} inputProps={{ min: 5, max: 30, step: 1 }} onChange={(e) => change("message_gap_seconds", e.target.value)} helperText={tr("Gilt nur, wenn beide Ranglisten aktiviert sind; 5 bis 30 Sekunden.")} fullWidth />
             </Box>
             <Box><Typography component="h3" variant="subtitle1">{tr("Trupparten")}</Typography><Typography variant="body2" color="text.secondary">{tr("Die ausgewählten Trupparten werden gemeinsam gewertet.")}</Typography>
