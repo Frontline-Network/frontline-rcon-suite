@@ -24,7 +24,6 @@ import DashboardOutlinedIcon from "@mui/icons-material/DashboardOutlined";
 import { useAppStore } from "@/stores/app-state";
 import { alpha, lighten } from "@mui/material/styles";
 
-const illustrations = { "theme-collection": "/updates/theme-collection.png" };
 const icons = {
   shortcuts: GridViewOutlinedIcon,
   book: MenuBookOutlinedIcon,
@@ -48,9 +47,15 @@ export default function ReleaseHighlightsDialog({
   const [languageError, setLanguageError] = useState(false);
   const selectedLanguage = (i18n.resolvedLanguage || "en").split("-")[0];
   const lang = ["de", "en", "fr"].includes(selectedLanguage) ? selectedLanguage : "en";
-  // Older release data may have only DE/EN; future highlights can include FR.
+  // Legacy announcements without a French translation fall back to English.
   const localized = (values) => values?.[lang] || values?.en || values?.de || "";
   const content = release.highlights;
+  const mobileImage = content.image === "aurora-mobile";
+  const illustration = mobileImage
+    ? `/updates/aurora-mobile-${lang}.jpg`
+    : content.image === "theme-collection"
+      ? "/updates/theme-collection.png"
+      : null;
   const changeLanguage = async (_, language) => {
     if (!language) return;
     setLanguageError(false);
@@ -121,7 +126,7 @@ export default function ReleaseHighlightsDialog({
         justifyContent="space-between"
         alignItems="center"
         gap={1}
-        sx={{ px: { xs: 2.5, sm: 4 }, pt: 2.5, pb: 1, flexShrink: 0 }}
+        sx={{ px: { xs: 2.5, sm: 4 }, pt: { xs: 1.5, sm: 2.5 }, pb: 1, flexShrink: 0 }}
       >
         <Typography
           variant="overline"
@@ -151,7 +156,8 @@ export default function ReleaseHighlightsDialog({
                 border: 0,
                 px: 1,
                 py: 0.5,
-                minWidth: 36,
+                minWidth: { xs: 44, sm: 36 },
+                minHeight: { xs: 44, sm: 28 },
                 fontSize: ".7rem",
               },
             }}
@@ -170,6 +176,7 @@ export default function ReleaseHighlightsDialog({
             onClick={onClose}
             disabled={saving}
             aria-label={t("releaseHighlights.close")}
+            sx={{ width: { xs: 44, sm: 32 }, height: { xs: 44, sm: 32 } }}
             size="small"
           >
             <CloseIcon fontSize="small" />
@@ -205,21 +212,22 @@ export default function ReleaseHighlightsDialog({
         >
           {localized(content.description)}
         </Typography>
-        {illustrations[content.image] && (
-          <Box sx={{ mt: 1.5, mb: 3 }}>
+        {illustration && (
+          <Box sx={{ mt: 1.5, mb: { xs: 1.5, sm: 3 } }}>
             <Box
               component="img"
-              src={illustrations[content.image]}
+              src={illustration}
               alt={localized(content.image_alt)}
-              width={1840}
-              height={855}
+              width={mobileImage ? 1600 : 1840}
+              height={mobileImage ? 740 : 855}
               sx={{
                 display: "block",
-                width: "calc(100% + 24px)",
+                width: mobileImage ? "100%" : "calc(100% + 24px)",
                 maxWidth: "none",
-                mx: "-12px",
+                mx: mobileImage ? 0 : "-12px",
                 height: "auto",
-                filter: "brightness(1.16) saturate(1.12)",
+                filter: mobileImage ? "none" : "brightness(1.16) saturate(1.12)",
+                borderRadius: mobileImage ? "12px" : 0,
                 position: "relative",
               }}
             />
@@ -228,7 +236,7 @@ export default function ReleaseHighlightsDialog({
               justifyContent="center"
               gap={{ xs: 2, sm: 3 }}
               aria-hidden="true"
-              sx={{ mt: 1.5 }}
+              sx={{ mt: 1.5, display: mobileImage ? "none" : "flex" }}
             >
               {[
                 "#ffbe50",
@@ -253,15 +261,15 @@ export default function ReleaseHighlightsDialog({
             </Stack>
           </Box>
         )}
-        <Box sx={{ mt: 2.5 }}>
+        <Box sx={{ mt: { xs: 1.5, sm: 2.5 } }}>
           {content.items.map((item, index) => {
             const Icon = icons[item.icon] || DashboardOutlinedIcon;
             return (
               <Stack
                 key={index}
                 direction="row"
-                gap={2}
-                sx={{ py: 2, borderTop: 1, borderColor: "divider" }}
+                gap={{ xs: 1.5, sm: 2 }}
+                sx={{ py: { xs: 1.5, sm: 2 }, borderTop: 1, borderColor: "divider" }}
               >
                 <Box
                   sx={(theme) => ({

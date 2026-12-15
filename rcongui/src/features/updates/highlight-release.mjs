@@ -14,3 +14,17 @@ export function highlightReleaseForChannel(channel) {
     ) ?? null
   );
 }
+
+// Only opt-in releases use language sections. Older notes stay intact.
+export function localizedReleaseNotes(body, language) {
+  const marker = "<!-- rcon-localized -->";
+  if (!body?.includes(marker)) return body;
+  const [, ...parts] = body.split(/^## (Deutsch|English|Français)\s*$/gm);
+  const index = { de: "Deutsch", en: "English", fr: "Français" };
+  const sections = new Map();
+  for (let i = 0; i < parts.length; i += 2) {
+    sections.set(parts[i], parts[i + 1].trim());
+  }
+  const key = index[language?.split("-")[0]] || index.en;
+  return sections.get(key) || sections.get(index.en) || body.replace(marker, "");
+}

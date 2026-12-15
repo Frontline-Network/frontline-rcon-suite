@@ -49,6 +49,27 @@ def test_invalid_or_future_prepared_notes_fail_closed(field, value):
     assert channel.select_bundled_releases(snapshot, VERSION) == []
 
 
+def test_aurora_notes_and_artwork_follow_the_publication_state():
+    version = "v0.9.47"
+    prepared = sync.prepare_reviewed_notes([], version, NOW)
+    snapshot = {"checked_at": NOW, "releases": [], "prepared_release": prepared}
+    pending, = channel.select_bundled_releases(snapshot, version)
+    assert pending["prepared"] and pending["published_at"] is None
+    assert pending["highlights"] is None and "crcon-highlights" not in pending["body"]
+    snapshot["releases"].append(release(version, body=prepared["body"]))
+    published, = channel.select_bundled_releases(snapshot, version)
+    assert published["body"] == pending["body"]
+    assert "<!-- rcon-localized -->" in published["body"]
+    content = published["highlights"]
+    assert content["image"] == "aurora-mobile"
+    for language, heading in (("de", "Deutsch"), ("en", "English"), ("fr", "Français")):
+        assert f"## {heading}" in published["body"]
+        assert content["title"][language] and content["description"][language]
+        assert content["action"]["label"][language] and content["image_alt"][language]
+        assert all(item["title"][language] and item["description"][language] for item in content["items"])
+        assert (Path(__file__).parents[1] / f"assets/rcongui/updates/aurora-mobile-{language}.jpg").is_file()
+
+
 def test_published_notes_take_priority_and_drafts_never_enter_history():
     snapshot = prepared_snapshot()
     snapshot["releases"] += [release(VERSION, body="Published"), release("v0.9.38", draft=True)]
