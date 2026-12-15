@@ -51,7 +51,7 @@ import OndemandVideoIcon from "@mui/icons-material/OndemandVideo";
 import MilitaryTechIcon from "@mui/icons-material/MilitaryTech";
 import SearchIcon from "@mui/icons-material/Search";
 import BalanceIcon from "@mui/icons-material/Balance";
-import PhoneAndroidIcon from "@mui/icons-material/PhoneAndroid";
+import DevicesIcon from "@mui/icons-material/Devices";
 
 const rawNavMenus = [
   {
@@ -65,12 +65,12 @@ const rawNavMenus = [
   },
   {
     name: "Apps setup",
-    icon: <PhoneAndroidIcon />,
+    icon: <DevicesIcon />,
     links: [
       {
-        name: "Frontline App",
+        name: "Apps & Geräte",
         to: "/apps",
-        icon: <PhoneAndroidIcon />,
+        icon: <DevicesIcon />,
       },
       {
         name: "Discord Report Bot",
@@ -549,7 +549,7 @@ const taskGroupDefinitions = [
   {
     id: "apps-setup",
     translationKey: "navigation.groups.appsSetup",
-    icon: <PhoneAndroidIcon />,
+    icon: <DevicesIcon />,
     routes: ["/apps", "/apps/discord-report-bot"],
   },
   {

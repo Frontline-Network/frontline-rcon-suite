@@ -214,7 +214,7 @@ test.describe("permission-aware navigation", () => {
     await expect(navigation).toBeVisible();
 
     const frontlineApp = navigation.getByRole("link", {
-      name: "Frontline App",
+      name: "Apps & Geräte",
     });
     const discordReportBot = navigation.getByRole("link", {
       name: "Discord Report Bot",

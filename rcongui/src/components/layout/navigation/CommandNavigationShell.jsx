@@ -75,11 +75,12 @@ export default function CommandNavigationShell() {
   const { permissions } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
-  const openPanel = useAppStore((state) => state.openDrawer);
-  const setPanelOpen = useAppStore((state) => state.setDrawerOpen);
   const connectionHealth = useGlobalStore((state) => state.connectionHealth);
   const serverState = useGlobalStore((state) => state.serverState);
   const persistent = useMediaQuery(PERSISTENT_NAVIGATION_MEDIA);
+  // A transient panel must not cover deep links or change the saved desktop rail.
+  const openPanel = useAppStore((state) => persistent ? state.openDrawer : state.mobileMenuOpen);
+  const setPanelOpen = useAppStore((state) => persistent ? state.setDrawerOpen : state.setMobileMenuOpen);
   const [selectedWorkspaceId, setSelectedWorkspaceId] = useState(null);
   const [healthAnchor, setHealthAnchor] = useState(null);
   const lastWorkspaceTriggerRef = useRef(null);

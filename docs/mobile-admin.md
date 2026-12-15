@@ -43,9 +43,16 @@ Run both Django and Alembic migrations during the normal maintenance startup.
 For Frontline production hosts, follow the guarded GitHub deployment workflow in
 [`production-deploy.md`](production-deploy.md); it preserves the migration graph
 already used by production and creates a database backup before every rollout.
-The **Settings → CRCON App → Mobile Admin App** card then creates a two-minute,
-one-time QR code. The administrator must compare the six-digit code shown on
-both devices and approve the phone in the authenticated CRCON browser.
+In **Apps & Devices**, choose **Pair with a QR code** to create a two-minute,
+one-time code for the separate Frontline app. The administrator must compare
+the six-digit code shown on both devices and approve the phone in the authenticated
+RCON browser.
+
+The Windows client opens **Apps & Devices → Connect Windows app** with its device
+code. Check the code before confirming it in RCON. **My devices** lists paired
+devices and lets you revoke access. **Install web app** explains how to add RCON
+to an Android or iPhone home screen. That installation uses the browser login,
+so it does not create a paired device. Its QR code contains only the live URL.
 
 Production pairing rejects HTTP. A debug Flutter build and Django `DEBUG` mode
 may use HTTP for local development only.

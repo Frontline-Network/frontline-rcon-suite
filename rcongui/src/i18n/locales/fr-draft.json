@@ -4122,11 +4122,11 @@
       "reconnectFailed": "Ne pourrait pas se reconnecter au serveur de jeu"
     },
     "desktopMobile": {
-      "title": "Connecter la ligne de front pour Windows",
-      "hint": "L'application Frontline Windows ouvre cette page avec un code de périphérique court. Vérifiez le code et validez-le avec votre mot de passe RCON.",
+      "title": "Connecter Windows",
+      "hint": "Ouvrez Frontline sur votre PC et sélectionnez « Connecter l’application Windows ». Vérifiez que le code correspond, puis confirmez-le ici avec votre mot de passe RCON.",
       "code": "Code de l’appareil",
       "approve": "Confirmez l'application Windows",
-      "approved": "Frontline pour Windows connecté."
+      "approved": "Accès confirmé. Terminez la connexion dans l’application Windows."
     },
     "broadcast": {
       "randomOn": "Aléatoire",
@@ -5927,7 +5927,7 @@
     "navigateTo": "Naviguer vers",
     "permissionMissing": "Cette page est visible, mais vous n'avez pas la permission requise.",
     "groups": {
-      "appsSetup": "Configuration des applications",
+      "appsSetup": "Applications",
       "views": "Vues",
       "maps": "Cartes",
       "records": "Documents",
@@ -5948,7 +5948,7 @@
     "links": {
       "liveMap": "Carte Live",
       "home": "Aperçu général",
-      "frontlineApp": "Application Frontline",
+      "frontlineApp": "Applications et appareils",
       "discordReportBot": "Bot de rapport Discord",
       "live": "Vue en direct",
       "team": "Équipes",
@@ -6194,11 +6194,11 @@
     "invalidGamesExcluded": "{{count}} jeux invalides exclus",
     "validGameRules": "Un jeu valide dure 10 à 200 minutes, a des résultats complets et – sauf pour Skirmish – se termine avec un score total de cinq.",
     "frontlineApp": {
-      "eyebrow": "Configuration des applications",
-      "title": "Application Frontline",
-      "description": "Associez votre compte en toute sécurité au centre de commande mobile ou Windows.",
-      "action": "Configuration de l'application Frontline",
-      "hint": "Association par QR code et gestion des appareils directement dans RCON"
+      "eyebrow": "Applications",
+      "title": "Applications et appareils",
+      "description": "Installez le RCON sur votre téléphone, connectez l’application Windows ou gérez les appareils associés.",
+      "action": "Ouvrir les applications et appareils",
+      "hint": "Application web, Windows et accès des appareils"
     },
     "operations": {
       "subtitle": "Situation opérationnelle du serveur de jeu sélectionné",
@@ -6314,19 +6314,23 @@
   },
   "apps": {
     "eyebrow": "Aperçu général",
-    "title": "Configuration des applications",
-    "subtitle": "Connectez RCON aux applications Frontline pour l'administration mobile et les rapports Discord.",
+    "title": "Applications et appareils",
+    "subtitle": "Installez le RCON sur votre téléphone, connectez l’application Windows ou gérez les appareils associés.",
+    "hub": {
+      "install": "Installer l’application web",
+      "installHint": "Android et iPhone",
+      "windows": "Connecter Windows",
+      "windowsHint": "Saisir le code de l’application",
+      "devices": "Mes appareils",
+      "devicesHint": "Vérifier et révoquer les accès",
+      "pairing": "Associer par code QR",
+      "pairingHint": "Pour l’application Frontline distincte",
+      "devicesInfo": "Ces appareils sont associés à votre compte. L’application web RCON utilise votre session de navigateur et ne figure pas dans cette liste.",
+      "revokeTitle": "Révoquer l’accès de « {{name}} » ?",
+      "revokeInfo": "Pour réutiliser cet appareil, vous devrez l’associer à nouveau."
+    },
     "frontline": {
-      "title": "Application Frontline",
-      "description": "Le centre de commande mobile pour un travail d'administration rapide et sécurisé.",
-      "security": "Autorisations fondées sur des comptes",
-      "qr": "Association sécurisée par QR code",
-      "devices": "Android & web",
-      "detail": "L'application utilise seulement vos autorisations RCON existantes. Chaque appareil est apparié séparément et peut être révoqué ici à tout moment.",
-      "setup": "Associer un appareil",
-      "open": "Ouvrir l'application web Frontline",
-      "openWindows": "Ouvrir Frontline pour Windows",
-      "windowsHint": "Frontline pour Windows est disponible sur cette plateforme. L’association utilise un code d’appareil court."
+      "open": "Ouvrir Frontline dans le navigateur"
     },
     "discord": {
       "eyebrow": "Configuration des applications",

@@ -7,9 +7,10 @@ import { useTranslation } from "react-i18next";
 import { useAppStore } from "@/stores/app-state";
 import ThemedBrandMark from "../ThemedBrandMark";
 import ServerStatus from "@/components/Header/server-status";
+import { appSection } from "@/pages/apps/sections";
 import AuroraMapHeader from "@/components/shared/AuroraMapHeader";
 
-function parent(path) {
+function parent(path, location) {
   const player = path.match(/^(\/records\/players\/[^/]+)\/(.+)/);
   if (player) return [player[1], "mobileLive.records"];
   if (path === "/records/players") return;
@@ -23,8 +24,8 @@ function parent(path) {
     return ["/stats/games", "navigation.links.games"];
   if (path.startsWith("/administration/"))
     return ["/administration", "mobileLive.admin"];
-  if (path.startsWith("/apps/"))
-    return ["/apps", "navigation.groups.appsSetup"];
+  if (path.startsWith("/apps/") || (path === "/apps" && appSection(location)))
+    return ["/apps", "apps.title"];
   if (path.startsWith("/settings/maps/rotation/"))
     return ["/settings/maps/rotation", "navigation.links.rotation"];
   if (path.startsWith("/settings/maps/votemap/"))
@@ -52,8 +53,9 @@ function parent(path) {
 }
 
 export default function MobileMatchHeader({ viewedMap, actionsRef, ...props }) {
-  const { pathname } = useLocation();
-  const [to, key] = parent(pathname.replace(/\/$/, "")) ?? [];
+  const location = useLocation();
+  const { pathname } = location;
+  const [to, key] = parent(pathname.replace(/\/$/, ""), location) ?? [];
   const { t } = useTranslation();
   const open = useAppStore((s) => s.toggleMobileMenu);
   const matches = useMatches();

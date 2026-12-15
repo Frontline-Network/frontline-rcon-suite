@@ -13,8 +13,21 @@ import { useTheme } from "@mui/material/styles";
 export default function Header() {
   const { t } = useTranslation();
   const isWardogs = useTheme().frontline?.wardogsLayout;
-  const openDrawer = useAppStore((state) => isWardogs ? state.wardogsDrawerOpen : state.openDrawer);
-  const toggleDrawer = useAppStore((state) => isWardogs ? state.toggleWardogsDrawer : state.toggleDrawer);
+  const persistent = useMediaQuery("(min-width: 1280px)");
+  const openDrawer = useAppStore((state) =>
+    isWardogs
+      ? state.wardogsDrawerOpen
+      : persistent
+      ? state.openDrawer
+      : state.mobileMenuOpen
+  );
+  const toggleDrawer = useAppStore((state) =>
+    isWardogs
+      ? state.toggleWardogsDrawer
+      : persistent
+      ? state.toggleDrawer
+      : state.toggleMobileMenu
+  );
   const isDesktop = useMediaQuery((theme) => theme.breakpoints.up("md"));
 
   if (!isDesktop) return null;
@@ -36,7 +49,7 @@ export default function Header() {
       }}
       spacing={2}
     >
-      <Stack direction="row" sx={{ gap: 1, flex: 1, minWidth: 0 }}>
+      <Stack direction="row" sx={{ gap: 1, flex: 1, minWidth: 52 }}>
         <MenuButton
           aria-label={t("navigation.toggleMenu")}
           onClick={toggleDrawer}
@@ -44,7 +57,29 @@ export default function Header() {
         >
           {!openDrawer ? <MenuRoundedIcon /> : <MenuOpenIcon />}
         </MenuButton>
-        <NavbarBreadcrumbs />
+        <Box
+          sx={{
+            minWidth: 0,
+            flex: 1,
+            containerType: "inline-size",
+            // Keep the current page legible when the server strip leaves little room.
+            "@container (max-width: 310px)": {
+              "& .MuiBreadcrumbs-ol > :not(:last-child)": { display: "none" },
+              "& .MuiBreadcrumbs-li": { maxWidth: "100%" },
+              "& .MuiBreadcrumbs-li > *": {
+                display: "block",
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+                whiteSpace: "nowrap",
+              },
+            },
+            "@container (max-width: 130px)": {
+              "& .MuiBreadcrumbs-root": { display: "none" },
+            },
+          }}
+        >
+          <NavbarBreadcrumbs />
+        </Box>
       </Stack>
       <ServerStatus />
       <Stack direction="row" sx={{ gap: 1, flexShrink: 0 }}>
