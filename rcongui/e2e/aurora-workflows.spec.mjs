@@ -536,10 +536,10 @@ test("mobile map search is dismissible and changes only the weather draft", asyn
   page,
 }) => {
   const main = await openDemoPage(page, "/settings/game");
-  const picker = button(main, /^Aktuelle Karte/);
+  const picker = button(main, /^Karte auswählen/);
   const old = await picker.innerText();
   await picker.tap();
-  const sheet = page.getByRole("dialog", { name: "Aktuelle Karte" });
+  const sheet = page.getByRole("dialog", { name: "Karte auswählen" });
   await sheet.getByRole("textbox").fill("Carentan");
   await button(sheet, "Schließen").tap();
   await expect(picker).toHaveText(old);

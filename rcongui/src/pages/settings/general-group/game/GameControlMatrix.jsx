@@ -296,7 +296,7 @@ export default function GameControlMatrix({ loaderData }) {
               />
             )}
             <ControlRow
-              title={t("maps.current")}
+              title={t("maps.votemapStatus.selectMap")}
               description={phone ? null : t("settingsPanels.game.mapHelp")}
               value={
                 <MapAutocomplete
@@ -305,7 +305,7 @@ export default function GameControlMatrix({ loaderData }) {
                   onSelect={(map_name) =>
                     setWeatherDraft((current) => ({ ...current, map_name }))
                   }
-                  label={t("maps.current")}
+                  label={t("maps.votemapStatus.selectMap")}
                   showLabel={!phone}
                 />
               }

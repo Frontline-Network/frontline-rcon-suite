@@ -27,7 +27,7 @@ Die Korrekturen wurden lokal mit Beispieldaten bei 390 × 844, 320 × 710 und 84
 | 23 | Sperrlisten verwalten | Eine leere Prüfung erhält eine schmale Statuszeile. Offene Prüfungen bleiben sichtbar. |
 | 24 | Kartenfolge | Bei nur einer Karte entfallen der Ziehgriff und der Hinweis zum Verschieben. |
 | 25 | Kartenrotation einstellen | Vorschau der nächsten Karten und Wechsel zum Entwurf geprüft. |
-| 29 | Spiel | Die Werte und die Warnung bei einem vom Katalog abweichenden Serverwert bleiben sichtbar. Kein Wert geändert. |
+| 29 | Spiel | Die Wetterauswahl heißt „Karte auswählen“. Sie kann eine andere Karte als die laufende Runde betreffen. Kein Wert geändert. |
 | 30 | Servername | Namensvorschau und Platzhalter geprüft. Der vorhandene Wert bleibt erhalten. |
 | 31 | Admin-Kamera | Freigaben und Listenansicht der Admin-Kamera geprüft. |
 | 33 | Rundenanalyse | Bei historischen HLLV-Runden löst die App technische Kartenkürzel auch in der Rundenliste auf. |
@@ -46,7 +46,7 @@ Die Korrekturen wurden lokal mit Beispieldaten bei 390 × 844, 320 × 710 und 84
 | 50 | Automatische Einstellungen | Lesbare Regelnamen und passende Beschriftung der Vorlagenauswahl. |
 | 51 | Integrationen | Modulübersicht und Navigation geprüft. Die Statusanzeige berücksichtigt leere Webhook-Listen. |
 | 59 | Level-Regeln | Betriebsmodus und Bereich vor den Werten. Test und Zusammenfassung sind gemeinsam erreichbar. |
-| 60 | Trupps ohne Truppführer | Spielerzahl über Tastatur oder Schaltflächen ändern. Einzelheiten und Zusammenfassung öffnen separat. |
+| 60 | Trupps ohne Truppführer | Spielerzahl über Tastatur oder Schaltflächen ändern. Einzelheiten und Zusammenfassung öffnen separat. Kein doppelter Hinweis bei null Spielern. |
 | 61 | Seeding-Regeln | Gemeinsame Zahlensteuerung und Zusammenfassung als hochziehbares Menü. |
 | 62 | Solo-Panzer verhindern | Gemeinsame Zahlensteuerung mit gleichem Abstand und separater Zusammenfassung. |
 | 63 | VAC- und Spielsperren prüfen | Kompakte Eingabe, Test und Zusammenfassung in der gemeinsamen Regelansicht. |

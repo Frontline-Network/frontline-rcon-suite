@@ -722,11 +722,12 @@ function FieldControl({
 
   const unit = metadata.unitKey ? t(metadata.unitKey) : undefined;
   const specialValue = metadata.specialValues?.[value];
-  const helper = specialValue
-    ? `${t(metadata.helpKey)} ${t(
-        `settings.configForms.specialValues.${specialValue}`
-      )}`
-    : t(metadata.helpKey);
+  const help = t(metadata.helpKey);
+  const hint = specialValue && t(`settings.configForms.specialValues.${specialValue}`);
+  const helper =
+    hint && !help.toLowerCase().includes(hint.toLowerCase())
+      ? `${help} ${hint}`
+      : help;
 
   if (type === "integer") {
     return (
