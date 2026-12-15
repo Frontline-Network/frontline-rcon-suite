@@ -1263,12 +1263,12 @@ const AutobalancerModeratorDashboard = ({
         difference == null
           ? i18n.t("settingsPanels.autobalancer.notMeasurable")
           : i18n.t("settingsPanels.autobalancer.playerCount", {
-              v0: difference,
+              count: difference,
             }),
       caption:
         status.required_switches > 0
           ? i18n.t("settingsPanels.autobalancer.switchesNeeded", {
-              v0: status.required_switches,
+              count: status.required_switches,
             })
           : hasCounts
           ? i18n.t("settingsPanels.autobalancer.withinRange")

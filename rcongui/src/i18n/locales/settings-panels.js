@@ -614,8 +614,10 @@ const autobalancerCopy = [
   ],
   ["liveState", "Live-Zustand", "Live state"],
   ["balanceDelta", "Balance-Delta", "Balance difference"],
-  ["playerCount", "{{v0}} Spieler", "{{v0}} players"],
-  ["switchesNeeded", "{{v0}} Wechsel nötig", "{{v0}} switches needed"],
+  ["playerCount_one", "{{count}} Spieler", "{{count}} player"],
+  ["playerCount_other", "{{count}} Spieler", "{{count}} players"],
+  ["switchesNeeded_one", "{{count}} Wechsel nötig", "{{count}} switch needed"],
+  ["switchesNeeded_other", "{{count}} Wechsel nötig", "{{count}} switches needed"],
   ["withinRange", "Im erlaubten Bereich", "Within the allowed range"],
   [
     "incompleteLiveSnapshot",

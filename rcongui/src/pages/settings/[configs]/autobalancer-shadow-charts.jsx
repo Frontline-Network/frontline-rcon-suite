@@ -158,7 +158,7 @@ const LiveBalance = ({ status, targetDifference, minimumPlayers }) => {
             {unreliable
               ? i18n.t("settingsPanels.autobalancer.noDecision")
               : i18n.t("settingsPanels.autobalancer.switchesNeeded", {
-                  v0: status?.required_switches ?? 0,
+                  count: status?.required_switches ?? 0,
                 })}
           </Typography>
           <Typography color="text.secondary">
