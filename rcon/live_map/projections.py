@@ -2,7 +2,7 @@
 
 Quang Ngai and Thanh Hoa have paired stationary WorldPosition / in-game-grid
 observations suggesting a -100000..100000 XY display frame. The operator has
-explicitly requested this provisional display for all six extracted HLLV maps,
+explicitly requested this provisional display for the first six HLLV maps,
 confirming alignment of the tactical images with the game maps. Applying the
 same world frame to the other four maps remains an unvalidated assumption.
 This is NOT decoded map metadata, a measured metre scale, or a <=10 m claim.
@@ -59,6 +59,12 @@ def display_projection(game, map_id, calibrations, *, game_mode=None):
         width = BALATON_WIDTHS[layout]
         source = f"{layout} · HLL U22 LayoutMeta · Steam 27246443"
         revision = f"hll-{layout}-u22-v1"
+    elif game == "hllv" and map_id == "wdev_g":
+        # KHE_L_LayoutMeta: 5 x 2 sectors. The square tactical image includes
+        # 60000 units of padding above and below, with X right and Y down.
+        width = 5 * 40000
+        source = "Khe Sanh · KHE_L_LayoutMeta · 4340 px v5 tactical image with four HQs"
+        revision = "hllv-khe-sanh-layout-v1"
     elif game == "hllv" and map_id in DISPLAY_PREVIEWS:
         source = DISPLAY_PREVIEWS[map_id]
         revision = "hllv-display-preview-20260905-v2"

@@ -38,16 +38,18 @@ function frame(time) {
   const hllLayer = update22.find((layer) => layer.id === hllMap);
   const width = hllLayer?.game_mode === "skirmish" ? 139264 : 200000;
   const vietnamLayer = demoVietnamMapLayers.find((layer) => layer.id === params.get("demo_map"));
-  const estimated = hllMap || params.get("tacticalScenario") === "estimated";
-  // Artwork integration does not establish a measured Khe Sanh projection.
-  const uncalibrated = vietnamLayer?.map.id === "WDEV_G" || params.get("tacticalScenario") === "uncalibrated";
+  const kheSanh = !hllMap && vietnamLayer?.map.id === "WDEV_G";
+  const estimated = hllMap || kheSanh || params.get("tacticalScenario") === "estimated";
+  const uncalibrated = params.get("tacticalScenario") === "uncalibrated";
   const players = Array.from({ length: 100 }, (_, i) => {
     const column = i % 10;
     const offset = Math.sin(time / 50 + i) * 0.015;
     const x = hllLayer?.map.id === "lakebalaton"
       ? 0.24 + column * 0.057 + offset
       : 0.1 + column * 0.08 + offset;
-    const y = 0.1 + Math.floor(i / 10) * 0.08;
+    // Khe Sanh's playable sectors occupy the central 40% of the image.
+    const row = Math.floor(i / 10);
+    const y = kheSanh ? 0.32 + row * 0.04 : 0.1 + row * 0.08;
     return {
       player_id: `demo-${i}`,
       name: `Demo Spieler ${String(i + 1).padStart(2, "0")}`,
@@ -93,7 +95,9 @@ function frame(time) {
           verified: false,
           display_ready: true,
           quality: "estimated",
-          revision: hllMap ? "hll-display-20260905-v1" : "hllv-display-preview-20260905-v2",
+          revision: kheSanh
+            ? "hllv-khe-sanh-layout-v1"
+            : hllMap ? "hll-display-20260905-v1" : "hllv-display-preview-20260905-v2",
           matrix: [1 / width, 0, 0.5, 0, 1 / width, 0.5],
           units_per_meter: null,
         }

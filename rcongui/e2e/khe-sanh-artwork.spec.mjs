@@ -81,7 +81,7 @@ for (const viewportName of ["desktop", "mobile"]) {
       expect(errors).toEqual([]);
     });
 
-    test("live view keeps HQs in the image without duplicate overlays or uncalibrated players", async ({ page }) => {
+    test("live view shows players on the original HQ image without enabling metric monitoring", async ({ page }) => {
       const errors = collectRuntimeErrors(page);
       await openDemoPage(page, "/views/live-map", { query });
       const camera = page.getByTestId("map-camera");
@@ -91,18 +91,22 @@ for (const viewportName of ["desktop", "mobile"]) {
       for (const attr of ["x", "y"]) await expect(image).toHaveAttribute(attr, "0");
       for (const attr of ["width", "height"]) await expect(image).toHaveAttribute(attr, "1000");
       await expectDecodedImage(page, tacticalPath, 4340, 4340);
-      await expect(page.getByTestId("player-map-marker")).toHaveCount(0);
+      const markers = page.getByTestId("player-map-marker");
+      await expect(markers).toHaveCount(100);
+      await expect(markers.first()).toBeVisible();
       await expect(page.getByTestId("live-map-grid")).toHaveCount(0);
       if (viewportName === "mobile") await page.getByRole("button", { name: "Details & Monitor", exact: true }).click();
       const quality = page.getByTestId("map-projection-details");
       await quality.locator("summary").click();
-      await expect(quality).toContainText("fehlt noch eine passende Positionsabbildung");
+      await expect(quality).toContainText("Die Kartendarstellung ist freigeschaltet");
+      await expect(quality).toContainText("Monitorbewertungen bleiben davon getrennt deaktiviert");
       if (viewportName === "mobile") await page.getByRole("button", { name: "Karte", exact: true }).click();
       const canvas = camera.locator("..");
       await canvas.scrollIntoViewIfNeeded();
       await canvas.screenshot({ path: `test-results/khe-sanh-live-${viewportName}.png` });
       await page.getByRole("button", { name: "Vergrößern", exact: true }).click();
       await expect(camera).not.toHaveAttribute("transform", "translate(0 0) scale(1)");
+      await expect(markers).toHaveCount(100);
       await expect(image).toHaveCount(1);
       await expectNoHorizontalPageOverflow(page);
       expect(errors).toEqual([]);
