@@ -275,7 +275,7 @@ export default function PlayerLanguages() {
         <Divider /><Typography variant="body2" color="text.secondary">{tr("help")}</Typography>
       </Stack></CardContent>
     </Card>}
-    <Dialog fullScreen={phone} open={createOpen} onClose={() => { if (!busy) setCreateOpen(false); }} fullWidth maxWidth="sm" aria-labelledby="new-language-template-title">
+    <Dialog open={createOpen} onClose={() => { if (!busy) setCreateOpen(false); }} fullWidth maxWidth="sm" aria-labelledby="new-language-template-title">
       <DialogTitle id="new-language-template-title">{tr("createTitle")}</DialogTitle>
       <DialogContent><Stack spacing={2} sx={{ pt: 1 }}>
         {error && <Alert severity="error">{error}</Alert>}

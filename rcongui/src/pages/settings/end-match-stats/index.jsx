@@ -125,7 +125,7 @@ export default function EndMatchStats() {
     return [`${labelFor(i)}: ${entries.join(", ")}`];
   });
   const disabled = !canEdit || busy;
-  return <Stack spacing={2} sx={{ maxWidth: 1440, mx: "auto", px: phone ? 0 : { xs: 1, md: 2 }, pb: 3 }}>
+  return <Stack data-phone-form={phone || undefined} spacing={2} sx={{ maxWidth: 1440, mx: "auto", px: phone ? 0 : { xs: 1, md: 2 }, pb: 3 }}>
     <PageHeader eyebrow={tr("Automatisierung")} title={tr("Match-Statistiken")} subtitle={tr("Sende die besten Leistungen nach einem regulären Match automatisch als Admin-Nachricht an alle Spieler.")} actions={config && <Chip size="small" color={config.enabled ? "success" : "default"} label={tr(config.enabled ? "Aktiv" : "Pausiert")} />} />
     {error && <Alert severity="error" role="alert">{error}</Alert>}{notice && <Alert severity="success" role="status">{tr(notice)}</Alert>}
     {!config && !error && <><Skeleton variant="rounded" height={160} /><Skeleton variant="rounded" height={240} /></>}

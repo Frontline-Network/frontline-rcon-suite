@@ -1,7 +1,8 @@
+import MobileDisclosure from "@/components/shared/MobileDisclosure";
 import { createPortal } from "react-dom";
 import MobileHeading from "@/components/shared/MobileHeading";
 import { PhoneRow, PhoneMetrics } from "@/components/shared/PhoneControls";
-import { FormatListBulleted } from "@mui/icons-material";
+import { FormatListBulleted, BadgeOutlined } from "@mui/icons-material";
 import { Box, Stack } from "@mui/material";
 import { PhonePlayerCard } from "@/features/player-evidence/PhonePlayerOverview";
 import useAuroraPhone from "@/hooks/useAuroraPhone";
@@ -275,47 +276,54 @@ export default function PlayerProfilePage() {
             ...(modern ? { display: "none" } : {}),
           }}
         >
-          <CardContent>
-            <Typography component="h2" variant="h6" sx={{ mb: 1.5 }}>
-              {t("records.playerDetails.caseSummary")}
-            </Typography>
-            <LinkedAccounts player={profile} />
-            <Accordion
-              expanded={languageOpen}
-              onChange={(_, value) => setLanguageOpen(value)}
-              disableGutters
+          <CardContent sx={phone ? { p: "0 !important" } : undefined}>
+            <MobileDisclosure
+              label={t("records.playerDetails.caseSummary")}
+              icon={<BadgeOutlined />}
             >
-              <AccordionSummary>
-                {t("playerLanguages.playerProfile")}
-              </AccordionSummary>
-              <AccordionDetails>
-                {languageOpen && (
-                  <Suspense fallback={null}>
-                    <PlayerLanguageProfile playerId={profile.player_id} />
-                  </Suspense>
+              {!phone && (
+                <Typography component="h2" variant="h6" sx={{ mb: 1.5 }}>
+                  {t("records.playerDetails.caseSummary")}
+                </Typography>
+              )}
+              <LinkedAccounts player={profile} />
+              <Accordion
+                expanded={languageOpen}
+                onChange={(_, value) => setLanguageOpen(value)}
+                disableGutters
+              >
+                <AccordionSummary>
+                  {t("playerLanguages.playerProfile")}
+                </AccordionSummary>
+                <AccordionDetails>
+                  {languageOpen && (
+                    <Suspense fallback={null}>
+                      <PlayerLanguageProfile playerId={profile.player_id} />
+                    </Suspense>
+                  )}
+                </AccordionDetails>
+              </Accordion>
+              <Divider />
+              <PlayerProfileSummary
+                player={profile}
+                country={profile.country}
+                firstSeen={profile.created}
+                lastSeen={profileNames[0]?.last_seen}
+                sessionCount={profile.sessions_count}
+                flags={profile.flags}
+                totalPlaytime={profile.total_playtime_seconds}
+                vip={profileVips.find(
+                  (vip) => vip.server_number === profile.server_number
                 )}
-              </AccordionDetails>
-            </Accordion>
-            <Divider />
-            <PlayerProfileSummary
-              player={profile}
-              country={profile.country}
-              firstSeen={profile.created}
-              lastSeen={profileNames[0]?.last_seen}
-              sessionCount={profile.sessions_count}
-              flags={profile.flags}
-              totalPlaytime={profile.total_playtime_seconds}
-              vip={profileVips.find(
-                (vip) => vip.server_number === profile.server_number
-              )}
-              otherVips={profileVips.filter(
-                (vip) =>
-                  vip.server_number !==
-                  (thisOnlinePlayer?.vip?.server_number ?? -1)
-              )}
-              names={profileNames}
-              watchlist={profile.watchlist}
-            />
+                otherVips={profileVips.filter(
+                  (vip) =>
+                    vip.server_number !==
+                    (thisOnlinePlayer?.vip?.server_number ?? -1)
+                )}
+                names={profileNames}
+                watchlist={profile.watchlist}
+              />
+            </MobileDisclosure>
           </CardContent>
         </SummaryCard>
 

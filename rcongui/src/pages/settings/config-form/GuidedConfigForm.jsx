@@ -1,3 +1,5 @@
+import MobileSectionPicker from "@/components/shared/MobileSectionPicker";
+import useAuroraPhone from "@/hooks/useAuroraPhone";
 import {
   Alert,
   Autocomplete,
@@ -47,6 +49,12 @@ const cardSx = {
 
 function SectionHeader({ section, translationRoot }) {
   const { t } = useTranslation();
+  const phone = useAuroraPhone();
+  if (phone) return (
+    <Typography variant="body2" color="text.secondary">
+      {t(`${translationRoot}.sections.${section}.description`)}
+    </Typography>
+  );
   return (
     <Stack direction="row" spacing={1.25} alignItems="flex-start">
       <Box data-theme-surface="control"
@@ -591,6 +599,7 @@ function FieldControl({
   data,
 }) {
   const { t, i18n } = useTranslation();
+  const phone = useAuroraPhone();
   const type = normalizeType(property);
 
   if (metadata.kind === "toggle" || type === "boolean") {
@@ -635,6 +644,22 @@ function FieldControl({
     );
   }
 
+  if (phone && ["roles", "tags"].includes(metadata.kind)) {
+    const free = metadata.kind === "tags";
+    return (
+      <Stack gap={0.75}>
+        <MobileSectionPicker
+          field multiple searchable allowCreate={free} disabled={disabled}
+          options={free ? [] : getAllRoles().map(({value, label}) => ({
+            value, label: t(`settings.configForms.roles.${value}`, { defaultValue: label })
+          }))}
+          label={t(metadata.labelKey)}
+          value={value || []} onSelect={onChange}
+        />
+        <Typography color="text.secondary" variant="body2">{t(metadata.helpKey)}</Typography>
+      </Stack>
+    );
+  }
   if (metadata.kind === "roles") {
     const roleOptions = getAllRoles().map((role) => ({
       ...role,

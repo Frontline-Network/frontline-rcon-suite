@@ -1,3 +1,4 @@
+import { ExpandMoreRounded } from "@mui/icons-material";
 import useAuroraPhone from "@/hooks/useAuroraPhone";
 import {
   Box,
@@ -125,8 +126,22 @@ export default function ConfigActionBar({
               {stateIcon}
             </Box>
           )}
-          <Box sx={{ minWidth: 0 }}>
-            <Box component={compactStatus ? "details" : "div"}>
+          <Box sx={{ minWidth: 0, flex: phone ? 1 : undefined }}>
+            <Box
+              component={compactStatus ? "details" : "div"}
+              sx={
+                compactStatus
+                  ? {
+                      width: "100%",
+                      "&[open] > summary .status-arrow": {
+                        transform: "rotate(180deg)",
+                      },
+                      "&[open]": { pb: 1 },
+                      "& .MuiTypography-caption": { fontSize: 14 },
+                    }
+                  : undefined
+              }
+            >
               {dirty && dirtyLabel && (
                 <Typography
                   variant="overline"
@@ -146,15 +161,27 @@ export default function ConfigActionBar({
                     compactStatus
                       ? {
                           cursor: "pointer",
-                          minHeight: 44,
-                          display: "list-item",
-                          listStylePosition: "inside",
-                          lineHeight: "44px",
+                          minHeight: 48,
+                          display: "flex",
+                          gap: 1.25,
+                          alignItems: "center",
+                          fontSize: 15,
+                          fontWeight: 550,
+                          lineHeight: 1.35,
+                          color: "text.secondary",
+                          "&::-webkit-details-marker": { display: "none" },
                         }
                       : undefined
                   }
                 >
+                  {compactStatus && stateIcon}
                   {stateLabel}
+                  {compactStatus && (
+                    <ExpandMoreRounded
+                      className="status-arrow"
+                      sx={{ ml: "auto" }}
+                    />
+                  )}
                 </Typography>
               )}
               {stateDescription && (

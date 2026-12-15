@@ -369,6 +369,7 @@ export const MatchDossier = ({
             display: "inline-flex",
             alignItems: "center",
             gap: 0.75,
+            ...(phone && { minHeight: 44, fontSize: 15 }),
             textDecoration: "none",
             "&:hover": { color: "primary.main" },
           }}

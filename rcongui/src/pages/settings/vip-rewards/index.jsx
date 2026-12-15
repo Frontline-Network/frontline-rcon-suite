@@ -1,3 +1,6 @@
+import MobileHeading from "@/components/shared/MobileHeading";
+import { PhoneSegments } from "@/components/shared/PhoneControls";
+import PhoneRewardJournal from "./PhoneRewardJournal";
 import useAuroraPhone from "@/hooks/useAuroraPhone";
 import MobileSectionPicker from "@/components/shared/MobileSectionPicker";
 import { useTranslation } from "react-i18next";
@@ -624,6 +627,7 @@ export default function VipRewards() {
   return (
     <Stack
       spacing={2}
+      data-phone-form={phone || undefined}
       sx={{
         "& .MuiTypography-body2": { fontSize: 14, lineHeight: 1.6 },
         "& .MuiTypography-caption": { fontSize: 12, lineHeight: 1.6 },
@@ -641,13 +645,22 @@ export default function VipRewards() {
         p: phone ? 0 : { xs: 1, md: 2 },
       }}
     >
-      {isFakeMode() && (
-        <Alert severity="info">
-          {tr(
-            "Lokaler Formulartest · Nur simulierte Daten. Keine VIP-Vergaben oder Spielernachrichten."
-          )}
-        </Alert>
-      )}
+      {phone ? (
+        <Stack gap={1.25}>
+          <MobileHeading title={tr("VIP-Belohnungen")}
+            subtitle={tr("Zusätzliche Belohnungen für Spielzeit, Teamhilfe und Herausforderungen.")}
+          />
+          <Stack direction="row" alignItems="center" flexWrap="wrap" gap={1}>
+            <RewardStatus status={status} />
+          <Chip
+            size="small"
+            color="primary"
+            variant="outlined"
+            label={config.dry_run ? tr("Vorschau") : tr("Livebetrieb")}
+          />
+          </Stack>
+        </Stack>
+      ) : (
       <Box>
         <Stack
           direction="row"
@@ -676,6 +689,14 @@ export default function VipRewards() {
           )}
         </Typography>
       </Box>
+      )}
+      {isFakeMode() && (
+        <Alert severity="info">
+          {tr(
+            "Lokaler Formulartest · Nur simulierte Daten. Keine VIP-Vergaben oder Spielernachrichten."
+          )}
+        </Alert>
+      )}
       {error && (
         <Alert severity="error" onClose={() => setError("")}>
           {error}
@@ -1492,7 +1513,7 @@ export default function VipRewards() {
               </Box>
             </Box>
           )}
-          {section !== "journal" && (
+          {section !== "journal" && (!phone || changed || busy) && (
             <Box
               sx={{
                 position: { xs: changed ? "sticky" : "static", md: "sticky" },
@@ -1555,7 +1576,7 @@ export default function VipRewards() {
             <Typography variant="h6">
               {tr("Vergabejournal und Spielerfortschritt")}
             </Typography>
-            <Stack direction="row" gap={2} flexWrap="wrap" sx={{ my: 2 }}>
+            <Stack direction={phone ? "column" : "row"} gap={1.5} flexWrap="wrap" sx={{ my: 2 }}>
               <TextField
                 size="small"
                 label={tr("Spieler-ID filtern")}
@@ -1566,7 +1587,12 @@ export default function VipRewards() {
                   setProgress(null);
                 }}
               />
-              <TextField
+              {phone ? (
+                <PhoneSegments label={tr("Journal")} value={mode}
+                  options={[{ value: "true", label: tr("Vorschau") }, { value: "false", label: tr("Live") }]}
+                  onChange={(v) => { setMode(v); setOffset(0); }}
+                />
+              ) : <TextField
                 size="small"
                 select
                 label={tr("Journal")}
@@ -1578,7 +1604,7 @@ export default function VipRewards() {
               >
                 <MenuItem value="true">{tr("Vorschau")}</MenuItem>
                 <MenuItem value="false">{tr("Live")}</MenuItem>
-              </TextField>
+              </TextField>}
               <Button
                 disabled={!filter}
                 onClick={() =>
@@ -1615,7 +1641,13 @@ export default function VipRewards() {
                 )}
               </Alert>
             )}
-            <Box
+            {phone ? (
+              <PhoneRewardJournal
+                rows={journal.results} labels={labels} results={results}
+                reasons={reasons} noticeResults={noticeResults}
+                onReview={has("can_add_vip") ? acknowledge : undefined}
+              />
+            ) : <Box
               sx={{
                 overflowX: "auto",
                 border: 1,
@@ -1781,7 +1813,7 @@ export default function VipRewards() {
                   )}
                 </TableBody>
               </Table>
-            </Box>
+            </Box>}
             <Stack direction="row" alignItems="center" gap={2} sx={{ mt: 2 }}>
               <Button
                 disabled={!offset}

@@ -1,3 +1,6 @@
+import useAuroraPhone from "@/hooks/useAuroraPhone";
+import MobileSheet from "@/components/shared/MobileSheet";
+import { mobilePrimary } from "@/components/shared/AuroraMapHeader";
 import {
   Alert,
   Box,
@@ -38,6 +41,96 @@ export default function ConfigTestDrawer({
     if (result) resultRef.current?.scrollIntoView({ block: "nearest" });
   }, [result]);
 
+  const phone = useAuroraPhone();
+  const run = (
+    <Button
+      variant="contained"
+      startIcon={<ScienceOutlinedIcon />}
+      onClick={onRun}
+      fullWidth
+      sx={phone ? mobilePrimary : { minHeight: 44 }}
+    >
+      {runLabel}
+    </Button>
+  );
+  const body = (
+    <>
+      {notice && <Alert severity="info">{notice}</Alert>}
+      {children}
+      {!phone && run}
+
+      {result && (
+        <Box
+          data-theme-surface="panel"
+          ref={resultRef}
+          aria-live="polite"
+          sx={{
+            border: "1px solid",
+            borderColor: `${result.tone || "info"}.main`,
+            bgcolor: "background.default",
+            p: 2,
+          }}
+        >
+          <Typography variant="overline" color="text.secondary">
+            {resultLabel}
+          </Typography>
+          <Alert
+            severity={toneSeverity[result.tone] || "info"}
+            icon={false}
+            sx={{ mt: 0.75 }}
+          >
+            <Typography variant="subtitle2" fontWeight={850}>
+              {result.title}
+            </Typography>
+            <Typography variant="body2" sx={{ mt: 0.5 }}>
+              {result.description}
+            </Typography>
+          </Alert>
+          {result.steps?.length > 0 && (
+            <Stack
+              direction="row"
+              spacing={0.75}
+              useFlexGap
+              flexWrap="wrap"
+              sx={{ mt: 1.5 }}
+            >
+              {result.steps.map((step, index) => (
+                <Box
+                  data-theme-surface="panel"
+                  key={`${step}-${index}`}
+                  sx={{
+                    px: 1,
+                    py: 0.75,
+                    border: "1px solid",
+                    borderColor: "divider",
+                    fontSize: 12,
+                    fontWeight: 800,
+                  }}
+                >
+                  {index + 1}. {step}
+                </Box>
+              ))}
+            </Stack>
+          )}
+        </Box>
+      )}
+    </>
+  );
+  if (phone)
+    return (
+      <MobileSheet
+        open={open}
+        onClose={onClose}
+        title={title}
+        closeLabel={closeLabel}
+        footer={run}
+      >
+        <Stack gap={1.5} sx={{ px: 1, pb: 1 }}>
+          <Typography color="text.secondary">{description}</Typography>
+          {body}
+        </Stack>
+      </MobileSheet>
+    );
   return (
     <Drawer
       anchor="right"
@@ -65,7 +158,8 @@ export default function ConfigTestDrawer({
           alignItems="flex-start"
           sx={{ p: { xs: 2, sm: 2.5 } }}
         >
-          <Box data-theme-surface="control"
+          <Box
+            data-theme-surface="control"
             sx={{
               display: "grid",
               placeItems: "center",
@@ -104,70 +198,7 @@ export default function ConfigTestDrawer({
 
         <Divider />
         <Stack spacing={2} sx={{ p: { xs: 2, sm: 2.5 }, flex: 1 }}>
-          {notice && <Alert severity="info">{notice}</Alert>}
-          {children}
-          <Button
-            variant="contained"
-            startIcon={<ScienceOutlinedIcon />}
-            onClick={onRun}
-            sx={{ minHeight: 44 }}
-          >
-            {runLabel}
-          </Button>
-
-          {result && (
-            <Box data-theme-surface="panel"
-              ref={resultRef}
-              aria-live="polite"
-              sx={{
-                border: "1px solid",
-                borderColor: `${result.tone || "info"}.main`,
-                bgcolor: "background.default",
-                p: 2,
-              }}
-            >
-              <Typography variant="overline" color="text.secondary">
-                {resultLabel}
-              </Typography>
-              <Alert
-                severity={toneSeverity[result.tone] || "info"}
-                icon={false}
-                sx={{ mt: 0.75 }}
-              >
-                <Typography variant="subtitle2" fontWeight={850}>
-                  {result.title}
-                </Typography>
-                <Typography variant="body2" sx={{ mt: 0.5 }}>
-                  {result.description}
-                </Typography>
-              </Alert>
-              {result.steps?.length > 0 && (
-                <Stack
-                  direction="row"
-                  spacing={0.75}
-                  useFlexGap
-                  flexWrap="wrap"
-                  sx={{ mt: 1.5 }}
-                >
-                  {result.steps.map((step, index) => (
-                    <Box data-theme-surface="panel"
-                      key={`${step}-${index}`}
-                      sx={{
-                        px: 1,
-                        py: 0.75,
-                        border: "1px solid",
-                        borderColor: "divider",
-                        fontSize: 12,
-                        fontWeight: 800,
-                      }}
-                    >
-                      {index + 1}. {step}
-                    </Box>
-                  ))}
-                </Stack>
-              )}
-            </Box>
-          )}
+          {body}
         </Stack>
       </Stack>
     </Drawer>

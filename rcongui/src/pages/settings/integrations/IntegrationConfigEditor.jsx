@@ -306,6 +306,7 @@ function KeyValueObjectField({
   schema,
   value,
 }) {
+  const phone = useAuroraPhone();
   const { t, i18n } = useTranslation();
   const workbenchCopy = getIntegrationWorkbenchCopy(i18n.resolvedLanguage);
   const [newKey, setNewKey] = useState("");
@@ -380,6 +381,9 @@ function KeyValueObjectField({
             <Box
               data-theme-surface="panel"
               key={key}
+              data-phone-entry={
+                phone ? (complex ? "group" : "value") : undefined
+              }
               sx={{
                 display: "grid",
                 gridTemplateColumns: {
@@ -394,20 +398,32 @@ function KeyValueObjectField({
                 bgcolor: "background.default",
               }}
             >
-              <TextField
-                size="small"
-                label={workbenchCopy.keyLabel}
-                value={key}
-                disabled
-                sx={{ gridColumn: { xs: "1 / -1", sm: "auto" } }}
-              />
+              {phone ? (
+                <Typography
+                  sx={{
+                    fontWeight: 650,
+                    fontSize: 16,
+                    overflowWrap: "anywhere",
+                  }}
+                >
+                  {key}
+                </Typography>
+              ) : (
+                <TextField
+                  size="small"
+                  label={workbenchCopy.keyLabel}
+                  value={key}
+                  disabled
+                  sx={{ gridColumn: { xs: "1 / -1", sm: "auto" } }}
+                />
+              )}
               {complex ? (
                 <Box
-                  data-theme-surface="panel"
+                  data-theme-surface={phone ? undefined : "panel"}
                   sx={{
                     minWidth: 0,
-                    p: 1,
-                    border: "1px solid",
+                    p: phone ? 0 : 1,
+                    border: phone ? 0 : "1px solid",
                     borderColor: "divider",
                   }}
                 >
@@ -558,113 +574,134 @@ function ConfigField({
           </Typography>
         </Stack>
         <Stack spacing={1}>
-          {items.map((item, index) => (
-            <Box
-              data-theme-surface="panel"
-              key={`${fieldKey}-${index}`}
-              sx={{
-                display: "grid",
-                gridTemplateColumns: logTargets
-                  ? "minmax(0,1fr)"
-                  : "minmax(0, 1fr) auto",
-                gap: 1,
-                alignItems: "start",
-                border: "1px solid",
-                borderColor: "divider",
-                p: 1.25,
-                bgcolor: "background.default",
-              }}
-            >
-              {itemType === "object" ? (
-                <Box
-                  sx={{
-                    display: "grid",
-                    gridTemplateColumns: {
-                      xs: "1fr",
-                      md: "repeat(2, minmax(0, 1fr))",
-                    },
-                    gap: 1.25,
-                  }}
-                >
-                  {Object.entries(itemSchema.properties || {}).map(
-                    ([childKey, childSchema]) => {
-                      const field = (
-                        <ConfigField
-                          key={childKey}
-                          disabled={disabled}
-                          fieldKey={childKey}
-                          rootSchema={rootSchema}
-                          schema={childSchema}
-                          value={item?.[childKey]}
-                          path={[...path, index, childKey]}
-                          onChange={(nextValue) => {
-                            const nextItems = [...items];
-                            nextItems[index] = {
-                              ...(nextItems[index] || {}),
-                              [childKey]: nextValue,
-                            };
-                            onChange(nextItems);
-                          }}
-                        />
-                      );
-                      return logTargets && childKey === "webhook" ? (
-                        <MobileDisclosure
-                          key={childKey}
-                          label={getFieldLabel(t, childKey, childSchema)}
-                          icon={<LinkOutlined />}
-                        >
-                          {field}
-                        </MobileDisclosure>
-                      ) : (
-                        field
-                      );
-                    }
-                  )}
-                  {!Object.keys(itemSchema.properties || {}).length && (
-                    <KeyValueObjectField
-                      disabled={disabled}
-                      label={getFieldLabel(t, "listItem", itemSchema)}
-                      rootSchema={rootSchema}
-                      schema={{ type: "object", additionalProperties: true }}
-                      value={item}
-                      path={[...path, index]}
-                      onChange={(nextValue) => {
-                        const nextItems = [...items];
-                        nextItems[index] = nextValue;
-                        onChange(nextItems);
-                      }}
-                    />
-                  )}
-                </Box>
-              ) : (
-                <PrimitiveField
-                  disabled={disabled}
-                  fieldKey="listItem"
-                  rootSchema={rootSchema}
-                  schema={itemSchema}
-                  value={item}
-                  path={[...path, index]}
-                  onChange={(nextValue) => {
-                    const nextItems = [...items];
-                    nextItems[index] = nextValue;
-                    onChange(nextItems);
-                  }}
-                />
-              )}
-              <IconButton
-                size="small"
-                disabled={disabled}
-                aria-label={t("settings.integrations.form.removeEntry", {
-                  number: index + 1,
-                })}
-                onClick={() =>
-                  onChange(items.filter((_, itemIndex) => itemIndex !== index))
+          {items.map((item, index) => {
+            const group = phone && itemType === "object";
+            const entry = (
+              <Box
+                data-theme-surface="panel"
+                data-phone-entry={
+                  phone ? (group ? "group" : "scalar") : undefined
                 }
+                key={`${fieldKey}-${index}`}
+                sx={{
+                  display: "grid",
+                  gridTemplateColumns: logTargets
+                    ? "minmax(0,1fr)"
+                    : "minmax(0, 1fr) auto",
+                  gap: 1,
+                  alignItems: "start",
+                  border: "1px solid",
+                  borderColor: "divider",
+                  p: 1.25,
+                  bgcolor: "background.default",
+                }}
               >
-                <DeleteOutlineIcon fontSize="small" />
-              </IconButton>
-            </Box>
-          ))}
+                {itemType === "object" ? (
+                  <Box
+                    sx={{
+                      display: "grid",
+                      gridTemplateColumns: {
+                        xs: "1fr",
+                        md: "repeat(2, minmax(0, 1fr))",
+                      },
+                      gap: 1.25,
+                    }}
+                  >
+                    {Object.entries(itemSchema.properties || {}).map(
+                      ([childKey, childSchema]) => {
+                        const field = (
+                          <ConfigField
+                            key={childKey}
+                            disabled={disabled}
+                            fieldKey={childKey}
+                            rootSchema={rootSchema}
+                            schema={childSchema}
+                            value={item?.[childKey]}
+                            path={[...path, index, childKey]}
+                            onChange={(nextValue) => {
+                              const nextItems = [...items];
+                              nextItems[index] = {
+                                ...(nextItems[index] || {}),
+                                [childKey]: nextValue,
+                              };
+                              onChange(nextItems);
+                            }}
+                          />
+                        );
+                        return logTargets && childKey === "webhook" ? (
+                          <MobileDisclosure
+                            key={childKey}
+                            label={getFieldLabel(t, childKey, childSchema)}
+                            icon={<LinkOutlined />}
+                          >
+                            {field}
+                          </MobileDisclosure>
+                        ) : (
+                          field
+                        );
+                      }
+                    )}
+                    {!Object.keys(itemSchema.properties || {}).length && (
+                      <KeyValueObjectField
+                        disabled={disabled}
+                        label={getFieldLabel(t, "listItem", itemSchema)}
+                        rootSchema={rootSchema}
+                        schema={{ type: "object", additionalProperties: true }}
+                        value={item}
+                        path={[...path, index]}
+                        onChange={(nextValue) => {
+                          const nextItems = [...items];
+                          nextItems[index] = nextValue;
+                          onChange(nextItems);
+                        }}
+                      />
+                    )}
+                  </Box>
+                ) : (
+                  <PrimitiveField
+                    disabled={disabled}
+                    fieldKey="listItem"
+                    rootSchema={rootSchema}
+                    schema={itemSchema}
+                    value={item}
+                    path={[...path, index]}
+                    onChange={(nextValue) => {
+                      const nextItems = [...items];
+                      nextItems[index] = nextValue;
+                      onChange(nextItems);
+                    }}
+                  />
+                )}
+                <IconButton
+                  size="small"
+                  disabled={disabled}
+                  aria-label={t("settings.integrations.form.removeEntry", {
+                    number: index + 1,
+                  })}
+                  onClick={() =>
+                    onChange(
+                      items.filter((_, itemIndex) => itemIndex !== index)
+                    )
+                  }
+                >
+                  <DeleteOutlineIcon fontSize="small" />
+                </IconButton>
+              </Box>
+            );
+            if (!group || fieldKey !== "command_words") return entry;
+            const words = Array.isArray(item?.words)
+              ? item.words.filter(Boolean).join(" · ")
+              : "";
+            return (
+              <MobileDisclosure
+                key={index}
+                label={words || label}
+                defaultExpanded={!words}
+              >
+                {entry}
+              </MobileDisclosure>
+            );
+          })}
           {items.length === 0 && (
             <Box
               data-theme-surface="panel"
@@ -688,7 +725,7 @@ function ConfigField({
             onClick={() =>
               onChange([...items, defaultForSchema(rootSchema, itemSchema)])
             }
-            sx={{ alignSelf: "flex-start" }}
+            sx={{ alignSelf: phone ? "stretch" : "flex-start" }}
           >
             {t("settings.integrations.form.addEntry")}
           </Button>
@@ -723,10 +760,10 @@ function ConfigField({
         data-theme-surface="panel"
         sx={{
           gridColumn: "1 / -1",
-          border: "1px solid",
+          border: phone ? 0 : "1px solid",
           borderColor: "divider",
-          p: 1.25,
-          bgcolor: "background.default",
+          p: phone ? 0 : 1.25,
+          bgcolor: phone ? "transparent" : "background.default",
         }}
       >
         <Typography variant="subtitle2" sx={{ mb: 1.25 }}>

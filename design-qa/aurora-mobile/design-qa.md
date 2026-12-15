@@ -15,6 +15,20 @@ Die 93 Ansichten sind mit lokalen Beispieldaten bei 390 × 844 Pixeln aufgenomme
 | [73–86 · Integrationen](views-09.jpg) | Übersicht, Audit, Admin-Ruf, Beobachtung, Kamera, Chat, Kills, Log-Zeilen, Scoreboard, Chat-Befehle, RCON-Befehle, Hosting, Apps, Discord Report Bot |
 | [87–93 · Verwaltung](views-10.jpg) | Anmeldung, Administration, Benutzerliste, Benutzer bearbeiten, Gruppe bearbeiten, Update-Kanal, Dokumentation |
 
+## Einstellungen, Filter und mobile Dialoge
+
+Im letzten Durchgang wurden 99 Routen mit lokalen Testdaten bei 320 × 710, 390 × 844 und 844 × 390 Pixeln aufgerufen. Davon gehören 65 zu den Einstellungen. Elf davon sind frühere Adressen der Integrationen, die dieselben Editoren öffnen. Weitere 129 Aufnahmen zeigen Unterbereiche, Dialoge und Varianten der Spielerakte. Die drei Passwortseiten wurden jeweils im Fehlerzustand und mit simulierter erfolgreicher Formularinitialisierung geprüft. Es wurde kein Passwort geändert und keine E-Mail ausgelöst. Bei der eingebetteten Administration deckt dieser Routentest den Rahmen ab.
+
+| Rundenzeiten | Rollen | Spielerfilter |
+| --- | --- | --- |
+| <img width="245" src="phone-timers.jpg" alt="Rundenzeit ändern"> | <img width="245" src="phone-roles.jpg" alt="Geschützte Rollen auswählen"> | <img width="245" src="phone-filters.jpg" alt="Spieler filtern"> |
+
+| VIP-Vergaben | Theme und Farben | VIP hinzufügen |
+| --- | --- | --- |
+| <img width="245" src="phone-awards.jpg" alt="VIP-Vergabe prüfen"> | <img width="245" src="phone-themes.jpg" alt="Darstellung und Farben"> | <img width="245" src="phone-vip.jpg" alt="VIP anlegen"> |
+
+[17 zusätzliche Touch-Tests](../../rcongui/e2e/aurora-settings-phone.spec.mjs) prüfen die Rundenzeit, das Öffnen einer früheren Runde im Autobalancer, rollenbezogene Levelgrenzen, das Einfügen von Platzhaltern, Auswahl und Rücknahme von Ausnahmen, Simulation, Chatbefehle, VIP-Journal, Kalender, vier Filterformulare, Theme-Vorschau, ältere Spielerakten und die Feldabstände der Match-Statistiken. Auf Geräten bleiben die Systemtastatur, der Start vom Homescreen und die reale Anmeldung separat zu prüfen.
+
 ## Live-Protokoll und Spielerakte
 
 Die folgenden Aufnahmen ergänzen die Bildübersichten um die aktualisierten mobilen Abläufe. Sie zeigen lokale Testdaten einschließlich eines Beispielchats.

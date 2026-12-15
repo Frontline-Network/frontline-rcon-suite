@@ -1,7 +1,10 @@
+import MobileDisclosure from "@/components/shared/MobileDisclosure";
+import { PersonSearchOutlined } from "@mui/icons-material";
+import { MobileDateTimePicker } from "@mui/x-date-pickers/MobileDateTimePicker";
+import useAuroraPhone from "@/hooks/useAuroraPhone";
 import { useEffect, useMemo, useState } from "react";
 import {
   Alert,
-  Box,
   Button,
   Dialog,
   DialogActions,
@@ -41,6 +44,8 @@ export default function VipEditorDialog({
 }) {
   const { t, i18n } = useTranslation();
   const theme = useTheme();
+  const phone = useAuroraPhone();
+  const TimePicker = phone ? MobileDateTimePicker : DesktopDateTimePicker;
   const fullScreen = useMediaQuery(theme.breakpoints.down("sm"));
   const [form, setForm] = useState(createEmptyForm);
   const [indefinitely, setIndefinitely] = useState(false);
@@ -101,7 +106,7 @@ export default function VipEditorDialog({
       onClose={isSaving ? undefined : onClose}
       fullWidth
       maxWidth="sm"
-      fullScreen={fullScreen}
+      fullScreen={!phone && fullScreen}
       PaperProps={{ sx: { borderRadius: 0 } }}
     >
       <DialogTitle sx={{ pb: 1 }}>
@@ -118,16 +123,21 @@ export default function VipEditorDialog({
       <DialogContent dividers sx={{ p: { xs: 2, sm: 2.5 } }}>
         <Stack gap={2}>
           {!isEditing ? (
-            <Box>
-              <Typography variant="subtitle2" sx={{ mb: 1 }}>
-                {t("records.vips.searchPlayer")}
-              </Typography>
+            <MobileDisclosure
+              label={t("records.vips.searchPlayer")}
+              icon={<PersonSearchOutlined />}
+            >
+              {!phone && (
+                <Typography variant="subtitle2" sx={{ mb: 1 }}>
+                  {t("records.vips.searchPlayer")}
+                </Typography>
+              )}
               <PlayerSearchField
                 onSelect={handlePlayerSelect}
                 disableAddBtn
                 direction={{ xs: "column", sm: "row" }}
               />
-            </Box>
+            </MobileDisclosure>
           ) : null}
 
           <Stack direction={{ xs: "column", sm: "row" }} gap={1.25}>
@@ -165,7 +175,7 @@ export default function VipEditorDialog({
             adapterLocale={dateLocale(i18n.resolvedLanguage)}
             localeText={{ fieldOpenPickerLabel: t("common.chooseDate") }}
           >
-            <DesktopDateTimePicker
+            <TimePicker
               value={form.expiration}
               onChange={(expiration) =>
                 setForm((current) => ({ ...current, expiration }))

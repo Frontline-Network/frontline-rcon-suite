@@ -24,6 +24,7 @@ export default function MobileSectionPicker({
   compact = false,
   field = false,
   multiple = false,
+  allowCreate = false,
   disabled = false,
   searchable = options.length > 8,
   sx,
@@ -32,10 +33,24 @@ export default function MobileSectionPicker({
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const term = query.trim().toLocaleLowerCase();
+  // A saved role or flag can outlive its catalogue entry. Keep it removable.
+  const available = multiple
+    ? [
+        ...options,
+        ...value
+          .filter((key) => !options.some((item) => item.value === key))
+          .map((key) => ({ value: key, label: String(key) })),
+      ]
+    : options;
+  const canCreate =
+    multiple &&
+    allowCreate &&
+    Boolean(term) &&
+    !available.some((item) => item.value === query.trim());
   const shown =
     !searchable || !term
-      ? options
-      : options.filter(({ label, description, search }) =>
+      ? available
+      : available.filter(({ label, description, search }) =>
           [label, description, search]
             .filter(Boolean)
             .join(" ")
@@ -146,7 +161,7 @@ export default function MobileSectionPicker({
             <Box sx={{ display: "flex", gap: 1 }}>
               <Button
                 sx={{ minHeight: 48, flex: 1 }}
-                disabled={!value.length}
+                disabled={disabled || !value.length}
                 onClick={() => onSelect([])}
               >
                 {t("common.reset")}
@@ -165,7 +180,7 @@ export default function MobileSectionPicker({
       >
         {searchable && (
           <PhoneSearch
-            label={t("common.search")}
+            label={t(allowCreate ? "mobileLive.searchOrAdd" : "common.search")}
             value={query}
             onChange={setQuery}
             sx={{
@@ -179,7 +194,21 @@ export default function MobileSectionPicker({
             }}
           />
         )}
-        {!shown.length && (
+        {canCreate && (
+          <Button
+            fullWidth
+            variant="outlined"
+            disabled={disabled}
+            onClick={() => {
+              onSelect([...value, query.trim()]);
+              setQuery("");
+            }}
+            sx={{ minHeight: 50, mb: 1, overflowWrap: "anywhere" }}
+          >
+            {t("mobileLive.addValue", { value: query.trim() })}
+          </Button>
+        )}
+        {!shown.length && !canCreate && (
           <Typography sx={{ p: 2 }} color="text.secondary">
             {t("common.noResults")}
           </Typography>
@@ -197,7 +226,7 @@ export default function MobileSectionPicker({
                 selected={selected}
                 aria-pressed={multiple ? selected : undefined}
                 aria-current={!multiple && selected ? "true" : undefined}
-                disabled={option.disabled}
+                disabled={disabled || option.disabled}
                 onClick={() => {
                   if (multiple) {
                     onSelect(

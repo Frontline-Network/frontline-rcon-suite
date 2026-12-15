@@ -1,3 +1,4 @@
+import useAuroraPhone from "@/hooks/useAuroraPhone";
 import {
   Alert,
   Box,
@@ -43,6 +44,7 @@ export default function BlacklistListCreateDialog({
   submitText,
 }) {
   const { t } = useTranslation();
+  const phone = useAuroraPhone();
   const compact = useMediaQuery((theme) => theme.breakpoints.down("sm"));
   const [name, setName] = useState("");
   const [serverNumbers, setServerNumbers] = useState(null);
@@ -85,7 +87,7 @@ export default function BlacklistListCreateDialog({
     <Dialog
       open={open}
       onClose={handleClose}
-      fullScreen={compact}
+      fullScreen={!phone && compact}
       fullWidth
       maxWidth="md"
       PaperProps={{

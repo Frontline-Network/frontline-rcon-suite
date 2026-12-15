@@ -1,3 +1,5 @@
+import MobileSectionPicker from "@/components/shared/MobileSectionPicker";
+import useAuroraPhone from "@/hooks/useAuroraPhone";
 import { withJsonFormsControlProps } from "@jsonforms/react";
 import {
   Box,
@@ -21,13 +23,23 @@ import { useTranslation } from "react-i18next";
 
 const LevelThresholdsRenderer = (props) => {
   const { t } = useTranslation();
+  const phone = useAuroraPhone();
   const { data, handleChange, path, label, description, errors } = props;
   const [selectedRole, setSelectedRole] = useState("");
   const hasErrors = Boolean(errors?.length);
 
   const thresholds = data || {};
   const configuredRoles = Object.keys(thresholds);
-  const allRoles = getAllRoles();
+  const roleTitle = (key) =>
+    phone
+      ? t(`settings.configForms.roles.${key}`, {
+          defaultValue: getRoleLabel(key),
+        })
+      : getRoleLabel(key);
+  const allRoles = getAllRoles().map(({ value }) => ({
+    value,
+    label: roleTitle(value),
+  }));
   const availableRolesToAdd = allRoles.filter(
     (role) => !configuredRoles.includes(role.value)
   );
@@ -66,7 +78,12 @@ const LevelThresholdsRenderer = (props) => {
   };
 
   return (
-    <FormControl fullWidth margin="normal" error={hasErrors}>
+    <FormControl
+      data-phone-form={phone || undefined}
+      fullWidth
+      margin="normal"
+      error={hasErrors}
+    >
       <InputLabel
         shrink
         sx={{ position: "relative", transform: "none", mb: 1 }}
@@ -80,7 +97,7 @@ const LevelThresholdsRenderer = (props) => {
       <Box sx={{ mt: 1 }}>
         {configuredRoles.map((roleKey, index) => {
           const roleConfig = thresholds[roleKey];
-          const roleLabel = getRoleLabel(roleKey);
+          const roleLabel = roleTitle(roleKey);
 
           return (
             <Box key={roleKey} sx={{ mb: 2 }}>
@@ -88,12 +105,29 @@ const LevelThresholdsRenderer = (props) => {
                 direction="row"
                 spacing={1}
                 alignItems="flex-start"
-                sx={{ mb: 1 }}
+                sx={
+                  phone
+                    ? {
+                        display: "grid",
+                        gridTemplateColumns: "minmax(0,1fr) 44px",
+                        alignItems: "center",
+                        gap: 1,
+                        mb: 2,
+                        "& > *": { m: "0 !important" },
+                      }
+                    : { mb: 1 }
+                }
               >
                 <Typography variant="body2" sx={{ pt: 1, minWidth: 120 }}>
                   {roleLabel}
                 </Typography>
-                <Box sx={{ flex: 1 }}>
+                <Box
+                  sx={
+                    phone
+                      ? { gridRow: 2, gridColumn: "1/-1", minWidth: 0 }
+                      : { flex: 1 }
+                  }
+                >
                   <Stack spacing={1}>
                     <TextField
                       fullWidth
@@ -116,7 +150,7 @@ const LevelThresholdsRenderer = (props) => {
                             e.target.value
                           )
                         }
-                        inputProps={{ min: 0, max: 100 }}
+                        inputProps={{ inputMode: "numeric", min: 0, max: 100 }}
                         size="small"
                         sx={{ flex: 1 }}
                       />
@@ -127,7 +161,7 @@ const LevelThresholdsRenderer = (props) => {
                         onChange={(e) =>
                           handleUpdateRole(roleKey, "min_level", e.target.value)
                         }
-                        inputProps={{ min: 0, max: 500 }}
+                        inputProps={{ inputMode: "numeric", min: 0, max: 500 }}
                         size="small"
                         sx={{ flex: 1 }}
                       />
@@ -150,25 +184,40 @@ const LevelThresholdsRenderer = (props) => {
         })}
 
         {availableRolesToAdd.length > 0 && (
-          <Stack direction="row" spacing={1} alignItems="center" sx={{ mt: 1 }}>
-            <Select
-              value={selectedRole}
-              onChange={(e) => setSelectedRole(e.target.value)}
-              size="small"
-              displayEmpty
-              sx={{ minWidth: 200 }}
-            >
-              <MenuItem value="" disabled>
-                {t("settings.config.selectRole")}
-              </MenuItem>
-              {availableRolesToAdd.map((role) => (
-                <MenuItem key={role.value} value={role.value}>
-                  {role.label}
+          <Stack
+            direction={phone ? "column" : "row"}
+            spacing={1}
+            alignItems={phone ? "stretch" : "center"}
+            sx={{ mt: 1 }}
+          >
+            {phone ? (
+              <MobileSectionPicker
+                label={t("settings.config.selectRole")}
+                value={selectedRole}
+                onSelect={setSelectedRole}
+                options={availableRolesToAdd}
+                searchable
+              />
+            ) : (
+              <Select
+                value={selectedRole}
+                onChange={(e) => setSelectedRole(e.target.value)}
+                size="small"
+                displayEmpty
+                sx={{ minWidth: 200 }}
+              >
+                <MenuItem value="" disabled>
+                  {t("settings.config.selectRole")}
                 </MenuItem>
-              ))}
-            </Select>
+                {availableRolesToAdd.map((role) => (
+                  <MenuItem key={role.value} value={role.value}>
+                    {role.label}
+                  </MenuItem>
+                ))}
+              </Select>
+            )}
             <Button
-              variant="text"
+              variant={phone ? "outlined" : "text"}
               startIcon={<AddIcon />}
               onClick={handleAddRole}
               disabled={!selectedRole}

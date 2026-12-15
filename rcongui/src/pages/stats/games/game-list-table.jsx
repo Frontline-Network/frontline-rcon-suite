@@ -836,7 +836,8 @@ export function GameListTable({
           <Stack
             direction="row"
             alignItems="center"
-            justifyContent="flex-end"
+            justifyContent={phone ? "space-between" : "flex-end"}
+            flexWrap={phone ? "wrap" : "nowrap"}
             gap={1}
           >
             <NavPagination
@@ -845,12 +846,12 @@ export function GameListTable({
               disabled={isFetching}
               compact={compact}
             />
-            <FormControl size="small" sx={{ minWidth: 118 }}>
+            <FormControl size="small" sx={{ minWidth: phone ? 140 : 118 }}>
               <Select
                 value={pageSize}
                 onChange={updatePageSize}
                 inputProps={{ "aria-label": t("stats.games.pageSize") }}
-                sx={{ height: 40, borderRadius: 0 }}
+                sx={{ height: phone ? 48 : 40, borderRadius: 0 }}
               >
                 {[25, 50, 100].map((value) => (
                   <MenuItem key={value} value={value}>

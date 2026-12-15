@@ -6,6 +6,8 @@ import { operatorMessagesDe } from "./operator-messages.js";
 
 const de = {
   mobileLive: {
+    searchOrAdd: "Suchen oder hinzufügen",
+    addValue: "„{{value}}“ hinzufügen",
     openCases: "{{count}} offen",
     events_one: "{{count}} Ereignis",
     events_other: "{{count}} Ereignisse",

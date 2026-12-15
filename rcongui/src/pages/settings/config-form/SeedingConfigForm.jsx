@@ -1,3 +1,5 @@
+import MobileSectionPicker from "@/components/shared/MobileSectionPicker";
+import useAuroraPhone from "@/hooks/useAuroraPhone";
 import { useEffect, useMemo, useState } from "react";
 import {
   Alert,
@@ -64,6 +66,12 @@ const isNestedRule = (value) =>
 
 function SectionHeader({ section }) {
   const { t } = useTranslation();
+  const phone = useAuroraPhone();
+  if (phone) return (
+    <Typography variant="body2" color="text.secondary">
+      {t(`${ROOT}.sections.${section}.description`)}
+    </Typography>
+  );
   return (
     <Stack direction="row" spacing={1.25} alignItems="flex-start">
       <Box data-theme-surface="control"
@@ -621,6 +629,7 @@ function RuleEffectPreview({ selectedRule, meta }) {
 }
 
 function RolesRule({ value, disabled, onChange }) {
+  const phone = useAuroraPhone();
   const { t } = useTranslation();
   const nested = isNestedRule(value);
   const rule = nested
@@ -669,29 +678,49 @@ function RolesRule({ value, disabled, onChange }) {
           onChange={(next) => patch(next)}
         />
       )}
-      <Autocomplete
-        multiple
-        options={roleOptions}
-        value={selected}
-        disabled={ruleDisabled}
-        isOptionEqualToValue={(option, selectedOption) =>
-          option.value === selectedOption.value
-        }
-        onChange={(_, nextRoles) =>
-          patch({
-            roles: Object.fromEntries(
-              nextRoles.map((role) => [role.value, role.label])
-            ),
-          })
-        }
-        renderInput={(params) => (
-          <TextField
-            {...params}
+      {phone ? (
+        <Stack gap={0.75}>
+          <MobileSectionPicker
+            multiple searchable field options={roleOptions}
             label={t(`${ROOT}.fields.blockedRoles`)}
-            helperText={t(`${ROOT}.fields.blockedRolesHelp`)}
+            disabled={ruleDisabled}
+            value={selected.map(r => r.value)}
+            onSelect={(values) => patch({
+              roles: Object.fromEntries(values.map(key => [
+                key,
+                roleOptions.find(r => r.value === key)?.label || roleMap[key] || key,
+              ])),
+            })}
           />
-        )}
-      />
+          <Typography variant="body2" color="text.secondary">
+            {t(`${ROOT}.fields.blockedRolesHelp`)}
+          </Typography>
+        </Stack>
+      ) : (
+        <Autocomplete
+          multiple
+          options={roleOptions}
+          value={selected}
+          disabled={ruleDisabled}
+          isOptionEqualToValue={(option, selectedOption) =>
+            option.value === selectedOption.value
+          }
+          onChange={(_, nextRoles) =>
+            patch({
+              roles: Object.fromEntries(
+                nextRoles.map((role) => [role.value, role.label])
+              ),
+            })
+          }
+          renderInput={(params) => (
+            <TextField
+              {...params}
+              label={t(`${ROOT}.fields.blockedRoles`)}
+              helperText={t(`${ROOT}.fields.blockedRolesHelp`)}
+            />
+          )}
+        />
+      )}
       {nested && (
         <MessageEditor
           label={t(`${ROOT}.fields.violationMessage`)}
@@ -1253,6 +1282,7 @@ function OperationSection({ data, disabled, patch }) {
 }
 
 function ExemptionsSection({ data, disabled, patch }) {
+  const phone = useAuroraPhone();
   const { t } = useTranslation();
   const roleOptions = useMemo(
     () =>
@@ -1279,25 +1309,40 @@ function ExemptionsSection({ data, disabled, patch }) {
         disabled={disabled}
         onChange={(whitelist_flags) => patch({ whitelist_flags })}
       />
-      <Autocomplete
-        multiple
-        options={roleOptions}
-        value={selectedRoles}
-        disabled={disabled}
-        isOptionEqualToValue={(option, selectedOption) =>
-          option.value === selectedOption.value
-        }
-        onChange={(_, roles) =>
-          patch({ immune_roles: roles.map((role) => role.value) })
-        }
-        renderInput={(params) => (
-          <TextField
-            {...params}
+      {phone ? (
+        <Stack gap={0.75}>
+          <MobileSectionPicker
+            multiple searchable field options={roleOptions}
             label={t(`${ROOT}.fields.immuneRoles`)}
-            helperText={t(`${ROOT}.fields.immuneRolesHelp`)}
+            disabled={disabled}
+            value={selectedRoles.map(r => r.value)}
+            onSelect={(immune_roles) => patch({ immune_roles })}
           />
-        )}
-      />
+          <Typography variant="body2" color="text.secondary">
+            {t(`${ROOT}.fields.immuneRolesHelp`)}
+          </Typography>
+        </Stack>
+      ) : (
+        <Autocomplete
+          multiple
+          options={roleOptions}
+          value={selectedRoles}
+          disabled={disabled}
+          isOptionEqualToValue={(option, selectedOption) =>
+            option.value === selectedOption.value
+          }
+          onChange={(_, roles) =>
+            patch({ immune_roles: roles.map((role) => role.value) })
+          }
+          renderInput={(params) => (
+            <TextField
+              {...params}
+              label={t(`${ROOT}.fields.immuneRoles`)}
+              helperText={t(`${ROOT}.fields.immuneRolesHelp`)}
+            />
+          )}
+        />
+      )}
       <LabeledNumber
         label={t(`${ROOT}.fields.immuneLevel`)}
         help={t(`${ROOT}.fields.immuneLevelHelp`)}

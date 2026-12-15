@@ -889,8 +889,8 @@ const ConfigPage = () => {
             secondaryActions={[
               {
                 id: "reset",
-                label: t("settings.configForms.workbench.reset"),
-                startIcon: <RestartAltIcon />,
+                label: t(phone ? "common.reset" : "settings.configForms.workbench.reset"),
+                startIcon: phone ? null : <RestartAltIcon />,
                 variant: "text",
                 onClick: handleDiscard,
                 disabled: !isDirty || isSubmitting,
@@ -901,10 +901,10 @@ const ConfigPage = () => {
               id: "save",
               type: "submit",
               form: "config-settings-form",
-              label: t("settings.configForms.workbench.save"),
+              label: t(phone ? "common.save" : "settings.configForms.workbench.save"),
               loadingLabel: t("settings.configForms.workbench.saving"),
               loading: isSubmitting,
-              startIcon: <SaveOutlinedIcon />,
+              startIcon: phone ? null : <SaveOutlinedIcon />,
               sx: { width: 200, height: 40 },
               disabled:
                 !canChange ||
@@ -1044,6 +1044,7 @@ const ConfigPage = () => {
                 )}
                 {supportsImpactTest && (
                   <Button
+                    data-testid={phone ? "config-test-impact-button" : undefined}
                     variant="outlined"
                     startIcon={<ScienceOutlinedIcon />}
                     onClick={() => setTestOpen(true)}
@@ -1098,7 +1099,7 @@ const ConfigPage = () => {
                 }
                 metaItems={changeMetaItems}
                 secondaryActions={[
-                  ...(supportsImpactTest
+                  ...(!phone && supportsImpactTest
                     ? [
                         {
                           id: "test-impact",
@@ -1113,8 +1114,8 @@ const ConfigPage = () => {
                     : []),
                   {
                     id: "reset",
-                    label: t("settings.configForms.workbench.reset"),
-                    startIcon: <RestartAltIcon />,
+                    label: t(phone ? "common.reset" : "settings.configForms.workbench.reset"),
+                    startIcon: phone ? null : <RestartAltIcon />,
                     variant: "text",
                     onClick: handleDiscard,
                     disabled: !isDirty || isSubmitting,
@@ -1125,12 +1126,14 @@ const ConfigPage = () => {
                   id: "save",
                   type: "submit",
                   form: "config-settings-form",
-                  label: isAutobalancer
+                  label: phone
+                    ? t("common.save")
+                    : isAutobalancer
                     ? t("settings.config.saveSettings")
                     : t("settings.configForms.workbench.save"),
                   loadingLabel: t("settings.configForms.workbench.saving"),
                   loading: isSubmitting,
-                  startIcon: <SaveOutlinedIcon />,
+                  startIcon: phone ? null : <SaveOutlinedIcon />,
                   sx: { width: 200, height: 40 },
                   disabled:
                     !canChange ||

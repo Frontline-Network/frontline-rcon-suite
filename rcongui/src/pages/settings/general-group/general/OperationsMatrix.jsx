@@ -1,3 +1,5 @@
+import PhoneNumberStepper from "@/components/shared/PhoneNumberStepper";
+import useAuroraPhone from "@/hooks/useAuroraPhone";
 import { PhoneRow } from "@/components/shared/PhoneControls";
 import MobileSectionPicker from "@/components/shared/MobileSectionPicker";
 import React, { useMemo, useState } from "react";
@@ -157,11 +159,17 @@ function CompactSlider({ settingKey, value, disabled, onChange, ariaLabel }) {
   const min = getMinValue(settingKey);
   const max = getMaxValue(settingKey);
 
+  const phone = useAuroraPhone();
   const commitInput = (raw) => {
     const numeric = Number(raw);
     if (Number.isNaN(numeric)) return;
     onChange(Math.max(min, Math.min(max, numeric)));
   };
+
+  if (phone) return (
+    <PhoneNumberStepper min={min} max={max} step={step} disabled={disabled}
+      label={ariaLabel} value={value ?? min} onChange={onChange} />
+  );
 
   return (
     <Stack
@@ -650,6 +658,11 @@ export default function OperationsMatrix({ settings, autokickSettings }) {
     .filter((row) => !valuesEqual(baseline[row.key], draft[row.key]))
     .map((row) => row.key);
   const editableDirtyKeys = dirtyKeys.filter((key) => canChange(key));
+  const invalidNumber = rows.some(({ key, kind }) =>
+    kind === "slider" && editableDirtyKeys.includes(key) && (
+      !Number.isInteger(draft[key]) || draft[key] < getMinValue(key) || draft[key] > getMaxValue(key)
+    )
+  );
   const isSaving = pendingKeys.length > 0;
 
   const setValue = (key, value) => {
@@ -665,7 +678,7 @@ export default function OperationsMatrix({ settings, autokickSettings }) {
 
   const saveAll = async () => {
     const keys = [...editableDirtyKeys];
-    if (!keys.length || isSaving) return;
+    if (!keys.length || isSaving || invalidNumber) return;
     const failed = {};
     let pendingServerApply = false;
 
@@ -1194,7 +1207,7 @@ export default function OperationsMatrix({ settings, autokickSettings }) {
             )
           }
           disabled={
-            !editableDirtyKeys.length || isSaving || !actionContext.canExecute
+            !editableDirtyKeys.length || invalidNumber || isSaving || !actionContext.canExecute
           }
           onClick={saveAll}
           sx={{ borderRadius: 0, minWidth: 210 }}

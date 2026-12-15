@@ -585,6 +585,49 @@ export function mobileSurfaces(theme) {
       "& .MuiOutlinedInput-root, & .MuiButton-root": {
         borderRadius: "10px !important",
       },
+      // Stack labels above fields so long translations stay readable while editing.
+      "& :is([data-phone-sheet], .MuiDialogContent-root, .wardogs-config-fields, [data-testid='integration-config-editor'], [data-testid='config-guided-form'], [data-testid='name-kick-rules-editor'], .wardogs-control-layout, .wardogs-template-workspace, .wardogs-autosettings, [data-phone-form])": {
+        "& .MuiFormControl-root:has(> .MuiInputLabel-root)": {
+          minWidth: 0,
+          "& > .MuiInputLabel-root": {
+            position: "static", transform: "none", maxWidth: "100%",
+            margin: "0 0 6px", fontSize: 14, fontWeight: 550, lineHeight: 1.35,
+            pointerEvents: "auto", whiteSpace: "normal", overflowWrap: "anywhere",
+          },
+          "& > .MuiOutlinedInput-root": {
+            minHeight: 50, backgroundColor: alpha(palette.text.primary,0.045),
+            "& > fieldset > legend": { maxWidth: 0 },
+          },
+          "& > .MuiInputBase-root:not(.MuiOutlinedInput-root)": {marginTop: 0},
+          "& > .MuiFormHelperText-root": {fontSize:13, marginInline:0, marginTop:5},
+        },
+        "& .MuiFormControlLabel-root": {
+          minHeight: 46, marginInline:0, gap:6,
+          "& .MuiFormControlLabel-label": {fontSize:15,lineHeight:1.35},
+        },
+        "& .MuiAutocomplete-tag.MuiChip-deletable": {minHeight:40, height:"auto", "& .MuiChip-label":{whiteSpace:"normal",overflowWrap:"anywhere"} },
+      },
+      "& [data-testid='name-kick-rules-editor'] .MuiStack-root:has(> .MuiTextField-root) > span:has(.MuiIconButton-root)": { alignSelf: "end", marginBottom: 3 },
+      "& :is([data-testid='seed-vip-config-form'], [data-testid='seeding-config-form'], [data-testid='config-guided-form'], .wardogs-config-fields) :is(.MuiChip-clickable, .MuiChip-deletable)": {
+        "& .MuiChip-deleteIcon": { boxSizing: "content-box", width: 20, height: 20, padding: 12, margin: 0 },
+        minHeight: 44, height: "auto", minWidth: 44, borderRadius: "12px !important",
+        "& .MuiChip-label": { padding: "6px 12px", whiteSpace: "normal", overflowWrap: "anywhere" },
+      },
+      "& [data-phone-entry]": {
+        border: "0 !important", background: "transparent !important",
+        padding: "2px 0 !important", minWidth: 0,
+        gridTemplateColumns: "minmax(0,1fr) 46px", alignItems:"center",
+        "& > .MuiIconButton-root": { minWidth:46, minHeight:46, color:palette.error.light, backgroundColor:alpha(palette.error.main,0.08), borderRadius: "12px !important" },
+        "&[data-phone-entry='value'] > .MuiTypography-root":{gridColumn:"1 / -1"},
+        "&[data-phone-entry='group']": {
+           gridTemplateColumns:"minmax(0,1fr)", gap:10,
+           "& > .MuiIconButton-root":{justifySelf:"end"},
+        },
+      },
+      "& [data-phone-sheet]": {
+        "& .MuiButton-root":{minHeight:48, fontSize:15, lineHeight:1.35},
+        "& .MuiButton-containedPrimary:not(:disabled)":{backgroundColor:palette.primary.main, color:palette.primary.contrastText, fontWeight:700},
+      },
       "& .MuiDialog-paperFullScreen": {
         paddingTop: "env(safe-area-inset-top)",
         paddingLeft: "env(safe-area-inset-left)",
@@ -613,8 +656,18 @@ export function mobileSurfaces(theme) {
             padding: "18px 18px 12px",
           },
           "& .MuiDialogContent-root": { minWidth: 0, paddingInline: 18 },
+          // MUI's touch calendar uses the full 320px on small phones.
+          "& > .MuiDialog-paper:has(.MuiPickersLayout-root)": {
+            minWidth: 0,
+            borderInlineWidth: 0,
+            "& .MuiDialogContent-root": { padding: 0 },
+            "& .MuiPickersLayout-root": { marginInline: "auto", width: "fit-content", maxWidth: "100%" },
+            "& .MuiDialogActions-root": { position: "sticky", bottom: 0, zIndex: 2, backgroundColor: palette.background.paper },
+          },
           "& .MuiDialogActions-root": {
             padding: "10px 16px 14px",
+            "& .MuiButton-root": {fontSize:16},
+            "& .MuiButton-containedPrimary:not(:disabled)":{backgroundColor:palette.primary.main, color:palette.primary.contrastText,fontWeight:700},
             gap: 8,
             "& > .MuiButton-root": {
               minWidth: 0,

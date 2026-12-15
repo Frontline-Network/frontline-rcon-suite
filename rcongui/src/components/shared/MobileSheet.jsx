@@ -10,6 +10,9 @@ export default function MobileSheet({
   children,
   id,
   footer,
+  container,
+  keepMounted = false,
+  closeLabel,
 }) {
   const titleId = useId();
   const start = useRef(null);
@@ -17,12 +20,15 @@ export default function MobileSheet({
   return (
     <Drawer
       anchor="bottom"
+      container={container}
+      ModalProps={{ keepMounted }}
       // A picker opened from a dialog must stack above that dialog.
       sx={{ zIndex: (theme) => theme.zIndex.modal }}
       open={open}
       onClose={onClose}
       PaperProps={{
         id,
+        "data-phone-sheet": true,
         role: "dialog",
         "aria-modal": true,
         "aria-labelledby": titleId,
@@ -78,7 +84,7 @@ export default function MobileSheet({
           </Typography>
           <IconButton
             sx={{ width: 44, height: 44 }}
-            aria-label={t("common.close")}
+            aria-label={closeLabel || t("common.close")}
             onClick={onClose}
           >
             <CloseRounded />

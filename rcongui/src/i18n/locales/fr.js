@@ -17,6 +17,8 @@ import { discordReportsFr } from "./fr-discord-reports.js";
 
 const fr = {
   mobileLive: {
+    searchOrAdd: "Rechercher ou ajouter",
+    addValue: "Ajouter « {{value}} »",
     openCases: "{{count}} en cours",
     events_one: "{{count}} événement",
     events_other: "{{count}} événements",

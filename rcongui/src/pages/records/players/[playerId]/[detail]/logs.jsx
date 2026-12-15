@@ -1,5 +1,7 @@
+import { MobileDateTimePicker } from "@mui/x-date-pickers/MobileDateTimePicker";
 import useAuroraPhone from "@/hooks/useAuroraPhone";
-import MobileDisclosure from "@/components/shared/MobileDisclosure";
+import RecordFilterSheet from "@/pages/records/RecordFilterSheet";
+import { Tune } from "@mui/icons-material";
 import { createFilterOptions } from '@mui/material/Autocomplete';
 import { logEventLabel } from '@/utils/log-event-label';
 import { selectDemoPlayerLogs } from '@/mirage/profile-parity-fixture';
@@ -112,6 +114,8 @@ function PhoneLogList({ table }) {
 
 export default function PlayerLogs() {
   const phone = useAuroraPhone();
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const TimePicker = phone ? MobileDateTimePicker : DesktopDateTimePicker;
   const { t } = useTranslation();
   const { logs: initialLogs } = useLoaderData();
   const { profile } = useOutletContext();
@@ -226,17 +230,16 @@ export default function PlayerLogs() {
       formData.set("server_filter", "");
     }
 
+    setFiltersOpen(false);
     submit(formData, {
       method: "GET",
       replace: true,
     });
   };
 
-  return (
-    <Stack spacing={1}>
-      <Stack spacing={1} sx={{ mt: 2 }}>
-        <MobileDisclosure><Form onSubmit={handleSubmit}>
-          <Grid container spacing={2} sx={{ p: 2 }}>
+  const filters = (
+    <Form id="player-logs-filter-form" onSubmit={handleSubmit}>
+          <Grid container spacing={2} sx={{ p: phone ? 0 : 2 }}>
             {/* Action and Exact Switch */}
             <Grid size={{ xs: 12, sm: 6 }}>
               <Stack direction={{ xs: "column", md: "row" }} alignItems={{ xs: "stretch", md: "center" }} spacing={1}>
@@ -339,7 +342,7 @@ export default function PlayerLogs() {
             {/* Date Time Pickers */}
             <Grid size={{ xs: 12, sm: 6 }}>
               <LocalizationProvider dateAdapter={AdapterDayjs}>
-                <DesktopDateTimePicker
+                <TimePicker
                   localeText={{ openDatePickerDialogue: () => t("common.chooseDate") }}
                   value={formFields.from}
                   label={t("records.gameLogs.from")}
@@ -353,7 +356,7 @@ export default function PlayerLogs() {
 
             <Grid size={{ xs: 12, sm: 6 }}>
               <LocalizationProvider dateAdapter={AdapterDayjs}>
-                <DesktopDateTimePicker
+                <TimePicker
                   localeText={{ openDatePickerDialogue: () => t("common.chooseDate") }}
                   label={t("records.gameLogs.until")}
                   name="till"
@@ -365,7 +368,7 @@ export default function PlayerLogs() {
               </LocalizationProvider>
             </Grid>
 
-            {/* Buttons */}
+            {!phone && <>
             <Grid size={{ xs: 12, sm: 6 }}>
               <Button
                 fullWidth
@@ -389,8 +392,27 @@ export default function PlayerLogs() {
                 {t("common.search")}
               </Button>
             </Grid>
+            </>}
           </Grid>
-        </Form></MobileDisclosure>
+        </Form>
+  );
+  return (
+    <Stack spacing={1}>
+      <Stack spacing={1} sx={{ mt: 2 }}>
+        {phone ? (
+          <>
+            <Button fullWidth variant="outlined" startIcon={<Tune />} aria-haspopup="dialog"
+              aria-expanded={filtersOpen} onClick={() => setFiltersOpen(true)}
+              sx={{ minHeight: 50, fontSize: 16, justifyContent: "flex-start" }}>
+              {t("mobileLive.filters")}
+            </Button>
+            <RecordFilterSheet title={t("mobileLive.filters")} open={filtersOpen}
+              onClose={() => setFiltersOpen(false)} clearLabel={t("records.gameLogs.clear")}
+              onClear={handleClear} applyLabel={t("common.search")} formId="player-logs-filter-form">
+              {filters}
+            </RecordFilterSheet>
+          </>
+        ) : filters}
 
         <DetailCard elevation={0} variant="outlined" sx={{ flexGrow: 1 }}>
           <TableToolbar position="top">

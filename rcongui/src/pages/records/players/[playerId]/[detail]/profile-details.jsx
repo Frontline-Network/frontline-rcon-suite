@@ -1,3 +1,5 @@
+import MobileDisclosure from "@/components/shared/MobileDisclosure";
+import useAuroraPhone from "@/hooks/useAuroraPhone";
 import { copy } from '@/features/player-evidence/copy';
 import PlayerLanguageProfile from '@/features/player-language/Profile';
 import { useAuth } from '@/hooks/useAuth';
@@ -30,6 +32,32 @@ import { useTranslation } from "react-i18next";
 
 const ProfileDetails = () => {
   const { profile } = useOutletContext();
+  const { t } = useTranslation();
+  const phone = useAuroraPhone();
+  if (phone) return (
+    <Stack gap={1.25} sx={{
+      "& .MuiCard-root": { p: 0, border: 0, boxShadow: "none", bgcolor: "transparent" },
+      "& .MuiCardHeader-root": { px: 1, py: 1, alignItems: "center" },
+      "& .MuiCardHeader-action": { m: 0 },
+      "& .MuiCardHeader-title": { display: "none" },
+      "& .MuiCardContent-root, & .MuiList-root": { p: "0 !important" },
+      "& .MuiListItem-root": {
+        gap: 1, px: 1, minHeight: 46, borderBottom: "1px solid", borderColor: "divider",
+        "& > *": { minWidth: 0, overflowWrap: "anywhere" },
+      },
+    }}>
+      {profile.soldier && (
+        <MobileDisclosure label={t("records.playerDetails.soldier")} icon={<MilitaryTechIcon />}>
+          <SoldierCard profile={profile} record />
+        </MobileDisclosure>
+      )}
+      {profile.account && (
+        <MobileDisclosure label={t("records.playerDetails.account")} icon={<AccountCircleIcon />}>
+          <AccountCard profile={profile} record showLanguage={false} />
+        </MobileDisclosure>
+      )}
+    </Stack>
+  );
 
   return (
     <Grid container spacing={2}>
@@ -114,7 +142,7 @@ export const SoldierCard = ({ profile, record = false }) => {
   );
 };
 
-export const AccountCard = ({ profile, record = false }) => {
+export const AccountCard = ({ profile, record = false, showLanguage = true }) => {
   const { t } = useTranslation();
   const { account } = profile;
   const { permissions } = useAuth();
@@ -191,7 +219,7 @@ export const AccountCard = ({ profile, record = false }) => {
           </List>
         </CardContent>
       </Card>
-      <PlayerLanguageProfile playerId={profile.player_id} />
+      {showLanguage && <PlayerLanguageProfile playerId={profile.player_id} />}
       {accountEditForm}
     </>
   );

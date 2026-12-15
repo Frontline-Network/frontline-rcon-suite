@@ -1,3 +1,4 @@
+import useAuroraPhone from "@/hooks/useAuroraPhone";
 import {
   Box,
   Button,
@@ -42,6 +43,7 @@ const TransferSection = ({ icon, title, description, children }) => (
 export default function VipTransferDialog({ open, onClose }) {
   const { t } = useTranslation();
   const theme = useTheme();
+  const phone = useAuroraPhone();
   const fullScreen = useMediaQuery(theme.breakpoints.down("sm"));
 
   return (
@@ -50,7 +52,7 @@ export default function VipTransferDialog({ open, onClose }) {
       onClose={onClose}
       fullWidth
       maxWidth="md"
-      fullScreen={fullScreen}
+      fullScreen={!phone && fullScreen}
       PaperProps={{ sx: { borderRadius: 0 } }}
     >
       <DialogTitle>

@@ -959,6 +959,7 @@ function MessagesSection({ data, disabled, patch }) {
             <Button
               fullWidth
               color="inherit"
+              aria-expanded={open}
               onClick={() => setOpenKey(open ? null : key)}
               endIcon={
                 <ExpandMoreIcon
@@ -971,11 +972,11 @@ function MessagesSection({ data, disabled, patch }) {
               }
               sx={{ justifyContent: "flex-start", px: 1.75, py: 1.25 }}
             >
-              <Box sx={{ textAlign: "left", minWidth: 0 }}>
+              <Box sx={{ textAlign: "left", flex: 1, minWidth: 0, overflow: "hidden" }}>
                 <Typography variant="subtitle2" fontWeight={850}>
                   {t(`settings.configForms.seedVip.fields.${key}.label`)}
                 </Typography>
-                <Typography variant="caption" color="text.secondary" noWrap>
+                <Typography variant="caption" color="text.secondary" component="div" noWrap>
                   {value || t(`${ROOT}.messages.empty`)}
                 </Typography>
               </Box>
@@ -987,6 +988,7 @@ function MessagesSection({ data, disabled, patch }) {
                   multiline
                   minRows={3}
                   value={value}
+                  inputProps={{ "aria-label": t(`settings.configForms.seedVip.fields.${key}.label`) }}
                   disabled={disabled}
                   onChange={(event) =>
                     updateMessages({ [key]: event.target.value })

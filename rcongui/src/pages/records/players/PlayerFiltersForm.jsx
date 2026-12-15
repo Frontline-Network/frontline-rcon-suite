@@ -1,3 +1,4 @@
+import RecordFilterSheet from "../RecordFilterSheet";
 import { mobileSearch } from "@/components/shared/AuroraMapHeader";
 import useAuroraPhone from "@/hooks/useAuroraPhone";
 import {
@@ -287,6 +288,44 @@ export default function PlayerFiltersForm({ fields }) {
               </Suspense>
             ) : null}
           </Collapse>
+        ) : phone ? (
+          <RecordFilterSheet
+            open={advancedOpen}
+            onClose={() => setAdvancedOpen(false)}
+            title={t("records.players.filterTitle")}
+            clearLabel={t("records.players.reset")}
+            onClear={handleReset}
+            applyLabel={t("records.players.showResults")}
+            busy={navigation.state === "loading"}
+            container={() => form.current}
+            formId="player-records-filter-form"
+          >
+            <Typography variant="body2" color="text.secondary">
+              {t("records.players.filterDescription")}
+            </Typography>
+            {advancedLoaded ? (
+              <Suspense
+                fallback={
+                  <Skeleton
+                    variant="rectangular"
+                    height={360}
+                    sx={{ mt: 1.5 }}
+                  />
+                }
+              >
+                <PlayerAdvancedFilters
+                  compact={compact}
+                  formFields={formFields}
+                  handleInputChange={handleInputChange}
+                  selectedCountry={selectedCountry}
+                  selectedEmoji={selectedEmoji}
+                  setFormFields={setFormFields}
+                  setSelectedCountry={setSelectedCountry}
+                  setSelectedEmoji={setSelectedEmoji}
+                />
+              </Suspense>
+            ) : null}
+          </RecordFilterSheet>
         ) : (
           <Drawer
             anchor="bottom"

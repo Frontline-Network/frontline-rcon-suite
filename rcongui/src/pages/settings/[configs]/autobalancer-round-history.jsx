@@ -1,3 +1,6 @@
+import { PhoneRow } from "@/components/shared/PhoneControls";
+import useAuroraPhone from "@/hooks/useAuroraPhone";
+import MobileDisclosure from "@/components/shared/MobileDisclosure";
 import i18n from "@/i18n";
 import { translateOperatorMessage } from "@/i18n/operator-messages";
 import { useTranslation } from "react-i18next";
@@ -24,7 +27,7 @@ import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import { ChartsReferenceLine } from "@mui/x-charts/ChartsReferenceLine";
 import { LineChart } from "@mui/x-charts/LineChart";
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
 import { useTheme } from "@mui/material/styles";
 import { cmd } from "@/utils/fetchUtils";
 
@@ -335,6 +338,9 @@ const HistoricalAnalysis = ({ analysis, targetDifference, teamLabels }) => {
 
 const AutobalancerRoundHistory = ({ config, teamLabels }) => {
   useTranslation();
+  const phone = useAuroraPhone();
+  const analysisRef = useRef(null);
+  const scrollToSelection = useRef(false);
   const [draft, setDraft] = useState({ search: "", dateFrom: "", dateTo: "" });
   const [filters, setFilters] = useState(draft);
   const [page, setPage] = useState(1);
@@ -362,6 +368,12 @@ const AutobalancerRoundHistory = ({ config, teamLabels }) => {
       }),
     retry: false,
   });
+
+  useEffect(() => {
+    if (!phone || !scrollToSelection.current || isLoading) return;
+    scrollToSelection.current = false;
+    analysisRef.current?.scrollIntoView({ block: "start" });
+  }, [phone, mapId, data, isLoading]);
 
   const runSearch = () => {
     setPage(1);
@@ -401,53 +413,59 @@ const AutobalancerRoundHistory = ({ config, teamLabels }) => {
           )}
         </Stack>
       </AccordionSummary>
-      <AccordionDetails>
-        <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-          {i18n.t("settingsPanels.autobalancer.browseRoundsHelp")}
-        </Typography>
-        <Stack
-          direction={{ xs: "column", md: "row" }}
-          gap={1.5}
-          alignItems={{ md: "center" }}
+      <AccordionDetails
+        data-phone-form={phone || undefined}
+        sx={phone ? { px: 1.5 } : undefined}
+      >
+        <MobileDisclosure
+          active={Object.values(filters).filter(Boolean).length}
         >
-          <TextField
-            size="small"
-            label={i18n.t("settingsPanels.autobalancer.searchMap")}
-            placeholder={i18n.t("settingsPanels.autobalancer.mapExample")}
-            value={draft.search}
-            onChange={(event) =>
-              setDraft({ ...draft, search: event.target.value })
-            }
-            onKeyDown={(event) => event.key === "Enter" && runSearch()}
-          />
-          <TextField
-            size="small"
-            type="date"
-            label={i18n.t("settingsPanels.autobalancer.from")}
-            value={draft.dateFrom}
-            onChange={(event) =>
-              setDraft({ ...draft, dateFrom: event.target.value })
-            }
-            InputLabelProps={{ shrink: true }}
-          />
-          <TextField
-            size="small"
-            type="date"
-            label={i18n.t("settingsPanels.autobalancer.through")}
-            value={draft.dateTo}
-            onChange={(event) =>
-              setDraft({ ...draft, dateTo: event.target.value })
-            }
-            InputLabelProps={{ shrink: true }}
-          />
-          <Button variant="contained" onClick={runSearch}>
-            {i18n.t("settingsPanels.autobalancer.search")}
-          </Button>
-          <Button onClick={clearSearch}>
-            {i18n.t("settingsPanels.autobalancer.reset")}
-          </Button>
-        </Stack>
-
+          <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+            {i18n.t("settingsPanels.autobalancer.browseRoundsHelp")}
+          </Typography>
+          <Stack
+            direction={{ xs: "column", md: "row" }}
+            gap={1.5}
+            alignItems={{ md: "center" }}
+          >
+            <TextField
+              size="small"
+              label={i18n.t("settingsPanels.autobalancer.searchMap")}
+              placeholder={i18n.t("settingsPanels.autobalancer.mapExample")}
+              value={draft.search}
+              onChange={(event) =>
+                setDraft({ ...draft, search: event.target.value })
+              }
+              onKeyDown={(event) => event.key === "Enter" && runSearch()}
+            />
+            <TextField
+              size="small"
+              type="date"
+              label={i18n.t("settingsPanels.autobalancer.from")}
+              value={draft.dateFrom}
+              onChange={(event) =>
+                setDraft({ ...draft, dateFrom: event.target.value })
+              }
+              InputLabelProps={{ shrink: true }}
+            />
+            <TextField
+              size="small"
+              type="date"
+              label={i18n.t("settingsPanels.autobalancer.through")}
+              value={draft.dateTo}
+              onChange={(event) =>
+                setDraft({ ...draft, dateTo: event.target.value })
+              }
+              InputLabelProps={{ shrink: true }}
+            />
+            <Button variant="contained" onClick={runSearch}>
+              {i18n.t("settingsPanels.autobalancer.search")}
+            </Button>
+            <Button onClick={clearSearch}>
+              {i18n.t("settingsPanels.autobalancer.reset")}
+            </Button>
+          </Stack>
+        </MobileDisclosure>
         {isLoading && (
           <Stack alignItems="center" sx={{ py: 4 }}>
             <CircularProgress size={28} />
@@ -460,68 +478,124 @@ const AutobalancerRoundHistory = ({ config, teamLabels }) => {
         )}
         {!isLoading && !isError && data && (
           <>
-            <HistoricalAnalysis
-              analysis={data.analysis}
-              targetDifference={config?.target_difference ?? 2}
-              teamLabels={teamLabels}
-            />
-            <TableContainer sx={{ mt: 2 }}>
-              <Table size="small">
-                <TableHead>
-                  <TableRow>
-                    <TableCell>Start</TableCell>
-                    <TableCell>
-                      {i18n.t("settingsPanels.autobalancer.map")}
-                    </TableCell>
-                    <TableCell>
-                      {i18n.t("settingsPanels.autobalancer.duration")}
-                    </TableCell>
-                    <TableCell>
-                      {i18n.t("settingsPanels.autobalancer.result")}
-                    </TableCell>
-                    <TableCell>Shadow</TableCell>
-                    <TableCell align="right">
-                      {i18n.t("settingsPanels.autobalancer.teamHistory")}
-                    </TableCell>
-                  </TableRow>
-                </TableHead>
-                <TableBody>
-                  {(data.rounds || []).map((round) => (
-                    <TableRow
-                      key={round.map_id}
-                      selected={mapId === round.map_id}
-                      hover
-                    >
-                      <TableCell>{formatDate(round.start)}</TableCell>
-                      <TableCell>{formatMap(round.map_name)}</TableCell>
-                      <TableCell>
-                        {formatDuration(round.duration_seconds)}
-                      </TableCell>
-                      <TableCell>
-                        {round.result?.allies ?? "–"} :{" "}
-                        {round.result?.axis ?? "–"}
-                      </TableCell>
-                      <TableCell>{round.shadow_proposals}</TableCell>
-                      <TableCell align="right">
-                        <Button
-                          size="small"
-                          onClick={() => setMapId(round.map_id)}
-                        >
-                          {i18n.t("settingsPanels.autobalancer.show")}
-                        </Button>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                  {!data.rounds?.length && (
+            <Box ref={analysisRef} sx={{ scrollMarginTop: 16 }}>
+              <HistoricalAnalysis
+                analysis={data.analysis}
+                targetDifference={config?.target_difference ?? 2}
+                teamLabels={teamLabels}
+              />
+            </Box>
+            {phone ? (
+              <Box
+                role="list"
+                aria-label={i18n.t("settingsPanels.autobalancer.browseRounds")}
+                sx={{ mt: 1 }}
+              >
+                {(data.rounds || []).map((round) => (
+                  <Box key={round.map_id} role="listitem">
+                    <PhoneRow
+                      title={formatMap(round.map_name)}
+                      detail={
+                        <>
+                          {formatDate(round.start)} ·{" "}
+                          {formatDuration(round.duration_seconds)}
+                          <br />
+                          Shadow · {round.shadow_proposals ?? "–"}
+                        </>
+                      }
+                      end={
+                        <Box component="span" sx={{ fontWeight: 700 }}>
+                          {round.result?.allies ?? "–"} :{" "}
+                          {round.result?.axis ?? "–"}
+                        </Box>
+                      }
+                      aria-current={mapId === round.map_id ? "true" : undefined}
+                      sx={{
+                        color:
+                          mapId === round.map_id
+                            ? "primary.main"
+                            : "text.primary",
+                      }}
+                      onClick={() => {
+                        if (mapId === round.map_id) {
+                          analysisRef.current?.scrollIntoView({
+                            block: "start",
+                          });
+                        } else {
+                          scrollToSelection.current = true;
+                          setMapId(round.map_id);
+                        }
+                      }}
+                    />
+                  </Box>
+                ))}
+                {!data.rounds?.length && (
+                  <Typography>
+                    {i18n.t("settingsPanels.autobalancer.noMatchingRound")}
+                  </Typography>
+                )}
+              </Box>
+            ) : (
+              <TableContainer sx={{ mt: 2 }}>
+                <Table size="small">
+                  <TableHead>
                     <TableRow>
-                      <TableCell colSpan={6}>
-                        {i18n.t("settingsPanels.autobalancer.noMatchingRound")}
+                      <TableCell>Start</TableCell>
+                      <TableCell>
+                        {i18n.t("settingsPanels.autobalancer.map")}
+                      </TableCell>
+                      <TableCell>
+                        {i18n.t("settingsPanels.autobalancer.duration")}
+                      </TableCell>
+                      <TableCell>
+                        {i18n.t("settingsPanels.autobalancer.result")}
+                      </TableCell>
+                      <TableCell>Shadow</TableCell>
+                      <TableCell align="right">
+                        {i18n.t("settingsPanels.autobalancer.teamHistory")}
                       </TableCell>
                     </TableRow>
-                  )}
-                </TableBody>
-              </Table>
-            </TableContainer>
+                  </TableHead>
+                  <TableBody>
+                    {(data.rounds || []).map((round) => (
+                      <TableRow
+                        key={round.map_id}
+                        selected={mapId === round.map_id}
+                        hover
+                      >
+                        <TableCell>{formatDate(round.start)}</TableCell>
+                        <TableCell>{formatMap(round.map_name)}</TableCell>
+                        <TableCell>
+                          {formatDuration(round.duration_seconds)}
+                        </TableCell>
+                        <TableCell>
+                          {round.result?.allies ?? "–"} :{" "}
+                          {round.result?.axis ?? "–"}
+                        </TableCell>
+                        <TableCell>{round.shadow_proposals}</TableCell>
+                        <TableCell align="right">
+                          <Button
+                            size="small"
+                            onClick={() => setMapId(round.map_id)}
+                          >
+                            {i18n.t("settingsPanels.autobalancer.show")}
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                    {!data.rounds?.length && (
+                      <TableRow>
+                        <TableCell colSpan={6}>
+                          {i18n.t(
+                            "settingsPanels.autobalancer.noMatchingRound"
+                          )}
+                        </TableCell>
+                      </TableRow>
+                    )}
+                  </TableBody>
+                </Table>
+              </TableContainer>
+            )}
             <Stack
               direction="row"
               justifyContent="space-between"

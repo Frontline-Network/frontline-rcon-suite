@@ -137,7 +137,12 @@ export default function PhoneRules({ draft }) {
           <Rule key={index} rule={rule} number={index + 1} />
         ))
       )}
-      <Stack direction="row" gap={1} alignItems="stretch" sx={{ px: 1 }}>
+      <Stack
+        direction="row"
+        gap={1}
+        alignItems="flex-end"
+        sx={{ px: 1, "& .MuiButton-root": { minHeight: 50 } }}
+      >
         <TextField
           size="small"
           value={players}
