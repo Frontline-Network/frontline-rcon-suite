@@ -5,7 +5,12 @@ from django.views.decorators.csrf import csrf_exempt
 
 from .auth import api_response, login_required
 from .decorators import require_content_type, require_http_methods
-from .models import UserAppearancePreference, default_user_appearance
+from .models import (
+    UserAppearancePreference,
+    default_user_appearance,
+    effective_user_appearance,
+    matches_legacy_appearance_default,
+)
 from .wardogs_styles import DEFAULT_WARDOGS_STYLE, normalize_wardogs_style
 
 APPEARANCE_VERSION = 1
@@ -49,11 +54,11 @@ def normalize_appearance(value):
     custom_accent = value.get("customAccent", defaults["customAccent"])
     color_vision = value.get("colorVision", defaults["colorVision"])
 
-    if mode not in MODES:
+    if not isinstance(mode, str) or mode not in MODES:
         raise ValueError("Unsupported appearance mode.")
-    if preset not in PRESETS:
+    if not isinstance(preset, str) or preset not in PRESETS:
         raise ValueError("Unsupported appearance preset.")
-    if color_vision not in COLOR_VISION_MODES:
+    if not isinstance(color_vision, str) or color_vision not in COLOR_VISION_MODES:
         raise ValueError("Unsupported color-vision mode.")
     if not isinstance(custom_accent, str) or not HEX_COLOR.fullmatch(custom_accent):
         raise ValueError("customAccent must be a six-digit hex color.")
@@ -71,17 +76,23 @@ def normalize_appearance(value):
     }
 
 
+def _account_appearance(user):
+    stored = (
+        UserAppearancePreference.objects.filter(user=user)
+        .values_list("preferences", flat=True)
+        .first()
+    )
+    try:
+        return normalize_appearance(effective_user_appearance(stored))
+    except ValueError:
+        return default_user_appearance()
+
+
 @csrf_exempt
 @login_required()
 @require_http_methods(["GET"])
 def get_own_user_appearance(request):
-    record, _ = UserAppearancePreference.objects.get_or_create(user=request.user)
-    try:
-        preferences = normalize_appearance(record.preferences)
-    except ValueError:
-        preferences = default_user_appearance()
-        record.preferences = preferences
-        record.save(update_fields=("preferences", "updated_at"))
+    preferences = _account_appearance(request.user)
     return api_response(
         command="get_own_user_appearance", result=preferences, failed=False
     )
@@ -94,7 +105,10 @@ def set_own_user_appearance(request):
     command = "set_own_user_appearance"
     try:
         payload = json.loads(request.body or b"{}")
-        preferences = normalize_appearance(payload)
+        if not isinstance(payload, dict):
+            raise ValueError("Appearance preferences must be a JSON object.")
+        # A partial update, e.g. a shortcut edit, must not reset the chosen theme.
+        preferences = normalize_appearance({**_account_appearance(request.user), **payload})
     except (json.JSONDecodeError, ValueError) as exc:
         return api_response(
             command=command,
@@ -103,28 +117,12 @@ def set_own_user_appearance(request):
             status_code=400,
         )
 
-    # Older clients omit newer fields. Preserve those while still accepting
-    # any shortcut/style update explicitly included in this request.
-    if "wardogsShortcuts" not in payload or "wardogsStyle" not in payload:
-        current = (
-            UserAppearancePreference.objects.filter(user=request.user)
-            .values_list("preferences", flat=True)
-            .first()
-        )
-        if "wardogsShortcuts" not in payload and isinstance(current, dict) and "wardogsShortcuts" in current:
-            try:
-                preferences["wardogsShortcuts"] = normalize_wardogs_shortcuts(
-                    current["wardogsShortcuts"]
-                )
-            except ValueError:
-                pass
-        if "wardogsStyle" not in payload and isinstance(current, dict) and "wardogsStyle" in current:
-            try:
-                preferences["wardogsStyle"] = normalize_wardogs_style(current["wardogsStyle"])
-            except ValueError:
-                pass
-
+    # A deliberate save may match the old generated default byte for byte.
+    # This storage-only marker distinguishes it without changing the API schema.
+    stored = preferences
+    if matches_legacy_appearance_default(preferences):
+        stored = {**preferences, "_savedByUser": True}
     UserAppearancePreference.objects.update_or_create(
-        user=request.user, defaults={"preferences": preferences}
+        user=request.user, defaults={"preferences": stored}
     )
     return api_response(command=command, result=preferences, failed=False)

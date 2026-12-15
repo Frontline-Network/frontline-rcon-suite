@@ -339,3 +339,41 @@ test.describe("touch", () => {
     expect(await commands(page)).toEqual([]);
   });
 });
+
+for (const size of ["mobile", "desktop"]) {
+  test(`server theme supersedes a stale cached default on ${size}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(VIEWPORTS[size]);
+    const html = page.locator("html");
+    const key = "crcon.demo.appearance.admin";
+    await openDemoPage(page, "/views/live");
+    await expect(html).toHaveAttribute("data-theme-preset", "wardogs");
+
+    // Change the demo API's stored preference, leaving the app cache alone.
+    await page.evaluate((key) => {
+      localStorage.setItem(
+        key,
+        JSON.stringify({
+          version: 1,
+          preset: "frontline-gold",
+          mode: "dark",
+          colorVision: "standard",
+          customAccent: "#c59a4a",
+          wardogsStyle: "rose",
+          wardogsShortcuts: ["/settings/broadcast-message", "/records/players"],
+        })
+      );
+    }, key);
+    await page.reload();
+    await expect(html).toHaveAttribute("data-theme-preset", "frontline-gold");
+    await expect(page.locator("#main-content")).toBeVisible();
+
+    // A user with only a generated legacy entry now receives Aurora from the API.
+    await page.evaluate((key) => localStorage.removeItem(key), key);
+    await page.reload();
+    await expect(html).toHaveAttribute("data-theme-preset", "wardogs");
+    await expect(html).toHaveAttribute("data-wardogs-style", "amber");
+    await expect(page.locator("#main-content")).toBeVisible();
+  });
+}

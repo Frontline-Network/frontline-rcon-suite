@@ -61,6 +61,18 @@ class AdminThemeTests(TestCase):
         self.assertContains(response, "crcon-status-panel")
         self.assertContains(response, 'name="user_permissions"')
 
+    def test_admin_distinguishes_generated_gold_from_a_saved_choice(self):
+        gold = {
+            "version": 1, "mode": "dark", "preset": "frontline-gold",
+            "customAccent": "#c59a4a", "colorVision": "standard",
+        }
+        for stored, expected in ((gold, "wardogs"), ({**gold, "_savedByUser": True}, "frontline-gold")):
+            with self.subTest(stored=stored):
+                UserAppearancePreference.objects.filter(user=self.owner).update(preferences=stored)
+                response = self.client.get(reverse("admin:index"))
+                self.assertEqual(response.context["crcon_admin_appearance"]["preset"], expected)
+                self.assertEqual(response.context["crcon_admin_wardogs"], expected == "wardogs")
+
     def test_missing_or_malformed_preferences_do_not_break_admin(self):
         for preferences in (None, [], {"preset": "wardogs", "mode": "invalid"}):
             with self.subTest(preferences=preferences):

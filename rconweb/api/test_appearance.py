@@ -9,6 +9,16 @@ from django.urls import path
 from .appearance import get_own_user_appearance, set_own_user_appearance
 from .models import UserAppearancePreference
 
+LEGACY_GOLD = {
+    "version": 1, "mode": "dark", "preset": "frontline-gold",
+    "customAccent": "#c59a4a", "colorVision": "standard",
+}
+LEGACY_GOLD_WITH_SHORTCUTS = {
+    **LEGACY_GOLD, "wardogsStyle": "rose",
+    "wardogsShortcuts": ["/settings/broadcast-message", "/records/players"],
+}
+
+
 urlpatterns = [
     path("api/get_own_user_appearance", get_own_user_appearance),
     path("api/set_own_user_appearance", set_own_user_appearance),
@@ -58,9 +68,59 @@ class UserAppearancePreferenceTests(TestCase):
                 "wardogsShortcuts": ["/settings/broadcast-message", "/records/players"],
             },
         )
-        self.assertEqual(
-            UserAppearancePreference.objects.get().user_id, self.first_user.pk
+        self.assertFalse(UserAppearancePreference.objects.exists())
+
+    def test_auto_created_gold_is_read_as_aurora_without_rewriting(self):
+        for stored in (LEGACY_GOLD, LEGACY_GOLD_WITH_SHORTCUTS):
+            with self.subTest(stored=stored):
+                record, _ = UserAppearancePreference.objects.update_or_create(
+                    user=self.first_user, defaults={"preferences": stored}
+                )
+                updated_at = record.updated_at
+                for _ in range(2):
+                    prefs = self.client.get("/api/get_own_user_appearance").json()["result"]
+                    self.assertEqual(prefs["preset"], "wardogs")
+                    self.assertEqual(prefs["wardogsStyle"], "amber")
+                record.refresh_from_db()
+                self.assertEqual(record.preferences, stored)
+                self.assertEqual(record.updated_at, updated_at)
+
+    def test_explicitly_saving_the_old_default_keeps_vanguard(self):
+        response = self.client.put(
+            "/api/set_own_user_appearance",
+            data=json.dumps(LEGACY_GOLD_WITH_SHORTCUTS),
+            content_type="application/json",
         )
+        self.assertEqual(response.json()["result"], LEGACY_GOLD_WITH_SHORTCUTS)
+        another_browser = Client()
+        another_browser.force_login(self.first_user)
+        prefs = another_browser.get("/api/get_own_user_appearance").json()["result"]
+        self.assertEqual(prefs, LEGACY_GOLD_WITH_SHORTCUTS)
+
+    def test_individual_changes_are_not_mistaken_for_generated_values(self):
+        for changes in (
+            {"wardogsShortcuts": []}, {"mode": "system"}, {"colorVision": "protanopia"},
+            {"customAccent": "#bada55"}, {"wardogsStyle": "amber"}, {"preset": "neutral"},
+        ):
+            with self.subTest(changes=changes):
+                stored = {**LEGACY_GOLD_WITH_SHORTCUTS, **changes}
+                UserAppearancePreference.objects.update_or_create(
+                    user=self.first_user, defaults={"preferences": stored}
+                )
+                prefs = self.client.get("/api/get_own_user_appearance").json()["result"]
+                self.assertEqual(prefs, stored)
+
+    def test_shortcut_edit_does_not_change_the_selected_theme(self):
+        for payload in ({"preset": "frontline-gold", "mode": "light"},
+                        {"wardogsShortcuts": ["/views/live"]}):
+            saved = self.client.put(
+                "/api/set_own_user_appearance",
+                data=json.dumps(payload),
+                content_type="application/json",
+            ).json()["result"]
+        self.assertEqual(saved["preset"], "frontline-gold")
+        self.assertEqual(saved["mode"], "light")
+        self.assertEqual(saved["wardogsShortcuts"], ["/views/live"])
 
     def test_saved_vanguard_is_kept(self):
         UserAppearancePreference.objects.create(

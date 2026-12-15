@@ -2,7 +2,7 @@
 
 from django.core.exceptions import ObjectDoesNotExist
 from django.utils.translation import get_language
-from .models import default_user_appearance
+from .models import default_user_appearance, effective_user_appearance
 from .wardogs_styles import DEFAULT_WARDOGS_STYLE, WARDOGS_STYLES, normalize_wardogs_style
 
 
@@ -14,8 +14,7 @@ def admin_appearance(request):
             preferences = request.user.appearance_preference.preferences
         except ObjectDoesNotExist:
             pass
-    if not isinstance(preferences, dict):
-        preferences = {}
+    preferences = effective_user_appearance(preferences)
     defaults = default_user_appearance()
     preset = preferences.get("preset", defaults["preset"])
     style = DEFAULT_WARDOGS_STYLE if preferences.get("preset") == "wardogs" else defaults["wardogsStyle"]
