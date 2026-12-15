@@ -385,7 +385,7 @@ export function pageLayouts(theme) {
     "& .wardogs-page-content [data-testid='live-status-cards']": {
       marginBottom: 24,
     },
-    "& .wardogs-page-content [data-testid='live-players-panel'], & .wardogs-page-content [data-testid='live-logs-panel']":
+    "& .wardogs-page-content [data-testid='live-players-panel'], & .wardogs-page-content [data-testid='live-logs-panel']:not([data-phone-log])":
       { ...panel, "& table td": { paddingTop: 10, paddingBottom: 10 } },
     "& .wardogs-page-content [data-testid='live-balance-card']": {
       ...panel,

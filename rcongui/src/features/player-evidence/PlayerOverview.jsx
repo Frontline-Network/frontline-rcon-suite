@@ -1,3 +1,4 @@
+import PhonePlayerOverview from './PhonePlayerOverview';
 import { usePlayerLanguage } from '@/features/player-language/usePlayerLanguage';
 import { usePlayerNotes } from './usePlayerNotes';
 import VipList from '@/components/player/profile/VipList';
@@ -77,7 +78,7 @@ function countryName(value) {
 }
 
 
-export default function PlayerOverview({ profile, cases = [], caseLoading = false, caseError = null }) {
+export default function PlayerOverview({ profile, phonePlayer, cases = [], caseLoading = false, caseError = null }) {
   const { permissions } = useAuth();
   const canEditAccount = !!permissions?.is_superuser || !!permissions?.permissions?.some(p => p.permission === 'can_edit_player_account');
   const canReadLogs = !!permissions?.is_superuser || !!permissions?.permissions?.some(p => p.permission === 'can_view_historical_logs');
@@ -117,6 +118,14 @@ export default function PlayerOverview({ profile, cases = [], caseLoading = fals
   ];
   const openCases = recordedCases.filter(c => ['new', 'claimed'].includes(c.status));
   const priorityCases = [...openCases, ...recordedCases.filter(c => !['new', 'claimed'].includes(c.status))];
+
+  if (phonePlayer) return <PhonePlayerOverview
+    profile={profile} player={{ ...phonePlayer, isBanned, isBlacklisted }}
+    facts={facts} language={language} country={country} editAccount={canEditAccount ? editAccount : null}
+    accountDialog={accountDialog} latestNote={latestNote} notesError={playerNotes.error} canReadNotes={playerNotes.canRead}
+    openCount={caseLoading || caseError ? null : openCases.length}
+    evidenceCount={caseLoading || caseError ? null : recordedCases.reduce((count, item) => count + (item.evidence?.length ?? 0), 0)}
+  />;
 
   const definitionSx = { m: 0, display: 'grid', gridTemplateColumns: 'minmax(0,.8fr) minmax(0,1.2fr)', gap: 1.25,
     '@container player-overview (max-width: 380px)': { gridTemplateColumns: 'minmax(0,1fr)', rowGap: .5, '& dd': { mb: 1 } } };

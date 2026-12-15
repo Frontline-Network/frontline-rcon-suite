@@ -17,6 +17,16 @@ import { discordReportsFr } from "./fr-discord-reports.js";
 
 const fr = {
   mobileLive: {
+    openCases: "{{count}} en cours",
+    events_one: "{{count}} événement",
+    events_other: "{{count}} événements",
+    emptyLog: "Aucun événement pour le moment",
+    extraFilters: "Filtres supplémentaires actifs",
+    viewFilterHelp: "Les filtres limitent les événements affichés. La surbrillance signale les entrées correspondantes.",
+    queryFilterHelp: "Choisissez les événements à charger. Ce navigateur mémorise votre choix.",
+    include: "Inclure",
+    exclude: "Exclure",
+    accountOnly: "Enregistré uniquement pour votre compte.",
     unsorted: "Sans tri",
     ascending: "Croissant",
     descending: "Décroissant",

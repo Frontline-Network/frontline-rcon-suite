@@ -11,6 +11,7 @@ export default function PhoneSearch({
   end,
   sx,
   name,
+  autoFocus = false,
 }) {
   const { t } = useTranslation();
   return (
@@ -39,6 +40,7 @@ export default function PhoneSearch({
         <SearchRounded color="action" fontSize="small" />
       )}
       <InputBase
+        autoFocus={autoFocus}
         name={name}
         value={value}
         onChange={(event) => onChange(event.target.value)}

@@ -139,7 +139,7 @@ export function legacySurfaces(theme) {
           backgroundColor: raised,
           borderRadius: "10px 10px 0 0",
         },
-      "& [data-testid='live-players-panel']:not([data-roster]), & [data-testid='live-logs-panel'], & [data-testid='live-player-detail-panel']":
+      "& [data-testid='live-players-panel']:not([data-roster]), & [data-testid='live-logs-panel']:not([data-phone-log]), & [data-testid='live-player-detail-panel']":
         {
           borderRadius: 10,
           overflow: "hidden",

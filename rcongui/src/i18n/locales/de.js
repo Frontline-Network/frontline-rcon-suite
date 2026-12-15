@@ -6,6 +6,16 @@ import { operatorMessagesDe } from "./operator-messages.js";
 
 const de = {
   mobileLive: {
+    openCases: "{{count}} offen",
+    events_one: "{{count}} Ereignis",
+    events_other: "{{count}} Ereignisse",
+    emptyLog: "Noch keine Ereignisse",
+    extraFilters: "Weitere Filter aktiv",
+    viewFilterHelp: "Filter grenzen die geladenen Ereignisse ein. Hervorhebungen markieren passende Einträge.",
+    queryFilterHelp: "Lege fest, welche Ereignisse geladen werden. Die Auswahl bleibt in diesem Browser gespeichert.",
+    include: "Einschließen",
+    exclude: "Ausschließen",
+    accountOnly: "Nur für dein Konto gespeichert.",
     unsorted: "Ohne Sortierung",
     ascending: "Aufsteigend",
     descending: "Absteigend",

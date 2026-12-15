@@ -1,27 +1,8 @@
 import MobileHeading from "@/components/shared/MobileHeading";
-import PlayerInitials from "@/components/shared/PlayerInitials";
-import {
-  formatRoleLabel,
-  formatSquadLabel,
-} from "@/pages/views/live/player-display-labels";
 import { PhoneRow, PhoneMetrics } from "@/components/shared/PhoneControls";
-import { ActionButton } from "@/features/player-action/ActionMenu";
-import {
-  messageAction,
-  watchAction,
-  removeWatchAction,
-} from "@/features/player-action/actions";
-import {
-  ChatBubbleOutline,
-  VisibilityOutlined,
-  Fingerprint,
-  History,
-  FolderOutlined,
-  ImageOutlined,
-  FormatListBulleted,
-  ManageAccountsOutlined,
-} from "@mui/icons-material";
+import { FormatListBulleted } from "@mui/icons-material";
 import { Box, Stack } from "@mui/material";
+import { PhonePlayerCard } from "@/features/player-evidence/PhonePlayerOverview";
 import useAuroraPhone from "@/hooks/useAuroraPhone";
 import MobileSectionPicker from "@/components/shared/MobileSectionPicker";
 import { lazy, Suspense, useMemo, useState } from "react";
@@ -162,13 +143,29 @@ export default function PlayerProfilePage() {
   const recipient = thisOnlinePlayer
     ? { ...thisOnlinePlayer, profile }
     : { ...profile, name };
+  const phonePlayer = phone
+    ? {
+        recipient,
+        name,
+        avatar,
+        level,
+        country,
+        clanTag,
+        platform,
+        online: thisOnlinePlayer,
+        isWatched,
+        isVip,
+        isBlacklisted,
+        isBanned,
+      }
+    : null;
   return (
     <ProfileContainer
       className="wardogs-player-profile"
       sx={phone ? { bgcolor: "transparent" } : undefined}
     >
       {phone ? (
-        <Stack gap={1.5} sx={{ mb: active ? 0 : 2 }}>
+        <Stack gap={1.5} sx={{ mb: modern && !active ? 0 : 1.5 }}>
           <MobileHeading
             title={active ? links[active].label : name}
             trailing={
@@ -180,67 +177,17 @@ export default function PlayerProfilePage() {
                   options={links}
                   onSelect={(index) => handleTabChange(null, index)}
                 />
-                <ProfileActions player={profile} actions={actionList} />
+                <ProfileActions
+                  player={profile}
+                  actions={actionList}
+                  sx={{ width: 44, height: 44 }}
+                />
               </Stack>
             }
           />
-          {!active && (
+          {!active && !modern && (
             <>
-              <Stack direction="row" gap={1.5} alignItems="center">
-                <PlayerInitials large player={recipient} />
-                <Box sx={{ minWidth: 0 }}>
-                  <Box sx={{ fontSize: 17, fontWeight: 700 }}>
-                    {[
-                      thisOnlinePlayer?.unit_name &&
-                        formatSquadLabel(thisOnlinePlayer.unit_name),
-                      thisOnlinePlayer?.role
-                        ? formatRoleLabel(t, thisOnlinePlayer.role)
-                        : platform,
-                      clanTag,
-                    ]
-                      .filter(Boolean)
-                      .join(" · ") || name}
-                  </Box>
-                  <Box sx={{ color: "text.secondary", fontSize: 15 }}>
-                    {thisOnlinePlayer && (
-                      <Box component="span" color="success.main">
-                        ● {t("views.live.online")} ·{" "}
-                      </Box>
-                    )}
-                    {t("views.table.level")} {level}
-                  </Box>
-                </Box>
-              </Stack>
-              <PlayerProfileStatusTags
-                isVip={isVip}
-                isWatched={isWatched}
-                isBlacklisted={isBlacklisted}
-                isBanned={isBanned}
-              />
-              <Stack
-                direction="row"
-                gap={1}
-                sx={{ "& button": { flex: 1, minWidth: 0 } }}
-              >
-                {thisOnlinePlayer && (
-                  <ActionButton
-                    recipients={recipient}
-                    variant="outlined"
-                    action={messageAction}
-                    label={t("mobileLive.messages")}
-                    icon={ChatBubbleOutline}
-                  />
-                )}
-                <ActionButton
-                  recipients={recipient}
-                  variant="outlined"
-                  action={isWatched ? removeWatchAction : watchAction}
-                  label={t(
-                    isWatched ? "actions.removeWatch.name" : "mobileLive.watch"
-                  )}
-                  icon={VisibilityOutlined}
-                />
-              </Stack>
+              <PhonePlayerCard profile={profile} player={phonePlayer} />
               <PhoneMetrics
                 items={[
                   [t("mobileLive.sessions"), profile.sessions_count],
@@ -259,15 +206,7 @@ export default function PlayerProfilePage() {
                     key={value}
                     title={label}
                     onClick={() => handleTabChange(null, value)}
-                    icon={
-                      {
-                        identity: <Fingerprint />,
-                        cases: <FolderOutlined />,
-                        activity: <History />,
-                        history: <ManageAccountsOutlined />,
-                        evidence: <ImageOutlined />,
-                      }[detailLinks[value].path] || <FormatListBulleted />
-                    }
+                    icon={<FormatListBulleted />}
                   />
                 ))}
               </Box>
@@ -408,22 +347,9 @@ export default function PlayerProfilePage() {
                 ))}
               </Tabs>
             )}
-            <Outlet context={{ profile, submit, evidenceCapabilities }} />
-            {phone && (
-              <Box sx={{ mt: 2 }}>
-                <PlayerProfileHeader
-                  player={recipient}
-                  isOnline={!!thisOnlinePlayer}
-                  ActionList={() => null}
-                  avatar={avatar}
-                  name={name}
-                  country={country}
-                  level={level}
-                  clanTag={clanTag}
-                  platform={platform}
-                />
-              </Box>
-            )}
+            <Outlet
+              context={{ profile, submit, evidenceCapabilities, phonePlayer }}
+            />
           </CardContent>
         </DetailCard>
       </MainContent>

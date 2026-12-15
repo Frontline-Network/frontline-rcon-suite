@@ -234,7 +234,7 @@ export function LogCaptureDialog({ caseId, playerId, cases, onClose, onSaved, lo
 export default function Workbench({ section = 'overview' }) {
   const phone = useAuroraPhone();
   useTranslation('playerEvidence');
-  const { profile, evidenceCapabilities: capabilities } = useOutletContext();
+  const { profile, phonePlayer, evidenceCapabilities: capabilities } = useOutletContext();
   const rights = capabilities?.permissions || {};
   const server = useGlobalStore(state => state.serverState?.server_number);
   const [params, setParams] = useSearchParams();
@@ -278,7 +278,7 @@ export default function Workbench({ section = 'overview' }) {
     {(error || (['overview', 'cases', 'evidence'].includes(section) && query.error)) && <Alert severity="error" onClose={() => setError('')}>{evidenceErrorMessage(error || query.error, copy)}</Alert>}
     {query.isLoading && ['overview', 'cases', 'evidence'].includes(section) && <LinearProgress aria-label={copy("Fallakte wird geladen")} />}
     {quota.error && rights.upload && ['cases', 'evidence'].includes(section) && <Alert severity="info">{evidenceErrorMessage(quota.error, copy)}{' '}{copy("Links und Protokollauszüge können weiterhin gesichert werden.")}</Alert>}
-    {section === 'overview' && <PlayerOverview profile={profile} cases={cases} caseLoading={query.isLoading} caseError={query.error} />}
+    {section === 'overview' && <PlayerOverview phonePlayer={phonePlayer} profile={profile} cases={cases} caseLoading={query.isLoading} caseError={query.error} />}
     {section === 'cases' && !query.isLoading && !query.error && <CaseWorkspace cases={cases} selected={selected} search={caseSearch} setSearch={setCaseSearch}
       selectCase={selectCase} rights={rights} setDialog={setDialog} operate={operate} gallery={gallery} quota={quota.data} />}
     {section === 'evidence' && <EvidenceCollection items={items} loading={query.isLoading} error={query.error} quota={quota.data} gallery={gallery} />}

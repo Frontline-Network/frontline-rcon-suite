@@ -370,6 +370,7 @@ const Live = () => {
         mobileLive={mobileLive}
         settingsControl={
           <LiveViewSettings
+            mobileLive={mobileLive}
             key={liveViewSettings.userName}
             settings={liveViewSettings}
             open={displaySettingsOpen}
@@ -490,6 +491,7 @@ const Live = () => {
             sx={{ alignSelf: "stretch", minWidth: 0 }}
           >
             <LogsTable
+              mobileLive={mobileLive}
               table={logsTable}
               logsViewData={logsView}
               feed={logFeed}

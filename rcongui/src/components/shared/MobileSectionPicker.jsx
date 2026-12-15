@@ -1,7 +1,13 @@
 import MobileSheet from "./MobileSheet";
 import { useState } from "react";
 import PhoneSearch from "./PhoneSearch";
-import { Box, ButtonBase, ListItemButton, Typography } from "@mui/material";
+import {
+  Box,
+  Button,
+  ButtonBase,
+  ListItemButton,
+  Typography,
+} from "@mui/material";
 import {
   CheckRounded,
   ExpandMoreRounded,
@@ -17,6 +23,7 @@ export default function MobileSectionPicker({
   icon,
   compact = false,
   field = false,
+  multiple = false,
   disabled = false,
   searchable = options.length > 8,
   sx,
@@ -36,6 +43,17 @@ export default function MobileSectionPicker({
             .includes(term)
         );
   const current = options.find((option) => option.value === value);
+  const summary = multiple
+    ? [
+        ...value
+          .slice(0, 2)
+          .map(
+            (key) =>
+              options.find((option) => option.value === key)?.label ?? key
+          ),
+        ...(value.length > 2 ? ["+" + (value.length - 2)] : []),
+      ].join(", ") || "–"
+    : current?.label;
   const title = label || t("common.section");
   return (
     <>
@@ -43,7 +61,7 @@ export default function MobileSectionPicker({
         type="button"
         aria-haspopup="dialog"
         aria-expanded={open}
-        aria-label={current ? title + " · " + current.label : title}
+        aria-label={summary ? title + " · " + summary : title}
         disabled={disabled}
         onClick={() => {
           setQuery("");
@@ -112,14 +130,39 @@ export default function MobileSectionPicker({
                 component="span"
                 sx={{ fontWeight: 650, fontSize: 15 }}
               >
-                {current?.label ?? (field ? "–" : title)}
+                {summary ?? (field ? "–" : title)}
               </Typography>
             </Box>
             <ExpandMoreRounded color="primary" />
           </>
         )}
       </ButtonBase>
-      <MobileSheet open={open} onClose={() => setOpen(false)} title={title}>
+      <MobileSheet
+        open={open}
+        onClose={() => setOpen(false)}
+        title={title}
+        footer={
+          multiple && (
+            <Box sx={{ display: "flex", gap: 1 }}>
+              <Button
+                sx={{ minHeight: 48, flex: 1 }}
+                disabled={!value.length}
+                onClick={() => onSelect([])}
+              >
+                {t("common.reset")}
+              </Button>
+              <Button
+                sx={{ minHeight: 48, flex: 1 }}
+                variant="contained"
+                onClick={() => setOpen(false)}
+              >
+                {t("mobileLive.done")}
+                {value.length ? " · " + value.length : ""}
+              </Button>
+            </Box>
+          )
+        }
+      >
         {searchable && (
           <PhoneSearch
             label={t("common.search")}
@@ -141,57 +184,69 @@ export default function MobileSectionPicker({
             {t("common.noResults")}
           </Typography>
         )}
-        {shown.map((option) => {
-          const selected = option.value === value;
-          return (
-            <ListItemButton
-              component="button"
-              type="button"
-              key={option.value}
-              selected={selected}
-              aria-current={selected ? "true" : undefined}
-              disabled={option.disabled}
-              onClick={() => {
-                setOpen(false);
-                if (!selected) onSelect(option.value);
-              }}
-              sx={{
-                width: "100%",
-                minHeight: 54,
-                borderRadius: "12px !important",
-                textAlign: "left",
-                overflowWrap: "anywhere",
-                gap: 1.5,
-                color: selected ? "primary.main" : "text.primary",
-              }}
-            >
-              {option.icon}
-              <Box sx={{ flex: 1, minWidth: 0 }}>
-                <Typography
-                  sx={{ fontSize: 16, fontWeight: selected ? 700 : 500 }}
-                >
-                  {option.label}
-                </Typography>
-                {option.description && (
+        {open &&
+          shown.map((option) => {
+            const selected = multiple
+              ? value.includes(option.value)
+              : option.value === value;
+            return (
+              <ListItemButton
+                component="button"
+                type="button"
+                key={option.value}
+                selected={selected}
+                aria-pressed={multiple ? selected : undefined}
+                aria-current={!multiple && selected ? "true" : undefined}
+                disabled={option.disabled}
+                onClick={() => {
+                  if (multiple) {
+                    onSelect(
+                      selected
+                        ? value.filter((key) => key !== option.value)
+                        : [...value, option.value]
+                    );
+                    return;
+                  }
+                  setOpen(false);
+                  if (!selected) onSelect(option.value);
+                }}
+                sx={{
+                  width: "100%",
+                  minHeight: 54,
+                  borderRadius: "12px !important",
+                  textAlign: "left",
+                  overflowWrap: "anywhere",
+                  gap: 1.5,
+                  color: selected ? "primary.main" : "text.primary",
+                }}
+              >
+                {option.icon}
+                <Box sx={{ flex: 1, minWidth: 0 }}>
                   <Typography
-                    variant="body2"
-                    color="text.secondary"
-                    sx={{
-                      display: "-webkit-box",
-                      WebkitLineClamp: 3,
-                      WebkitBoxOrient: "vertical",
-                      overflow: "hidden",
-                      whiteSpace: "pre-line",
-                    }}
+                    sx={{ fontSize: 16, fontWeight: selected ? 700 : 500 }}
                   >
-                    {option.description}
+                    {option.label}
                   </Typography>
-                )}
-              </Box>
-              {selected && <CheckRounded />}
-            </ListItemButton>
-          );
-        })}
+                  {option.description && (
+                    <Typography
+                      variant="body2"
+                      color="text.secondary"
+                      sx={{
+                        display: "-webkit-box",
+                        WebkitLineClamp: 3,
+                        WebkitBoxOrient: "vertical",
+                        overflow: "hidden",
+                        whiteSpace: "pre-line",
+                      }}
+                    >
+                      {option.description}
+                    </Typography>
+                  )}
+                </Box>
+                {selected && <CheckRounded />}
+              </ListItemButton>
+            );
+          })}
       </MobileSheet>
     </>
   );

@@ -3,13 +3,22 @@ import { Box, Drawer, IconButton, Stack, Typography } from "@mui/material";
 import CloseRounded from "@mui/icons-material/CloseRounded";
 import { useTranslation } from "react-i18next";
 
-export default function MobileSheet({ open, onClose, title, children, id }) {
+export default function MobileSheet({
+  open,
+  onClose,
+  title,
+  children,
+  id,
+  footer,
+}) {
   const titleId = useId();
   const start = useRef(null);
   const { t } = useTranslation();
   return (
     <Drawer
       anchor="bottom"
+      // A picker opened from a dialog must stack above that dialog.
+      sx={{ zIndex: (theme) => theme.zIndex.modal }}
       open={open}
       onClose={onClose}
       PaperProps={{
@@ -86,6 +95,7 @@ export default function MobileSheet({ open, onClose, title, children, id }) {
       >
         {children}
       </Box>
+      {footer && <Box sx={{ flexShrink: 0, pt: 1 }}>{footer}</Box>}
     </Drawer>
   );
 }

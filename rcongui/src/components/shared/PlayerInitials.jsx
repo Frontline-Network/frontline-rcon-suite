@@ -10,7 +10,7 @@ const colors = [
   "#664630",
 ];
 
-export default function PlayerInitials({ player, large, selected }) {
+export default function PlayerInitials({ player, large, selected, src }) {
   const name = player.name?.trim() || "?";
   const parts = name.split(/[\s_-]+/).filter(Boolean);
   const initials =
@@ -24,6 +24,7 @@ export default function PlayerInitials({ player, large, selected }) {
   const size = large ? 68 : 42;
   return (
     <Avatar
+      src={selected ? undefined : src}
       aria-hidden
       sx={{
         width: size,

@@ -10,10 +10,26 @@ Die 93 Ansichten sind mit lokalen Beispieldaten bei 390 × 844 Pixeln aufgenomme
 | [25–31 · Statistiken](views-04.jpg) | Live-Statistik, Live-Sitzungen, Spiele, Spielverlauf, Spielprotokolle, Sitzungsereignisse, Audit-Protokolle |
 | [32–39 · Karten](views-05.jpg) | Karte wechseln, Rotation, Kartenfolge, Rotation einstellen, Sektoren, Abstimmung, Kartenpool, Abstimmung einstellen |
 | [40–47 · Nachrichten](views-06.jpg) | Nachrichtenvorlagen, Gründe, Sprachen und Übersetzungen, Servermeldungen, Begrüßung, Begrüßungsvorlagen, Meldungsvorlagen, Automatische Vorlagen |
-| [48–58 · Einstellungen](views-07.jpg) | Allgemein, Spiel, Servername, Admin-Kamera, App und Werkzeuge, Konsolen-Admins, Dienste, Spielserver, CRCON, Steam, Log-Stream |
+| [48–58 · Einstellungen](views-07.jpg) | Allgemein, Spiel, Servername, Admin-Kamera, App und Werkzeuge, Konsolen-Admins, Dienste, Spielserver, RCON, Steam, Log-Stream |
 | [59–72 · Automatisierung](views-08.jpg) | Automatische Einstellungen, Level-Regeln, Truppführung, Seeding, Solo-Panzer, VAC, Teamkill, Namensfilter, Seeder-VIP, VIP-Belohnungen, Match-Statistiken, VIP-Bereinigung, Killrate, Autobalancer |
 | [73–86 · Integrationen](views-09.jpg) | Übersicht, Audit, Admin-Ruf, Beobachtung, Kamera, Chat, Kills, Log-Zeilen, Scoreboard, Chat-Befehle, RCON-Befehle, Hosting, Apps, Discord Report Bot |
 | [87–93 · Verwaltung](views-10.jpg) | Anmeldung, Administration, Benutzerliste, Benutzer bearbeiten, Gruppe bearbeiten, Update-Kanal, Dokumentation |
+
+## Live-Protokoll und Spielerakte
+
+Die folgenden Aufnahmen ergänzen die Bildübersichten um die aktualisierten mobilen Abläufe. Sie zeigen lokale Testdaten einschließlich eines Beispielchats.
+
+| Im Live-Protokoll | Ereignisse auswählen |
+| --- | --- |
+| ![Chat mit Zeit, Spieler und Nachricht](phone-log.jpg) | ![Ereignistypen und Anzeige im Auswahlmenü](phone-log-filters.jpg) |
+
+| In der Spielerakte | Spieler und Konto |
+| --- | --- |
+| ![Profil mit Aktionen, Notiz und offenen Vorfällen](phone-player.jpg) | ![Kontodaten und kopierbare Kennungen eines Offline-Spielers](phone-account.jpg) |
+
+1. Unter **Live** über die Ansichtssteuerung **Protokoll** öffnen. **Chat** auswählen und über das Filtersymbol die **Erweiterten Filter** öffnen. Zwei Ereignistypen markieren, **Fertig** wählen und den Entwurf abbrechen. Die bisherige Auswahl bleibt erhalten.
+2. Unter **Anzeige anpassen** die Vorschau für Schriftgröße und Abstand testen. Die Änderungen werden erst beim Speichern übernommen.
+3. Eine Spielerakte öffnen und auf den Bereich mit dem Avatar tippen. Lange Steam- und EOS-Kennungen müssen bei 320 Pixeln Breite vollständig kopierbar bleiben. In **Identität** zwischen **Soldat** und **Konto** wechseln. Berechtigungen für Notizen und Aktionen gelten auch auf dem Smartphone.
 
 ## Moderation
 
