@@ -52,6 +52,7 @@ export default function Root() {
   const { pathname } = useLocation();
   const mobileAurora = isWardogs && compact;
   const mainRef = React.useRef(null);
+  const [bannerActions, setBannerActions] = React.useState(null);
   // Routes share a scrolling <main>. Keep the position for filters and dialogs,
   // but start each new phone page at its own banner.
   React.useLayoutEffect(() => {
@@ -172,7 +173,7 @@ export default function Root() {
                   !mobileLive &&
                   !/^\/views\/live-map\/?$/.test(pathname) && (
                     <Box sx={{ width: "100%" }}>
-                      <MobileMatchHeader />
+                      <MobileMatchHeader actionsRef={setBannerActions} />
                     </Box>
                   )}
                 {!compact && (isWardogs ? <WardogsToolbar /> : <Header />)}
@@ -203,7 +204,7 @@ export default function Root() {
                     {isWardogs ? (
                       <React.Suspense fallback={null}>
                         <WardogsPageFrame active={!mobileLive}>
-                          <Outlet />
+                          <Outlet context={{ bannerActions }} />
                         </WardogsPageFrame>
                       </React.Suspense>
                     ) : (

@@ -127,3 +127,41 @@ for (const language of ["en", "fr"]) {
     await expect(main.getByRole("tablist")).toBeVisible();
   });
 }
+
+test("long player names get a full title row beside the map, with both actions still reachable", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 710 });
+  const main = await openDemoPage(page, path, {
+    query: { ...query, demo_long_record_name: 1 },
+  });
+  const heading = main.getByRole("heading", {
+    level: 1,
+    name: "FrontlineSpielleiter",
+  });
+  await expect(heading).toBeVisible();
+  const menu = button(main, /^Bereiche der Spielerakte/);
+  const actions = button(main, "Spieleraktionen");
+  for (const width of [320, 390]) {
+    await page.setViewportSize({ width, height: 760 });
+    await page.evaluate(() => document.fonts.ready.then(() => true));
+    await expect
+      .poll(() =>
+        heading.evaluate(
+          (h) =>
+            h.getBoundingClientRect().height /
+            parseFloat(getComputedStyle(h).lineHeight)
+        )
+      )
+      .toBeLessThan(1.1);
+    const bounds = await heading.boundingBox();
+    for (const trigger of [menu, actions]) {
+      const rect = await trigger.boundingBox();
+      expect(rect.height).toBeGreaterThanOrEqual(44);
+      expect(rect.y + rect.height).toBeLessThanOrEqual(bounds.y);
+    }
+    await expectNoHorizontalPageOverflow(page);
+  }
+  await actions.tap();
+  await expect(page.getByRole("dialog")).toBeVisible();
+});

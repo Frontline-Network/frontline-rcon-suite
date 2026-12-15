@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import MobileHeading from "@/components/shared/MobileHeading";
 import { PhoneRow, PhoneMetrics } from "@/components/shared/PhoneControls";
 import { FormatListBulleted } from "@mui/icons-material";
@@ -19,6 +20,7 @@ import {
 } from "@mui/material";
 import {
   useLoaderData,
+  useOutletContext,
   useSubmit,
   Outlet,
   useLocation,
@@ -73,6 +75,7 @@ export default function PlayerProfilePage() {
   const location = useLocation();
   const navigate = useNavigate();
   const phone = useAuroraPhone();
+  const bannerActions = useOutletContext()?.bannerActions;
   const compact = useMediaQuery((theme) => theme.breakpoints.down("md"));
 
   const onlinePlayers = useGlobalStore((state) => state.onlinePlayers) ?? [];
@@ -159,6 +162,31 @@ export default function PlayerProfilePage() {
         isBanned,
       }
     : null;
+  // Keep the entire title line for names, even on a narrow phone. Portals
+  // preserve the route and action dialog providers in the map banner.
+  const controls = phone && (
+    <Stack
+      direction="row"
+      sx={{
+        borderRadius: "14px",
+        bgcolor: "rgba(10,11,14,.62)",
+        "& .MuiIconButton-root": { color: "inherit" },
+      }}
+    >
+      <MobileSectionPicker
+        compact
+        label={t("records.playerDetails.sections")}
+        value={active}
+        options={links}
+        onSelect={(index) => handleTabChange(null, index)}
+      />
+      <ProfileActions
+        player={profile}
+        actions={actionList}
+        sx={{ width: 44, height: 44 }}
+      />
+    </Stack>
+  );
   return (
     <ProfileContainer
       className="wardogs-player-profile"
@@ -166,24 +194,10 @@ export default function PlayerProfilePage() {
     >
       {phone ? (
         <Stack gap={1.5} sx={{ mb: modern && !active ? 0 : 1.5 }}>
+          {bannerActions && createPortal(controls, bannerActions)}
           <MobileHeading
             title={active ? links[active].label : name}
-            trailing={
-              <Stack direction="row">
-                <MobileSectionPicker
-                  compact
-                  label={t("records.playerDetails.sections")}
-                  value={active}
-                  options={links}
-                  onSelect={(index) => handleTabChange(null, index)}
-                />
-                <ProfileActions
-                  player={profile}
-                  actions={actionList}
-                  sx={{ width: 44, height: 44 }}
-                />
-              </Stack>
-            }
+            trailing={bannerActions ? undefined : controls}
           />
           {!active && !modern && (
             <>

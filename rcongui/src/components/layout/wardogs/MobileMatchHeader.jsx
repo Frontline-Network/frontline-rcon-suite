@@ -51,7 +51,7 @@ function parent(path) {
     return [null, "navigation.workspaces.system"];
 }
 
-export default function MobileMatchHeader({ viewedMap, ...props }) {
+export default function MobileMatchHeader({ viewedMap, actionsRef, ...props }) {
   const { pathname } = useLocation();
   const [to, key] = parent(pathname.replace(/\/$/, "")) ?? [];
   const { t } = useTranslation();
@@ -76,32 +76,43 @@ export default function MobileMatchHeader({ viewedMap, ...props }) {
       archive={archiveId ? archive?.map ?? null : viewedMap}
     >
       {key ? (
-        <ButtonBase
-          data-banner=""
-          aria-label={t(to ? "common.back" : "navigation.openMenu")}
-          {...(to ? { component: Link, to } : { onClick: () => open(true) })}
-          sx={{
-            maxWidth: "100%",
-            minHeight: 48,
-            gap: 1.5,
-            fontSize: 18,
-            fontWeight: 600,
-            textShadow: "inherit",
-            textAlign: "left",
-          }}
+        <Stack
+          direction="row"
+          alignItems="center"
+          justifyContent="space-between"
+          gap={1}
         >
-          <ArrowBackIosNew fontSize="small" />
-          <Box
-            component="span"
+          <ButtonBase
+            data-banner=""
+            aria-label={t(to ? "common.back" : "navigation.openMenu")}
+            {...(to ? { component: Link, to } : { onClick: () => open(true) })}
             sx={{
-              overflow: "hidden",
-              whiteSpace: "nowrap",
-              textOverflow: "ellipsis",
+              minWidth: 0,
+              maxWidth: "100%",
+              minHeight: 48,
+              gap: 1.5,
+              fontSize: 18,
+              fontWeight: 600,
+              textShadow: "inherit",
+              textAlign: "left",
             }}
           >
-            {name || t(key)}
-          </Box>
-        </ButtonBase>
+            <ArrowBackIosNew fontSize="small" />
+            <Box
+              component="span"
+              sx={{
+                overflow: "hidden",
+                whiteSpace: "nowrap",
+                textOverflow: "ellipsis",
+              }}
+            >
+              {name || t(key)}
+            </Box>
+          </ButtonBase>
+          {key === "mobileLive.records" && (
+            <Box sx={{ flexShrink: 0 }} ref={actionsRef} />
+          )}
+        </Stack>
       ) : (
         <Stack direction="row" gap={1.5} alignItems="start">
           <ThemedBrandMark
