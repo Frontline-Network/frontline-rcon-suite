@@ -17,6 +17,9 @@ import { discordReportsFr } from "./fr-discord-reports.js";
 
 const fr = {
   mobileLive: {
+    unsorted: "Sans tri",
+    ascending: "Croissant",
+    descending: "Décroissant",
     emptyRoster: "Aucun joueur en ligne",
     autoRoster: "La liste se met à jour automatiquement dès qu’un joueur rejoint le serveur.",
     checkFilters: "Modifiez la recherche ou les filtres pour afficher plus de joueurs.",

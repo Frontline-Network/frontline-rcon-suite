@@ -6,6 +6,9 @@ import { operatorMessagesEn } from "./operator-messages.js";
 
 const en = {
   mobileLive: {
+    unsorted: "Unsorted",
+    ascending: "Ascending",
+    descending: "Descending",
     emptyRoster: "No players online",
     autoRoster: "The list updates automatically when someone joins.",
     checkFilters: "Change your search or filters to see more players.",

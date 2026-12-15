@@ -1,3 +1,4 @@
+import PhoneTableSort from "@/components/table/PhoneTableSort";
 import PlayerInitials from "@/components/shared/PlayerInitials";
 import useAuroraPhone from "@/hooks/useAuroraPhone";
 import { memo, useMemo, useState } from "react";
@@ -335,19 +336,48 @@ const VipTable = memo(function VipTable({
       sx={{ minWidth: 0, border: "1px solid", borderColor: "divider" }}
     >
       <Stack
-        direction={{ xs: "column", sm: "row" }}
-        alignItems={{ xs: "stretch", sm: "center" }}
+        direction={phone ? "row" : { xs: "column", sm: "row" }}
+        alignItems={phone ? "center" : { xs: "stretch", sm: "center" }}
         justifyContent="space-between"
         gap={1}
-        sx={{ px: 1.25, py: 0.75, minHeight: 46, bgcolor: "background.paper" }}
+        sx={
+          phone
+            ? { px: 0.5, py: 0.5, flexWrap: "wrap" }
+            : { px: 1.25, py: 0.75, minHeight: 46, bgcolor: "background.paper" }
+        }
       >
-        <Typography variant="body2" color="text.secondary">
+        {phone && (
+          <Checkbox
+            checked={table.getIsAllPageRowsSelected()}
+            indeterminate={table.getIsSomePageRowsSelected()}
+            disabled={isFetching || !visibleRows.length}
+            onChange={table.getToggleAllPageRowsSelectedHandler()}
+            inputProps={{ "aria-label": t("records.vips.selectVisible") }}
+            sx={{ minWidth: 44, minHeight: 44 }}
+          />
+        )}
+        <Typography
+          variant="body2"
+          color="text.secondary"
+          sx={phone ? { flex: 1 } : undefined}
+        >
           {t("records.vips.resultCount", {
             shown: data?.length || 0,
             total: totalCount,
           })}
         </Typography>
-        {!phone && <TablePagination table={table} />}
+        {phone ? (
+          <Box
+            sx={{
+              minWidth: 0,
+              ...(table.getState().sorting.length && { width: "100%" }),
+            }}
+          >
+            <PhoneTableSort table={table} compact />
+          </Box>
+        ) : (
+          <TablePagination table={table} />
+        )}
       </Stack>
       <Divider />
 

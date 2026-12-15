@@ -5,6 +5,7 @@ import {
   Alert,
   Box,
   Button,
+  Checkbox,
   Divider,
   Drawer,
   FormControl,
@@ -478,6 +479,16 @@ export default function LiveSessionsPage() {
       </Box>
       {phone ? (
         <Stack direction="row" gap={1} alignItems="stretch">
+          {listMode && (
+            <Checkbox
+              checked={table.getIsAllPageRowsSelected()}
+              indeterminate={table.getIsSomePageRowsSelected()}
+              disabled={isLoading || !table.getRowModel().rows.length}
+              onChange={table.getToggleAllPageRowsSelectedHandler()}
+              inputProps={{ "aria-label": t("common.selectAll") }}
+              sx={{ width: 44, minHeight: 44 }}
+            />
+          )}
           <MobileSectionPicker
             sx={{ flex: 1, minWidth: 0 }}
             label={t("mobileLive.filters")}

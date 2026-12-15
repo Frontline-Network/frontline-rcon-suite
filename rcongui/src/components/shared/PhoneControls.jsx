@@ -11,6 +11,13 @@ export function PhoneSegments({ label, options, value, onChange }) {
       aria-label={label}
       sx={[
         phoneSegments,
+        options.length === 4 &&
+          options.some(({ label }) => label.length > 7) && {
+            "@media (max-width: 364px)": {
+              display: "grid",
+              gridTemplateColumns: "repeat(2, minmax(0,1fr))",
+            },
+          },
         options.length > 3 && {
           "& > button": {
             flexBasis: "auto",

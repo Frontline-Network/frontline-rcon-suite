@@ -264,9 +264,8 @@ export const HeaderButton = styled((props) => (
   textTransform: "none",
 }));
 
-export const SortableHeader =
-  (text, title) =>
-  ({ column }) => {
+export const SortableHeader = (text, title) => {
+  const Header = ({ column }) => {
     const isIconColumn = column.columnDef?.meta?.variant === "icon";
     const alignment = column.columnDef?.meta?.align;
     const sortDirection = column.getIsSorted();
@@ -310,3 +309,9 @@ export const SortableHeader =
       </HeaderButton>
     );
   };
+
+  // A phone list has no column headings. Use the same translated name for
+  // its sort picker, including columns represented by an icon on desktop.
+  Header.sortLabel = title || text;
+  return Header;
+};

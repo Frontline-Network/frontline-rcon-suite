@@ -13,6 +13,126 @@ test.describe("RCON on touch screens", () => {
     viewport: { width: 320, height: 670 },
   });
 
+  for (const [path, nameColumn] of [
+    ["/views/live", "Name"],
+    ["/records/vips", "Spieler"],
+    ["/stats/games/fln-demo-1", "Name"],
+  ]) {
+    test(
+      "sort a player list and reverse the actual rows " + path,
+      async ({ page }) => {
+        const main = await openDemoPage(page, path);
+        const game = path.startsWith("/stats/");
+        const panel = game
+          ? main.getByRole("region", { name: "Spieleranalyse" })
+          : main;
+        if (game) await button(panel, "Filter").tap();
+        if (path === "/views/live")
+          await button(main, "Filter und Live-Ansicht").tap();
+        const picker = button(panel, /^Sortierung ·/);
+        await picker.tap();
+        const sheet = page.getByRole("dialog", { name: "Sortierung" });
+        await button(sheet, nameColumn).tap();
+        const players = panel
+          .getByText(/^FLN_\w+$/, { exact: true })
+          .filter({ visible: true });
+        const names = async () =>
+          (await players.allTextContents()).map((name) => name.trim());
+        await expect(players.first()).toBeVisible();
+        const list = await names();
+        expect(list.length).toBeGreaterThan(1);
+        expect(list).toEqual([...list].sort());
+        await button(panel, /^Sortierreihenfolge umkehren · Aufsteigend/).tap();
+        await expect.poll(names).toEqual([...list].reverse());
+        await expectNoHorizontalPageOverflow(page);
+        await picker.tap();
+        await button(sheet, "Ohne Sortierung").tap();
+        await expect(button(panel, /^Sortierreihenfolge umkehren/)).toHaveCount(
+          0
+        );
+      }
+    );
+  }
+
+  test("select players from the round archive and clear the selection", async ({
+    page,
+  }) => {
+    const main = await openDemoPage(page, "/stats/games/fln-demo-1");
+    const panel = main.getByRole("region", { name: "Spieleranalyse" });
+    await button(panel, "Auswählen").tap();
+    const row = panel.getByRole("checkbox", { name: "FLN_Raven auswählen" });
+    await row.tap();
+    await expect(button(panel, "Spieleraktionen · 1 ausgewählt")).toBeVisible();
+    await panel.getByRole("checkbox", { name: "Alle Spieler auswählen" }).tap();
+    await expect(button(panel, "Spieleraktionen · 6 ausgewählt")).toBeVisible();
+    await expectNoHorizontalPageOverflow(page);
+    await button(panel, "Fertig").tap();
+    await expect(row).toBeHidden();
+    await expect(button(panel, /ausgewählt/)).toHaveCount(0);
+    await button(panel, "Tabelle").tap();
+    await expect(panel.getByRole("table").first()).toBeVisible();
+    await expectNoHorizontalPageOverflow(page);
+    await button(panel, "Listenansicht").tap();
+    await button(panel, "Auswählen").tap();
+    await expect(row).not.toBeChecked();
+  });
+
+  for (const [path, label] of [
+    ["/records/vips", "Sichtbare VIP-Einträge auswählen"],
+    ["/stats/live-sessions", "Alle auswählen"],
+  ]) {
+    test("toggle all rows on the current page " + path, async ({ page }) => {
+      const main = await openDemoPage(page, path);
+      const all = main.getByRole("checkbox", { name: label, exact: true });
+      const player = main.getByRole("checkbox", { name: /FLN_Raven/ });
+      await all.tap();
+      await expect(player).toBeChecked();
+      await expectNoHorizontalPageOverflow(page);
+      await all.tap();
+      await expect(player).not.toBeChecked();
+    });
+  }
+
+  test("turning off a live shortcut preserves the name search", async ({
+    page,
+  }) => {
+    const main = await openDemoPage(page, "/views/live");
+    await button(main, "Filter und Live-Ansicht").tap();
+    const search = main.getByPlaceholder("Spieler suchen", { exact: true });
+    await search.fill("Raven");
+    await expect(button(main, "Details zu FLN_Wolf öffnen")).toBeHidden();
+    const lobby = button(main, /^Lobby \d+/);
+    await lobby.tap();
+    await expect(lobby).toHaveAttribute("aria-pressed", "true");
+    await lobby.tap();
+    await expect(search).toHaveValue("Raven");
+    await expect(button(main, "Details zu FLN_Raven öffnen")).toBeVisible();
+    await expect(button(main, "Details zu FLN_Wolf öffnen")).toBeHidden();
+  });
+
+  test("phone pagination switches page size and navigates to the final partial page", async ({
+    page,
+  }) => {
+    const main = await openDemoPage(
+      page,
+      "/records/players/76561198000000001/logs",
+      {
+        query: { demo_profile_parity: 1, demo_player_evidence: 1 },
+      }
+    );
+    const logs = main.getByRole("article");
+    await expect(logs).toHaveCount(65);
+    await button(main, /^Einträge pro Seite ·/).tap();
+    await button(page.getByRole("dialog"), "50 anzeigen").tap();
+    await expect(logs).toHaveCount(50);
+    await button(main, "Nächste Seite").tap();
+    await expect(logs).toHaveCount(15);
+    await expect(button(main, "Nächste Seite")).toBeDisabled();
+    await expectNoHorizontalPageOverflow(page);
+    await button(main, "Erste Seite").tap();
+    await expect(logs).toHaveCount(50);
+  });
+
   test("incident history filters include completed and dismissed cases", async ({
     page,
   }) => {

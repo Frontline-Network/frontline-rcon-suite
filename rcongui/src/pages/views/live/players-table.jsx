@@ -1,3 +1,4 @@
+import PhoneTableSort from "@/components/table/PhoneTableSort";
 import Table from "@/components/table/Table";
 import {
   Box,
@@ -131,6 +132,8 @@ const PlayersTable = ({
 
     table.getColumn("team")?.setFilterValue(undefined);
     table.getColumn("team_kills")?.setFilterValue(undefined);
+    // Turning off a phone shortcut keeps the current player search intact.
+    if (mobileLive && nextValue === quickFilter) return;
     if (["axis", "allies", "unassigned"].includes(nextValue)) {
       table.getColumn("team")?.setFilterValue(nextValue);
     }
@@ -196,16 +199,23 @@ const PlayersTable = ({
           justifyContent="space-between"
           gap={1}
           sx={{
-            px: 1.25,
+            px: mobileLive ? 0.5 : 1.25,
             py: { xs: 0.75, md: 1 },
+            ...(mobileLive && { mb: 1.5 }),
             borderBottom: "1px solid",
             borderColor: "divider",
           }}
         >
           <Stack direction="row" alignItems="center" spacing={0.75}>
-            <Typography variant="h6">{t("views.live.players")}</Typography>
-            <Typography variant="caption" sx={{ color: "text.secondary" }}>
-              · {counts.all} {t("views.live.online")}
+            {!mobileLive && (
+              <Typography variant="h6">{t("views.live.players")}</Typography>
+            )}
+            <Typography
+              variant="caption"
+              sx={{ color: "text.secondary", whiteSpace: "nowrap" }}
+            >
+              {!mobileLive && "· "}
+              {counts.all} {t("views.live.online")}
             </Typography>
             <Box
               sx={{
@@ -230,6 +240,7 @@ const PlayersTable = ({
 
       {mobileLive ? (
         <Stack gap={1.75} sx={{ mb: 1.5 }}>
+          {toolsOpen && <PhoneTableSort table={table} />}
           <DebouncedSearchInput
             placeholder={t("mobileLive.search")}
             initialValue={
@@ -410,7 +421,14 @@ const PlayersTable = ({
       {(!mobileLive || toolsOpen || advancedFiltersOpen) && (
         <TableToolbar
           sx={{
-            ...(mobileLive && { flexWrap: "wrap" }),
+            ...(mobileLive && {
+              display: "grid",
+              gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+              gap: 0.75,
+              mb: 1,
+              "& > button": { minHeight: 44, px: 0.5 },
+              "& > button:first-of-type": { gridColumn: "1 / -1" },
+            }),
             borderLeft: 0,
             borderRight: 0,
             minHeight: { xs: 44, md: 48 },
@@ -421,6 +439,7 @@ const PlayersTable = ({
           <Button
             size="small"
             startIcon={<TuneOutlinedIcon />}
+            variant={mobileLive ? "outlined" : "text"}
             onClick={() => setAdvancedFiltersOpen((open) => !open)}
             aria-expanded={advancedFiltersOpen}
           >
@@ -428,14 +447,22 @@ const PlayersTable = ({
               mobileLive ? "mobileLive.select" : "views.live.selectionFilters"
             )}
           </Button>
-          <Box sx={{ flexGrow: 1 }} />
+          {!mobileLive && <Box sx={{ flexGrow: 1 }} />}
           {mobileLive && (
-            <Button onClick={() => handleQuickFilter(null, "risk")}>
+            <Button
+              aria-pressed={quickFilter === "risk"}
+              variant={quickFilter === "risk" ? "contained" : "outlined"}
+              onClick={() => handleQuickFilter(null, "risk")}
+            >
               {t("views.live.suspicious")} {counts.risk}
             </Button>
           )}
           {mobileLive && (
-            <Button onClick={() => handleQuickFilter(null, "unassigned")}>
+            <Button
+              aria-pressed={quickFilter === "unassigned"}
+              variant={quickFilter === "unassigned" ? "contained" : "outlined"}
+              onClick={() => handleQuickFilter(null, "unassigned")}
+            >
               {t("views.live.lobby")} {counts.lobby}
             </Button>
           )}
