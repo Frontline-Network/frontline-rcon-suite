@@ -62,7 +62,7 @@ RESOURCES = {
     "audit_logs": ("Admin-Aktionsprotokoll", "die protokollierten Verwaltungsaktionen und ihre Ergebnisse", "logs"),
     "audit_logs_autocomplete": ("Aktionsprotokoll: Suchvorschläge", "die Suchvorschläge zum Filtern des Admin-Aktionsprotokolls", "logs"),
     "available_services": ("Dienste", "den Zustand der Hintergrunddienste wie Automod", "system"),
-    "connection_info": ("RCON-Verbindung", "die Verbindungsinformationen von CRCON zum Spielserver", "system"),
+    "connection_info": ("RCON-Verbindung", "die Verbindungsinformationen von RCON zum Spielserver", "system"),
     "date_scoreboard": ("Statistik nach Datum", "die nach Datum aufgeschlüsselten Spielstatistiken", "logs"),
     "detailed_player_info": ("Spielerdetails", "Spieler-ID, Rolle, Ausrüstung, Trupp und weitere Live-Spielerdetails", "players"),
     "game_logs": ("Spielprotokolle", "die ursprünglichen Protokollzeilen des Spielservers", "logs"),
@@ -74,9 +74,9 @@ RESOURCES = {
     "map_rotation": ("Kartenrotation", "die eingestellte Reihenfolge der Karten", "maps"),
     "map_whitelist": ("Votemap-Kartenauswahl", "die für Kartenabstimmungen freigegebenen Karten", "maps"),
     "next_map": ("Nächste Karte", "die als Nächstes vorgesehene Karte", "maps"),
-    "online_admins": ("Angemeldete CRCON-Admins", "die aktuell in CRCON angemeldeten Admins", "accounts"),
+    "online_admins": ("Angemeldete RCON-Admins", "die aktuell in RCON angemeldeten Admins", "accounts"),
     "online_console_admins": ("Anwesende Konsolen-Admins", "die Spielernamen verbundener Spielserver-Admins", "accounts"),
-    "other_crcon_servers": ("Weitere Server", "die anderen Server derselben CRCON-Installation", "system"),
+    "other_crcon_servers": ("Weitere Server", "die anderen Server derselben RCON-Installation", "system"),
     "perma_bans": ("Dauerhafte Banns", "die dauerhaft gesperrten Spieler", "players"),
     "player_bans": ("Sperren eines Spielers", "die temporären und dauerhaften Banns eines bestimmten Spielers", "players"),
     "player_comments": ("Spielerkommentare", "die internen Kommentare in Spielerakten", "players"),
@@ -109,7 +109,7 @@ RESOURCES = {
     "log_line_discord_webhook_config": ("Discord: Protokollereignisse", "die Discord-Ziele und Regeln für Protokollmeldungen", "integrations"),
     "name_kick_config": ("Automatische Namensprüfung", "die Namensfilter, Ausnahmen und Kick-Regeln", "automation"),
     "rcon_connection_settings_config": ("Spielserver-Verbindung", "die RCON-Verbindungs- und Pool-Einstellungen", "system"),
-    "rcon_server_settings_config": ("CRCON-Grundeinstellungen", "die Identität, Links, Aktualisierungsraten und Grundeinstellungen dieser CRCON-Instanz", "system"),
+    "rcon_server_settings_config": ("RCON-Grundeinstellungen", "die Identität, Links, Aktualisierungsraten und Grundeinstellungen dieser RCON-Instanz", "system"),
     "scorebot_config": ("Discord: Scoreboard", "die Veröffentlichung von Spielständen in Discord", "integrations"),
     "standard_broadcast_messages": ("Broadcast-Vorlagen", "die gemeinsam gespeicherten Broadcast-Texte", "messages"),
     "standard_punishment_messages": ("Maßnahmen: Textvorlagen", "die gemeinsamen Begründungen für Moderationsmaßnahmen", "messages"),
@@ -145,7 +145,7 @@ ACTIONS = {
     "export_player_evidence": ("Spielerfälle exportieren", "Exportiert Fallinformationen und Belegverweise. Originaldateien bleiben über den geschützten Originalabruf erreichbar.", "players"),
     "delete_player_evidence": ("Originalbelege entfernen", "Macht Originalbelege unzugänglich und veranlasst ihre Entfernung aus dem Speicher. Begründung und Chronik bleiben erhalten.", "players"),
     "edit_player_soldier": ("Soldatenprofil bearbeiten", "Ändert die Soldatendetails eines Spielers.", "players"),
-    "edit_player_account": ("Spielkonto bearbeiten", "Ändert die in CRCON gespeicherten Spielkontodetails.", "players"),
+    "edit_player_account": ("Spielkonto bearbeiten", "Ändert die in RCON gespeicherten Spielkontodetails.", "players"),
     "disband_squad": ("Trupp auflösen", "Löst einen bestehenden Trupp auf dem Spielserver auf.", "players"),
     "remove_player_from_squad": ("Spieler aus Trupp entfernen", "Entfernt einen Spieler aus seinem aktuellen Trupp.", "players"),
     "set_warmup_timer": ("Aufwärmzeit festlegen", "Setzt eine benutzerdefinierte Dauer für die Aufwärmphase.", "maps"),
@@ -176,8 +176,8 @@ ACTIONS = {
     "ban_profanities": ("Wörter sperren", "Fügt Wörter zum spielinternen Chat-Wortfilter hinzu.", "players"),
     "unban_profanities": ("Wörter freigeben", "Entfernt Wörter aus dem spielinternen Chat-Wortfilter.", "players"),
     "change_current_map": ("Laufende Karte wechseln", "Wechselt die aktuelle Karte des Spielservers und greift damit in die laufende Partie ein.", "maps"),
-    "clear_crcon_cache": ("CRCON-Cache leeren", "Leert den Redis-Zwischenspeicher von CRCON.", "system"),
-    "flag_player": ("Spieler markieren", "Fügt einem Spieler eine Markierung in CRCON hinzu.", "players"),
+    "clear_crcon_cache": ("RCON-Cache leeren", "Leert den Redis-Zwischenspeicher von RCON.", "system"),
+    "flag_player": ("Spieler markieren", "Fügt einem Spieler eine Markierung in RCON hinzu.", "players"),
     "unflag_player": ("Spielermarkierung entfernen", "Entfernt eine Markierung aus der Spielerakte.", "players"),
     "kick_players": ("Spieler kicken", "Entfernt einen Spieler sofort vom Server. Der Spieler erhält dadurch allein keinen Bann und kann erneut beitreten.", "players"),
     "message_players": ("Spielern Nachrichten senden", "Sendet eine Nachricht an Spieler im Spiel.", "messages"),
@@ -192,8 +192,8 @@ ACTIONS = {
     "send_votemap_reminder": ("An Kartenabstimmung erinnern", "Sendet allen Spielern eine Erinnerung an die Kartenabstimmung.", "messages"),
     "switch_players_immediately": ("Spieler sofort verschieben", "Verschiebt einen Spieler sofort in das andere Team.", "players"),
     "switch_players_on_death": ("Spieler beim Tod verschieben", "Plant einen Teamwechsel beim nächsten Tod des Spielers.", "players"),
-    "toggle_services": ("Dienste starten oder stoppen", "Aktiviert oder deaktiviert CRCON-Hintergrunddienste, beispielsweise Automod.", "system"),
-    "restart_webserver": ("CRCON-Webserver neu starten", "Startet den Webserver neu. Dies ist kein Neustart des gesamten Docker-Stacks oder Spielservers.", "system"),
+    "toggle_services": ("Dienste starten oder stoppen", "Aktiviert oder deaktiviert RCON-Hintergrunddienste, beispielsweise Automod.", "system"),
+    "restart_webserver": ("RCON-Webserver neu starten", "Startet den Webserver neu. Dies ist kein Neustart des gesamten Docker-Stacks oder Spielservers.", "system"),
     "add_blacklist_records": ("Spieler auf Blacklist setzen", "Trägt einen Spieler in eine Sperrliste ein.", "players"),
     "change_blacklist_records": ("Blacklist-Eintrag bearbeiten", "Bearbeitet einen Sperrlisteneintrag oder hebt die Sperrlistenzuordnung eines Spielers auf.", "players"),
     "delete_blacklist_records": ("Blacklist-Eintrag löschen", "Löscht einen Eintrag aus einer Sperrliste.", "players"),
@@ -258,11 +258,11 @@ def permission_help(permission, german=True, language=None):
             description += " Änderungen an Gruppenrechten wirken auf alle Mitglieder dieser Gruppe."
     else:
         title = permission.name
-        description = "Zusätzliches Recht ohne geprüfte CRCON-Beschreibung. Die technische Kennung und der Originalname bleiben zur Zuordnung sichtbar."
+        description = "Zusätzliches Recht ohne geprüfte RCON-Beschreibung. Die technische Kennung und der Originalname bleiben zur Zuordnung sichtbar."
         known = False
     if not german:
         title = permission.name.removeprefix("Can ")
-        description = permission.name + "." if known else "Additional permission without a reviewed CRCON description. Check its original name and technical identifier."
+        description = permission.name + "." if known else "Additional permission without a reviewed RCON description. Check its original name and technical identifier."
         if kind == "read": description += " This permission alone does not allow changes."
         if code == "change_user": description += " Includes assigning roles and direct permissions to these accounts."
         if code == "change_group": description += " Group permissions affect all members."
@@ -330,7 +330,7 @@ def permission_help(permission, german=True, language=None):
         if code in console_copy_fr:
             title, description = console_copy_fr[code]
         elif not known:
-            description = "Autorisation supplémentaire sans description CRCON vérifiée. Consultez le nom original et l'identifiant technique."
+            description = "Autorisation supplémentaire sans description RCON vérifiée. Consultez le nom original et l'identifiant technique."
         if internal:
             description += " Autorisation système interne ; inutile pour l'assistance ou la modération des joueurs. Vérifiez les attributions existantes avant toute modification."
             if permission.content_type.model == "contenttype":
@@ -349,6 +349,7 @@ def permission_help(permission, german=True, language=None):
                 "can_delete_player_evidence": "Make original evidence inaccessible and request its removal from storage. The reason and audit timeline are retained.",
             }
             description = descriptions.get(code, description) + " Also requires profile access, evidence-view permission and operator activation of the feature."
-    return {"id": str(permission.pk), "code": f"{permission.content_type.app_label}.{code}", "title": title,
-            "description": description, "category": CATEGORIES_FR[category] if language == "fr" else CATEGORIES[category][0 if german else 1], "kind": kind,
+    # Historical Django permission names are persisted. Only adjust the labels.
+    return {"id": str(permission.pk), "code": f"{permission.content_type.app_label}.{code}", "title": title.replace("CRCON", "RCON"),
+            "description": description.replace("CRCON", "RCON"), "category": CATEGORIES_FR[category] if language == "fr" else CATEGORIES[category][0 if german else 1], "kind": kind,
             "sensitive": sensitive, "documented": known, "internal": internal, "aliases": aliases}

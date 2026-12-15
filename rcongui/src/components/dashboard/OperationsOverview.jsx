@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import PhoneOperations from "./PhoneOperations";
 import { Link } from "react-router-dom";
 import { alpha } from "@mui/material/styles";
 import { useTranslation } from "react-i18next";
@@ -297,7 +298,7 @@ function TeamStrength({ team, count, rating, noLeaderCount, t }) {
   );
 }
 
-function EventRow({ event, language, t }) {
+function EventRow({ event, language, t, phone = false }) {
   const meta = EVENT_META[event.group] ??
     EVENT_META[event.action] ?? {
       label: "dashboard.operations.events.labels.activity",
@@ -317,6 +318,20 @@ function EventRow({ event, language, t }) {
         player: event.user_1.name,
       })
     : t("dashboard.operations.events.noContext");
+
+  if (phone) {
+    return (
+      <Box sx={{ py: 1.25, borderBottom: 1, borderColor: "divider" }}>
+        <Stack direction="row" gap={1} alignItems="center">
+          <Icon sx={{ color: meta.tone, fontSize: 18 }} aria-hidden />
+          <Typography sx={{ flex: 1, fontWeight: 600, fontSize: 15 }}>{t(meta.label)}</Typography>
+          <Typography variant="body2" color="text.secondary">{time}</Typography>
+        </Stack>
+        <Typography variant="body2" sx={{ mt: 0.5 }}>{event.message || fallbackMessage}</Typography>
+        <Typography variant="caption" color={meta.tone}>{t(meta.state)}</Typography>
+      </Box>
+    );
+  }
 
   return (
     <Box
@@ -374,7 +389,7 @@ function EventRow({ event, language, t }) {
   );
 }
 
-export default function OperationsOverview({ logs, logsLoading }) {
+export default function OperationsOverview({ logs, logsLoading, phone = false }) {
   const { t, i18n } = useTranslation();
   const { permissions } = useAuth();
   const language = ["de", "en", "fr"].includes(i18n.resolvedLanguage?.split("-")[0])
@@ -688,6 +703,28 @@ export default function OperationsOverview({ logs, logsLoading }) {
           Math.max(0, (Number(currentPlayers) / Number(maxPlayers)) * 100)
         )
       : null;
+
+  if (phone) {
+    return (
+      <PhoneOperations
+        status={[serverName, statusLabel, statusHelper].join(" · ")}
+        summary={situationSummary}
+        count={attentionCount}
+        tone={situationTone}
+        tasks={tasks}
+        loading={teamsLoading || logsLoading || tacticalDetections.isLoading}
+        balance={balance}
+        noLeaderCounts={noLeaderCounts}
+        verdict={verdict}
+      >
+        {logsLoading ? <LinearProgress /> : allEvents.length ? (
+          allEvents.map((event, index) => (
+            <EventRow key={index} event={event} language={language} t={t} phone />
+          ))
+        ) : <EmptyState>{t("dashboard.operations.events.empty")}</EmptyState>}
+      </PhoneOperations>
+    );
+  }
 
   return (
     <Stack spacing={2.5} data-testid="operations-overview">

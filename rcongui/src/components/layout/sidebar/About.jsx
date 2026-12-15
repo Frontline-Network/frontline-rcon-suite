@@ -136,7 +136,7 @@ export default function AboutDialog() {
             tabIndex={-1}
           >
             <Typography variant="h5">
-              Hell Let Loose (HLL) Community RCON (CRCON)
+              Frontline RCON
             </Typography>
             <Typography>{t("about.description")}</Typography>
             <Divider sx={{ my: 2 }} />

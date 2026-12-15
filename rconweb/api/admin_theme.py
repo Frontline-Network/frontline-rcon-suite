@@ -42,7 +42,7 @@ def admin_appearance(request):
         "crcon_admin_text": {
             "title": "Administration",
             "subtitle": copy("Konten, Berechtigungen und Zugänge zentral verwalten.", "Manage accounts, permissions and access in one place.", "Gérez les comptes, les autorisations et les accès au même endroit."),
-            "back": copy("Zum CRCON", "Back to CRCON", "Retour à CRCON"),
+            "back": copy("Zum RCON", "Back to RCON", "Retour à RCON"),
             "accounts": copy("Benutzer & Berechtigungen", "Users & permissions", "Utilisateurs et autorisations"),
             "connections": copy("Schnittstellen & Geräte", "Integrations & devices", "Intégrations et appareils"),
             "open": copy("Verwalten", "Manage", "Gérer"),

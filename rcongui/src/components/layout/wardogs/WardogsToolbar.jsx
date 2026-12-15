@@ -145,10 +145,10 @@ export default function WardogsToolbar({ inline = false }) {
           gap={1}
           sx={{ gridArea: "tools" }}
         >
-          <LanguageSelector />
+          <LanguageSelector touchSafe={inline} />
           <OptionsMenu
             renderTrigger={(props) => (
-              <ButtonBase {...props} sx={{ gap: 1, p: 0.75 }}>
+              <ButtonBase {...props} sx={{ gap: 1, p: 0.75, minHeight: inline ? 44 : undefined }}>
                 <Avatar
                   sx={{
                     width: 30,

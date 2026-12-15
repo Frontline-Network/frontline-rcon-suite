@@ -342,7 +342,7 @@ const rawNavMenus = [
         icon: <CableIcon />,
       },
       {
-        name: "CRCON Settings",
+        name: "RCON Settings",
         to: "/settings/others/crcon",
         icon: <DnsIcon />,
       },

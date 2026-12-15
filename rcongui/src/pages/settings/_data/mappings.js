@@ -91,7 +91,7 @@ export const others = [
   {
     path: "/settings/others/crcon",
     command: "rcon_server_settings_config",
-    name: "General CRCON Settings",
+    name: "General RCON Settings",
     nameKey: "navigation.links.crcon",
   },
   {

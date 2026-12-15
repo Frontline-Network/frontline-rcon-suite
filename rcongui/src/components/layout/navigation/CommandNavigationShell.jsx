@@ -242,7 +242,7 @@ export default function CommandNavigationShell() {
           },
           {
             id: "crcon",
-            label: `CRCON · ${t(`connectionStates.${crconState}`)}`,
+            label: `RCON · ${t(`connectionStates.${crconState}`)}`,
             color: connectionStateColors[crconState],
           },
         ]}

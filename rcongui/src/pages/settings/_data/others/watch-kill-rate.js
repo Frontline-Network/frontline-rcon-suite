@@ -14,7 +14,7 @@ const watchKillStreamNotes = `
     "whitelist_armor": false,
     "whitelist_artillery": false,
     "whitelist_mg": false,
-    "author": "CRCON Watch KillRate",
+    "author": "RCON Watch KillRate",
     "webhooks": [
       {
         "url": "https://discord.com/api/webhooks/.../...",

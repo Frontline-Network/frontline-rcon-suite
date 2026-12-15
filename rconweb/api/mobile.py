@@ -59,7 +59,7 @@ def _error(command: str, message: str, status: int):
 def mobile_feature_enabled(name: str) -> bool:
     """Read an explicitly opt-in mobile capability flag.
 
-    Mobile endpoints are deployed together with CRCON, but higher-risk or
+    Mobile endpoints are deployed together with RCON, but higher-risk or
     larger surfaces stay dark until an operator enables their dedicated flag.
     Keeping this helper here makes the decision consistent for every backend.
     """
@@ -190,7 +190,7 @@ def discovery(request):
     try:
         short_name = RconServerSettingsUserConfig.load_from_db().short_name
     except Exception:
-        short_name = "CRCON"
+        short_name = "RCON"
     return api_response(
         command=command,
         failed=False,
@@ -198,7 +198,7 @@ def discovery(request):
             "protocol_version": MOBILE_PROTOCOL_VERSION,
             "minimum_app_version": "0.1.0",
             "installation_id": _installation_id(),
-            "display_name": short_name or "CRCON",
+            "display_name": short_name or "RCON",
             "base_url": base_url,
             "crcon_version": TAG_VERSION,
         },
@@ -795,9 +795,9 @@ def bootstrap(request):
         ]
     try:
         config = RconServerSettingsUserConfig.load_from_db()
-        display_name = config.short_name or "CRCON"
+        display_name = config.short_name or "RCON"
     except Exception:
-        display_name = "CRCON"
+        display_name = "RCON"
     try:
         incident_cursor = latest_incident_event_cursor()
     except Exception:

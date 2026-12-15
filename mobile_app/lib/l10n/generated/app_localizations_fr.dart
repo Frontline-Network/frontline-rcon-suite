@@ -9,16 +9,16 @@ class AppLocalizationsFr extends AppLocalizations {
   AppLocalizationsFr([String locale = 'fr']) : super(locale);
 
   @override
-  String get appTitle => 'Administration Frontline CRCON';
+  String get appTitle => 'Administration Frontline RCON';
 
   @override
-  String get connections => 'Connexions CRCON';
+  String get connections => 'Connexions RCON';
 
   @override
-  String get pairCrcon => 'Associer CRCON';
+  String get pairCrcon => 'Associer RCON';
 
   @override
-  String get pairFirst => 'Associez votre première installation CRCON.';
+  String get pairFirst => 'Associez votre première installation RCON.';
 
   @override
   String get incidentNotifications => 'Notifications d’incidents';
@@ -28,7 +28,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get revokeDeviceBody =>
-      'CRCON invalidera immédiatement ses jetons d’accès et de renouvellement.';
+      'RCON invalidera immédiatement ses jetons d’accès et de renouvellement.';
 
   @override
   String get cancel => 'Annuler';
@@ -38,14 +38,14 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get pairInstructions =>
-      'Dans CRCON, ouvrez « Configurer les applications », créez un code QR, puis scannez-le ici.';
+      'Dans RCON, ouvrez « Configurer les applications », créez un code QR, puis scannez-le ici.';
 
   @override
-  String get compareCode => 'Comparez ce code avec CRCON';
+  String get compareCode => 'Comparez ce code avec RCON';
 
   @override
   String get approvePhone =>
-      'Approuvez le téléphone dans le navigateur CRCON pour terminer l’association.';
+      'Approuvez le téléphone dans le navigateur RCON pour terminer l’association.';
 
   @override
   String get createIncident => 'Créer un incident';
@@ -77,10 +77,10 @@ class AppLocalizationsFr extends AppLocalizations {
   String get playerSearch => 'Recherche de joueurs';
 
   @override
-  String get pairConnectionFirst => 'Associez d’abord une connexion CRCON.';
+  String get pairConnectionFirst => 'Associez d’abord une connexion RCON.';
 
   @override
-  String get crconConnection => 'Connexion CRCON';
+  String get crconConnection => 'Connexion RCON';
 
   @override
   String get nameOrPlayerId => 'Nom ou identifiant du joueur';
@@ -174,7 +174,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get linkPlayerFirst =>
-      'Associez un joueur identifié de manière unique dans CRCON avant d’utiliser les actions sur le joueur.';
+      'Associez un joueur identifié de manière unique dans RCON avant d’utiliser les actions sur le joueur.';
 
   @override
   String get message => 'Message';
@@ -219,7 +219,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get reassignIncident => 'Réattribuer l’incident';
 
   @override
-  String get crconUsername => 'Nom d\'utilisateur CRCON';
+  String get crconUsername => 'Nom d\'utilisateur RCON';
 
   @override
   String get confirm => 'Confirmer';

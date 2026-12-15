@@ -30,7 +30,7 @@
       },
       "services": {
         "title": "Services",
-        "description": "Vérifiez CRCON, le serveur de jeux et les services de fond."
+        "description": "Vérifiez RCON, le serveur de jeux et les services de fond."
       },
       "settings": {
         "title": "Paramètres du serveur",
@@ -487,7 +487,7 @@
       "title": "Contexte de l’exécution",
       "noLiveData": "Aucune donnée en direct confirmée",
       "lastUpdated": "Les données du serveur de jeu ont été mises à jour avec succès: {{time}}",
-      "connectionBlocked": "Cette action est bloquée jusqu'à ce que CRCON et le serveur de jeu fournissent toutes les deux des données en ligne actuelles."
+      "connectionBlocked": "Cette action est bloquée jusqu'à ce que RCON et le serveur de jeu fournissent toutes les deux des données en ligne actuelles."
     },
     "disband": {
       "title": "Dissoudre les escouades en toute sécurité",
@@ -724,7 +724,7 @@
       "level": "Niveau",
       "platform": "Plateforme",
       "account": "Compte",
-      "accountDescription": "Informations du compte CRCON associé à ce joueur.",
+      "accountDescription": "Informations du compte RCON associé à ce joueur.",
       "country": "Pays",
       "language": "Langue",
       "membership": "Adhésion",
@@ -1174,7 +1174,7 @@
         "validationTitle": "Certaines entrées ont besoin d'attention",
         "validationDescription": "Résoudre les articles énumérés avant d'enregistrer.",
         "compatibilityTitle": "Cette configuration ne peut pas être modifiée en toute sécurité",
-        "compatibilityDescription": "La structure des données enregistrées diffère de celle de cette version de CRCON. Les données n’ont pas été modifiées. Appliquez d’abord la migration de configuration correspondante.",
+        "compatibilityDescription": "La structure des données enregistrées diffère de celle de cette version de RCON. Les données n’ont pas été modifiées. Appliquez d’abord la migration de configuration correspondante.",
         "compatibilityIssue": "{{path}}: attendu {{expected}}, trouvé {{actual}}",
         "types": {
           "array": "liste",
@@ -1426,7 +1426,7 @@
           },
           "whitelist_flags": {
             "label": "Indicateurs de joueur exemptés",
-            "help": "Les joueurs possédant au moins un de ces indicateurs CRCON sont exemptés de toutes les étapes."
+            "help": "Les joueurs possédant au moins un de ces indicateurs RCON sont exemptés de toutes les étapes."
           },
           "immune_roles": {
             "label": "Rôles exemptés",
@@ -1821,7 +1821,7 @@
           "directPunish": "Punir directement",
           "directPunishHelp": "Ignore les avertissements pour les infractions de secteur afin que la modération automatique puisse réagir à temps.",
           "flags": "Indicateurs de joueur exemptés",
-          "flagsHelp": "Les joueurs possédant au moins un de ces indicateurs CRCON sont entièrement exemptés.",
+          "flagsHelp": "Les joueurs possédant au moins un de ces indicateurs RCON sont entièrement exemptés.",
           "immuneRoles": "Rôles exemptés",
           "immuneRolesHelp": "Les joueurs ayant ces rôles sont exemptés de toutes les actions de remplissage.",
           "immuneLevel": "Exemptez les joueurs jusqu'à niveau",
@@ -2009,7 +2009,7 @@
           },
           "whitelist_flags": {
             "label": "Indicateurs de joueur exemptés",
-            "help": "Les joueurs possédant au moins un de ces indicateurs CRCON sont exemptés de toutes les étapes."
+            "help": "Les joueurs possédant au moins un de ces indicateurs RCON sont exemptés de toutes les étapes."
           },
           "immune_player_level": {
             "label": "Exemptez les joueurs jusqu'à niveau",
@@ -2076,7 +2076,7 @@
       "vacBans": {
         "eyebrow": "Sécurité et bannissements",
         "title": "Vérifier les bannissements VAC et de jeu",
-        "intro": "Choisissez l’historique des bannissements à vérifier lors de la connexion et la manière dont CRCON traite les joueurs concernés.",
+        "intro": "Choisissez l’historique des bannissements à vérifier lors de la connexion et la manière dont RCON traite les joueurs concernés.",
         "sections": {
           "rules": {
             "title": "Critères de vérification",
@@ -2250,7 +2250,7 @@
         "intro": "Vérifiez les noms des joueurs selon vos règles, protégez les joueurs exemptés et définissez un motif d’expulsion clair.",
         "rulesEditor": {
           "noticeTitle": "Chaque correspondance entraîne une expulsion",
-          "noticeBody": "Le filtre de noms est une liste de blocage : dès qu’une règle correspond au nom d’un joueur qui vient de se connecter, CRCON expulse ce joueur. Le formulaire enregistre correctement les modèles ; vous n’avez donc pas besoin d’échapper les caractères JSON.",
+          "noticeBody": "Le filtre de noms est une liste de blocage : dès qu’une règle correspond au nom d’un joueur qui vient de se connecter, RCON expulse ce joueur. Le formulaire enregistre correctement les modèles ; vous n’avez donc pas besoin d’échapper les caractères JSON.",
           "templatesTitle": "Choisissez un objectif de protection",
           "templatesHelp": "Activez uniquement les modèles qui correspondent aux règles de votre serveur. La liste de caractères stricte peut attraper des noms internationaux et emoji.",
           "presets": {
@@ -2316,7 +2316,7 @@
           },
           "whitelist_flags": {
             "label": "Indicateurs de joueur exemptés",
-            "help": "Les joueurs possédant au moins un de ces indicateurs CRCON ne sont pas expulsés par le filtre de noms."
+            "help": "Les joueurs possédant au moins un de ces indicateurs RCON ne sont pas expulsés par le filtre de noms."
           },
           "kick_reason": {
             "label": "Motif d’expulsion affiché au joueur",
@@ -2329,7 +2329,7 @@
         },
         "flagPicker": {
           "noticeTitle": "Sélectionner directement des indicateurs existants",
-          "noticeBody": "Le catalogue est chargé à partir des profils de joueurs de cette instance CRCON. Un joueur possédant au moins un indicateur sélectionné contourne le filtre de noms.",
+          "noticeBody": "Le catalogue est chargé à partir des profils de joueurs de cette instance RCON. Un joueur possédant au moins un indicateur sélectionné contourne le filtre de noms.",
           "label": "Indicateurs exemptés",
           "placeholder": "Rechercher un indicateur ou en saisir un nouveau",
           "help": "Sélectionnez les indicateurs existants. Vous pouvez aussi saisir un indicateur personnalisé et appuyer sur Entrée pour l’ajouter.",
@@ -2629,7 +2629,7 @@
       "expiredVip": {
         "eyebrow": "Gestion de VIP",
         "title": "Nettoyez les VIP expirés",
-        "intro": "Choisissez la fréquence à laquelle CRCON vérifie les entrées VIP expirées et, si souhaité, envoie une notification.",
+        "intro": "Choisissez la fréquence à laquelle RCON vérifie les entrées VIP expirées et, si souhaité, envoie une notification.",
         "sections": {
           "schedule": {
             "title": "Intervalle de contrôle",
@@ -2647,7 +2647,7 @@
         "fields": {
           "interval_minutes": {
             "label": "Intervalle de vérification en minutes",
-            "help": "CRCON vérifie et supprime les entrées VIP expirées à cet intervalle."
+            "help": "RCON vérifie et supprime les entrées VIP expirées à cet intervalle."
           },
           "discord_webhook_url": {
             "label": "Webhook Discord d’audit",
@@ -2657,7 +2657,7 @@
       },
       "playerFlagPicker": {
         "noticeTitle": "Sélectionner les indicateurs de joueur existants",
-        "noticeBody": "Le catalogue est chargé directement à partir des profils de joueurs de cette instance CRCON. Les joueurs possédant au moins un indicateur sélectionné sont exemptés de la règle correspondante.",
+        "noticeBody": "Le catalogue est chargé directement à partir des profils de joueurs de cette instance RCON. Les joueurs possédant au moins un indicateur sélectionné sont exemptés de la règle correspondante.",
         "label": "Indicateurs de joueur exemptés",
         "placeholder": "Rechercher un indicateur ou en saisir un nouveau",
         "help": "Sélectionnez les indicateurs existants. Vous pouvez aussi saisir un indicateur personnalisé et appuyer sur Entrée pour l’ajouter.",
@@ -2850,7 +2850,7 @@
       },
       "crconRuntime": {
         "eyebrow": "Système et diagnostics",
-        "title": "Paramètres CRCON",
+        "title": "Paramètres RCON",
         "intro": "Gérer l'identité d'instance, l'accès, les taux de rafraîchissement et les règles propres à la plateforme en un seul endroit.",
         "sections": {
           "identity": {
@@ -2881,10 +2881,10 @@
         "fields": {
           "short_name": {
             "label": "Nom court de l’instance",
-            "help": "Un nom compact utilisé pour identifier cette instance CRCON dans les aperçus et les notifications."
+            "help": "Un nom compact utilisé pour identifier cette instance RCON dans les aperçus et les notifications."
           },
           "server_url": {
-            "label": "Adresse publique CRCON",
+            "label": "Adresse publique RCON",
             "help": "URL complète utilisée par les administrateurs pour accéder à cette instance."
           },
           "discord_invite_url": {
@@ -2897,7 +2897,7 @@
           },
           "broadcast_unbans": {
             "label": "Transmettre les levées de bannissement aux instances connectées",
-            "help": "Transmet les levées de bannissement aux instances CRCON configurées pour les recevoir."
+            "help": "Transmet les levées de bannissement aux instances RCON configurées pour les recevoir."
           },
           "live_stats_refresh_seconds": {
             "label": "Actualiser les statistiques en direct",
@@ -2956,7 +2956,7 @@
         "sections": {
           "credentials": {
             "title": "Identifiants",
-            "description": "Connectez le Steam Web API en toute sécurité à CRCON"
+            "description": "Connectez le Steam Web API en toute sécurité à RCON"
           },
           "advanced": {
             "title": "Paramètres supplémentaires",
@@ -3147,7 +3147,7 @@
       "noMatchesDescription": "Ajustez la recherche ou ajoutez un nouveau terme à gauche.",
       "changesPending": "Les changements n ' ont pas encore été publiés",
       "noChanges": "Le filtre de profanité correspond au serveur",
-      "publishHint": "Seule la demande envoie le projet actuel à CRCON."
+      "publishHint": "Seule la demande envoie le projet actuel à RCON."
     },
     "templates": {
       "eyebrow": "Joueurs & modération",
@@ -3440,7 +3440,7 @@
     },
     "discordReports": {
       "title": "Bot de rapport Discord",
-      "subtitle": "Les signalements des joueurs suivent le modèle CRCON ; l’IA se limite aux vérifications automatiques du chat et des noms.",
+      "subtitle": "Les signalements des joueurs suivent le modèle RCON ; l’IA se limite aux vérifications automatiques du chat et des noms.",
       "statusConnected": "Connecté",
       "statusDisconnected": "Déconnecté",
       "statusActive": "Actif",
@@ -3458,8 +3458,8 @@
       "back": "Retour",
       "next": "Suivant",
       "connecting": "Connecter...",
-      "appInstalled": "L'application Discord est connectée à cette installation CRCON.",
-      "installPrivacy": "CRCON ouvre l'installation officielle de Discord. Vous n'avez jamais besoin d'entrer un jeton ou un serveur ID.",
+      "appInstalled": "L'application Discord est connectée à cette installation RCON.",
+      "installPrivacy": "RCON ouvre l'installation officielle de Discord. Vous n'avez jamais besoin d'entrer un jeton ou un serveur ID.",
       "guildNotDetected": "Aucun serveur Discord n'a été détecté",
       "channelRolesHelp": "Sélectionnez le canal de rapport partagé et au moins un rôle de modérateur Discord actuel.",
       "actionSafety": "Le premier modérateur qui choisit une action prend en charge le signalement. Les bannissements permanents, les mises sur liste noire et les dissolutions d’escouade restent soumis à un motif, un aperçu et une seconde confirmation.",
@@ -3484,8 +3484,8 @@
       "pendingDeliveries": "{{count}} envois attendent une nouvelle tentative",
       "gameUnknown": "Jeu non détecté",
       "brokerMode": "Courtier central",
-      "directMode": "Appel direct CRCON",
-      "serverFallback": "serveur CRCON",
+      "directMode": "Appel direct RCON",
+      "serverFallback": "serveur RCON",
       "serverContextUnavailable": "Le contexte de serveur et de jeu est actuellement indisponible",
       "state_active": "Actif",
       "state_healthy": "Santé",
@@ -3551,7 +3551,7 @@
       "sectionAiHelp": "Les vérifications automatiques concernent le chat et les noms des joueurs ; les signalements ordinaires des joueurs ne nécessitent pas d’IA.",
       "aiProvider": "Fournisseurs de l’AI",
       "provider_api_key": "Clé OpenAI API",
-      "provider_api_key_help": "La clé est cryptée dans CRCON. Les frais API sont facturés à votre projet OpenAI.",
+      "provider_api_key_help": "La clé est cryptée dans RCON. Les frais API sont facturés à votre projet OpenAI.",
       "provider_codex": "Abonnement ChatGPT/Codex",
       "provider_codex_help": "Connectez-vous à ChatGPT avec un code de périphérique et sélectionnez un modèle disponible pour votre abonnement Codex.",
       "apiKey": "Clé API OpenAI",
@@ -3569,7 +3569,7 @@
       "player_name_model": "Modèle de revue de nom de joueur",
       "player_name_modelHelp": "Appelé seulement pour les noms de joueurs nouveaux ou réellement changés.",
       "sectionTemplates": "Messages d’état à l’auteur du signalement",
-      "sectionTemplatesHelp": "Pour chaque étape de traitement, ces modèles CRCON sont envoyés exclusivement au joueur qui a soumis le rapport d'administration.",
+      "sectionTemplatesHelp": "Pour chaque étape de traitement, ces modèles RCON sont envoyés exclusivement au joueur qui a soumis le rapport d'administration.",
       "allowedActions": "Actions Discord autorisées",
       "action_message": "Message",
       "action_punish": "Punir",
@@ -3950,7 +3950,7 @@
       "game": "Jeu",
       "serverName": "Nom du serveur",
       "adminCam": "Caméra Admin",
-      "crcon": "Application CRCON",
+      "crcon": "Application RCON",
       "notice": "Les valeurs affichées peuvent différer des paramètres de serveur actuels parce que le serveur HLL ne fournit pas ces données en U18. Les paramètres peuvent encore être ajustés."
     },
     "game": {
@@ -3990,7 +3990,7 @@
       "autoVotekickToggle": "Système automatique de vote d’expulsion",
       "autoVotekickConditions": "Conditions du vote d’expulsion automatique",
       "minimumIngameModerators": "Modérateurs minimaux en jeu",
-      "minimumOnlineModerators": "Modérateurs en ligne minimum CRCON",
+      "minimumOnlineModerators": "Modérateurs en ligne minimum RCON",
       "cards": {
         "teamSwitchCooldown": {
           "title": "Délai entre les changements d’équipe",
@@ -4072,9 +4072,9 @@
     },
     "mobile": {
       "title": "Application Frontline",
-      "subtitle": "Associez en toute sécurité votre compte CRCON avec l'application Frontline.",
+      "subtitle": "Associez en toute sécurité votre compte RCON avec l'application Frontline.",
       "pairingWarning": "Approuvez seulement l'appareil si son code à six chiffres correspond à cette page. Le code QR expire après deux minutes et ne peut être utilisé qu'une seule fois.",
-      "confirmPassword": "Confirmer le mot de passe CRCON",
+      "confirmPassword": "Confirmer le mot de passe RCON",
       "createQr": "Créer un code QR",
       "statusLabel": "État",
       "status": {
@@ -4095,7 +4095,7 @@
       "days": "jours",
       "pushConfigured": "Push configuré",
       "pushDisabled": "Notifications push désactivées",
-      "configurationHint": "Ces valeurs de déploiement sensibles à la sécurité sont modifiées par le fichier d'environnement CRCON.",
+      "configurationHint": "Ces valeurs de déploiement sensibles à la sécurité sont modifiées par le fichier d'environnement RCON.",
       "allDevices": "Tous les appareils Frontline",
       "myDevices": "Mes appareils Frontline",
       "noDevices": "Aucun dispositif Frontline n'a été associé.",
@@ -4106,8 +4106,8 @@
       "deviceRevoked": "Accès de l’appareil Frontline révoqué.",
       "cacheTitle": "Gestion du cache",
       "cacheSubtitle": "Vider le cache de l’application",
-      "cacheDescription": "Ceci nettoie le cache interne utilisé par les composants CRCON. Évitez de l'utiliser inutilement parce que les données doivent être recalculées et rechargées.",
-      "cacheWarning": "Utilisez-le seulement lorsque vous avez reçu les instructions des responsables CRCON ou lorsque vous comprenez les conséquences.",
+      "cacheDescription": "Ceci nettoie le cache interne utilisé par les composants RCON. Évitez de l'utiliser inutilement parce que les données doivent être recalculées et rechargées.",
+      "cacheWarning": "Utilisez-le seulement lorsque vous avez reçu les instructions des responsables RCON ou lorsque vous comprenez les conséquences.",
       "flushing": "Vidage en cours…",
       "flushCache": "Vider le cache",
       "cacheFlushed": "Cache vidé.",
@@ -4122,7 +4122,7 @@
     },
     "desktopMobile": {
       "title": "Connecter la ligne de front pour Windows",
-      "hint": "L'application Frontline Windows ouvre cette page avec un code de périphérique court. Vérifiez le code et validez-le avec votre mot de passe CRCON.",
+      "hint": "L'application Frontline Windows ouvre cette page avec un code de périphérique court. Vérifiez le code et validez-le avec votre mot de passe RCON.",
       "code": "Code de l’appareil",
       "approve": "Confirmez l'application Windows",
       "approved": "Frontline pour Windows connecté."
@@ -4380,7 +4380,7 @@
     "services": {
       "title": "Services",
       "eyebrow": "Système",
-      "subtitle": "Inspecter, démarrer et arrêter les services CRCON.",
+      "subtitle": "Inspecter, démarrer et arrêter les services RCON.",
       "searchLogs": "Recherche de registres",
       "hint": "Chaque service génère des journaux. Inclure le rapport de journal pertinent lors de la déclaration d'un problème.",
       "error": "Erreur",
@@ -4719,7 +4719,7 @@
       "requestFailed": "La demande n'a pas pu être remplie.",
       "notAuthenticated": "Vous n'êtes pas authentifié.",
       "notAuthorized": "Vous n'êtes pas autorisé à effectuer cette action.",
-      "connectionProblem": "Il y a eu un problème de connexion à votre serveur CRCON.",
+      "connectionProblem": "Il y a eu un problème de connexion à votre serveur RCON.",
       "gameServerUnavailable": "Le serveur de jeu est actuellement indisponible. Veuillez réessayer plus tard.",
       "invalidJson": "Le serveur n'a pas retourné JSON valide.",
       "htmlResponse": "La commande API \"{{command}}\" a retourné un document HTML au lieu des données.",
@@ -4769,7 +4769,7 @@
     "roundStartProtection": "La protection après le début de la ronde est active",
     "roundEndProtection": "Protection avant fin ronde est active",
     "nativeDisabled": "L'autobalanceur HLL natif est désactivé",
-    "nativeThreshold": "L'autobalanceur HLL natif a un seuil supérieur à celui de CRCON",
+    "nativeThreshold": "L'autobalanceur HLL natif a un seuil supérieur à celui de RCON",
     "nativeUnavailable": "La configuration d'autobalance natif ne peut pas être lue",
     "ratingConfidence": "La confiance de la note médiane est toujours inférieure à l'objectif pilote de 60%",
     "modeChanged": "Le mode d'exploitation a changé",
@@ -4919,7 +4919,7 @@
     "internalError": "Erreur interne: {{detail}}"
   },
   "brand": {
-    "product": "CRCON Administration"
+    "product": "RCON Administration"
   },
   "playerIdentity": {
     "steamId": "Steam ID",
@@ -5987,7 +5987,7 @@
       "endMatchStats": "Statistiques des résultats",
       "seedVip": "Seeder VIP récompense",
       "gameServer": "Connexion de serveur de jeu",
-      "crcon": "Paramètres CRCON",
+      "crcon": "Paramètres RCON",
       "chatCommands": "Commandes de chat",
       "rconCommands": "Commandes de chat RCON",
       "scoreboard": "Tableau des scores",
@@ -6009,30 +6009,30 @@
     "servers": "Serveurs",
     "system": "Système",
     "connected": "Connecté",
-    "crconConnected": "CRCON connecté",
+    "crconConnected": "RCON connecté",
     "hllConnected": "Serveur de jeu connecté",
     "gameServerConnected": "Serveur de jeu connecté",
-    "gameServerOffline": "CRCON est connecté, mais le serveur de jeu est hors ligne.",
-    "gameServerUnknown": "La connexion de serveur de jeu est inconnue parce que CRCON est hors ligne.",
-    "crconOffline": "La connexion à CRCON n'a pas été établie.",
+    "gameServerOffline": "RCON est connecté, mais le serveur de jeu est hors ligne.",
+    "gameServerUnknown": "La connexion de serveur de jeu est inconnue parce que RCON est hors ligne.",
+    "crconOffline": "La connexion à RCON n'a pas été établie.",
     "gameServer": "Serveur de jeux",
     "gameServerState": {
       "loading": "Vérifiez la connexion de serveur de jeu.",
       "online": "Le serveur de jeu répond avec les données actuelles.",
-      "offline": "CRCON ne peut pas actuellement atteindre le serveur de jeu.",
+      "offline": "RCON ne peut pas actuellement atteindre le serveur de jeu.",
       "partial": "Certaines données du serveur de jeu sont courantes alors que d'autres données ne sont pas disponibles ou sont obsolètes.",
       "stale": "Le serveur de jeu a répondu avant, mais les données actuelles ne peuvent pas être rafraîchies.",
-      "unknown": "Le statut de serveur de jeu est inconnu parce que CRCON n'a pas de données fiables.",
+      "unknown": "Le statut de serveur de jeu est inconnu parce que RCON n'a pas de données fiables.",
       "disabled": "Cette connexion de serveur de jeu est désactivée."
     },
     "crconState": {
-      "loading": "Vérification de la connexion CRCON.",
-      "online": "CRCON est accessible.",
-      "offline": "CRCON est actuellement inaccessible.",
-      "partial": "CRCON n'est disponible que partiellement.",
-      "stale": "CRCON a répondu avant, mais la connexion n'a pas pu être confirmée.",
-      "unknown": "Le statut CRCON est inconnu.",
-      "disabled": "Cette connexion CRCON est désactivée."
+      "loading": "Vérification de la connexion RCON.",
+      "online": "RCON est accessible.",
+      "offline": "RCON est actuellement inaccessible.",
+      "partial": "RCON n'est disponible que partiellement.",
+      "stale": "RCON a répondu avant, mais la connexion n'a pas pu être confirmée.",
+      "unknown": "Le statut RCON est inconnu.",
+      "disabled": "Cette connexion RCON est désactivée."
     },
     "selectServer": "Sélectionnez le serveur",
     "switchServer": "Changer de serveur",
@@ -6061,7 +6061,7 @@
     },
     "resources": {
       "title": "Ressources et capacités",
-      "subtitle": "Utilisation de l'instance CRCON avec temps de mesure et historique",
+      "subtitle": "Utilisation de l'instance RCON avec temps de mesure et historique",
       "states": {
         "ok": "Normal",
         "warning": "Attention",
@@ -6076,7 +6076,7 @@
         "critical": "Une ressource dépasse le seuil critique.",
         "partial": "Une partie de la mesure des ressources n'est pas disponible. Vérifiez la configuration du service et du conteneur.",
         "stale": "La mesure actuelle n'a pas pu être rafraîchie. La dernière mesure réussie reste visible.",
-        "unavailable": "CRCON n'a actuellement aucune valeur de ressources fiable. Vérifiez la configuration du service et du conteneur."
+        "unavailable": "RCON n'a actuellement aucune valeur de ressources fiable. Vérifiez la configuration du service et du conteneur."
       },
       "metrics": {
         "cpu": "CPU",
@@ -6196,7 +6196,7 @@
       "title": "Application Frontline",
       "description": "Associez votre compte en toute sécurité au centre de commande mobile ou Windows.",
       "action": "Configuration de l'application Frontline",
-      "hint": "Association par QR code et gestion des appareils directement dans CRCON"
+      "hint": "Association par QR code et gestion des appareils directement dans RCON"
     },
     "operations": {
       "subtitle": "Situation opérationnelle du serveur de jeu sélectionné",
@@ -6313,14 +6313,14 @@
   "apps": {
     "eyebrow": "Aperçu général",
     "title": "Configuration des applications",
-    "subtitle": "Connectez CRCON aux applications Frontline pour l'administration mobile et les rapports Discord.",
+    "subtitle": "Connectez RCON aux applications Frontline pour l'administration mobile et les rapports Discord.",
     "frontline": {
       "title": "Application Frontline",
       "description": "Le centre de commande mobile pour un travail d'administration rapide et sécurisé.",
       "security": "Autorisations fondées sur des comptes",
       "qr": "Association sécurisée par QR code",
       "devices": "Android & web",
-      "detail": "L'application utilise seulement vos autorisations CRCON existantes. Chaque appareil est apparié séparément et peut être révoqué ici à tout moment.",
+      "detail": "L'application utilise seulement vos autorisations RCON existantes. Chaque appareil est apparié séparément et peut être révoqué ici à tout moment.",
       "setup": "Associer un appareil",
       "open": "Ouvrir l'application web Frontline",
       "openWindows": "Ouvrir Frontline pour Windows",
@@ -6330,7 +6330,7 @@
       "eyebrow": "Configuration des applications",
       "title": "Bot de rapport Discord",
       "description": "Recevoir et traiter en toute sécurité des rapports directement dans Discord.",
-      "detail": "Sélectionnez le serveur Discord, le canal de rapport et les rôles de modérateur directement dans CRCON. Les actions de jeu restent liées aux autorisations CRCON actuelles.",
+      "detail": "Sélectionnez le serveur Discord, le canal de rapport et les rôles de modérateur directement dans RCON. Les actions de jeu restent liées aux autorisations RCON actuelles.",
       "setup": "Configuration de Discord Report Bot",
       "reports": "Signalements des joueurs en direct",
       "permissions": "Actions fondées sur le rôle",
@@ -6350,10 +6350,10 @@
     "recommendedValue": "Recommandation FLN",
     "unsaved": "La valeur dans le formulaire n'a pas encore été envoyée au serveur de jeu.",
     "commandSent": "{{name}} a été envoyé au serveur de jeu. La valeur effective ne peut pas être confirmée automatiquement.",
-    "pendingServerApply": "{{name}} a été envoyé, mais le serveur de jeu continue de rapporter une valeur différente. CRCON le réconciliera après le changement de carte suivant ou redémarrage de serveur.",
-    "unverified": "Le protocole de jeu actuel ne confirme pas de manière fiable la valeur qui est réellement efficace. Une sauvegarde réussie confirme donc seulement que CRCON a envoyé la commande.",
+    "pendingServerApply": "{{name}} a été envoyé, mais le serveur de jeu continue de rapporter une valeur différente. RCON le réconciliera après le changement de carte suivant ou redémarrage de serveur.",
+    "unverified": "Le protocole de jeu actuel ne confirme pas de manière fiable la valeur qui est réellement efficace. Une sauvegarde réussie confirme donc seulement que RCON a envoyé la commande.",
     "games": "Dans le protocole RCON: HLL et HLL Vietnam",
-    "appliesImmediately": "Le commandement s'applique sans redémarrage CRCON",
+    "appliesImmediately": "Le commandement s'applique sans redémarrage RCON",
     "lastRead": "Lire: {{time}}",
     "notAvailable": "non disponible",
     "notDocumented": "Non documenté",
@@ -6402,14 +6402,14 @@
     "submitting": "Authentification...",
     "invalid": "Les identifiants invalides. Veuillez réessayer.",
     "sessionExpired": "Votre session a expiré. S'il vous plaît vous connecter à nouveau.",
-    "unavailable": "L'application serveur CRCON ne répond pas.",
+    "unavailable": "L'application serveur RCON ne répond pas.",
     "unknownError": "Une erreur inconnue s'est produite. Veuillez vérifier le journal du réseau de navigateur et le support de contact."
   },
   "auth": {
-    "preparing": "Préparation de Frontline CRCON"
+    "preparing": "Préparation de Frontline RCON"
   },
   "about": {
-    "title": "A propos de CRCON",
+    "title": "A propos de RCON",
     "documentation": "Documentation",
     "help": "Besoin d'aide ?",
     "issue": "Vous avez trouvé un problème ? Soumettez une pull request",
@@ -6471,7 +6471,7 @@
     "returnType": "Type de retour (résultat)"
   },
   "accountPassword": {
-    "subtitle": "Gérez le mot de passe de votre compte personnel CRCON.",
+    "subtitle": "Gérez le mot de passe de votre compte personnel RCON.",
     "title": "Pouvoirs des comptes",
     "account": "Signé en tant que {{username}}",
     "current": "Mot de passe actuel",
@@ -6503,7 +6503,7 @@
     "retry": "Recharge",
     "unusable": "Ce compte n'a pas de mot de passe local. Veuillez contacter votre administrateur.",
     "forgotTitle": "Mot de passe oublié ?",
-    "forgotSubtitle": "Demander un lien pour choisir un nouveau mot de passe pour votre compte CRCON.",
+    "forgotSubtitle": "Demander un lien pour choisir un nouveau mot de passe pour votre compte RCON.",
     "email": "Adresse électronique",
     "emailHelp": "Utilisez l'adresse e-mail sauvegardée dans votre compte utilisateur.",
     "send": "Demander un lien de réinitialisation de mot de passe",
@@ -6514,7 +6514,7 @@
     "rateLimited": "Trop de demandes. Veuillez réessayer en 15 minutes.",
     "requestFailed": "La demande n'a pas pu être complétée. Veuillez réessayer plus tard.",
     "resetTitle": "Choisissez un nouveau mot de passe",
-    "resetSubtitle": "Créez un nouveau mot de passe pour votre compte CRCON.",
+    "resetSubtitle": "Créez un nouveau mot de passe pour votre compte RCON.",
     "invalidLink": "Ce lien est invalide, expiré ou déjà utilisé.",
     "requestNew": "Demander un nouveau lien"
   },

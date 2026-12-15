@@ -80,7 +80,7 @@ export default function AdminActionContext({ context }) {
           variant="outlined"
         />
         <Chip
-          label={`CRCON · ${t(`connectionStates.${value.crcon.state}`)}`}
+          label={`RCON · ${t(`connectionStates.${value.crcon.state}`)}`}
           color={stateColors[value.crcon.state]}
           variant="outlined"
         />

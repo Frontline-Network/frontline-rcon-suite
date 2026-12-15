@@ -39,7 +39,7 @@ const copyByLanguage = {
       },
     },
     notice:
-      "Die Simulation folgt der gespeicherten CRCON-Ablauflogik mit den sichtbaren Formularwerten. Sie verändert keinen Status, speichert nichts und sendet keine Aktion an den Gameserver.",
+      "Die Simulation folgt der gespeicherten RCON-Ablauflogik mit den sichtbaren Formularwerten. Sie verändert keinen Status, speichert nichts und sendet keine Aktion an den Gameserver.",
     serverPlayers: "Spieler auf dem Server",
     squadPlayers: "Spieler im Trupp",
     playerLevel: "Level des Beispielspielers",
@@ -125,7 +125,7 @@ const copyByLanguage = {
       },
     },
     notice:
-      "The simulation follows CRCON's saved escalation logic with the visible form values. It changes no state, saves nothing and sends no action to the game server.",
+      "The simulation follows RCON's saved escalation logic with the visible form values. It changes no state, saves nothing and sends no action to the game server.",
     serverPlayers: "Players on the server",
     squadPlayers: "Players in the squad",
     playerLevel: "Sample player level",

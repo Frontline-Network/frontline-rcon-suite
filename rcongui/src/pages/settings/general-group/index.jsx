@@ -99,16 +99,16 @@ function SettingsPage() {
     },
     {
       de: [
-        "CRCON-App & Werkzeuge",
-        "Frontline-Geräte koppeln und die CRCON-Verbindung verwalten.",
+        "RCON-Werkzeuge",
+        "Cache leeren oder die Verbindung zum Spielserver neu aufbauen.",
       ],
       en: [
-        "CRCON app and utilities",
-        "Pair Frontline devices and manage the CRCON connection.",
+        "RCON utilities",
+        "Clear the cache or reconnect to the game server.",
       ],
       fr: [
-        "Application et outils CRCON",
-        "Associez les appareils Frontline et gérez la connexion CRCON.",
+        "Outils RCON",
+        "Videz le cache ou rétablissez la connexion au serveur de jeu.",
       ],
     },
   ];

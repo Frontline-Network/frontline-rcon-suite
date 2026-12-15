@@ -405,7 +405,7 @@ export default function Login() {
             sx={{ px: 3, pb: 2, textAlign: phone ? "center" : undefined }}
           >
             <Typography variant="caption" color="text.secondary">
-              Frontline Network · CRCON
+              Frontline Network · RCON
             </Typography>
           </Stack>
         </MainWrapper>

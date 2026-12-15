@@ -518,7 +518,7 @@ export function makeServer({ environment = "development" } = {}) {
         if (new URLSearchParams(window.location.search).get("demo_discord_install_error") === "1") {
           return new Response(400, {}, {
             failed: true,
-            error: "CRCON pairing is invalid or expired",
+            error: "RCON pairing is invalid or expired",
           });
         }
         return ok({ install_url: "https://discord.com/oauth2/authorize?client_id=demo" });
@@ -670,7 +670,7 @@ export function makeServer({ environment = "development" } = {}) {
       });
       this.get("/get_services", () => ok([
         { name: "rcon", statename: "RUNNING", start: 1775205000, stop: 0, now: 1775210400, info: "RCON-Verbindung zum Gameserver" },
-        { name: "worker", statename: "RUNNING", start: 1775205000, stop: 0, now: 1775210400, info: "CRCON-Auftragsverarbeitung" },
+        { name: "worker", statename: "RUNNING", start: 1775205000, stop: 0, now: 1775210400, info: "RCON-Auftragsverarbeitung" },
         { name: "scheduler", statename: "RUNNING", start: 1775205000, stop: 0, now: 1775210400, info: "Zeitgesteuerte Automatisierungen" },
         { name: "discord-bot", statename: "STOPPED", start: 1775100000, stop: 1775200000, now: 1775210400, info: "Discord-Benachrichtigungen" },
       ]));

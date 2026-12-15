@@ -42,7 +42,7 @@
   "mobile": {
     "pairing": "Associer des appareils",
     "devices": "Mes appareils",
-    "utilities": "Utilitaires CRCON"
+    "utilities": "Utilitaires RCON"
   },
   "autobalancer": {
     "operatorIntro": "Fonctionnement actuel, blocages de sécurité et changements d’équipe confirmés. Les vérifications historiques ne sont pas des demandes de transfert en attente.",

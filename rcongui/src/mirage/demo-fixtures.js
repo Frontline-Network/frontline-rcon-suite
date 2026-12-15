@@ -561,7 +561,7 @@ export const demoServices = [
     start: 1775205000,
     stop: 0,
     now: 1775210400,
-    info: "CRCON-Auftragsverarbeitung",
+    info: "RCON-Auftragsverarbeitung",
   },
   {
     name: "scheduler",

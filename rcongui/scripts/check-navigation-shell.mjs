@@ -25,7 +25,14 @@ const mobileNavigation = read(
 );
 const breadcrumbs = read("src/components/layout/NavbarBreadcrumbs.js");
 
-assert.match(dashboard, /compact \? <MobileOperationsHub \/> : <Dashboard \/>/);
+assert.match(
+  dashboard,
+  /compact && !aurora\s*\?\s*<MobileOperationsHub \/>\s*:\s*<Dashboard phone=\{compact\} \/>/
+);
+assert.match(
+  dashboard,
+  /<MobileOperationsHub\s+overview=\{\s*<OperationsOverview\s+phone\s+logs=\{logs\}/
+);
 assert.doesNotMatch(dashboard, /Navigate to="\/views\/live"/);
 
 assert.match(bottomNavigation, /value: "server-operations",\s+to: "\/"/);

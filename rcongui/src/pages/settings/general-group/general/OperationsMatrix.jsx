@@ -425,7 +425,7 @@ export default function OperationsMatrix({ settings, autokickSettings }) {
           addThreshold: "Ajouter un seuil",
           autoVotekick: "Vote d’expulsion automatique",
           ingameModerators: "Modérateurs en jeu",
-          onlineModerators: "Modérateurs CRCON en ligne",
+          onlineModerators: "Modérateurs RCON en ligne",
           ingameShort: "En jeu",
           onlineShort: "En ligne",
           logic: "Logique",
@@ -476,7 +476,7 @@ export default function OperationsMatrix({ settings, autokickSettings }) {
           addThreshold: "Add threshold",
           autoVotekick: "Automatic votekick",
           ingameModerators: "In-game moderators",
-          onlineModerators: "Online CRCON moderators",
+          onlineModerators: "Online RCON moderators",
           ingameShort: "In game",
           onlineShort: "Online",
           logic: "Logic",
@@ -532,7 +532,7 @@ export default function OperationsMatrix({ settings, autokickSettings }) {
           addThreshold: "Schwelle hinzufügen",
           autoVotekick: "Automatischer Votekick",
           ingameModerators: "Moderatoren im Spiel",
-          onlineModerators: "CRCON-Moderatoren online",
+          onlineModerators: "RCON-Moderatoren online",
           ingameShort: "Im Spiel",
           onlineShort: "Online",
           logic: "Logik",
@@ -740,7 +740,7 @@ export default function OperationsMatrix({ settings, autokickSettings }) {
         <Chip
           size="small"
           variant="outlined"
-          label={`CRCON · ${t(
+          label={`RCON · ${t(
             `connectionStates.${actionContext.crcon.state}`
           )}`}
           color={

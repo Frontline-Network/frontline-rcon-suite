@@ -71,7 +71,7 @@ export default function WardogsPageFrame({ children, active = true }) {
           justifyContent="space-between"
           sx={{ py: 4, mt: 1, color: "text.disabled" }}
         >
-          <Typography variant="caption">FRONTLINE / CRCON</Typography>
+          <Typography variant="caption">FRONTLINE / RCON</Typography>
           <Typography variant="caption">Aurora</Typography>
         </Stack>
       )}

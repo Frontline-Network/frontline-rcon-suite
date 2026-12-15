@@ -37,7 +37,7 @@ const ModeratorsCard = () => {
     <OnlineUsersCard
       title={t("dashboard.moderators")}
       onlineUsers={[
-        { group: "CRCON", label: `CRCON (${crconMods.length})`, users: crconMods, manageLink: "/admin" },
+        { group: "RCON", label: `RCON (${crconMods.length})`, users: crconMods, manageLink: "/admin" },
         {
           group: "In-Game",
           label: `In-Game (${ingameMods.length})`,

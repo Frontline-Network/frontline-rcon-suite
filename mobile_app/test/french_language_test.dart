@@ -42,18 +42,18 @@ void main() {
               children: [
                 Text(
                   context.localizeError(
-                    'CRCON hat kein gültiges Spielerprofil geliefert.',
+                    'RCON hat kein gültiges Spielerprofil geliefert.',
                   ),
                 ),
                 Text(
                   context.localizeError(
-                    'CRCON hat eine ungültige Antwort geliefert (HTTP 502).',
+                    'RCON hat eine ungültige Antwort geliefert (HTTP 502).',
                   ),
                 ),
                 Text(context.localizeError('Unrecognized server error 123')),
                 Text(
                   context.localizeError(
-                    const FormatException('Incomplete CRCON pairing code.'),
+                    const FormatException('Incomplete RCON pairing code.'),
                   ),
                 ),
               ],
@@ -64,16 +64,16 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(
-      find.text('CRCON n’a pas renvoyé de profil de joueur valide.'),
+      find.text('RCON n’a pas renvoyé de profil de joueur valide.'),
       findsOneWidget,
     );
     expect(
-      find.text('CRCON a renvoyé une réponse invalide (HTTP 502).'),
+      find.text('RCON a renvoyé une réponse invalide (HTTP 502).'),
       findsOneWidget,
     );
     expect(find.text('Unrecognized server error 123'), findsOneWidget);
     expect(
-      find.text('Le code d’association CRCON est incomplet.'),
+      find.text('Le code d’association RCON est incomplet.'),
       findsOneWidget,
     );
   });

@@ -113,7 +113,7 @@ Available actions depend on your permissions and the game server's capabilities.
 5. Kontrolliere die Rückmeldung und halte relevante Informationen als Kommentar in der Spielerakte fest.
 
 ### Kick, Bann und Blacklist
-Ein **Kick** entfernt einen Spieler aus der laufenden Sitzung. Ein **temporärer Bann** verhindert die Rückkehr für seine Laufzeit, ein **permanenter Bann** bis zur Aufhebung. Eine **Blacklist** verwaltet Einträge und deren Regeln im CRCON. Das Löschen eines Eintrags ist nicht in jedem Ablauf mit dem Entfernen eines bereits bestehenden Serverbanns gleichzusetzen; verwende die dafür vorgesehene Entbannen-Aktion.
+Ein **Kick** entfernt einen Spieler aus der laufenden Sitzung. Ein **temporärer Bann** verhindert die Rückkehr für seine Laufzeit, ein **permanenter Bann** bis zur Aufhebung. Eine **Blacklist** verwaltet Einträge und deren Regeln im RCON. Das Löschen eines Eintrags ist nicht in jedem Ablauf mit dem Entfernen eines bereits bestehenden Serverbanns gleichzusetzen; verwende die dafür vorgesehene Entbannen-Aktion.
 
 ### Autobalancer
 Prüfe in der Autobalancer-Ansicht den Status, die Teamlage und vorgeschlagene Maßnahmen. Die Vorlage **Moderator** erlaubt das Prüfen und Ausführen von Vorschlägen. Änderungen an der Autobalancer-Konfiguration benötigen zusätzliche Rechte.
@@ -128,7 +128,7 @@ Live-Filter beeinflussen die Anzeige, nicht die gespeicherten Ereignisse. Für �
 5. Check the result and record relevant information as a comment in the player's record.
 
 ### Kicks, bans and blacklists
-A **kick** removes a player from the current session. A **temporary ban** prevents returning for its duration; a **permanent ban** lasts until removed. A **blacklist** manages records and their rules in CRCON. Deleting a record does not necessarily remove an existing server ban; use the appropriate unban action.
+A **kick** removes a player from the current session. A **temporary ban** prevents returning for its duration; a **permanent ban** lasts until removed. A **blacklist** manages records and their rules in RCON. Deleting a record does not necessarily remove an existing server ban; use the appropriate unban action.
 
 ### Autobalancer
 Check the status, team situation and proposed actions in the autobalancer view. The **Moderator** preset allows reviewing and executing proposals. Editing the autobalancer configuration requires additional permissions.
@@ -300,7 +300,7 @@ An account's effective permissions are the union of **all its groups and directl
 - **Superuser:** has every permission. Regular moderators do not need this flag.
 
 ### Your password and account recovery
-Use **User menu → Change password** to update your own password within CRCON. The form shows the active password rules. You remain signed in in this browser; other browser sessions become invalid.
+Use **User menu → Change password** to update your own password within RCON. The form shows the active password rules. You remain signed in in this browser; other browser sessions become invalid.
 
 Use **Forgot password?** on the sign-in page to request a link. It expires after 30 minutes and becomes invalid after successful use. An active account with a local password and a reachable email address is required. Check your spam folder and contact an administrator if no message arrives. The response does not reveal whether an address is registered.
 
@@ -401,13 +401,13 @@ Record the page, server, time, exact error and steps to reproduce. Explain wheth
 
 const readExamples = `
 \`\`\`bash
-# CRCON_API_URL: e.g. https://rcon.example/api (without a trailing slash)
-# CRCON_API_KEY: the key assigned to your integration account
-curl --fail-with-body "$CRCON_API_URL/get_status" \\
-  -H "Authorization: Bearer $CRCON_API_KEY"
+# RCON_API_URL: e.g. https://rcon.example/api (without a trailing slash)
+# RCON_API_KEY: the key assigned to your integration account
+curl --fail-with-body "$RCON_API_URL/get_status" \\
+  -H "Authorization: Bearer $RCON_API_KEY"
 
-curl --fail-with-body "$CRCON_API_URL/get_recent_logs" \\
-  -H "Authorization: Bearer $CRCON_API_KEY" \\
+curl --fail-with-body "$RCON_API_URL/get_recent_logs" \\
+  -H "Authorization: Bearer $RCON_API_KEY" \\
   -H "Content-Type: application/json" \\
   --data '{"start":0,"end":20,"filter_action":["CHAT"]}'
 \`\`\`
@@ -419,7 +419,7 @@ Les exemples utilisent l’adresse de base de l’API de votre installation avec
 
 Pour une intégration, un administrateur autorisé crée une **clé API** et l’attribue à un utilisateur. Les clés doivent contenir au moins 32 caractères ; utilisez une valeur aléatoire et conservez l’original en sécurité. Envoyez-la dans **Authorization: Bearer VOTRE_CLE_API**. Les droits du compte associé s’appliquent. Stockez la clé dans une variable d’environnement protégée, jamais dans une URL ou du code frontend public.
 
-Dans le navigateur, CRCON utilise une session authentifiée. Les requêtes de modification avec cookie de session nécessitent généralement le jeton CSRF correspondant, issu du cookie **csrftoken**, dans l’en-tête **X-CSRFToken**. L’application s’en charge. Les intégrations externes devraient utiliser l’authentification Bearer sans cookie de session.
+Dans le navigateur, RCON utilise une session authentifiée. Les requêtes de modification avec cookie de session nécessitent généralement le jeton CSRF correspondant, issu du cookie **csrftoken**, dans l’en-tête **X-CSRFToken**. L’application s’en charge. Les intégrations externes devraient utiliser l’authentification Bearer sans cookie de session.
 
 ### Deux premières requêtes
 La première requête nécessite **api.can_view_get_status**, la seconde **api.can_view_recent_logs**. Toutes deux lisent des données ; le second point d’accès accepte aussi POST à cette fin.
@@ -473,7 +473,7 @@ Examples use your installation's API base URL with the **/api** path. If fronten
 
 For integrations, an authorised administrator creates an **API key** and assigns it to a user. Keys require at least 32 characters; use a randomly generated value and keep the original secure. Send it as **Authorization: Bearer YOUR_API_KEY**. The associated account's permissions apply. Keep keys in a protected environment variable, not URLs or public frontend code.
 
-In the browser, CRCON uses an authenticated session. Mutating requests with a session cookie generally require the matching CSRF token from the **csrftoken** cookie in the **X-CSRFToken** header. The application handles this. External integrations should use Bearer authentication without session cookies.
+In the browser, RCON uses an authenticated session. Mutating requests with a session cookie generally require the matching CSRF token from the **csrftoken** cookie in the **X-CSRFToken** header. The application handles this. External integrations should use Bearer authentication without session cookies.
 
 ### Two introductory queries
 The first query requires **api.can_view_get_status**, the second **api.can_view_recent_logs**. Both read data; the second endpoint also accepts POST for this purpose.

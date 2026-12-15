@@ -187,7 +187,7 @@ export default function MobileCommandNavigation({ open, onClose }) {
           },
           {
             id: "crcon",
-            label: `CRCON · ${t(`connectionStates.${crconState}`)}`,
+            label: `RCON · ${t(`connectionStates.${crconState}`)}`,
             color: connectionStateColors[crconState],
           },
         ]}

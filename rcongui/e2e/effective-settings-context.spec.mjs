@@ -15,7 +15,7 @@ test.describe("effective server-settings context", () => {
     const matrix = main.getByTestId("general-settings-operations-matrix");
 
     await expect(matrix).toContainText("Frontline #2 · Server 2");
-    await expect(matrix).toContainText("CRCON · Online");
+    await expect(matrix).toContainText("RCON · Online");
     await expect(matrix).toContainText("Gameserver · Online");
     await expect(matrix).toContainText("Werte nicht verifiziert");
 

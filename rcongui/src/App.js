@@ -41,7 +41,7 @@ const App = () => {
     name: siteConfig.appName, // Name of the database
     storeName: "admin", // Name of the data store
     version: 1.0, // Database version
-    description: "Local storage for Hell Let Loose CRCON web app", // Description for the database
+    description: "Local storage for Hell Let Loose RCON web app", // Description for the database
     driver: [localforage.INDEXEDDB, localforage.LOCALSTORAGE], // Preferred storage drivers in order
   });
 

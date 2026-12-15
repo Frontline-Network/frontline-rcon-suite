@@ -1,3 +1,4 @@
+import MobileSectionPicker from "@/components/shared/MobileSectionPicker";
 import useAuroraPhone from "@/hooks/useAuroraPhone";
 import { PhoneSegments, PhoneRow } from "@/components/shared/PhoneControls";
 import PlayerInitials from "@/components/shared/PlayerInitials";
@@ -717,17 +718,6 @@ export default function IncidentsPage() {
       }
       icon={<ReportProblemRoundedIcon color="warning" />}
     >
-      {phone && (
-        <PhoneSegments
-          label={t("incidents.filters")}
-          value={filter}
-          onChange={setFilter}
-          options={["done", "dismissed", "all"].map((value) => ({
-            value,
-            label: filterLabel(value),
-          }))}
-        />
-      )}
       <Box
         aria-label={t("incidents.summary")}
         sx={{
@@ -841,16 +831,30 @@ export default function IncidentsPage() {
             </Stack>
           )}
           {phone ? (
-            <PhoneSegments
-              label={t("incidents.filters")}
-              value={["new", "claimed"].includes(filter) ? filter : "history"}
-              onChange={(v) => setFilter(v === "history" ? "all" : v)}
-              options={[
-                { value: "new", label: filterLabel("new") },
-                { value: "claimed", label: filterLabel("claimed") },
-                { value: "history", label: filterLabel("all") },
-              ]}
-            />
+            <>
+              <PhoneSegments
+                label={t("incidents.filters")}
+                value={["new", "claimed"].includes(filter) ? filter : "history"}
+                onChange={(v) => setFilter(v === "history" ? "all" : v)}
+                options={[
+                  { value: "new", label: filterLabel("new") },
+                  { value: "claimed", label: filterLabel("claimed") },
+                  { value: "history", label: filterLabel("all") },
+                ]}
+              />
+              {filter !== "new" && filter !== "claimed" && (
+                <MobileSectionPicker
+                  label={t("incidents.filters")}
+                  value={filter}
+                  onSelect={setFilter}
+                  options={["all", "done", "dismissed"].map((value) => ({
+                    value,
+                    label: filterLabel(value),
+                  }))}
+                  sx={{ mt: 1 }}
+                />
+              )}
+            </>
           ) : isMobile ? (
             <FormControl fullWidth size="small" sx={{ mb: 1.5 }}>
               <InputLabel id="incident-filter-label">

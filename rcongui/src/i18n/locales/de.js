@@ -115,7 +115,7 @@ const de = {
   liveViews: liveViewsDe,
   sharedOperations: sharedOperationsDe,
   operatorMessages: operatorMessagesDe,
-  brand: { product: "CRCON Administration" },
+  brand: { product: "RCON Administration" },
   playerIdentity: {
     links: "Links",
     steamId: "Steam-ID",
@@ -560,7 +560,7 @@ const de = {
       title: "Ausführungskontext",
       noLiveData: "Keine bestätigten Live-Daten",
       lastUpdated: "Gameserver-Daten zuletzt erfolgreich aktualisiert: {{time}}",
-      connectionBlocked: "Die Aktion ist gesperrt, bis CRCON und Gameserver wieder aktuelle Online-Daten liefern.",
+      connectionBlocked: "Die Aktion ist gesperrt, bis RCON und Gameserver wieder aktuelle Online-Daten liefern.",
     },
     disband: {
       title: "Trupps sicher auflösen",
@@ -790,7 +790,7 @@ const de = {
       level: "Level",
       platform: "Plattform",
       account: "Konto",
-      accountDescription: "CRCON-Kontodaten, die mit diesem Spieler verknüpft sind.",
+      accountDescription: "RCON-Kontodaten, die mit diesem Spieler verknüpft sind.",
       country: "Land",
       language: "Sprache",
       membership: "Mitgliedschaft",
@@ -1724,7 +1724,7 @@ const de = {
     },
     discordReports: {
       title: "Discord Report Bot",
-      subtitle: "Spieler-Reports folgen der CRCON-Vorlage. KI für Chat, Namen und Übersetzungen ist optional.",
+      subtitle: "Spieler-Reports folgen der RCON-Vorlage. KI für Chat, Namen und Übersetzungen ist optional.",
       statusConnected: "Verbunden",
       statusDisconnected: "Nicht verbunden",
       statusActive: "Aktiv",
@@ -1742,8 +1742,8 @@ const de = {
       back: "Zurück",
       next: "Weiter",
       connecting: "Verbindung wird hergestellt …",
-      appInstalled: "Die Discord-App ist mit dieser CRCON-Installation verbunden.",
-      installPrivacy: "CRCON öffnet die offizielle Discord-Installation. Du musst weder Bot-Token noch Server-ID eingeben.",
+      appInstalled: "Die Discord-App ist mit dieser RCON-Installation verbunden.",
+      installPrivacy: "RCON öffnet die offizielle Discord-Installation. Du musst weder Bot-Token noch Server-ID eingeben.",
       guildNotDetected: "Noch kein Discord-Server erkannt",
       channelRolesHelp: "Wähle den gemeinsamen Report-Kanal und mindestens eine aktuelle Discord-Moderatorrolle aus.",
       actionSafety: "Der erste Moderator, der eine Report-Aktion auswählt, übernimmt den Report. Permanent-Ban, Blacklist und Squad-Auflösung bleiben durch Grund, Vorschau und zweite Bestätigung geschützt.",
@@ -1768,8 +1768,8 @@ const de = {
       pendingDeliveries: "{{count}} Zustellungen warten auf Wiederholung",
       gameUnknown: "Spiel nicht erkannt",
       brokerMode: "Zentraler Broker",
-      directMode: "Direkter CRCON-Callback",
-      serverFallback: "CRCON-Server",
+      directMode: "Direkter RCON-Callback",
+      serverFallback: "RCON-Server",
       serverContextUnavailable: "Server- und Spielkontext derzeit nicht verfügbar",
       state_active: "Aktiv",
       state_healthy: "Fehlerfrei",
@@ -1836,7 +1836,7 @@ const de = {
       sectionAiHelp: "Automatische Prüfungen betreffen Chat und Spielernamen; normale Spielerreports benötigen keine KI.",
       aiProvider: "KI-Anbieter",
       provider_api_key: "Eigener OpenAI-API-Key",
-      provider_api_key_help: "Der Schlüssel wird verschlüsselt in CRCON gespeichert. Die API-Kosten laufen über dein OpenAI-Projekt.",
+      provider_api_key_help: "Der Schlüssel wird verschlüsselt in RCON gespeichert. Die API-Kosten laufen über dein OpenAI-Projekt.",
       provider_codex: "ChatGPT/Codex-Abonnement",
       provider_codex_help: "Melde dein ChatGPT-Konto per Gerätecode an und nutze ein Modell, das dein Codex-Abonnement freigibt.",
       apiKey: "OpenAI-API-Key",
@@ -1854,7 +1854,7 @@ const de = {
       player_name_model: "Modell für Namensprüfungen",
       player_name_modelHelp: "Wird nur bei neuen oder tatsächlich geänderten Spielernamen aufgerufen.",
       sectionTemplates: "Statusmeldungen an den Melder",
-      sectionTemplatesHelp: "Diese CRCON-Vorlagen werden bei den jeweiligen Bearbeitungsschritten ausschließlich an den Spieler gesendet, der den Admin-Report erstellt hat.",
+      sectionTemplatesHelp: "Diese RCON-Vorlagen werden bei den jeweiligen Bearbeitungsschritten ausschließlich an den Spieler gesendet, der den Admin-Report erstellt hat.",
       allowedActions: "Erlaubte Discord-Aktionen",
       action_message: "Nachricht",
       action_punish: "Bestrafen",
@@ -2051,7 +2051,7 @@ const de = {
       game: "Spiel",
       serverName: "Servername",
       adminCam: "Admin-Kamera",
-      crcon: "CRCON-App",
+      crcon: "RCON-App",
       notice: "Die angezeigten Werte können von den aktuellen Servereinstellungen abweichen, da der HLL-Server diese Daten seit U18 nicht bereitstellt. Änderungen können weiterhin gespeichert werden.",
     },
     game: {
@@ -2091,7 +2091,7 @@ const de = {
       autoVotekickToggle: "Automatisches Votekick-System",
       autoVotekickConditions: "Bedingungen für das automatische Votekick-System",
       minimumIngameModerators: "Minimale Moderatoren im Spiel",
-      minimumOnlineModerators: "Minimale online CRCON-Moderatoren",
+      minimumOnlineModerators: "Minimale online RCON-Moderatoren",
       cards: {
         teamSwitchCooldown: {
           title: "Teamwechsel-Sperrzeit",
@@ -2173,9 +2173,9 @@ const de = {
     },
     mobile: {
       title: "Frontline App",
-      subtitle: "Eigenes CRCON-Konto sicher mit der Frontline App koppeln.",
+      subtitle: "Eigenes RCON-Konto sicher mit der Frontline App koppeln.",
       pairingWarning: "Bestätige das Gerät nur, wenn sein sechsstelliger Code mit dieser Seite übereinstimmt. Der QR-Code läuft nach zwei Minuten ab und kann nur einmal verwendet werden.",
-      confirmPassword: "CRCON-Passwort bestätigen",
+      confirmPassword: "RCON-Passwort bestätigen",
       createQr: "QR-Code erstellen",
       statusLabel: "Status",
       status: {
@@ -2196,7 +2196,7 @@ const de = {
       days: "Tage",
       pushConfigured: "Push eingerichtet",
       pushDisabled: "Push deaktiviert",
-      configurationHint: "Diese sicherheitsrelevanten Bereitstellungswerte werden über die CRCON-Umgebungsdatei geändert.",
+      configurationHint: "Diese sicherheitsrelevanten Bereitstellungswerte werden über die RCON-Umgebungsdatei geändert.",
       allDevices: "Alle Frontline-Geräte",
       myDevices: "Meine Frontline-Geräte",
       noDevices: "Keine Frontline-Geräte gekoppelt.",
@@ -2207,8 +2207,8 @@ const de = {
       deviceRevoked: "Frontline-Gerät wurde entzogen.",
       cacheTitle: "Cache-Verwaltung",
       cacheSubtitle: "Anwendungs-Cache leeren",
-      cacheDescription: "Dadurch wird der interne Cache verschiedener CRCON-Komponenten geleert. Verwende diese Funktion nur bei Bedarf, da Daten neu berechnet und geladen werden müssen.",
-      cacheWarning: "Nur verwenden, wenn du dazu von CRCON-Betreuenden angewiesen wurdest oder die Auswirkungen kennst.",
+      cacheDescription: "Dadurch wird der interne Cache verschiedener RCON-Komponenten geleert. Verwende diese Funktion nur bei Bedarf, da Daten neu berechnet und geladen werden müssen.",
+      cacheWarning: "Nur verwenden, wenn du dazu von RCON-Betreuenden angewiesen wurdest oder die Auswirkungen kennst.",
       flushing: "Wird geleert …",
       flushCache: "Cache leeren",
       cacheFlushed: "Cache wurde geleert.",
@@ -2223,7 +2223,7 @@ const de = {
     },
     desktopMobile: {
       title: "Frontline für Windows verbinden",
-      hint: "Die Frontline-Windows-App öffnet diese Seite mit einem kurzen Gerätecode. Prüfe den Code und bestätige ihn mit deinem CRCON-Passwort.",
+      hint: "Die Frontline-Windows-App öffnet diese Seite mit einem kurzen Gerätecode. Prüfe den Code und bestätige ihn mit deinem RCON-Passwort.",
       code: "Gerätecode",
       approve: "Windows-App bestätigen",
       approved: "Frontline für Windows wurde verbunden.",
@@ -2392,7 +2392,7 @@ const de = {
       playerFlagPicker: {
         noticeTitle: "Vorhandene Spieler-Markierungen auswählen",
         noticeBody:
-          "Der Katalog wird direkt aus den Spielerprofilen dieser CRCON-Instanz geladen. Spieler mit mindestens einer ausgewählten Markierung werden von der jeweiligen Regel ausgenommen.",
+          "Der Katalog wird direkt aus den Spielerprofilen dieser RCON-Instanz geladen. Spieler mit mindestens einer ausgewählten Markierung werden von der jeweiligen Regel ausgenommen.",
         label: "Ausgenommene Spieler-Markierungen",
         placeholder: "Markierung suchen oder neu eingeben",
         help: "Wähle vorhandene Markierungen aus. Eine eigene Markierung kannst du weiterhin eintippen und mit Enter übernehmen.",
@@ -2466,7 +2466,7 @@ const de = {
           "Behebe die markierten Punkte, bevor du speicherst.",
         compatibilityTitle: "Konfiguration kann nicht sicher bearbeitet werden",
         compatibilityDescription:
-          "Die gespeicherten Daten weichen strukturell von dieser CRCON-Version ab. Sie wurden nicht verändert. Führe zuerst die passende Konfigurationsmigration aus.",
+          "Die gespeicherten Daten weichen strukturell von dieser RCON-Version ab. Sie wurden nicht verändert. Führe zuerst die passende Konfigurationsmigration aus.",
         compatibilityIssue:
           "{{path}}: erwartet {{expected}}, vorhanden {{actual}}",
         types: {
@@ -2892,7 +2892,7 @@ const de = {
           },
           whitelist_flags: {
             label: "Ausgenommene Spieler-Markierungen",
-            help: "Spieler mit mindestens einer dieser CRCON-Markierungen werden von allen Stufen ausgenommen.",
+            help: "Spieler mit mindestens einer dieser RCON-Markierungen werden von allen Stufen ausgenommen.",
           },
           immune_roles: {
             label: "Ausgenommene Rollen",
@@ -3261,7 +3261,7 @@ const de = {
             "Überspringt bei einem Sektorverstoß die Warnstufe, damit der Automod rechtzeitig eingreift.",
           flags: "Ausgenommene Spieler-Markierungen",
           flagsHelp:
-            "Spieler mit mindestens einer dieser CRCON-Markierungen werden vollständig ausgenommen.",
+            "Spieler mit mindestens einer dieser RCON-Markierungen werden vollständig ausgenommen.",
           immuneRoles: "Ausgenommene Rollen",
           immuneRolesHelp:
             "Spieler in diesen Rollen werden von allen Seeding-Maßnahmen ausgenommen.",
@@ -3470,7 +3470,7 @@ const de = {
           },
           whitelist_flags: {
             label: "Ausgenommene Spieler-Markierungen",
-            help: "Spieler mit mindestens einer dieser CRCON-Markierungen werden von allen Stufen ausgenommen.",
+            help: "Spieler mit mindestens einer dieser RCON-Markierungen werden von allen Stufen ausgenommen.",
           },
           immune_player_level: {
             label: "Spieler bis Level ausnehmen",
@@ -3538,7 +3538,7 @@ const de = {
         eyebrow: "Sicherheit & Sperren",
         title: "VAC- und Spielsperren prüfen",
         intro:
-          "Lege fest, welche Sperrhistorie beim Beitritt geprüft wird und wie CRCON betroffene Spieler behandelt.",
+          "Lege fest, welche Sperrhistorie beim Beitritt geprüft wird und wie RCON betroffene Spieler behandelt.",
         sections: {
           rules: {
             title: "Prüfkriterien",
@@ -3722,7 +3722,7 @@ const de = {
           },
           whitelist_flags: {
             label: "Ausgenommene Spieler-Markierungen",
-            help: "Spieler mit mindestens einer dieser CRCON-Markierungen werden vom Namensfilter nicht entfernt.",
+            help: "Spieler mit mindestens einer dieser RCON-Markierungen werden vom Namensfilter nicht entfernt.",
           },
           kick_reason: {
             label: "Kick-Grund für den Spieler",
@@ -3736,7 +3736,7 @@ const de = {
         flagPicker: {
           noticeTitle: "Vorhandene Markierungen direkt auswählen",
           noticeBody:
-            "Der Katalog wird aus den Spielerprofilen dieser CRCON-Instanz geladen. Hat ein Spieler mindestens eine ausgewählte Markierung, wird er vom Namensfilter ausgenommen.",
+            "Der Katalog wird aus den Spielerprofilen dieser RCON-Instanz geladen. Hat ein Spieler mindestens eine ausgewählte Markierung, wird er vom Namensfilter ausgenommen.",
           label: "Ausgenommene Markierungen",
           placeholder: "Markierung suchen oder neu eingeben",
           help: "Wähle vorhandene Markierungen aus. Eine eigene Markierung kannst du weiterhin eintippen und mit Enter übernehmen.",
@@ -3778,7 +3778,7 @@ const de = {
         rulesEditor: {
           noticeTitle: "Jeder Treffer führt zu einem Kick",
           noticeBody:
-            "Der Namensfilter ist eine Sperrliste: Sobald eine Regel auf einen neu verbundenen Spielernamen passt, entfernt CRCON den Spieler. Vorlagen werden im Formular automatisch korrekt gespeichert – du musst keine JSON-Zeichen maskieren.",
+            "Der Namensfilter ist eine Sperrliste: Sobald eine Regel auf einen neu verbundenen Spielernamen passt, entfernt RCON den Spieler. Vorlagen werden im Formular automatisch korrekt gespeichert – du musst keine JSON-Zeichen maskieren.",
           templatesTitle: "Schutzziel auswählen",
           templatesHelp:
             "Aktiviere nur die Vorlagen, die zu deinen Serverregeln passen. Die strenge Zeichenliste kann internationale Namen und Emojis erfassen.",
@@ -4135,7 +4135,7 @@ const de = {
       },
       crconRuntime: {
         eyebrow: "System & Diagnose",
-        title: "CRCON-Einstellungen",
+        title: "RCON-Einstellungen",
         intro:
           "Verwalte Instanzidentität, Zugriff, Aktualisierungsraten und plattformspezifische Regeln an einem Ort.",
         sections: {
@@ -4167,10 +4167,10 @@ const de = {
         fields: {
           short_name: {
             label: "Kurzname der Instanz",
-            help: "Kompakter Name, der diese CRCON-Instanz in Übersichten und Benachrichtigungen kennzeichnet.",
+            help: "Kompakter Name, der diese RCON-Instanz in Übersichten und Benachrichtigungen kennzeichnet.",
           },
           server_url: {
-            label: "Öffentliche CRCON-Adresse",
+            label: "Öffentliche RCON-Adresse",
             help: "Vollständige URL, unter der Administratoren diese Instanz erreichen.",
           },
           discord_invite_url: {
@@ -4183,7 +4183,7 @@ const de = {
           },
           broadcast_unbans: {
             label: "Entsperrungen an verbundene Instanzen senden",
-            help: "Gibt aufgehobene Sperren an die dafür eingerichteten CRCON-Instanzen weiter.",
+            help: "Gibt aufgehobene Sperren an die dafür eingerichteten RCON-Instanzen weiter.",
           },
           live_stats_refresh_seconds: {
             label: "Live-Statistiken aktualisieren",
@@ -4243,7 +4243,7 @@ const de = {
         sections: {
           credentials: {
             title: "Zugangsdaten",
-            description: "Steam-Web-API sicher mit CRCON verbinden",
+            description: "Steam-Web-API sicher mit RCON verbinden",
           },
           advanced: {
             title: "Weitere Einstellungen",
@@ -4401,7 +4401,7 @@ const de = {
         eyebrow: "VIP-Verwaltung",
         title: "Abgelaufene VIPs bereinigen",
         intro:
-          "Bestimme, wie oft CRCON abgelaufene VIP-Einträge prüft und optional darüber informiert.",
+          "Bestimme, wie oft RCON abgelaufene VIP-Einträge prüft und optional darüber informiert.",
         sections: {
           schedule: {
             title: "Prüfintervall",
@@ -4419,7 +4419,7 @@ const de = {
         fields: {
           interval_minutes: {
             label: "Alle wie viele Minuten prüfen",
-            help: "CRCON sucht in diesem Abstand nach abgelaufenen VIP-Einträgen und entfernt sie.",
+            help: "RCON sucht in diesem Abstand nach abgelaufenen VIP-Einträgen und entfernt sie.",
           },
           discord_webhook_url: {
             label: "Discord-Audit-Webhook",
@@ -4504,7 +4504,7 @@ const de = {
       noMatchesDescription: "Passe die Suche an oder füge links einen neuen Begriff hinzu.",
       changesPending: "Änderungen sind noch nicht veröffentlicht",
       noChanges: "Der Wortfilter entspricht dem Serverstand",
-      publishHint: "Erst das Anwenden überträgt den aktuellen Entwurf an CRCON.",
+      publishHint: "Erst das Anwenden überträgt den aktuellen Entwurf an RCON.",
     },
     templates: {
       categories: "Kategorien",
@@ -4543,7 +4543,7 @@ const de = {
     services: {
       title: "Dienste",
       eyebrow: "System",
-      subtitle: "CRCON-Dienste prüfen, starten und stoppen.",
+      subtitle: "RCON-Dienste prüfen, starten und stoppen.",
       searchLogs: "Protokolle durchsuchen",
       hint: "Jeder Dienst erzeugt Protokolle. Füge bei einer Fehlermeldung den relevanten Protokollauszug bei.",
       error: "Fehler",
@@ -5098,7 +5098,7 @@ const de = {
       endMatchStats: "Match-Statistiken",
       seedVip: "Seeder-VIP-Belohnung",
       gameServer: "Gameserver-Verbindung",
-      crcon: "CRCON-Einstellungen",
+      crcon: "RCON-Einstellungen",
       chatCommands: "Chat-Befehle",
       rconCommands: "RCON-Chat-Befehle",
       scoreboard: "Scoreboard",
@@ -5120,30 +5120,30 @@ const de = {
     servers: "Server",
     system: "System",
     connected: "Verbunden",
-    crconConnected: "CRCON verbunden",
+    crconConnected: "RCON verbunden",
     hllConnected: "Gameserver verbunden",
     gameServerConnected: "Gameserver verbunden",
-    gameServerOffline: "CRCON ist verbunden, aber der Gameserver ist offline.",
-    gameServerUnknown: "Die Gameserver-Verbindung ist unbekannt, weil CRCON offline ist.",
-    crconOffline: "Die Verbindung zu CRCON wurde nicht hergestellt.",
+    gameServerOffline: "RCON ist verbunden, aber der Gameserver ist offline.",
+    gameServerUnknown: "Die Gameserver-Verbindung ist unbekannt, weil RCON offline ist.",
+    crconOffline: "Die Verbindung zu RCON wurde nicht hergestellt.",
     gameServer: "Gameserver",
     gameServerState: {
       loading: "Die Gameserver-Verbindung wird geprüft.",
       online: "Der Gameserver antwortet mit aktuellen Daten.",
-      offline: "CRCON erreicht den Gameserver derzeit nicht.",
+      offline: "RCON erreicht den Gameserver derzeit nicht.",
       partial: "Ein Teil der Gameserver-Daten ist aktuell, andere Daten sind nicht verfügbar oder veraltet.",
       stale: "Der Gameserver hat zuletzt geantwortet, die aktuellen Daten konnten aber nicht erneuert werden.",
-      unknown: "Der Gameserver-Status ist unbekannt, weil CRCON keine belastbaren Daten liefert.",
+      unknown: "Der Gameserver-Status ist unbekannt, weil RCON keine belastbaren Daten liefert.",
       disabled: "Diese Gameserver-Verbindung ist deaktiviert.",
     },
     crconState: {
-      loading: "Die Verbindung zu CRCON wird geprüft.",
-      online: "CRCON ist erreichbar.",
-      offline: "CRCON ist derzeit nicht erreichbar.",
-      partial: "CRCON ist nur teilweise verfügbar.",
-      stale: "CRCON hat zuletzt geantwortet, die Verbindung konnte aber nicht erneut bestätigt werden.",
-      unknown: "Der CRCON-Status ist unbekannt.",
-      disabled: "Diese CRCON-Verbindung ist deaktiviert.",
+      loading: "Die Verbindung zu RCON wird geprüft.",
+      online: "RCON ist erreichbar.",
+      offline: "RCON ist derzeit nicht erreichbar.",
+      partial: "RCON ist nur teilweise verfügbar.",
+      stale: "RCON hat zuletzt geantwortet, die Verbindung konnte aber nicht erneut bestätigt werden.",
+      unknown: "Der RCON-Status ist unbekannt.",
+      disabled: "Diese RCON-Verbindung ist deaktiviert.",
     },
     selectServer: "Server auswählen",
     switchServer: "Server wechseln",
@@ -5172,7 +5172,7 @@ const de = {
     },
     resources: {
       title: "Ressourcen & Kapazität",
-      subtitle: "Auslastung der CRCON-Instanz mit Messzeitpunkt und Verlauf",
+      subtitle: "Auslastung der RCON-Instanz mit Messzeitpunkt und Verlauf",
       states: {
         ok: "Normal",
         warning: "Warnung",
@@ -5187,7 +5187,7 @@ const de = {
         critical: "Eine Ressource überschreitet die kritische Schwelle.",
         partial: "Ein Teil der Ressourcenmessung ist nicht verfügbar. Prüfe die Dienste- und Containerkonfiguration.",
         stale: "Die aktuelle Messung konnte nicht erneuert werden. Die letzte erfolgreiche Messung bleibt sichtbar.",
-        unavailable: "CRCON liefert derzeit keine belastbaren Ressourcenwerte. Prüfe die Dienste- und Containerkonfiguration.",
+        unavailable: "RCON liefert derzeit keine belastbaren Ressourcenwerte. Prüfe die Dienste- und Containerkonfiguration.",
       },
       metrics: { cpu: "CPU", ram: "RAM", disk: "SSD" },
       usedTotal: "{{used}} / {{total}} {{unit}} verwendet",
@@ -5301,20 +5301,20 @@ const de = {
       title: "Frontline App",
       description: "Kopple dein Konto sicher mit der mobilen oder Windows-Leitstelle.",
       action: "Frontline App einrichten",
-      hint: "QR-Code und Geräteverwaltung direkt in CRCON",
+      hint: "QR-Code und Geräteverwaltung direkt in RCON",
     },
   },
   apps: {
     eyebrow: "Übersicht",
     title: "Apps einrichten",
-    subtitle: "Verbinde CRCON mit den Frontline-Apps für mobile Administration und Discord-Reports.",
+    subtitle: "Verbinde RCON mit den Frontline-Apps für mobile Administration und Discord-Reports.",
     frontline: {
       title: "Frontline App",
       description: "Die mobile Leitstelle für schnelle, sichere Admin-Arbeit.",
       security: "Kontogebundene Rechte",
       qr: "Sichere QR-Kopplung",
       devices: "Android & Web",
-      detail: "Die App übernimmt ausschließlich deine bestehenden CRCON-Rechte. Jedes Gerät wird einzeln gekoppelt und kann hier jederzeit entzogen werden.",
+      detail: "Die App übernimmt ausschließlich deine bestehenden RCON-Rechte. Jedes Gerät wird einzeln gekoppelt und kann hier jederzeit entzogen werden.",
       setup: "Gerät koppeln",
       open: "Frontline Web-App öffnen",
       openWindows: "Frontline für Windows öffnen",
@@ -5324,7 +5324,7 @@ const de = {
       eyebrow: "Apps einrichten",
       title: "Discord Report Bot",
       description: "Reports direkt in Discord empfangen und sicher bearbeiten.",
-      detail: "Wähle Discord-Server, Report-Kanal und Moderatorrollen direkt in CRCON. Spielaktionen bleiben an die aktuellen CRCON-Berechtigungen gebunden.",
+      detail: "Wähle Discord-Server, Report-Kanal und Moderatorrollen direkt in RCON. Spielaktionen bleiben an die aktuellen RCON-Berechtigungen gebunden.",
       setup: "Discord Report Bot einrichten",
       reports: "Live-Spielerreports",
       permissions: "Rollenbasierte Aktionen",
@@ -5344,10 +5344,10 @@ const de = {
     recommendedValue: "FLN-Empfehlung",
     unsaved: "Der Wert im Formular wurde noch nicht an den Gameserver gesendet.",
     commandSent: "„{{name}}“ wurde an den Gameserver gesendet. Der wirksame Wert kann nicht automatisch bestätigt werden.",
-    pendingServerApply: "„{{name}}“ wurde gesendet, der Gameserver meldet noch einen abweichenden Wert. CRCON prüft ihn nach dem nächsten Kartenwechsel oder Serverneustart erneut.",
-    unverified: "Das aktuelle Spielprotokoll bestätigt den tatsächlich wirksamen Wert nicht zuverlässig. Ein erfolgreicher Speichervorgang bestätigt deshalb nur, dass CRCON den Befehl gesendet hat.",
+    pendingServerApply: "„{{name}}“ wurde gesendet, der Gameserver meldet noch einen abweichenden Wert. RCON prüft ihn nach dem nächsten Kartenwechsel oder Serverneustart erneut.",
+    unverified: "Das aktuelle Spielprotokoll bestätigt den tatsächlich wirksamen Wert nicht zuverlässig. Ein erfolgreicher Speichervorgang bestätigt deshalb nur, dass RCON den Befehl gesendet hat.",
     games: "Im RCON-Protokoll: HLL und HLL Vietnam",
-    appliesImmediately: "Befehl wirkt ohne CRCON-Neustart",
+    appliesImmediately: "Befehl wirkt ohne RCON-Neustart",
     lastRead: "Gelesen: {{time}}",
     notAvailable: "nicht verfügbar",
     notDocumented: "Nicht dokumentiert",
@@ -5399,12 +5399,12 @@ const de = {
     submitting: "Anmeldung läuft …",
     invalid: "Die Anmeldedaten sind ungültig. Bitte erneut versuchen.",
     sessionExpired: "Deine Sitzung ist abgelaufen. Bitte melde dich erneut an.",
-    unavailable: "Die CRCON-Serveranwendung antwortet nicht.",
+    unavailable: "Die RCON-Serveranwendung antwortet nicht.",
     unknownError: "Ein unbekannter Fehler ist aufgetreten. Bitte das Netzwerkprotokoll prüfen und den Support kontaktieren.",
   },
-  auth: { preparing: "Frontline CRCON wird vorbereitet" },
+  auth: { preparing: "Frontline RCON wird vorbereitet" },
   about: {
-    title: "Über CRCON",
+    title: "Über RCON",
     documentation: "Dokumentation",
     help: "Hilfe benötigt?",
     issue: "Problem gefunden? Pull Request erstellen",
@@ -5484,7 +5484,7 @@ const deMasterFallback = {
       },
       "services": {
         "title": "Dienste",
-        "description": "CRCON, Gameserver und Hintergrunddienste prüfen."
+        "description": "RCON, Gameserver und Hintergrunddienste prüfen."
       },
       "settings": {
         "title": "Servereinstellungen",
@@ -5863,7 +5863,7 @@ const deMasterFallback = {
         "validationTitle": "Einige Angaben müssen geprüft werden",
         "validationDescription": "Behebe die markierten Punkte, bevor du speicherst.",
         "compatibilityTitle": "Konfiguration kann nicht sicher bearbeitet werden",
-        "compatibilityDescription": "Die gespeicherten Daten weichen strukturell von dieser CRCON-Version ab. Sie wurden nicht verändert. Führe zuerst die passende Konfigurationsmigration aus.",
+        "compatibilityDescription": "Die gespeicherten Daten weichen strukturell von dieser RCON-Version ab. Sie wurden nicht verändert. Führe zuerst die passende Konfigurationsmigration aus.",
         "compatibilityIssue": "{{path}}: erwartet {{expected}}, vorhanden {{actual}}",
         "types": {
           "array": "Liste",
@@ -6086,7 +6086,7 @@ const deMasterFallback = {
           },
           "whitelist_flags": {
             "label": "Ausgenommene Spieler-Markierungen",
-            "help": "Spieler mit mindestens einer dieser CRCON-Markierungen werden von allen Stufen ausgenommen."
+            "help": "Spieler mit mindestens einer dieser RCON-Markierungen werden von allen Stufen ausgenommen."
           },
           "immune_roles": {
             "label": "Ausgenommene Rollen",
@@ -6267,7 +6267,7 @@ const deMasterFallback = {
           "directPunish": "Direkt bestrafen",
           "directPunishHelp": "Überspringt bei einem Sektorverstoß die Warnstufe, damit der Automod rechtzeitig eingreift.",
           "flags": "Ausgenommene Spieler-Markierungen",
-          "flagsHelp": "Spieler mit mindestens einer dieser CRCON-Markierungen werden vollständig ausgenommen.",
+          "flagsHelp": "Spieler mit mindestens einer dieser RCON-Markierungen werden vollständig ausgenommen.",
           "immuneRoles": "Ausgenommene Rollen",
           "immuneRolesHelp": "Spieler in diesen Rollen werden von allen Seeding-Maßnahmen ausgenommen.",
           "immuneLevel": "Spieler bis Level ausnehmen",
@@ -6349,12 +6349,12 @@ const deMasterFallback = {
       "noSoloTank": {
         "eyebrow": "Automod-Regel",
         "title": "Solo-Panzer verhindern",
-        "intro": "Lege fest, wie CRCON auf allein besetzte Panzertrupps in Hell Let Loose und HLL: Vietnam reagiert."
+        "intro": "Lege fest, wie RCON auf allein besetzte Panzertrupps in Hell Let Loose und HLL: Vietnam reagiert."
       },
       "vacBans": {
         "eyebrow": "Sicherheit & Sperren",
         "title": "VAC- und Spielsperren prüfen",
-        "intro": "Lege fest, welche Sperrhistorie beim Beitritt geprüft wird und wie CRCON betroffene Spieler behandelt."
+        "intro": "Lege fest, welche Sperrhistorie beim Beitritt geprüft wird und wie RCON betroffene Spieler behandelt."
       },
       "tkBans": {
         "eyebrow": "Sicherheit & Sperren",
@@ -6367,7 +6367,7 @@ const deMasterFallback = {
         "intro": "Prüfe Spielernamen anhand deiner Regeln, schütze ausgenommene Spieler und lege einen verständlichen Kick-Grund fest.",
         "rulesEditor": {
           "noticeTitle": "Jeder Treffer führt zu einem Kick",
-          "noticeBody": "Der Namensfilter ist eine Sperrliste: Sobald eine Regel auf einen neu verbundenen Spielernamen passt, entfernt CRCON den Spieler. Vorlagen werden im Formular automatisch korrekt gespeichert – du musst keine JSON-Zeichen maskieren.",
+          "noticeBody": "Der Namensfilter ist eine Sperrliste: Sobald eine Regel auf einen neu verbundenen Spielernamen passt, entfernt RCON den Spieler. Vorlagen werden im Formular automatisch korrekt gespeichert – du musst keine JSON-Zeichen maskieren.",
           "templatesTitle": "Schutzziel auswählen",
           "templatesHelp": "Aktiviere nur die Vorlagen, die zu deinen Serverregeln passen. Die strenge Zeichenliste kann internationale Namen und Emojis erfassen.",
           "presets": {
@@ -6417,7 +6417,7 @@ const deMasterFallback = {
       "expiredVip": {
         "eyebrow": "VIP-Verwaltung",
         "title": "Abgelaufene VIPs bereinigen",
-        "intro": "Bestimme, wie oft CRCON abgelaufene VIP-Einträge prüft und optional darüber informiert."
+        "intro": "Bestimme, wie oft RCON abgelaufene VIP-Einträge prüft und optional darüber informiert."
       }
     },
     "profanity": {
@@ -6775,7 +6775,7 @@ de.documentation = {
 };
 
 de.accountPassword = {
-  "subtitle": "Verwalte das Passwort deines persönlichen CRCON-Kontos.",
+  "subtitle": "Verwalte das Passwort deines persönlichen RCON-Kontos.",
   "title": "Zugangsdaten",
   "account": "Angemeldet als {{username}}",
   "current": "Aktuelles Passwort",
@@ -6807,7 +6807,7 @@ de.accountPassword = {
   "retry": "Neu laden",
   "unusable": "Für dieses Konto ist kein lokales Passwort hinterlegt. Bitte wende dich an die Administration.",
   "forgotTitle": "Passwort vergessen?",
-  "forgotSubtitle": "Fordere einen Link an, um ein neues Passwort für dein CRCON-Konto festzulegen.",
+  "forgotSubtitle": "Fordere einen Link an, um ein neues Passwort für dein RCON-Konto festzulegen.",
   "email": "E-Mail-Adresse",
   "emailHelp": "Verwende die E-Mail-Adresse, die in deinem Benutzerkonto hinterlegt ist.",
   "send": "Link zum Zurücksetzen anfordern",
@@ -6818,7 +6818,7 @@ de.accountPassword = {
   "rateLimited": "Zu viele Anfragen. Bitte versuche es in 15 Minuten erneut.",
   "requestFailed": "Die Anfrage konnte nicht abgeschlossen werden. Bitte versuche es später erneut.",
   "resetTitle": "Neues Passwort festlegen",
-  "resetSubtitle": "Lege ein neues Passwort für dein CRCON-Konto fest.",
+  "resetSubtitle": "Lege ein neues Passwort für dein RCON-Konto fest.",
   "invalidLink": "Dieser Link ist ungültig, abgelaufen oder bereits verwendet worden.",
   "requestNew": "Neuen Link anfordern"
 };

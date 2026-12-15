@@ -119,7 +119,7 @@ export const getTooltipText = (key) =>
     votekick_thresholds:
       "Threshold pairs defining required votes by team size: [min players, required votes].",
     autovotekick_conditions:
-      "Ingame moderators are those who are actually playing the game on the server. Online moderators are those who are logged in CRCON's interface.",
+      "Ingame moderators are those who are actually playing the game on the server. Online moderators are those who are logged in RCON's interface.",
     enabled:
       "When enabled, this feature manages the in-game votekicks by turning them off if the specified conditions are met, and turning them back on if they are not met.",
   }[key]);

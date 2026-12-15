@@ -7,7 +7,7 @@ const CRCONNotes = `
         "short_name": "MyServer1",
 
         /*
-            You must configure this to match the URL you're hosting CRCON on, or you will be unable to access the admin site due to CSRF errors
+            You must configure this to match the URL you're hosting RCON on, or you will be unable to access the admin site due to CSRF errors
             you need to match scheme (http/https) hostname (ip, or URL) and port (8010, etc)
             if you are hosting using a domain name (example.com) you most likely do not need to include the port
             For example if you are hosting using HTTPS on example.com you would set:
@@ -15,7 +15,7 @@ const CRCONNotes = `
             For example if you are hosting using HTTP on 127.0.0.1 on port 8010 you would set:
             "server_url": "http://127.0.0.1:8010"
 
-            You can likely just copy the URL from the browser you're using to connect to CRCON
+            You can likely just copy the URL from the browser you're using to connect to RCON
         */
         "server_url": null,
 
@@ -62,7 +62,7 @@ const CRCONNotes = `
           
           /* The message sent to the discord audit log, {name} {player_id} and {action} are valid message variables */
           "audit_message": "Windows store player {name} ({player_id} connected, action taken = {action})",
-          "audit_message_author": "CRCON",
+          "audit_message_author": "RCON",
 
           /* The length in hours if a player is temporarily banned */
           "temp_ban_length_hours": 1

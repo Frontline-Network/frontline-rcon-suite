@@ -199,16 +199,16 @@ class PairingPayload {
   factory PairingPayload.parse(String value) {
     final uri = Uri.parse(value);
     if (uri.scheme != 'crcon' || uri.host != 'pair') {
-      throw const FormatException('This is not a CRCON pairing code.');
+      throw const FormatException('This is not a RCON pairing code.');
     }
     if (uri.queryParameters['v'] != '1') {
-      throw const FormatException('Unsupported CRCON mobile protocol.');
+      throw const FormatException('Unsupported RCON mobile protocol.');
     }
     final base = Uri.parse(uri.queryParameters['base'] ?? '');
     final id = uri.queryParameters['pairing_id'] ?? '';
     final secret = uri.queryParameters['secret'] ?? '';
     if (!base.hasAuthority || id.isEmpty || secret.isEmpty) {
-      throw const FormatException('Incomplete CRCON pairing code.');
+      throw const FormatException('Incomplete RCON pairing code.');
     }
     return PairingPayload(
       baseUrl: base.toString().replaceFirst(RegExp(r'/$'), ''),

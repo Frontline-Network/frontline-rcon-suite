@@ -198,7 +198,7 @@ const VipMobileRow = ({
               justifySelf: "start",
             },
             "& > :nth-child(3) button": {
-              minHeight: 36,
+              minHeight: 44,
               fontSize: 16,
               fontWeight: 700,
             },
@@ -227,6 +227,12 @@ const VipMobileRow = ({
               color: "text.primary",
               p: 0,
               font: "inherit",
+              ...(phone && {
+                display: "block",
+                width: "100%",
+                textAlign: "left",
+                mb: "-4px",
+              }),
               maxWidth: "100%",
               overflow: "hidden",
               textOverflow: "ellipsis",

@@ -7,7 +7,7 @@ MOBILE_API_DOCUMENTATION = [
         "endpoint": "mobile/v1/discovery",
         "allowed_http_methods": ["GET"],
         "permissions_required": [],
-        "description": "Discover the versioned CRCON mobile API.",
+        "description": "Discover the versioned RCON mobile API.",
     },
     {
         "endpoint": "mobile/v1/pairings",
@@ -31,7 +31,7 @@ MOBILE_API_DOCUMENTATION = [
         "endpoint": "mobile/v1/pairings/{id}/approve",
         "allowed_http_methods": ["POST"],
         "permissions_required": ["api.can_manage_own_mobile_devices"],
-        "description": "Approve or deny the comparison code in CRCON.",
+        "description": "Approve or deny the comparison code in RCON.",
     },
     {
         "endpoint": "mobile/v1/pairings/{id}/exchange",
@@ -49,7 +49,7 @@ MOBILE_API_DOCUMENTATION = [
         "endpoint": "mobile/v1/devices",
         "allowed_http_methods": ["GET"],
         "permissions_required": ["api.can_manage_own_mobile_devices"],
-        "description": "List devices paired with the authenticated CRCON account.",
+        "description": "List devices paired with the authenticated RCON account.",
     },
     {
         "endpoint": "mobile/v1/devices/{id}",
@@ -124,7 +124,7 @@ MOBILE_API_DOCUMENTATION = [
         "endpoint": "mobile/v1/desktop-authorizations/approve",
         "allowed_http_methods": ["POST"],
         "permissions_required": ["api.can_manage_own_mobile_devices"],
-        "description": "Approve or deny a short Windows device code in CRCON.",
+        "description": "Approve or deny a short Windows device code in RCON.",
     },
     {
         "endpoint": "mobile/v1/desktop-authorizations/{id}/exchange",
@@ -142,7 +142,7 @@ MOBILE_API_DOCUMENTATION = [
         "endpoint": "mobile/v1/templates",
         "allowed_http_methods": ["GET"],
         "permissions_required": ["api.can_view_message_templates"],
-        "description": "Load shared CRCON message and reason templates for mobile incident actions.",
+        "description": "Load shared RCON message and reason templates for mobile incident actions.",
     },
     {
         "endpoint": "mobile/v1/players/{player_id}",
@@ -156,13 +156,13 @@ MOBILE_API_DOCUMENTATION = [
         "permissions_required": [
             "api.can_add_player_watch or api.can_remove_player_watch",
         ],
-        "description": "Add or remove a player from CRCON's existing watchlist.",
+        "description": "Add or remove a player from RCON's existing watchlist.",
     },
     {
         "endpoint": "mobile/v1/watchlist",
         "allowed_http_methods": ["GET"],
         "permissions_required": ["api.can_view_player_history"],
-        "description": "List the existing CRCON watchlist for one game server.",
+        "description": "List the existing RCON watchlist for one game server.",
     },
     {
         "endpoint": "mobile/v1/servers/{server_number}/live-status",

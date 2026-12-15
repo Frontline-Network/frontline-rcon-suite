@@ -4,7 +4,7 @@ import { openDemoPage, VIEWPORTS } from "./helpers.mjs";
 test.describe("connection state contract", () => {
   test.use({ viewport: VIEWPORTS.desktop });
 
-  test("distinguishes a CRCON outage from a game-server outage", async ({
+  test("distinguishes a RCON outage from a game-server outage", async ({
     page,
   }) => {
     await openDemoPage(page, "/", {
@@ -12,14 +12,14 @@ test.describe("connection state contract", () => {
     });
 
     await expect(
-      page.getByRole("img", { name: "CRCON · Offline" })
+      page.getByRole("img", { name: "RCON · Offline" })
     ).toBeVisible();
     await expect(
       page.getByRole("img", { name: "Gameserver · Status unbekannt" })
     ).toBeVisible();
   });
 
-  test("shows CRCON online while the game server is offline", async ({
+  test("shows RCON online while the game server is offline", async ({
     page,
   }) => {
     await openDemoPage(page, "/", {
@@ -27,7 +27,7 @@ test.describe("connection state contract", () => {
     });
 
     await expect(
-      page.getByRole("img", { name: "CRCON · Online" })
+      page.getByRole("img", { name: "RCON · Online" })
     ).toBeVisible();
     await expect(
       page.getByRole("img", { name: "Gameserver · Offline" })

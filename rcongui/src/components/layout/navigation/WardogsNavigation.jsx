@@ -1,3 +1,4 @@
+import MobileSheet from "@/components/shared/MobileSheet";
 import NewReleasesOutlinedIcon from "@mui/icons-material/NewReleasesOutlined";
 import {
   createElement,
@@ -157,7 +158,7 @@ export default function WardogsNavigation() {
           FRONTLINE
         </Typography>
         <ChevronRightIcon sx={{ fontSize: 14, color: "text.disabled" }} />
-        <Typography variant="overline">CRCON</Typography>
+        <Typography variant="overline">RCON</Typography>
         {!desktop && (
           <IconButton
             aria-label={t("common.close")}
@@ -518,21 +519,34 @@ export default function WardogsNavigation() {
           {panel}
         </Drawer>
       )}
-      <Popover
-        open={Boolean(healthAnchor)}
-        anchorEl={healthAnchor}
-        onClose={() => setHealthAnchor(null)}
-        anchorOrigin={{ vertical: "center", horizontal: "right" }}
-        transformOrigin={{ vertical: "center", horizontal: "left" }}
-      >
-        <Box sx={{ width: 280, p: 2 }}>
-          <Typography variant="h6">{t("sidebar.system")}</Typography>
-          <List dense>
+      {!railVisible ? (
+        <MobileSheet
+          open={Boolean(healthAnchor)}
+          title={t("sidebar.system")}
+          onClose={() => setHealthAnchor(null)}
+        >
+          <List sx={{ px: 1, overflowWrap: "anywhere" }}>
             <ConnectionStatus />
             <SystemUsage />
           </List>
-        </Box>
-      </Popover>
+        </MobileSheet>
+      ) : (
+        <Popover
+          open={Boolean(healthAnchor)}
+          anchorEl={healthAnchor}
+          onClose={() => setHealthAnchor(null)}
+          anchorOrigin={{ vertical: "center", horizontal: "right" }}
+          transformOrigin={{ vertical: "center", horizontal: "left" }}
+        >
+          <Box sx={{ width: 280, p: 2 }}>
+            <Typography variant="h6">{t("sidebar.system")}</Typography>
+            <List dense>
+              <ConnectionStatus />
+              <SystemUsage />
+            </List>
+          </Box>
+        </Popover>
+      )}
       {shortcutsOpen && (
         <Suspense fallback={null}>
           <WardogsShortcutsDialog

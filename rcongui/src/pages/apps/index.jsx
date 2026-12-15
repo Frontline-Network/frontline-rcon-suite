@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import useAuroraPhone from "@/hooks/useAuroraPhone";
 import {PhoneRow} from "@/components/shared/PhoneControls";
 import {BookOutlined,HubOutlined} from "@mui/icons-material";
@@ -14,12 +15,20 @@ import {
 } from "@mui/icons-material";
 import { Box, Button, Card, CardContent, Chip, Grid2 as Grid, Stack, Typography } from "@mui/material";
 import { useTranslation } from "react-i18next";
-import { Link as RouterLink } from "react-router-dom";
+import { Link as RouterLink, useLocation } from "react-router-dom";
 import CrconAppSettings from "@/pages/settings/general-group/crcon-app";
 
 const FrontlineAppsPage = () => {
   const { t } = useTranslation();
   const phone = useAuroraPhone();
+  const { hash, search, key } = useLocation();
+  useEffect(() => {
+    if (hash !== "#frontline-pairing" && !new URLSearchParams(search).has("desktop_code")) return;
+    const frame = requestAnimationFrame(() =>
+      document.getElementById("frontline-pairing")?.scrollIntoView({ block: "start" })
+    );
+    return () => cancelAnimationFrame(frame);
+  }, [hash, search, key]);
   const companionUrl = "https://webapp.fln.gg";
 
   return (
@@ -102,7 +111,7 @@ const FrontlineAppsPage = () => {
                 </MobileDisclosure>
 
                 <Stack direction={{ xs: "column", sm: "row" }} spacing={1.25}>
-                  <Button component="a" href="#frontline-pairing" variant="contained">
+                  <Button component={RouterLink} to={{ search, hash: "#frontline-pairing" }} variant="contained">
                     {t("apps.frontline.setup")}
                   </Button>
                   <Button component="a" href={companionUrl} target="_blank" rel="noreferrer" variant="outlined">
@@ -170,7 +179,7 @@ const FrontlineAppsPage = () => {
         </Grid>
       </Grid>
       {phone&&<Box sx={{mt:2}}><PhoneRow component={RouterLink} to="/settings/integrations" title={t("mobileLive.modules")} icon={<HubOutlined/>}/><PhoneRow component={RouterLink} to="/documentation" title={t("documentation.title")} icon={<BookOutlined/>}/></Box>}
-      <Box id="frontline-pairing" sx={{ mt: 3 }}>
+      <Box id="frontline-pairing" sx={{ mt: 3, scrollMarginTop: 16 }}>
         <CrconAppSettings showUtilities={false} frontlinePresentation />
       </Box>
     </Box>

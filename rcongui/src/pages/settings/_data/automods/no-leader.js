@@ -36,7 +36,7 @@ const NoLeaderAutoMod = `
                 This is either an empty list [], or a list of flags
                 to exempt a player from this automod features.
                 To use, add a flag or multiple flags to the list,
-                then flag the players you want to exempt in the CRCON UI.
+                then flag the players you want to exempt in the RCON UI.
             */
             "whitelist_flags": [
                 "🚨"
@@ -45,7 +45,7 @@ const NoLeaderAutoMod = `
             /*
                 Roles that are immune to punishes and kicks
                 (this must be a list, the syntax is important)
-                The role names use CRCON's shared HLL/HLLV catalog. In both games,
+                The role names use RCON's shared HLL/HLLV catalog. In both games,
                 'officer' represents the infantry squad-leader responsibility.
                 Available roles are : 'armycommander', 'officer', 'rifleman', 'assault',
                 'automaticrifleman', 'medic', 'support', 'heavymachinegunner', 'antitank',

@@ -249,7 +249,7 @@ def logs(request, server):
 
 def report_html(case):
     manifest = json.dumps(case, default=str, ensure_ascii=False, indent=2)
-    return ('<!doctype html><meta charset="utf-8"><title>CRCON Fallakte</title>'
+    return ('<!doctype html><meta charset="utf-8"><title>RCON Fallakte</title>'
         '<style>body{font:16px system-ui;max-width:1000px;margin:40px auto}pre{white-space:pre-wrap;overflow-wrap:anywhere}</style>'
         '<h1>' + html.escape((case.get('case_details') or {}).get('title', case['reason'])) + '</h1><pre>' + html.escape(manifest) + '</pre>').encode()
 

@@ -13,7 +13,7 @@ export const permissions = [
   },
   {
     permission: "can_view_rcon_server_settings_config",
-    description: "Can view general CRCON server settings",
+    description: "Can view general RCON server settings",
   },
   {
     permission: "can_view_votekick_threshold",
@@ -148,7 +148,7 @@ export const permissions = [
   },
   {
     permission: "can_clear_crcon_cache",
-    description: "Can clear the CRCON Redis cache",
+    description: "Can clear the RCON Redis cache",
   },
   {
     permission: "can_view_queue_length",
@@ -192,7 +192,7 @@ export const permissions = [
   },
   {
     permission: "can_view_connection_info",
-    description: "Can view CRCON's connection info",
+    description: "Can view RCON's connection info",
   },
   { permission: "delete_user", description: "Can delete user" },
   {
@@ -447,11 +447,11 @@ export const permissions = [
   },
   {
     permission: "can_view_online_admins",
-    description: "Can view admins connected to CRCON",
+    description: "Can view admins connected to RCON",
   },
   {
     permission: "can_change_rcon_server_settings_config",
-    description: "Can change general CRCON server settings",
+    description: "Can change general RCON server settings",
   },
   {
     permission: "can_add_message_templates",
@@ -691,7 +691,7 @@ export const permissions = [
   {
     permission: "can_view_other_crcon_servers",
     description:
-      "Can view other servers hosted in the same CRCON (forward to all servers)",
+      "Can view other servers hosted in the same RCON (forward to all servers)",
   },
   {
     permission: "can_change_auto_settings",

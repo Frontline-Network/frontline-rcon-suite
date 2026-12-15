@@ -358,7 +358,7 @@ const router = createBrowserRouter([
           },
           {
             path: "crcon",
-            handle: { crumb: () => <span>CRCON APP</span> },
+            handle: { crumb: () => <span>RCON APP</span> },
             lazy: lazyPage(
               () => import("./pages/settings/general-group/crcon-app"),
               {

@@ -1,3 +1,4 @@
+import useAuroraPhone from "@/hooks/useAuroraPhone";
 import { useEffect } from "react";
 import { Box, Container, Stack, Typography } from "@mui/material";
 import FrontlineBrand from "@/components/layout/FrontlineBrand";
@@ -9,9 +10,52 @@ export default function RecoveryLayout({
   children,
   wide = false,
 }) {
+  const phone = useAuroraPhone();
   useEffect(() => {
     document.title = "Frontline Network · " + title;
   }, [title]);
+  if (phone) {
+    return (
+      <Box
+        className="wardogs-login-card"
+        sx={{ minHeight: "100dvh", display: "flex", flexDirection: "column" }}
+      >
+        <Stack direction="row" justifyContent="space-between">
+          <FrontlineBrand compact />
+          <LanguageSelector touchSafe />
+        </Stack>
+        <Box
+          component="main"
+          id="main-content"
+          sx={{
+            width: "100%",
+            overflowWrap: "anywhere",
+            "& h1": { lineHeight: 1.15 },
+          }}
+        >
+          <Typography component="h1" variant="h4" sx={{ mb: 1 }}>
+            {title}
+          </Typography>
+          <Typography color="text.secondary" sx={{ mb: 2 }}>
+            {subtitle}
+          </Typography>
+          {children}
+          <Typography
+            component="footer"
+            variant="caption"
+            color="text.secondary"
+            sx={{
+              mt: 3,
+              textAlign: "center",
+              pb: "env(safe-area-inset-bottom)",
+            }}
+          >
+            Frontline Network · RCON
+          </Typography>
+        </Box>
+      </Box>
+    );
+  }
   return (
     <Box
       component="main"
@@ -48,7 +92,7 @@ export default function RecoveryLayout({
           component="footer"
           sx={{ mt: 4 }}
         >
-          Frontline Network · CRCON
+          Frontline Network · RCON
         </Typography>
       </Container>
     </Box>

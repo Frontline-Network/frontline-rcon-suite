@@ -1138,7 +1138,7 @@ export const settingsPanelsDe = {
   mobile: {
     pairing: "Geräte koppeln",
     devices: "Meine Geräte",
-    utilities: "CRCON-Werkzeuge",
+    utilities: "RCON-Werkzeuge",
   },
   autobalancer: Object.fromEntries(
     autobalancerCopy.map(([key, de]) => [key, de])
@@ -1193,7 +1193,7 @@ export const settingsPanelsEn = {
   mobile: {
     pairing: "Pair devices",
     devices: "My devices",
-    utilities: "CRCON utilities",
+    utilities: "RCON utilities",
   },
   autobalancer: Object.fromEntries(
     autobalancerCopy.map(([key, , en]) => [key, en])

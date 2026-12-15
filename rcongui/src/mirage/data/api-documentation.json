@@ -25,8 +25,8 @@
       "POST"
     ],
     "description_translations": {
-      "de": "Vergibt eine Ingame-Adminrolle an eine Spieler-ID. Dadurch erhält der Spieler Zugriff auf die entsprechenden Adminfunktionen im Spiel; CRCON-Benutzergruppen werden nicht geändert.",
-      "en": "Grants an in-game admin role to a player ID, enabling the corresponding in-game admin functions. CRCON user groups are not changed."
+      "de": "Vergibt eine Ingame-Adminrolle an eine Spieler-ID. Dadurch erhält der Spieler Zugriff auf die entsprechenden Adminfunktionen im Spiel; RCON-Benutzergruppen werden nicht geändert.",
+      "en": "Grants an in-game admin role to a player ID, enabling the corresponding in-game admin functions. RCON user groups are not changed."
     }
   },
   {
@@ -54,7 +54,7 @@
       }
     },
     "return_type": "<class 'rcon.types.BlacklistRecordWithBlacklistType'>",
-    "doc_string": "Adds a new record to a blacklist.\n\nBlacklists are collections of ban-like records stored by CRCON\nto provide greater flexibility and scalability.\n\nArgs:\n    player_id: steam_id_64 or windows store ID to blacklist\n    blacklist_id: The ID of the blacklist to use\n    reason: The reason the player was blacklisted for\n    expires_at: When the blacklist should expire, if ever\n    admin_name: The person/tool that is blacklisting the player",
+    "doc_string": "Adds a new record to a blacklist.\n\nBlacklists are collections of ban-like records stored by RCON\nto provide greater flexibility and scalability.\n\nArgs:\n    player_id: steam_id_64 or windows store ID to blacklist\n    blacklist_id: The ID of the blacklist to use\n    reason: The reason the player was blacklisted for\n    expires_at: When the blacklist should expire, if ever\n    admin_name: The person/tool that is blacklisting the player",
     "auto_settings_capable": true,
     "permissions_required": [
       "api.can_add_blacklist_records"
@@ -241,8 +241,8 @@
       "POST"
     ],
     "description_translations": {
-      "de": "Vergibt VIP-Status auf dem Gameserver und legt den zugehörigen CRCON-VIP-Eintrag an oder aktualisiert ihn. expiration bestimmt gegebenenfalls den Ablauf.",
-      "en": "Grants VIP status on the game server and creates or updates the corresponding CRCON VIP record. expiration optionally sets an expiry."
+      "de": "Vergibt VIP-Status auf dem Gameserver und legt den zugehörigen RCON-VIP-Eintrag an oder aktualisiert ihn. expiration bestimmt gegebenenfalls den Ablauf.",
+      "en": "Grants VIP status on the game server and creates or updates the corresponding RCON VIP record. expiration optionally sets an expiry."
     }
   },
   {
@@ -375,7 +375,7 @@
     "endpoint": "clear_cache",
     "arguments": {},
     "return_type": "<class 'bool'>",
-    "doc_string": "Clear every key in this servers Redis cache and return number of deleted keys\n\nMany things in CRCON are cached in Redis to avoid excessively polling\nthe game server, this clears the entire cache which is sometimes necessary\nto force a refresh",
+    "doc_string": "Clear every key in this servers Redis cache and return number of deleted keys\n\nMany things in RCON are cached in Redis to avoid excessively polling\nthe game server, this clears the entire cache which is sometimes necessary\nto force a refresh",
     "auto_settings_capable": true,
     "permissions_required": [
       "api.can_clear_crcon_cache"
@@ -405,7 +405,7 @@
       }
     },
     "return_type": null,
-    "doc_string": "Creates a new, empty blacklist.\n\nBlacklists are collections of ban-like records stored by CRCON\nto provide greater flexibility and scalability.\n\nArgs:\n    name:\n        Name for the list\n    sync:\n        Method to use for synchronizing an active record with the\n        game server. See `BlacklistSyncMethod` for more details.\n    servers:\n        A sequence of server numbers which this blacklist will\n        apply to. `None` means all servers.",
+    "doc_string": "Creates a new, empty blacklist.\n\nBlacklists are collections of ban-like records stored by RCON\nto provide greater flexibility and scalability.\n\nArgs:\n    name:\n        Name for the list\n    sync:\n        Method to use for synchronizing an active record with the\n        game server. See `BlacklistSyncMethod` for more details.\n    servers:\n        A sequence of server numbers which this blacklist will\n        apply to. `None` means all servers.",
     "auto_settings_capable": true,
     "permissions_required": [
       "api.can_create_blacklists"
@@ -427,7 +427,7 @@
       }
     },
     "return_type": null,
-    "doc_string": "Removes a blacklist alongside all of its records.\n\nBlacklists are collections of ban-like records stored by CRCON\nto provide greater flexibility and scalability.\n\nArgs:\n    blacklist_id: The ID of the blacklist",
+    "doc_string": "Removes a blacklist alongside all of its records.\n\nBlacklists are collections of ban-like records stored by RCON\nto provide greater flexibility and scalability.\n\nArgs:\n    blacklist_id: The ID of the blacklist",
     "auto_settings_capable": true,
     "permissions_required": [
       "api.can_delete_blacklists"
@@ -449,7 +449,7 @@
       }
     },
     "return_type": "<class 'bool'>",
-    "doc_string": "Removes a blacklist record.\n\nBlacklists are collections of ban-like records stored by CRCON\nto provide greater flexibility and scalability.\n\nArgs:\n    record_id: The ID of the record",
+    "doc_string": "Removes a blacklist record.\n\nBlacklists are collections of ban-like records stored by RCON\nto provide greater flexibility and scalability.\n\nArgs:\n    record_id: The ID of the record",
     "auto_settings_capable": true,
     "permissions_required": [
       "api.can_delete_blacklist_records"
@@ -782,8 +782,8 @@
       "GET"
     ],
     "description_translations": {
-      "de": "Liefert das JSON-Schema für allgemeine CRCON-Instanzeinstellungen: Felder, Datentypen und Validierungsregeln. Das Schema beschreibt die Struktur, nicht die aktuell gespeicherten Werte.",
-      "en": "Returns the JSON schema for general CRCON instance settings: fields, data types and validation rules. It describes the structure, not currently saved values."
+      "de": "Liefert das JSON-Schema für allgemeine RCON-Instanzeinstellungen: Felder, Datentypen und Validierungsregeln. Das Schema beschreibt die Struktur, nicht die aktuell gespeicherten Werte.",
+      "en": "Returns the JSON schema for general RCON instance settings: fields, data types and validation rules. It describes the structure, not currently saved values."
     }
   },
   {
@@ -1086,8 +1086,8 @@
       "POST"
     ],
     "description_translations": {
-      "de": "Startet oder stoppt den angegebenen CRCON-Hintergrunddienst mit START beziehungsweise STOP. Das beeinflusst die zugehörige Automatisierung.",
-      "en": "Starts or stops the specified CRCON background service using START or STOP, affecting the associated automation."
+      "de": "Startet oder stoppt den angegebenen RCON-Hintergrunddienst mit START beziehungsweise STOP. Das beeinflusst die zugehörige Automatisierung.",
+      "en": "Starts or stops the specified RCON background service using START or STOP, affecting the associated automation."
     }
   },
   {
@@ -1145,7 +1145,7 @@
       }
     },
     "return_type": null,
-    "doc_string": "Edits a blacklist.\n\nBlacklists are collections of ban-like records stored by CRCON\nto provide greater flexibility and scalability.\n\nArgs:\n    blacklist_id: The ID of the blacklist\n    name: What to name the blacklist\n    sync: Method to use for synchronizing records with the game\n    servers: List of server numbers this blacklist applies to. `None` means all.",
+    "doc_string": "Edits a blacklist.\n\nBlacklists are collections of ban-like records stored by RCON\nto provide greater flexibility and scalability.\n\nArgs:\n    blacklist_id: The ID of the blacklist\n    name: What to name the blacklist\n    sync: Method to use for synchronizing records with the game\n    servers: List of server numbers this blacklist applies to. `None` means all.",
     "auto_settings_capable": true,
     "permissions_required": [
       "api.can_change_blacklists"
@@ -1179,7 +1179,7 @@
       }
     },
     "return_type": "<class 'rcon.types.BlacklistRecordWithBlacklistType'>",
-    "doc_string": "Edits a blacklist record.\n\nBlacklists are collections of ban-like records stored by CRCON\nto provide greater flexibility and scalability.\n\nThe blacklisted player ID cannot be edited. You instead need to\ndelete this record and create a new one.\n\nArgs:\n    record_id: The ID of the record\n    blacklist_id: The ID of the blacklist this record should be part of\n    reason: The reason the player was blacklisted for\n    expires_at: When the blacklist should expire, if ever",
+    "doc_string": "Edits a blacklist record.\n\nBlacklists are collections of ban-like records stored by RCON\nto provide greater flexibility and scalability.\n\nThe blacklisted player ID cannot be edited. You instead need to\ndelete this record and create a new one.\n\nArgs:\n    record_id: The ID of the record\n    blacklist_id: The ID of the blacklist this record should be part of\n    reason: The reason the player was blacklisted for\n    expires_at: When the blacklist should expire, if ever",
     "auto_settings_capable": true,
     "permissions_required": [
       "api.can_change_blacklist_records"
@@ -1380,8 +1380,8 @@
       "GET"
     ],
     "description_translations": {
-      "de": "Listet die vom Gameserver unterstützten Ingame-Adminrollen. Dies sind nicht die Benutzergruppen der CRCON-Administration.",
-      "en": "Lists in-game admin roles supported by the game server. These are not CRCON administration user groups."
+      "de": "Listet die vom Gameserver unterstützten Ingame-Adminrollen. Dies sind nicht die Benutzergruppen der RCON-Administration.",
+      "en": "Lists in-game admin roles supported by the game server. These are not RCON administration user groups."
     }
   },
   {
@@ -1523,8 +1523,8 @@
       "GET"
     ],
     "description_translations": {
-      "de": "Durchsucht das Audit-Protokoll der im CRCON erfassten Verwaltungsaktionen. Dies sind Admin-Aktionen, nicht die regulären Kill- und Chatprotokolle des Spiels.",
-      "en": "Searches the audit log of administrative actions recorded by CRCON. These are admin actions, not regular game kill/chat logs."
+      "de": "Durchsucht das Audit-Protokoll der im RCON erfassten Verwaltungsaktionen. Dies sind Admin-Aktionen, nicht die regulären Kill- und Chatprotokolle des Spiels.",
+      "en": "Searches the audit log of administrative actions recorded by RCON. These are admin actions, not regular game kill/chat logs."
     }
   },
   {
@@ -1659,8 +1659,8 @@
       "GET"
     ],
     "description_translations": {
-      "de": "Liest, ob der eingebaute Team-Ausgleich des Gameservers aktiviert ist. Dies ist unabhängig vom Fair Autobalancer in CRCON.",
-      "en": "Reads whether the game server's built-in team balancing is enabled. This is separate from CRCON's Fair Autobalancer."
+      "de": "Liest, ob der eingebaute Team-Ausgleich des Gameservers aktiviert ist. Dies ist unabhängig vom Fair Autobalancer in RCON.",
+      "en": "Reads whether the game server's built-in team balancing is enabled. This is separate from RCON's Fair Autobalancer."
     }
   },
   {
@@ -1786,7 +1786,7 @@
     "endpoint": "get_available_player_flags",
     "arguments": {},
     "return_type": "dict[str, typing.Any]",
-    "doc_string": "Return player markings already used by this CRCON instance.",
+    "doc_string": "Return player markings already used by this RCON instance.",
     "auto_settings_capable": true,
     "permissions_required": [],
     "allowed_http_methods": [
@@ -1863,7 +1863,7 @@
       }
     },
     "return_type": "<class 'rcon.types.BlacklistWithRecordsType'>",
-    "doc_string": "Get a blacklist and its respective records.\n\nBlacklists are collections of ban-like records stored by CRCON\nto provide greater flexibility and scalability.\n\nArgs:\n    blacklist_id: The ID of the blacklist",
+    "doc_string": "Get a blacklist and its respective records.\n\nBlacklists are collections of ban-like records stored by RCON\nto provide greater flexibility and scalability.\n\nArgs:\n    blacklist_id: The ID of the blacklist",
     "auto_settings_capable": true,
     "permissions_required": [
       "api.can_view_blacklists"
@@ -1943,7 +1943,7 @@
     "endpoint": "get_blacklists",
     "arguments": {},
     "return_type": "list[rcon.types.BlacklistType]",
-    "doc_string": "Get all blacklists.\n\nBlacklists are collections of ban-like records stored by CRCON\nto provide greater flexibility and scalability.",
+    "doc_string": "Get all blacklists.\n\nBlacklists are collections of ban-like records stored by RCON\nto provide greater flexibility and scalability.",
     "auto_settings_capable": true,
     "permissions_required": [
       "api.can_view_blacklists"
@@ -1952,15 +1952,15 @@
       "GET"
     ],
     "description_translations": {
-      "de": "Listet die im CRCON verwalteten Blacklists und deren Eigenschaften.",
-      "en": "Lists blacklists managed by CRCON and their properties."
+      "de": "Listet die im RCON verwalteten Blacklists und deren Eigenschaften.",
+      "en": "Lists blacklists managed by RCON and their properties."
     }
   },
   {
     "endpoint": "get_broadcast_message",
     "arguments": {},
     "return_type": "str | bytes | None",
-    "doc_string": "Returns the current broadcast message if the cache is set\n\nThere is no RCON command to get the current broadcast message so it can only\nbe retrieved if it was set by CRCON and the cache has not expired",
+    "doc_string": "Returns the current broadcast message if the cache is set\n\nThere is no RCON command to get the current broadcast message so it can only\nbe retrieved if it was set by RCON and the cache has not expired",
     "auto_settings_capable": true,
     "permissions_required": [
       "api.can_view_broadcast_message"
@@ -1969,8 +1969,8 @@
       "GET"
     ],
     "description_translations": {
-      "de": "Liest den zuletzt durch CRCON gespeicherten Broadcast-Text. Der Gameserver bietet hierfür keine direkte Abfrage; ein fehlender Cachewert ist daher kein Beweis für einen leeren Broadcast.",
-      "en": "Reads the last broadcast text stored by CRCON. The game server has no direct read command, so a missing cache value does not prove that the broadcast is empty."
+      "de": "Liest den zuletzt durch RCON gespeicherten Broadcast-Text. Der Gameserver bietet hierfür keine direkte Abfrage; ein fehlender Cachewert ist daher kein Beweis für einen leeren Broadcast.",
+      "en": "Reads the last broadcast text stored by RCON. The game server has no direct read command, so a missing cache value does not prove that the broadcast is empty."
     }
   },
   {
@@ -2391,8 +2391,8 @@
       "GET"
     ],
     "description_translations": {
-      "de": "Liest die aktuelle VIP-Liste des Gameservers mit den in CRCON gespeicherten Ablaufdaten für diesen Server.",
-      "en": "Reads the current game-server VIP list with expiration dates stored in CRCON for this server."
+      "de": "Liest die aktuelle VIP-Liste des Gameservers mit den in RCON gespeicherten Ablaufdaten für diesen Server.",
+      "en": "Reads the current game-server VIP list with expiration dates stored in RCON for this server."
     }
   },
   {
@@ -2748,8 +2748,8 @@
       "GET"
     ],
     "description_translations": {
-      "de": "Listet die im CRCON als online erfassten Moderatoren.",
-      "en": "Lists moderators recorded as online in CRCON."
+      "de": "Listet die im RCON als online erfassten Moderatoren.",
+      "en": "Lists moderators recorded as online in RCON."
     }
   },
   {
@@ -3202,8 +3202,8 @@
       "GET"
     ],
     "description_translations": {
-      "de": "Lädt die gespeicherte Konfiguration für allgemeine CRCON-Instanzeinstellungen. Die Abfrage ändert keine Einstellungen.",
-      "en": "Loads the saved configuration for general CRCON instance settings. This request does not change settings."
+      "de": "Lädt die gespeicherte Konfiguration für allgemeine RCON-Instanzeinstellungen. Die Abfrage ändert keine Einstellungen.",
+      "en": "Loads the saved configuration for general RCON instance settings. This request does not change settings."
     }
   },
   {
@@ -3266,8 +3266,8 @@
       "POST"
     ],
     "description_translations": {
-      "de": "Liefert die zuletzt im CRCON erfassten Spielereignisse für die Live-Ansicht, etwa Chat, Kills und Teamkills. Spieler- und Ereignisfilter sowie start/end begrenzen die Auswahl. GET und POST lesen hier ausschließlich Daten.",
-      "en": "Returns recent game events recorded by CRCON for the live view, including chat, kills and teamkills. Player/event filters and start/end limit the selection. Both GET and POST only read data here."
+      "de": "Liefert die zuletzt im RCON erfassten Spielereignisse für die Live-Ansicht, etwa Chat, Kills und Teamkills. Spieler- und Ereignisfilter sowie start/end begrenzen die Auswahl. GET und POST lesen hier ausschließlich Daten.",
+      "en": "Returns recent game events recorded by RCON for the live view, including chat, kills and teamkills. Player/event filters and start/end limit the selection. Both GET and POST only read data here."
     }
   },
   {
@@ -3425,8 +3425,8 @@
       "GET"
     ],
     "description_translations": {
-      "de": "Liefert die konfigurierten CRCON-Server für den Serverwechsel in der Oberfläche.",
-      "en": "Returns configured CRCON servers for the interface's server switcher."
+      "de": "Liefert die konfigurierten RCON-Server für den Serverwechsel in der Oberfläche.",
+      "en": "Returns configured RCON servers for the interface's server switcher."
     }
   },
   {
@@ -3484,8 +3484,8 @@
       "GET"
     ],
     "description_translations": {
-      "de": "Listet die von CRCON verwalteten Hintergrunddienste mit ihrem aktuellen Laufzustand.",
-      "en": "Lists CRCON-managed background services and their current runtime status."
+      "de": "Listet die von RCON verwalteten Hintergrunddienste mit ihrem aktuellen Laufzustand.",
+      "en": "Lists RCON-managed background services and their current runtime status."
     }
   },
   {
@@ -3785,8 +3785,8 @@
       "GET"
     ],
     "description_translations": {
-      "de": "Liefert die Versionskennung des CRCON-Backends, nicht die Version des Gameservers.",
-      "en": "Returns the CRCON backend version, not the game server version."
+      "de": "Liefert die Versionskennung des RCON-Backends, nicht die Version des Gameservers.",
+      "en": "Returns the RCON backend version, not the game server version."
     }
   },
   {
@@ -3802,8 +3802,8 @@
       "GET"
     ],
     "description_translations": {
-      "de": "Liest die VIP-Liste des Gameservers und ergänzt serverbezogene Ablaufdaten aus CRCON.",
-      "en": "Reads the game server's VIP list and adds server-specific expiration dates from CRCON."
+      "de": "Liest die VIP-Liste des Gameservers und ergänzt serverbezogene Ablaufdaten aus RCON.",
+      "en": "Reads the game server's VIP list and adds server-specific expiration dates from RCON."
     }
   },
   {
@@ -4089,8 +4089,8 @@
       "GET"
     ],
     "description_translations": {
-      "de": "Liest den von CRCON gespeicherten Willkommens- beziehungsweise Regeltext. Fehlt der gespeicherte Wert, kann die Antwort leer sein.",
-      "en": "Reads the welcome/rules message stored by CRCON. The response may be empty if no stored value exists."
+      "de": "Liest den von RCON gespeicherten Willkommens- beziehungsweise Regeltext. Fehlt der gespeicherte Wert, kann die Antwort leer sein.",
+      "en": "Reads the welcome/rules message stored by RCON. The response may be empty if no stored value exists."
     }
   },
   {
@@ -4250,8 +4250,8 @@
       "POST"
     ],
     "description_translations": {
-      "de": "Sendet eine private Ingame-Nachricht an einen Spieler. Mit save_message kann sie zusätzlich in seiner CRCON-Nachrichtenhistorie gespeichert werden. reviewed_translation übernimmt den geprüften Text ohne erneute Vorlagenwahl.",
-      "en": "Sends a private in-game message to a player. save_message can also store it in their CRCON message history. reviewed_translation keeps the reviewed body without applying another template."
+      "de": "Sendet eine private Ingame-Nachricht an einen Spieler. Mit save_message kann sie zusätzlich in seiner RCON-Nachrichtenhistorie gespeichert werden. reviewed_translation übernimmt den geprüften Text ohne erneute Vorlagenwahl.",
+      "en": "Sends a private in-game message to a player. save_message can also store it in their RCON message history. reviewed_translation keeps the reviewed body without applying another template."
     }
   },
   {
@@ -4305,7 +4305,7 @@
     "endpoint": "mobile/v1/desktop-authorizations/approve",
     "arguments": {},
     "return_type": "RconResponse",
-    "doc_string": "Approve or deny a short Windows device code in CRCON.",
+    "doc_string": "Approve or deny a short Windows device code in RCON.",
     "auto_settings_capable": false,
     "permissions_required": [
       "api.can_manage_own_mobile_devices"
@@ -4314,8 +4314,8 @@
       "POST"
     ],
     "description_translations": {
-      "de": "Bestätigt oder verweigert einen Windows-Gerätecode im angemeldeten CRCON-Webkonto.",
-      "en": "Approves or denies a Windows device code in the signed-in CRCON web account."
+      "de": "Bestätigt oder verweigert einen Windows-Gerätecode im angemeldeten RCON-Webkonto.",
+      "en": "Approves or denies a Windows device code in the signed-in RCON web account."
     }
   },
   {
@@ -4337,7 +4337,7 @@
     "endpoint": "mobile/v1/devices",
     "arguments": {},
     "return_type": "RconResponse",
-    "doc_string": "List devices paired with the authenticated CRCON account.",
+    "doc_string": "List devices paired with the authenticated RCON account.",
     "auto_settings_capable": false,
     "permissions_required": [
       "api.can_manage_own_mobile_devices"
@@ -4346,8 +4346,8 @@
       "GET"
     ],
     "description_translations": {
-      "de": "Listet die Geräte, die mit dem angemeldeten CRCON-Benutzerkonto gekoppelt sind.",
-      "en": "Lists devices paired with the authenticated CRCON account."
+      "de": "Listet die Geräte, die mit dem angemeldeten RCON-Benutzerkonto gekoppelt sind.",
+      "en": "Lists devices paired with the authenticated RCON account."
     }
   },
   {
@@ -4372,15 +4372,15 @@
     "endpoint": "mobile/v1/discovery",
     "arguments": {},
     "return_type": "RconResponse",
-    "doc_string": "Discover the versioned CRCON mobile API.",
+    "doc_string": "Discover the versioned RCON mobile API.",
     "auto_settings_capable": false,
     "permissions_required": [],
     "allowed_http_methods": [
       "GET"
     ],
     "description_translations": {
-      "de": "Liefert Informationen zum Auffinden und zur Version der mobilen CRCON-API.",
-      "en": "Provides discovery and version information for the mobile CRCON API."
+      "de": "Liefert Informationen zum Auffinden und zur Version der mobilen RCON-API.",
+      "en": "Provides discovery and version information for the mobile RCON API."
     }
   },
   {
@@ -4516,8 +4516,8 @@
       "POST"
     ],
     "description_translations": {
-      "de": "Erstellt eine einmalig verwendbare Kopplung für ein Mobilgerät. Die Freigabe erfolgt anschließend im angemeldeten CRCON-Webkonto.",
-      "en": "Creates a single-use mobile device pairing that must subsequently be approved in the signed-in CRCON web account."
+      "de": "Erstellt eine einmalig verwendbare Kopplung für ein Mobilgerät. Die Freigabe erfolgt anschließend im angemeldeten RCON-Webkonto.",
+      "en": "Creates a single-use mobile device pairing that must subsequently be approved in the signed-in RCON web account."
     }
   },
   {
@@ -4541,7 +4541,7 @@
     "endpoint": "mobile/v1/pairings/{id}/approve",
     "arguments": {},
     "return_type": "RconResponse",
-    "doc_string": "Approve or deny the comparison code in CRCON.",
+    "doc_string": "Approve or deny the comparison code in RCON.",
     "auto_settings_capable": false,
     "permissions_required": [
       "api.can_manage_own_mobile_devices"
@@ -4550,8 +4550,8 @@
       "POST"
     ],
     "description_translations": {
-      "de": "Bestätigt oder verweigert die Gerätekopplung anhand des Vergleichscodes im angemeldeten CRCON-Webkonto.",
-      "en": "Approves or denies device pairing using the comparison code in the signed-in CRCON web account."
+      "de": "Bestätigt oder verweigert die Gerätekopplung anhand des Vergleichscodes im angemeldeten RCON-Webkonto.",
+      "en": "Approves or denies device pairing using the comparison code in the signed-in RCON web account."
     }
   },
   {
@@ -4618,7 +4618,7 @@
     "endpoint": "mobile/v1/players/{player_id}/watch",
     "arguments": {},
     "return_type": "RconResponse",
-    "doc_string": "Add or remove a player from CRCON's existing watchlist.",
+    "doc_string": "Add or remove a player from RCON's existing watchlist.",
     "auto_settings_capable": false,
     "permissions_required": [
       "api.can_add_player_watch or api.can_remove_player_watch"
@@ -4628,8 +4628,8 @@
       "DELETE"
     ],
     "description_translations": {
-      "de": "PUT nimmt einen Spieler mit Begründung in die bestehende CRCON-Beobachtungsliste auf und benötigt can_add_player_watch. DELETE entfernt ihn und benötigt can_remove_player_watch.",
-      "en": "PUT adds a player with a reason to CRCON's existing watchlist and requires can_add_player_watch. DELETE removes them and requires can_remove_player_watch."
+      "de": "PUT nimmt einen Spieler mit Begründung in die bestehende RCON-Beobachtungsliste auf und benötigt can_add_player_watch. DELETE entfernt ihn und benötigt can_remove_player_watch.",
+      "en": "PUT adds a player with a reason to RCON's existing watchlist and requires can_add_player_watch. DELETE removes them and requires can_remove_player_watch."
     }
   },
   {
@@ -4687,7 +4687,7 @@
     "endpoint": "mobile/v1/templates",
     "arguments": {},
     "return_type": "RconResponse",
-    "doc_string": "Load shared CRCON message and reason templates for mobile incident actions.",
+    "doc_string": "Load shared RCON message and reason templates for mobile incident actions.",
     "auto_settings_capable": false,
     "permissions_required": [
       "api.can_view_message_templates"
@@ -4696,8 +4696,8 @@
       "GET"
     ],
     "description_translations": {
-      "de": "Lädt die gemeinsamen CRCON-Vorlagen für Nachrichten und Begründungen mobiler Vorfallsaktionen. Versendet keine Nachricht.",
-      "en": "Loads shared CRCON message and reason templates for mobile incident actions. Does not send a message."
+      "de": "Lädt die gemeinsamen RCON-Vorlagen für Nachrichten und Begründungen mobiler Vorfallsaktionen. Versendet keine Nachricht.",
+      "en": "Loads shared RCON message and reason templates for mobile incident actions. Does not send a message."
     }
   },
   {
@@ -4719,7 +4719,7 @@
     "endpoint": "mobile/v1/watchlist",
     "arguments": {},
     "return_type": "RconResponse",
-    "doc_string": "List the existing CRCON watchlist for one game server.",
+    "doc_string": "List the existing RCON watchlist for one game server.",
     "auto_settings_capable": false,
     "permissions_required": [
       "api.can_view_player_history"
@@ -4728,8 +4728,8 @@
       "GET"
     ],
     "description_translations": {
-      "de": "Liest die bestehende CRCON-Beobachtungsliste für einen Gameserver.",
-      "en": "Reads the existing CRCON watchlist for one game server."
+      "de": "Liest die bestehende RCON-Beobachtungsliste für einen Gameserver.",
+      "en": "Reads the existing RCON watchlist for one game server."
     }
   },
   {
@@ -4899,8 +4899,8 @@
       "POST"
     ],
     "description_translations": {
-      "de": "Entfernt die Ingame-Adminzuweisung einer Spieler-ID. Das CRCON-Benutzerkonto bleibt bestehen.",
-      "en": "Removes a player's in-game admin assignment. Their CRCON user account remains."
+      "de": "Entfernt die Ingame-Adminzuweisung einer Spieler-ID. Das RCON-Benutzerkonto bleibt bestehen.",
+      "en": "Removes a player's in-game admin assignment. Their RCON user account remains."
     }
   },
   {
@@ -4916,8 +4916,8 @@
       "POST"
     ],
     "description_translations": {
-      "de": "Entfernt sämtliche VIP-Einträge des aktuellen Gameservers einschließlich der zugehörigen CRCON-Zuordnungen.",
-      "en": "Removes all VIP entries from the current game server and their corresponding CRCON records."
+      "de": "Entfernt sämtliche VIP-Einträge des aktuellen Gameservers einschließlich der zugehörigen RCON-Zuordnungen.",
+      "en": "Removes all VIP entries from the current game server and their corresponding RCON records."
     }
   },
   {
@@ -5757,8 +5757,8 @@
       "POST"
     ],
     "description_translations": {
-      "de": "Setzt den Ingame-Broadcast und speichert den Text im CRCON-Cache. Liefert den zuvor gespeicherten Broadcast, falls vorhanden.",
-      "en": "Sets the in-game broadcast and stores its text in CRCON's cache. Returns the previous stored broadcast if available."
+      "de": "Setzt den Ingame-Broadcast und speichert den Text im RCON-Cache. Liefert den zuvor gespeicherten Broadcast, falls vorhanden.",
+      "en": "Sets the in-game broadcast and stores its text in RCON's cache. Returns the previous stored broadcast if available."
     }
   },
   {
@@ -6470,8 +6470,8 @@
       "POST"
     ],
     "description_translations": {
-      "de": "Prüft und speichert die Konfiguration für allgemeine CRCON-Instanzeinstellungen. Aktivierte Regeln können anschließend den Betrieb beeinflussen; für eine reine Prüfung dient der validate-Endpunkt.",
-      "en": "Validates and saves configuration for general CRCON instance settings. Enabled rules may subsequently affect operation; use the validate endpoint for a check only."
+      "de": "Prüft und speichert die Konfiguration für allgemeine RCON-Instanzeinstellungen. Aktivierte Regeln können anschließend den Betrieb beeinflussen; für eine reine Prüfung dient der validate-Endpunkt.",
+      "en": "Validates and saves configuration for general RCON instance settings. Enabled rules may subsequently affect operation; use the validate endpoint for a check only."
     }
   },
   {
@@ -7148,8 +7148,8 @@
       "POST"
     ],
     "description_translations": {
-      "de": "Setzt den Willkommens- beziehungsweise Regeltext auf dem Gameserver und speichert ihn im CRCON-Cache. Liefert den zuvor gespeicherten Text, falls vorhanden.",
-      "en": "Sets the game server's welcome/rules message and stores it in CRCON's cache. Returns the previous stored text if available."
+      "de": "Setzt den Willkommens- beziehungsweise Regeltext auf dem Gameserver und speichert ihn im RCON-Cache. Liefert den zuvor gespeicherten Text, falls vorhanden.",
+      "en": "Sets the game server's welcome/rules message and stores it in RCON's cache. Returns the previous stored text if available."
     }
   },
   {
@@ -7453,8 +7453,8 @@
       "POST"
     ],
     "description_translations": {
-      "de": "Entfernt den Spieler aus der CRCON-Beobachtungsliste.",
-      "en": "Removes the player from the CRCON watchlist."
+      "de": "Entfernt den Spieler aus der RCON-Beobachtungsliste.",
+      "en": "Removes the player from the RCON watchlist."
     }
   },
   {
@@ -8150,8 +8150,8 @@
       "POST"
     ],
     "description_translations": {
-      "de": "Prüft einen Konfigurationsentwurf für allgemeine CRCON-Instanzeinstellungen, ohne ihn zu speichern oder anzuwenden. Validierungsfehler helfen, ungültige Felder vor dem Speichern zu korrigieren.",
-      "en": "Validates proposed configuration for general CRCON instance settings without saving or applying it. Validation errors help correct invalid fields before saving."
+      "de": "Prüft einen Konfigurationsentwurf für allgemeine RCON-Instanzeinstellungen, ohne ihn zu speichern oder anzuwenden. Validierungsfehler helfen, ungültige Felder vor dem Speichern zu korrigieren.",
+      "en": "Validates proposed configuration for general RCON instance settings without saving or applying it. Validation errors help correct invalid fields before saving."
     }
   },
   {
@@ -8660,8 +8660,8 @@
       "POST"
     ],
     "description_translations": {
-      "de": "Nimmt einen Spieler mit Begründung in die CRCON-Beobachtungsliste auf. Das allein verhängt keine Sanktion.",
-      "en": "Adds a player to the CRCON watchlist with a reason. This alone does not impose a sanction."
+      "de": "Nimmt einen Spieler mit Begründung in die RCON-Beobachtungsliste auf. Das allein verhängt keine Sanktion.",
+      "en": "Adds a player to the RCON watchlist with a reason. This alone does not impose a sanction."
     }
   },
   {

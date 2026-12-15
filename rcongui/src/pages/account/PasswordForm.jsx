@@ -17,6 +17,8 @@ import VisibilityOutlinedIcon from "@mui/icons-material/VisibilityOutlined";
 import VisibilityOffOutlinedIcon from "@mui/icons-material/VisibilityOffOutlined";
 import { Link, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import useAuroraPhone from "@/hooks/useAuroraPhone";
+import MobileDisclosure from "@/components/shared/MobileDisclosure";
 import SectionSurface from "@/components/shared/SectionSurface";
 import { passwordLanguage, passwordRequest } from "./password-client.mjs";
 
@@ -35,6 +37,7 @@ export default function PasswordForm({ mode = "change", uid }) {
   const { t, i18n } = useTranslation();
   const [searchParams] = useSearchParams();
   const language = passwordLanguage(i18n.resolvedLanguage);
+  const phone = useAuroraPhone();
   const resetting = mode === "reset";
   const fields = resetting ? allFields.slice(1) : allFields;
   const [changed, setChanged] = useState(
@@ -79,6 +82,55 @@ export default function PasswordForm({ mode = "change", uid }) {
       });
     return () => controller.abort();
   }, [language, mode, uid, version]);
+
+  const guidance = (
+    <MobileDisclosure label={t("accountPassword.requirements")}>
+      <Box component="aside" sx={{ p: { xs: 1, lg: 2 }, minWidth: 0 }}>
+        {!phone && (
+          <Typography component="h2" variant="subtitle1" sx={{ mb: 1 }}>
+            {t("accountPassword.requirements")}
+          </Typography>
+        )}
+        {Array.isArray(settings?.requirements) &&
+        settings.requirements.length > 0 ? (
+          <Box
+            component="ul"
+            sx={{
+              pl: 2.5,
+              mt: 0,
+              color: "text.secondary",
+              "& li": { mb: 1.5, lineHeight: 1.6, fontSize: "0.875rem" },
+            }}
+          >
+            {settings.requirements
+              .filter((text) => typeof text === "string")
+              .map((text) => (
+                <li key={text}>{text}</li>
+              ))}
+          </Box>
+        ) : (
+          <Typography variant="body2" color="text.secondary">
+            {t("accountPassword.recommendation")}
+          </Typography>
+        )}
+        <Divider sx={{ my: 2.5 }} />
+        <Typography component="h2" variant="subtitle1" sx={{ mb: 1 }}>
+          {t("accountPassword.sessions")}
+        </Typography>
+        <Typography
+          variant="body2"
+          color="text.secondary"
+          sx={{ lineHeight: 1.7 }}
+        >
+          {t(
+            resetting
+              ? "accountPassword.resetSessionInfo"
+              : "accountPassword.sessionInfo"
+          )}
+        </Typography>
+      </Box>
+    </MobileDisclosure>
+  );
 
   useEffect(() => {
     if (changed) successRef.current?.focus();
@@ -190,32 +242,49 @@ export default function PasswordForm({ mode = "change", uid }) {
           alignItems: "start",
         }}
       >
-        <SectionSurface sx={{ p: { xs: 2, md: 3 } }}>
+        <SectionSurface
+          sx={
+            phone
+              ? {
+                  p: 0,
+                  border: 0,
+                  bgcolor: "transparent",
+                  boxShadow: "none",
+                  overflowWrap: "anywhere",
+                }
+              : { p: { xs: 2, md: 3 } }
+          }
+        >
           <Stack
             component="form"
             onSubmit={submit}
-            gap={2.5}
+            gap={phone ? 1.5 : 2.5}
             aria-label={t(
               resetting
                 ? "accountPassword.resetTitle"
                 : "sidebar.changePassword"
             )}
           >
-            <Stack direction="row" gap={1.5} alignItems="center">
-              <LockOutlinedIcon color="primary" />
-              <Box>
-                <Typography component="h2" variant="h6">
-                  {t("accountPassword.title")}
-                </Typography>
-                {settings?.username && (
-                  <Typography variant="body2" color="text.secondary">
-                    {t("accountPassword.account", {
-                      username: settings.username,
-                    })}
-                  </Typography>
-                )}
-              </Box>
-            </Stack>
+            {(!phone || settings?.username) && (
+              <Stack direction="row" gap={1.5} alignItems="center">
+                <LockOutlinedIcon color="primary" />
+                <Box>
+                  {!phone && (
+                    <Typography component="h2" variant="h6">
+                      {t("accountPassword.title")}
+                    </Typography>
+                  )}
+                  {settings?.username && (
+                    <Typography variant="body2" color="text.secondary">
+                      {t("accountPassword.account", {
+                        username: settings.username,
+                      })}
+                    </Typography>
+                  )}
+                </Box>
+              </Stack>
+            )}
+            {phone && guidance}
             {issue && (
               <Alert severity="error">
                 {t("accountPassword." + issue)}
@@ -258,6 +327,22 @@ export default function PasswordForm({ mode = "change", uid }) {
                 {fields.map(([name, label, autocomplete]) => (
                   <TextField
                     key={name}
+                    InputLabelProps={phone ? { shrink: true } : undefined}
+                    sx={
+                      phone
+                        ? {
+                            "&&": { mt: 0 },
+                            "& .MuiInputLabel-root": {
+                              position: "relative",
+                              transform: "none",
+                              maxWidth: "100%",
+                              fontSize: 15,
+                              mb: 0.75,
+                            },
+                            "& legend": { maxWidth: 0 },
+                          }
+                        : undefined
+                    }
                     id={"account-" + name}
                     name={name}
                     inputRef={(node) => {
@@ -361,48 +446,7 @@ export default function PasswordForm({ mode = "change", uid }) {
             )}
           </Stack>
         </SectionSurface>
-        <Box component="aside" sx={{ p: { xs: 1, lg: 2 }, minWidth: 0 }}>
-          <Typography component="h2" variant="subtitle1" sx={{ mb: 1 }}>
-            {t("accountPassword.requirements")}
-          </Typography>
-          {Array.isArray(settings?.requirements) &&
-          settings.requirements.length > 0 ? (
-            <Box
-              component="ul"
-              sx={{
-                pl: 2.5,
-                mt: 0,
-                color: "text.secondary",
-                "& li": { mb: 1.5, lineHeight: 1.6, fontSize: "0.875rem" },
-              }}
-            >
-              {settings.requirements
-                .filter((text) => typeof text === "string")
-                .map((text) => (
-                  <li key={text}>{text}</li>
-                ))}
-            </Box>
-          ) : (
-            <Typography variant="body2" color="text.secondary">
-              {t("accountPassword.recommendation")}
-            </Typography>
-          )}
-          <Divider sx={{ my: 2.5 }} />
-          <Typography component="h2" variant="subtitle1" sx={{ mb: 1 }}>
-            {t("accountPassword.sessions")}
-          </Typography>
-          <Typography
-            variant="body2"
-            color="text.secondary"
-            sx={{ lineHeight: 1.7 }}
-          >
-            {t(
-              resetting
-                ? "accountPassword.resetSessionInfo"
-                : "accountPassword.sessionInfo"
-            )}
-          </Typography>
-        </Box>
+        {!phone && guidance}
       </Box>
     </>
   );

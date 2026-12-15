@@ -52,7 +52,7 @@ Les actions disponibles dépendent de vos autorisations et des capacités du ser
 5. Vérifiez le résultat et consignez les informations utiles dans la fiche du joueur.
 
 ### Expulsions, bannissements et listes noires
-Une **expulsion** retire un joueur de la session en cours. Un **bannissement temporaire** empêche son retour pendant la durée indiquée ; un **bannissement permanent** dure jusqu’à sa levée. Une **liste noire** gère des entrées et leurs règles dans CRCON. Supprimer une entrée ne lève pas nécessairement un bannissement déjà présent sur le serveur : utilisez l’action de débannissement prévue à cet effet.
+Une **expulsion** retire un joueur de la session en cours. Un **bannissement temporaire** empêche son retour pendant la durée indiquée ; un **bannissement permanent** dure jusqu’à sa levée. Une **liste noire** gère des entrées et leurs règles dans RCON. Supprimer une entrée ne lève pas nécessairement un bannissement déjà présent sur le serveur : utilisez l’action de débannissement prévue à cet effet.
 
 ### Équilibreur automatique
 Consultez son état, la situation des équipes et les actions proposées dans sa vue. Le modèle **Modérateur** permet d’examiner et d’exécuter les propositions. Modifier sa configuration nécessite des autorisations supplémentaires.

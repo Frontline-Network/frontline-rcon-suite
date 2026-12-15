@@ -238,6 +238,14 @@ export function mobileSurfaces(theme) {
           paddingBottom: 0,
           borderBottom: 0,
         },
+        "& .wardogs-player-profile a.MuiLink-root, & .wardogs-player-profile a.MuiChip-root": {
+          display: "inline-flex",
+          alignItems: "center",
+          minHeight: 44,
+          minWidth: 44,
+          maxWidth: "100%",
+          overflowWrap: "anywhere",
+        },
         "& .wardogs-player-profile [data-profile-body]": {
           "& > section.MuiCard-root": {
             background: "transparent",
@@ -534,13 +542,12 @@ export function mobileSurfaces(theme) {
         whiteSpace: "normal",
         overflowWrap: "anywhere",
       },
-      // MUI Select renders into a portal. Keep its keyboard handling and
-      // listbox roles while anchoring options within thumb reach.
-      "& .MuiMenu-root:has(> .MuiMenu-paper > [role='listbox'])": {
+      // Keep MUI's focus, keyboard and selection handling in portalled menus.
+      "& .MuiMenu-root:has(> .MuiMenu-paper > :is([role='listbox'],[role='menu']))": {
         "& > .MuiBackdrop-root": { backgroundColor: "rgba(0,0,0,.5)" },
         "& > .MuiMenu-paper": {
           top: "auto !important",
-          bottom: 0,
+          bottom: "0 !important",
           left: "0 !important",
           right: 0,
           width: "100%",

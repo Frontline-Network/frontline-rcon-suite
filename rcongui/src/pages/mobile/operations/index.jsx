@@ -91,7 +91,7 @@ function mapDetails(t, layer) {
   return layer.pretty_name.slice(title.length).replace(/^[\s·-]+/, "");
 }
 
-function PhoneHub() {
+function PhoneHub({ overview }) {
   const { t } = useTranslation();
   const quick = useLocation().pathname.startsWith("/mobile/operations");
   const match = useGlobalStore((state) => state.gameState);
@@ -189,6 +189,7 @@ function PhoneHub() {
           ]}
         />
       )}
+      {overview}
       <Box
         sx={{
           display: "grid",
@@ -278,15 +279,17 @@ function PhoneHub() {
         </Box>
       )}
       <Box>
-        {destinations.slice(quick ? 5 : 3).map(({ to, key, icon: Icon }) => (
-          <PhoneRow
-            key={key}
-            component={Link}
-            to={to}
-            title={t("mobileOperations.cards." + key + ".title")}
-            icon={<Icon />}
-          />
-        ))}
+        {destinations
+          .filter(({ key }, index) => (quick ? key !== "maps" : index >= 3))
+          .map(({ to, key, icon: Icon }) => (
+            <PhoneRow
+              key={key}
+              component={Link}
+              to={to}
+              title={t("mobileOperations.cards." + key + ".title")}
+              icon={<Icon />}
+            />
+          ))}
         {!quick && (
           <PhoneRow
             component={Link}
@@ -299,12 +302,12 @@ function PhoneHub() {
     </Stack>
   );
 }
-export default function MobileOperationsHub() {
+export default function MobileOperationsHub({ overview }) {
   const { t } = useTranslation();
   const phone = useAuroraPhone();
   const aurora = useTheme().frontline?.appearance?.preset === "wardogs";
 
-  if (phone) return <PhoneHub />;
+  if (phone) return <PhoneHub overview={overview} />;
   return (
     <Box
       component="section"

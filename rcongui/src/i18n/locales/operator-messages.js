@@ -14,7 +14,7 @@ export const operatorMessageEntries = [
   ["roundStartProtection", "Kartenschutz nach Rundenstart ist aktiv", "Protection after round start is active"],
   ["roundEndProtection", "Kartenschutz vor Rundenende ist aktiv", "Protection before round end is active"],
   ["nativeDisabled", "Der native HLL-Autobalancer ist deaktiviert", "The native HLL autobalancer is disabled"],
-  ["nativeThreshold", "Der native HLL-Autobalancer hat einen höheren Schwellenwert als CRCON", "The native HLL autobalancer has a higher threshold than CRCON"],
+  ["nativeThreshold", "Der native HLL-Autobalancer hat einen höheren Schwellenwert als RCON", "The native HLL autobalancer has a higher threshold than RCON"],
   ["nativeUnavailable", "Native Autobalance-Konfiguration konnte nicht gelesen werden", "The native autobalance configuration could not be read"],
   ["ratingConfidence", "Die mediane Ratingkonfidenz liegt noch unter dem Pilotziel von 60 %", "Median rating confidence is still below the pilot target of 60%"],
   ["modeChanged", "Betriebsart wurde geändert", "The operating mode has changed"],

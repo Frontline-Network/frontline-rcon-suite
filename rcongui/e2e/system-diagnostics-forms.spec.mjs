@@ -14,7 +14,7 @@ const pages = [
   },
   {
     path: "/settings/others/crcon",
-    title: "CRCON-Einstellungen",
+    title: "RCON-Einstellungen",
     sections: [
       "Identität & Links",
       "Zugriff & Weitergabe",
