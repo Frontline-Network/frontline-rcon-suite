@@ -1,3 +1,4 @@
+import PhoneIncidentDetail from "./PhoneIncidentDetail";
 import MobileSectionPicker from "@/components/shared/MobileSectionPicker";
 import useAuroraPhone from "@/hooks/useAuroraPhone";
 import { PhoneSegments, PhoneRow } from "@/components/shared/PhoneControls";
@@ -144,7 +145,9 @@ const IncidentCard = ({ incident, isSelected, featured, onOpen }) => {
           <PlayerInitials
             player={{
               name: target || reporter,
-              player_id: subject?.player_id || incident.id,
+              player_id: target
+                ? subject?.player_id || incident.target_id || incident.id
+                : incident.reporter_id || incident.id,
             }}
           />
         }
@@ -153,7 +156,9 @@ const IncidentCard = ({ incident, isSelected, featured, onOpen }) => {
             component="span"
             direction="row"
             justifyContent="space-between"
-            gap={1}
+            flexWrap="wrap"
+            columnGap={1}
+            rowGap={0.25}
           >
             <span>{target || t("incidents.generalReport")}</span>
             <Box
@@ -162,9 +167,7 @@ const IncidentCard = ({ incident, isSelected, featured, onOpen }) => {
                 color: "text.secondary",
                 fontSize: 13,
                 fontWeight: 400,
-                flexShrink: 0,
-                maxWidth: "45%",
-                textAlign: "right",
+                maxWidth: "100%",
               }}
             >
               {formatAge(incident.created_at, i18n.language)}
@@ -176,7 +179,10 @@ const IncidentCard = ({ incident, isSelected, featured, onOpen }) => {
             <Box
               component="span"
               sx={{
-                display: "block",
+                display: "-webkit-box",
+                WebkitBoxOrient: "vertical",
+                WebkitLineClamp: 3,
+                overflow: "hidden",
                 fontSize: 16,
                 lineHeight: 1.4,
                 color: "text.primary",
@@ -187,9 +193,16 @@ const IncidentCard = ({ incident, isSelected, featured, onOpen }) => {
                 incident.raw_message ||
                 t("incidents.noReason")}
             </Box>
-            {t("incidents.status." + incident.status)} ·{" "}
-            {incident.assigned_to || reporter} ·{" "}
-            {t("incidents.server", { number: incident.server_number })}
+            <Box
+              component="span"
+              sx={{ display: "block", textWrap: "balance" }}
+            >
+              {t("incidents.status." + incident.status)} ·{" "}
+              {incident.assigned_to || reporter} ·{" "}
+              <Box component="span" sx={{ whiteSpace: "nowrap" }}>
+                {t("incidents.server", { number: incident.server_number })}
+              </Box>
+            </Box>
           </>
         }
         sx={
@@ -201,7 +214,7 @@ const IncidentCard = ({ incident, isSelected, featured, onOpen }) => {
                 border: "1px solid",
                 borderColor: "primary.dark",
               }
-            : { py: 1.75 }
+            : { px: 1.5, py: 1.75, borderInline: "1px solid transparent" }
         }
       />
     );
@@ -302,6 +315,8 @@ const DetailField = ({ label, children }) => (
 
 const IncidentDetail = ({
   incident,
+  phone,
+  onClose,
   dismissConfirmation,
   mutation,
   onDismissCancel,
@@ -352,6 +367,34 @@ const IncidentDetail = ({
       : incident.status === "claimed"
       ? t("incidents.nextStep.resolve")
       : t("incidents.nextStep.review");
+
+  const vote = incident.leadership_vote && (
+    <VotePanel
+      vote={incident.leadership_vote}
+      canCancel={canUse(permissions, "can_claim_admin_incidents")}
+      pending={mutation.isPending}
+      onCancel={() => onOperation("cancel_leadership_vote")}
+    />
+  );
+  if (phone) {
+    return (
+      <PhoneIncidentDetail
+        key={incident.id}
+        incident={incident}
+        target={target}
+        tone={STATUS_TONES[incident.status] || "default"}
+        active={ACTIVE_STATUSES.has(incident.status)}
+        age={formatAge(incident.created_at, i18n.language)}
+        received={formatTime(incident.created_at, i18n.language)}
+        updated={formatTime(incident.updated_at, i18n.language)}
+        nextStep={nextStep}
+        vote={vote}
+        mutation={mutation}
+        onOperation={onOperation}
+        onClose={onClose}
+      />
+    );
+  }
 
   return (
     <Box
@@ -413,14 +456,7 @@ const IncidentDetail = ({
       </Box>
 
       <Stack spacing={2} sx={{ p: 2 }}>
-        {incident.leadership_vote && (
-          <VotePanel
-            vote={incident.leadership_vote}
-            canCancel={canUse(permissions, "can_claim_admin_incidents")}
-            pending={mutation.isPending}
-            onCancel={() => onOperation("cancel_leadership_vote")}
-          />
-        )}
+        {vote}
         <Box>
           <Typography color="text.secondary" variant="caption">
             {t("incidents.reason")}
@@ -615,7 +651,12 @@ export default function IncidentsPage() {
       }),
     onSuccess: (response) => {
       const updated = response?.result ?? response;
-      setSelected(updated);
+      // A late response must not reopen a closed sheet or replace a different report.
+      setSelected((current) =>
+        current?.id === updated.id || (!current && !isMobile)
+          ? updated
+          : current
+      );
       setDismissConfirmation(false);
       queryClient.setQueryData(["mobile-incidents"], (current = []) =>
         current.map((item) => (item.id === updated.id ? updated : item))
@@ -696,8 +737,16 @@ export default function IncidentsPage() {
     mutation.mutate({ incident: detailIncident, operation });
   };
 
+  const closeDetail = () => {
+    setSelected(null);
+    setDismissConfirmation(false);
+    if (!mutation.isPending) mutation.reset();
+  };
+
   const detail = (
     <IncidentDetail
+      phone={phone}
+      onClose={closeDetail}
       incident={detailIncident}
       dismissConfirmation={dismissConfirmation}
       mutation={mutation}
@@ -833,6 +882,7 @@ export default function IncidentsPage() {
           {phone ? (
             <>
               <PhoneSegments
+                fitLabels
                 label={t("incidents.filters")}
                 value={["new", "claimed"].includes(filter) ? filter : "history"}
                 onChange={(v) => setFilter(v === "history" ? "all" : v)}
@@ -961,13 +1011,11 @@ export default function IncidentsPage() {
         ) : null}
       </Box>
       {phone && <Box sx={{ mt: 2 }}>{summary}</Box>}
+      {phone && selected && detail}
       <Dialog
         fullScreen
-        open={isMobile && Boolean(selected)}
-        onClose={() => {
-          setSelected(null);
-          setDismissConfirmation(false);
-        }}
+        open={!phone && isMobile && Boolean(selected)}
+        onClose={closeDetail}
         aria-labelledby="mobile-incident-detail-title"
         aria-describedby="incident-detail-description"
         slotProps={{ paper: { sx: { borderRadius: 0 } } }}
@@ -985,10 +1033,7 @@ export default function IncidentsPage() {
           {t("incidents.detail.mobileTitle")}
           <IconButton
             aria-label={t("common.close")}
-            onClick={() => {
-              setSelected(null);
-              setDismissConfirmation(false);
-            }}
+            onClick={closeDetail}
             sx={{
               minHeight: 44,
               minWidth: 44,

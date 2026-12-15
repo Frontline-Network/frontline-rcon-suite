@@ -3,7 +3,13 @@ import { ChevronRightRounded } from "@mui/icons-material";
 
 // Equally sized touch targets for short, mutually exclusive choices.
 // Long labels wrap instead of disappearing behind a horizontal scroller.
-export function PhoneSegments({ label, options, value, onChange }) {
+export function PhoneSegments({
+  label,
+  options,
+  value,
+  onChange,
+  fitLabels = false,
+}) {
   return (
     <Stack
       direction="row"
@@ -11,6 +17,10 @@ export function PhoneSegments({ label, options, value, onChange }) {
       aria-label={label}
       sx={[
         phoneSegments,
+        fitLabels && {
+          flexWrap: "nowrap",
+          "& > button": { flexBasis: "auto", minWidth: 0 },
+        },
         options.length === 4 &&
           options.some(({ label }) => label.length > 7) && {
             "@media (max-width: 364px)": {
