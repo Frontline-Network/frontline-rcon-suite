@@ -1,3 +1,6 @@
+import RecordFilterSheet from "../RecordFilterSheet";
+import PhoneSearch from "@/components/shared/PhoneSearch";
+import useAuroraPhone from "@/hooks/useAuroraPhone";
 import { useEffect, useState } from "react";
 import {
   Autocomplete,
@@ -49,7 +52,9 @@ export default function AuditLogsFilters({
 }) {
   const { t } = useTranslation();
   const navigation = useNavigation();
-  const isMobile = useMediaQuery("(max-width: 599px)");
+  const phone = useAuroraPhone();
+  const narrow = useMediaQuery("(max-width: 599px)");
+  const isMobile = narrow || phone;
   const [advancedOpen, setAdvancedOpen] = useState(false);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [formFields, setFormFields] = useState({
@@ -231,37 +236,71 @@ export default function AuditLogsFilters({
 
   return (
     <Form id={formId} method="GET" onSubmit={onSubmit}>
-      <Box data-theme-surface="panel" className="wardogs-filter-panel" sx={shellSx}>
+      <Box
+        data-theme-surface="panel"
+        className="wardogs-filter-panel"
+        sx={shellSx}
+      >
         <Box
           sx={{
             display: "grid",
-            gridTemplateColumns: {
-              xs: "minmax(0, 1fr) auto",
-              sm: "minmax(240px, 1.4fr) minmax(180px, .8fr)",
-              xl: "minmax(300px, 1.5fr) minmax(190px, .8fr) minmax(175px, .7fr) minmax(160px, .65fr) auto auto",
-            },
+            gridTemplateColumns: phone
+              ? "minmax(0,1fr) 46px"
+              : {
+                  xs: "minmax(0, 1fr) auto",
+                  sm: "minmax(240px, 1.4fr) minmax(180px, .8fr)",
+                  xl: "minmax(300px, 1.5fr) minmax(190px, .8fr) minmax(175px, .7fr) minmax(160px, .65fr) auto auto",
+                },
             gap: 1,
-            p: 1,
+            p: phone ? 0 : 1,
             alignItems: "stretch",
           }}
         >
-          <TextField
-            size="small"
-            name="parameters"
-            value={formFields.parameters}
-            onChange={(event) => update("parameters", event.target.value)}
-            label={t("records.auditLogs.parameters")}
-            placeholder={t("records.auditLogs.searchPlaceholder")}
-            InputProps={{
-              startAdornment: (
-                <InputAdornment position="start">
-                  <SearchIcon fontSize="small" />
-                </InputAdornment>
-              ),
-            }}
-          />
+          {phone ? (
+            <PhoneSearch
+              name="parameters"
+              label={t("records.auditLogs.parameters")}
+              value={formFields.parameters}
+              onChange={(value) => update("parameters", value)}
+            />
+          ) : (
+            <TextField
+              size="small"
+              name="parameters"
+              value={formFields.parameters}
+              onChange={(event) => update("parameters", event.target.value)}
+              label={t("records.auditLogs.parameters")}
+              placeholder={t("records.auditLogs.searchPlaceholder")}
+              InputProps={{
+                startAdornment: (
+                  <InputAdornment position="start">
+                    <SearchIcon fontSize="small" />
+                  </InputAdornment>
+                ),
+              }}
+            />
+          )}
 
-          {isMobile ? (
+          {phone ? (
+            <IconButton
+              type="button"
+              aria-haspopup="dialog"
+              aria-label={
+                t("records.auditLogs.filter") +
+                (activeFilterCount ? " · " + activeFilterCount : "")
+              }
+              onClick={() => setMobileFiltersOpen(true)}
+              color={activeFilterCount ? "primary" : "default"}
+              sx={{
+                border: "1px solid",
+                borderColor: "divider",
+                borderRadius: "12px !important",
+                minWidth: 46,
+              }}
+            >
+              <TuneIcon />
+            </IconButton>
+          ) : isMobile ? (
             <Button
               type="button"
               variant="outlined"
@@ -309,6 +348,7 @@ export default function AuditLogsFilters({
           useFlexGap
           flexWrap={isMobile ? "nowrap" : "wrap"}
           sx={{
+            display: phone && !activeFilterCount ? "none" : "flex",
             minHeight: 42,
             px: 1,
             py: 0.75,
@@ -417,78 +457,101 @@ export default function AuditLogsFilters({
         <input type="hidden" name="page_size" value={formFields.page_size} />
       </Box>
 
-      <Drawer
-        anchor="bottom"
-        open={isMobile && mobileFiltersOpen}
-        onClose={() => setMobileFiltersOpen(false)}
-        PaperProps={{
-          role: "dialog",
-          "aria-label": t("records.auditLogs.filter"),
-          sx: {
-            maxHeight: "92dvh",
-            bgcolor: "background.default",
-            borderTop: "1px solid",
-            borderColor: "divider",
-            borderRadius: 0,
-          },
-        }}
-      >
-        <Stack
-          direction="row"
-          alignItems="center"
-          sx={{
-            px: 1.5,
-            minHeight: 52,
-            borderBottom: "1px solid",
-            borderColor: "divider",
-          }}
+      {phone ? (
+        <RecordFilterSheet
+          open={mobileFiltersOpen}
+          onClose={() => setMobileFiltersOpen(false)}
+          title={t("records.auditLogs.filter")}
+          clearLabel={t("records.auditLogs.clearAll")}
+          onClear={clearAll}
+          applyLabel={
+            navigation.state === "loading"
+              ? t("records.auditLogs.filtering")
+              : t("records.auditLogs.filter")
+          }
+          busy={navigation.state === "loading"}
+          formId={formId}
         >
-          <Box>
-            <Typography variant="overline" color="primary.main">
-              {t("records.auditLogs.eyebrow")}
-            </Typography>
-            <Typography variant="h6">
-              {t("records.auditLogs.filter")}
-            </Typography>
-          </Box>
-          <Box sx={{ flexGrow: 1 }} />
-          <IconButton
-            onClick={() => setMobileFiltersOpen(false)}
-            aria-label={t("common.close")}
-            sx={{ borderRadius: 0 }}
-          >
-            <CloseIcon />
-          </IconButton>
-        </Stack>
-        <Stack spacing={1.25} sx={{ p: 1.5, overflowY: "auto" }}>
           {userControl}
           {categoryControl}
           {statusControl}
           <Divider />
           {advancedControls}
-        </Stack>
-        <Stack
-          direction="row"
-          spacing={1}
-          sx={{ p: 1.5, borderTop: "1px solid", borderColor: "divider" }}
+        </RecordFilterSheet>
+      ) : (
+        <Drawer
+          anchor="bottom"
+          open={isMobile && mobileFiltersOpen}
+          onClose={() => setMobileFiltersOpen(false)}
+          PaperProps={{
+            role: "dialog",
+            "aria-label": t("records.auditLogs.filter"),
+            sx: {
+              maxHeight: "92dvh",
+              bgcolor: "background.default",
+              borderTop: "1px solid",
+              borderColor: "divider",
+              borderRadius: 0,
+            },
+          }}
         >
-          <Button variant="outlined" onClick={clearAll} fullWidth>
-            {t("records.auditLogs.clearAll")}
-          </Button>
-          <Button
-            type="submit"
-            form={formId}
-            variant="contained"
-            disabled={navigation.state === "loading"}
-            onClick={() => setMobileFiltersOpen(false)}
-            fullWidth
+          <Stack
+            direction="row"
+            alignItems="center"
+            sx={{
+              px: 1.5,
+              minHeight: 52,
+              borderBottom: "1px solid",
+              borderColor: "divider",
+            }}
           >
-            {navigation.state === "loading"
-              ? t("records.auditLogs.filtering")
-              : t("records.auditLogs.filter")}
-          </Button>
-        </Stack>
-      </Drawer>
+            <Box>
+              <Typography variant="overline" color="primary.main">
+                {t("records.auditLogs.eyebrow")}
+              </Typography>
+              <Typography variant="h6">
+                {t("records.auditLogs.filter")}
+              </Typography>
+            </Box>
+            <Box sx={{ flexGrow: 1 }} />
+            <IconButton
+              onClick={() => setMobileFiltersOpen(false)}
+              aria-label={t("common.close")}
+              sx={{ borderRadius: 0 }}
+            >
+              <CloseIcon />
+            </IconButton>
+          </Stack>
+          <Stack spacing={1.25} sx={{ p: 1.5, overflowY: "auto" }}>
+            {userControl}
+            {categoryControl}
+            {statusControl}
+            <Divider />
+            {advancedControls}
+          </Stack>
+          <Stack
+            direction="row"
+            spacing={1}
+            sx={{ p: 1.5, borderTop: "1px solid", borderColor: "divider" }}
+          >
+            <Button variant="outlined" onClick={clearAll} fullWidth>
+              {t("records.auditLogs.clearAll")}
+            </Button>
+            <Button
+              type="submit"
+              form={formId}
+              variant="contained"
+              disabled={navigation.state === "loading"}
+              onClick={() => setMobileFiltersOpen(false)}
+              fullWidth
+            >
+              {navigation.state === "loading"
+                ? t("records.auditLogs.filtering")
+                : t("records.auditLogs.filter")}
+            </Button>
+          </Stack>
+        </Drawer>
+      )}
     </Form>
   );
 }

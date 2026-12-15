@@ -346,6 +346,7 @@ class SectorLayoutCapabilitiesType(TypedDict):
 class VipIdType(TypedDict):
     player_id: str
     name: str
+    display_name: NotRequired[str]
     vip_expiration: datetime.datetime | None
 
 

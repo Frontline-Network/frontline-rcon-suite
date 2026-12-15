@@ -1,3 +1,6 @@
+import useAuroraPhone from "@/hooks/useAuroraPhone";
+import MobileSectionPicker from "@/components/shared/MobileSectionPicker";
+import MobileDisclosure from "@/components/shared/MobileDisclosure";
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -95,6 +98,7 @@ export default function Updates() {
   const channel = useUpdateChannel();
   const openHighlights = useHighlightUI((state) => state.requestOpen);
   const [params, setParams] = useSearchParams();
+  const phone = useAuroraPhone();
   const [search, setSearch] = useState("");
   const words = search.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
   const entries = channel.releases.filter((entry) =>
@@ -127,26 +131,36 @@ export default function Updates() {
         title={t("updates.title")}
         subtitle={t("updates.subtitle")}
         actions={
-          <Stack direction="row" gap={1} flexWrap="wrap">
-            {channel.highlightRelease && channel.data?.highlight_state && <Button variant="outlined" startIcon={<NewReleasesOutlinedIcon />} onClick={openHighlights}>{t("releaseHighlights.title")}</Button>}
-            <Button
-              startIcon={<DoneAllIcon />}
-              onClick={channel.markAsRead}
-              disabled={!channel.unreadCount}
-            >
-              {t("updates.markRead")}
-            </Button>
-            <Button
-              startIcon={<RefreshIcon />}
-              onClick={() => channel.forceUpdate()}
-              disabled={channel.isFetching}
-            >
-              {t("updates.refresh")}
-            </Button>
-          </Stack>
+          <MobileDisclosure label={t("common.actions")}>
+            <Stack direction="row" gap={1} flexWrap="wrap">
+              {channel.highlightRelease && channel.data?.highlight_state && (
+                <Button
+                  variant="outlined"
+                  startIcon={<NewReleasesOutlinedIcon />}
+                  onClick={openHighlights}
+                >
+                  {t("releaseHighlights.title")}
+                </Button>
+              )}
+              <Button
+                startIcon={<DoneAllIcon />}
+                onClick={channel.markAsRead}
+                disabled={!channel.unreadCount}
+              >
+                {t("updates.markRead")}
+              </Button>
+              <Button
+                startIcon={<RefreshIcon />}
+                onClick={() => channel.forceUpdate()}
+                disabled={channel.isFetching}
+              >
+                {t("updates.refresh")}
+              </Button>
+            </Stack>
+          </MobileDisclosure>
         }
       />
-      <Stack gap={2.5}>
+      <Stack gap={phone ? 1.25 : 2.5}>
         {channel.data?.preview && (
           <Alert severity="info">{t("updates.preview")}</Alert>
         )}
@@ -177,13 +191,15 @@ export default function Updates() {
                 )}
               </Stack>
             </Box>
-            <Typography
-              variant="body2"
-              color="text.secondary"
-              sx={{ maxWidth: 540 }}
-            >
-              {t("updates.scope")}
-            </Typography>
+            {!phone && (
+              <Typography
+                variant="body2"
+                color="text.secondary"
+                sx={{ maxWidth: 540 }}
+              >
+                {t("updates.scope")}
+              </Typography>
+            )}
           </Stack>
         </SectionSurface>
         {channel.isFetching && (
@@ -277,22 +293,37 @@ export default function Updates() {
                       </ListItemButton>
                     ))}
                   </List>
-                  <Box sx={{ display: { xs: "block", md: "none" }, p: 2 }}>
-                    <TextField
-                      select
-                      fullWidth
+                  {phone ? (
+                    <MobileSectionPicker
                       label={t("updates.version")}
                       value={selected.tag_name}
-                      onChange={(event) => choose(event.target.value)}
-                    >
-                      {entries.map((entry) => (
-                        <MenuItem key={entry.tag_name} value={entry.tag_name}>
-                          {entry.tag_name}
-                          {entry.current ? ` · ${t("updates.current")}` : ""}
-                        </MenuItem>
-                      ))}
-                    </TextField>
-                  </Box>
+                      options={entries.map((entry) => ({
+                        value: entry.tag_name,
+                        label:
+                          entry.tag_name +
+                          (entry.current ? " · " + t("updates.current") : ""),
+                        description: date(entry.published_at),
+                      }))}
+                      onSelect={choose}
+                    />
+                  ) : (
+                    <Box sx={{ display: { xs: "block", md: "none" }, p: 2 }}>
+                      <TextField
+                        select
+                        fullWidth
+                        label={t("updates.version")}
+                        value={selected.tag_name}
+                        onChange={(event) => choose(event.target.value)}
+                      >
+                        {entries.map((entry) => (
+                          <MenuItem key={entry.tag_name} value={entry.tag_name}>
+                            {entry.tag_name}
+                            {entry.current ? ` · ${t("updates.current")}` : ""}
+                          </MenuItem>
+                        ))}
+                      </TextField>
+                    </Box>
+                  )}
                 </Box>
                 <Box
                   component="article"
@@ -305,14 +336,19 @@ export default function Updates() {
                     flexWrap="wrap"
                     sx={{ mb: 1.5 }}
                   >
-                    <Chip size="small" label={selected.tag_name} />
-                    {selected.current && (
-                      <Chip
-                        size="small"
-                        color="success"
-                        variant="outlined"
-                        label={t("updates.current")}
-                      />
+                    {!phone && (
+                      <>
+                        {" "}
+                        <Chip size="small" label={selected.tag_name} />
+                        {selected.current && (
+                          <Chip
+                            size="small"
+                            color="success"
+                            variant="outlined"
+                            label={t("updates.current")}
+                          />
+                        )}
+                      </>
                     )}
                     {selected.prerelease && (
                       <Chip

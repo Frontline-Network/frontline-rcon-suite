@@ -191,7 +191,7 @@ export const GlobalState = () => {
         import.meta.env.MODE === "fake" &&
         ["crcon_offline", "crcon_stale"].includes(getDemoConnectionMode())
       ) {
-        throw new Error("Demo CRCON is unavailable");
+        throw new Error("Demo RCON is unavailable");
       }
       return import.meta.env.MODE === "fake"
         ? getDemoServerConnection()

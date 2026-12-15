@@ -12,6 +12,7 @@ import {
   Typography,
   alpha,
 } from "@mui/material";
+import GroupsRounded from "@mui/icons-material/GroupsRounded";
 import CloseRoundedIcon from "@mui/icons-material/CloseRounded";
 import KeyboardArrowRightRoundedIcon from "@mui/icons-material/KeyboardArrowRightRounded";
 import WarningAmberRoundedIcon from "@mui/icons-material/WarningAmberRounded";
@@ -19,6 +20,7 @@ import StarRoundedIcon from "@mui/icons-material/StarRounded";
 import VisibilityRoundedIcon from "@mui/icons-material/VisibilityRounded";
 import { useTranslation } from "react-i18next";
 import { getTeamkillRisk } from "@/utils/teamkill-risk.mjs";
+import AuroraPlayerSheet, { AuroraPlayerRow } from "./aurora-player-sheet";
 import PlayerDetailPanel from "./player-detail-panel";
 import { formatRoleLabel, formatSquadLabel } from "./player-display-labels";
 
@@ -41,7 +43,7 @@ const compactAssignment = (t, player) => {
     .join(" · ");
 };
 
-const PlayerStatus = ({ player }) => {
+const PlayerStatus = ({ player, compact }) => {
   const { t } = useTranslation();
   const risk = getTeamkillRisk(player);
   const items = [];
@@ -71,6 +73,7 @@ const PlayerStatus = ({ player }) => {
   }
 
   if (items.length === 0) {
+    if (compact) return null;
     return (
       <Typography
         role="img"
@@ -85,6 +88,7 @@ const PlayerStatus = ({ player }) => {
 
   return (
     <Stack
+      component="span"
       role="img"
       aria-label={items.map(({ label }) => label).join(", ")}
       direction="row"
@@ -211,7 +215,13 @@ const PlayerActionSheet = ({ player, onClose, onOpenProfile }) => {
  * Compact roster for phones and narrow tablets. The first page stays bounded
  * for full servers and additional players are rendered only on demand.
  */
-export default function MobilePlayerList({ table, isFetching, onOpenProfile }) {
+export default function MobilePlayerList({
+  table,
+  isFetching,
+  onOpenProfile,
+  aurora,
+  selecting,
+}) {
   const { t } = useTranslation();
   const rows = table.getRowModel().rows;
   const [visibleCount, setVisibleCount] = useState(INITIAL_PAGE_SIZE);
@@ -220,7 +230,7 @@ export default function MobilePlayerList({ table, isFetching, onOpenProfile }) {
 
   useEffect(() => {
     setVisibleCount(INITIAL_PAGE_SIZE);
-  }, [rows.length, columnFilters]);
+  }, [columnFilters]);
 
   useEffect(() => {
     if (
@@ -251,6 +261,33 @@ export default function MobilePlayerList({ table, isFetching, onOpenProfile }) {
   }
 
   if (rows.length === 0) {
+    if (aurora) {
+      const emptyServer = table.options.data?.length === 0;
+      return (
+        <Stack
+          alignItems="center"
+          role="status"
+          sx={{
+            py: "clamp(28px, 8dvh, 68px)",
+            px: 2,
+            textAlign: "center",
+            gap: 0.75,
+          }}
+        >
+          <GroupsRounded
+            sx={{ fontSize: 40, color: "text.secondary", mb: 0.5 }}
+          />
+          <Box sx={{ fontSize: 17, fontWeight: 600 }}>
+            {t(emptyServer ? "mobileLive.emptyRoster" : "common.noResults")}
+          </Box>
+          <Box sx={{ color: "text.secondary", fontSize: 15 }}>
+            {t(
+              emptyServer ? "mobileLive.autoRoster" : "mobileLive.checkFilters"
+            )}
+          </Box>
+        </Stack>
+      );
+    }
     return (
       <Typography
         color="text.secondary"
@@ -265,43 +302,59 @@ export default function MobilePlayerList({ table, isFetching, onOpenProfile }) {
   return (
     <>
       <Box component="section" aria-label={t("views.live.mobileRoster")}>
-        <Stack
-          direction="row"
-          alignItems="center"
-          sx={{
-            bgcolor: "background.default",
-            borderBottom: "1px solid",
-            borderColor: "divider",
-            minHeight: 40,
-            pr: 1,
-          }}
-        >
-          <Checkbox
-            checked={allSelected}
-            indeterminate={!allSelected && someSelected}
-            inputProps={{ "aria-label": t("common.selectAll") }}
-            onChange={(event) => {
-              const selected = event.target.checked;
-              visibleRows.forEach((row) => row.toggleSelected(selected));
+        {(!aurora || selecting) && (
+          <Stack
+            direction="row"
+            alignItems="center"
+            sx={{
+              bgcolor: "background.default",
+              borderBottom: "1px solid",
+              borderColor: "divider",
+              minHeight: 40,
+              pr: 1,
             }}
-            size="small"
-            sx={{ minHeight: 44, minWidth: 44 }}
-          />
-          <Typography
-            color="text.secondary"
-            sx={{ flexGrow: 1 }}
-            variant="caption"
           >
-            {t("views.table.name")}
-          </Typography>
-          <Typography color="text.secondary" variant="caption">
-            {t("views.live.mobileCombatColumn")}
-          </Typography>
-        </Stack>
+            <Checkbox
+              checked={allSelected}
+              indeterminate={!allSelected && someSelected}
+              inputProps={{ "aria-label": t("common.selectAll") }}
+              onChange={(event) => {
+                const selected = event.target.checked;
+                visibleRows.forEach((row) => row.toggleSelected(selected));
+              }}
+              size="small"
+              sx={{ minHeight: 44, minWidth: 44 }}
+            />
+            <Typography
+              color="text.secondary"
+              sx={{ flexGrow: 1 }}
+              variant="caption"
+            >
+              {t(aurora ? "common.selectAll" : "views.table.name")}
+            </Typography>
+            {!aurora && (
+              <Typography color="text.secondary" variant="caption">
+                {t("views.live.mobileCombatColumn")}
+              </Typography>
+            )}
+          </Stack>
+        )}
 
         <Box component="ul" sx={{ listStyle: "none", m: 0, p: 0 }}>
           {visibleRows.map((row) => {
             const player = row.original;
+            if (aurora)
+              return (
+                <AuroraPlayerRow
+                  key={row.id}
+                  row={row}
+                  active={activePlayerId === player.player_id}
+                  selecting={selecting}
+                  onOpen={setActivePlayerId}
+                >
+                  <PlayerStatus player={player} compact />
+                </AuroraPlayerRow>
+              );
             const assignment = compactAssignment(t, player);
             return (
               <Box
@@ -439,11 +492,21 @@ export default function MobilePlayerList({ table, isFetching, onOpenProfile }) {
         ) : null}
       </Box>
 
-      <PlayerActionSheet
-        player={activePlayer}
-        onClose={() => setActivePlayerId(null)}
-        onOpenProfile={onOpenProfile}
-      />
+      {aurora ? (
+        activePlayer && (
+          <AuroraPlayerSheet
+            player={activePlayer}
+            onClose={() => setActivePlayerId(null)}
+            onOpenProfile={onOpenProfile}
+          />
+        )
+      ) : (
+        <PlayerActionSheet
+          player={activePlayer}
+          onClose={() => setActivePlayerId(null)}
+          onOpenProfile={onOpenProfile}
+        />
+      )}
     </>
   );
 }

@@ -1,3 +1,5 @@
+import PhoneNumberStepper from "@/components/shared/PhoneNumberStepper";
+import useAuroraPhone from "@/hooks/useAuroraPhone";
 import React, { useMemo, useState } from "react";
 import {
   Button,
@@ -13,6 +15,7 @@ import { toast } from "react-toastify";
 import MapAutocomplete from "@/components/shared/MapAutocomplete";
 import { cmd } from "@/utils/fetchUtils";
 import {
+  PhoneActivityToggle,
   ControlActionBar,
   ControlPageLayout,
   ControlRow,
@@ -30,8 +33,46 @@ function TimerControl({
   disabled,
   onChange,
   onUseDefault,
+  meta,
 }) {
   const { t } = useTranslation();
+  const phone = useAuroraPhone();
+  if (phone) {
+    const min = getMinValue(settingKey);
+    const max = getMaxValue(settingKey);
+    const step = getStep(settingKey) || 1;
+    return (
+      <Stack gap={0.5} sx={{ width: "100%" }}>
+        <PhoneNumberStepper
+          min={min}
+          max={max}
+          step={step}
+          disabled={disabled}
+          label={label}
+          value={value}
+          onChange={onChange}
+        />
+        <Stack
+          direction="row"
+          alignItems="center"
+          justifyContent="space-between"
+          flexWrap="wrap"
+        >
+          <Typography variant="body2" color="text.secondary">
+            {meta}
+          </Typography>
+          <Button
+            startIcon={<RestoreRoundedIcon />}
+            disabled={disabled}
+            onClick={onUseDefault}
+            sx={{ alignSelf: "end", minHeight: 44 }}
+          >
+            {t("settingsPanels.game.default")}
+          </Button>
+        </Stack>
+      </Stack>
+    );
+  }
   return (
     <Stack direction="row" spacing={1} alignItems="center">
       <Slider
@@ -78,6 +119,16 @@ function TimerControl({
 
 function ToggleButtons({ value, onChange, disabled }) {
   const { t } = useTranslation();
+  const phone = useAuroraPhone();
+  if (phone)
+    return (
+      <PhoneActivityToggle
+        label={t("settings.game.dynamicWeatherToggle")}
+        value={value}
+        onChange={onChange}
+        disabled={disabled}
+      />
+    );
   return (
     <ButtonGroup
       size="small"
@@ -102,6 +153,7 @@ function ToggleButtons({ value, onChange, disabled }) {
 }
 
 export default function GameControlMatrix({ loaderData }) {
+  const phone = useAuroraPhone();
   const { t } = useTranslation();
   const sections = [
     { key: "weather", label: t("settings.game.dynamicWeather") },
@@ -237,13 +289,15 @@ export default function GameControlMatrix({ loaderData }) {
       >
         {active === "weather" ? (
           <>
-            <ControlSectionHeader
-              title={t("settings.game.dynamicWeather")}
-              description={t("settings.game.dynamicWeatherDescription")}
-            />
+            {!phone && (
+              <ControlSectionHeader
+                title={t("settings.game.dynamicWeather")}
+                description={t("settings.game.dynamicWeatherDescription")}
+              />
+            )}
             <ControlRow
-              title={t("maps.current")}
-              description={t("settingsPanels.game.mapHelp")}
+              title={t("maps.votemapStatus.selectMap")}
+              description={phone ? null : t("settingsPanels.game.mapHelp")}
               value={
                 <MapAutocomplete
                   options={loaderData.maps}
@@ -251,15 +305,18 @@ export default function GameControlMatrix({ loaderData }) {
                   onSelect={(map_name) =>
                     setWeatherDraft((current) => ({ ...current, map_name }))
                   }
-                  label={t("maps.current")}
+                  label={t("maps.votemapStatus.selectMap")}
+                  showLabel={!phone}
                 />
               }
-              meta={t("settingsPanels.game.mapSpecific")}
+              meta={phone ? null : t("settingsPanels.game.mapSpecific")}
               status={<RowStatus dirty={weatherDirty} error={errors.weather} />}
             />
             <ControlRow
               title={t("settings.game.dynamicWeatherToggle")}
-              description={t("settings.game.dynamicWeatherDescription")}
+              description={
+                phone ? null : t("settings.game.dynamicWeatherDescription")
+              }
               value={
                 <ToggleButtons
                   value={weatherDraft.enabled}
@@ -269,25 +326,49 @@ export default function GameControlMatrix({ loaderData }) {
                   disabled={saving}
                 />
               }
-              meta={t(
-                weatherDraft.enabled
-                  ? "settingsPanels.game.dynamic"
-                  : "settingsPanels.game.static"
-              )}
+              meta={
+                phone
+                  ? null
+                  : t(
+                      weatherDraft.enabled
+                        ? "settingsPanels.game.dynamic"
+                        : "settingsPanels.game.static"
+                    )
+              }
               status={<RowStatus dirty={weatherDirty} error={errors.weather} />}
             />
           </>
         ) : (
           <>
-            <ControlSectionHeader
-              title={sections.find((section) => section.key === active)?.label}
-              description={
-                active === "match"
-                  ? t("settingsPanels.game.matchHelp")
-                  : t("settingsPanels.game.warmupHelp")
-              }
-            />
+            {phone ? (
+              <Typography
+                sx={{ mt: 1.5 }}
+                color="text.secondary"
+                variant="body2"
+              >
+                {t(
+                  active === "match"
+                    ? "settingsPanels.game.matchHelp"
+                    : "settingsPanels.game.warmupHelp"
+                )}
+              </Typography>
+            ) : (
+              <ControlSectionHeader
+                title={
+                  sections.find((section) => section.key === active)?.label
+                }
+                description={
+                  active === "match"
+                    ? t("settingsPanels.game.matchHelp")
+                    : t("settingsPanels.game.warmupHelp")
+                }
+              />
+            )}
             {timerRows[active].map((row) => {
+              const meta =
+                timerActions[row.key] === "remove"
+                  ? t("settingsPanels.game.serverDefault")
+                  : t("settingsPanels.game.minutes", { count: draft[row.key] });
               const dirty =
                 draft[row.key] !== baseline[row.key] ||
                 timerActions[row.key] === "remove";
@@ -299,25 +380,28 @@ export default function GameControlMatrix({ loaderData }) {
                   value={
                     <TimerControl
                       settingKey={row.key}
+                      meta={meta}
                       label={row.title}
                       value={draft[row.key]}
                       disabled={saving}
                       onChange={(value) => updateTimer(row.key, value)}
-                      onUseDefault={() =>
+                      onUseDefault={() => {
+                        setDraft((current) => ({
+                          ...current,
+                          [row.key]: initialTimers[row.key],
+                        }));
                         setTimerActions((current) => ({
                           ...current,
                           [row.key]: "remove",
-                        }))
-                      }
+                        }));
+                        setErrors((current) => ({
+                          ...current,
+                          [row.key]: undefined,
+                        }));
+                      }}
                     />
                   }
-                  meta={
-                    timerActions[row.key] === "remove"
-                      ? t("settingsPanels.game.serverDefault")
-                      : t("settingsPanels.game.minutes", {
-                          count: draft[row.key],
-                        })
-                  }
+                  meta={phone ? null : meta}
                   status={<RowStatus dirty={dirty} error={errors[row.key]} />}
                 />
               );
@@ -327,18 +411,32 @@ export default function GameControlMatrix({ loaderData }) {
       </ControlPageLayout>
 
       <Stack spacing={0.35} sx={{ mt: 1.25 }}>
-        <Typography variant="caption" color="text.secondary">
-          {t("settings.game.timerExample")}
-        </Typography>
+        {(!phone || active !== "weather") && (
+          <Typography variant="caption" color="text.secondary">
+            {t("settings.game.timerExample")}
+          </Typography>
+        )}
         <Typography variant="caption" color="text.secondary">
           {t("settings.game.changeNote")}
         </Typography>
-        <Typography variant="caption" color="text.secondary">
-          {t("settings.game.removeTimerNote")}
-        </Typography>
+        {(!phone || active !== "weather") && (
+          <Typography variant="caption" color="text.secondary">
+            {t("settings.game.removeTimerNote")}
+          </Typography>
+        )}
       </Stack>
       <ControlActionBar
         dirtyCount={dirtyCount}
+        saveDisabled={
+          phone &&
+          dirtyTimerKeys.some(
+            (key) =>
+              timerActions[key] !== "remove" &&
+              (!Number.isInteger(draft[key]) ||
+                draft[key] < getMinValue(key) ||
+                draft[key] > getMaxValue(key))
+          )
+        }
         onReset={reset}
         onSave={save}
         saving={saving}

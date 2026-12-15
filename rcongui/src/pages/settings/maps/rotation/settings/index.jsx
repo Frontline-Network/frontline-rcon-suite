@@ -1,3 +1,6 @@
+import useAuroraPhone from "@/hooks/useAuroraPhone";
+import { getMapImageSrc } from "@/utils/map-images.mjs";
+import MobileDisclosure from "@/components/shared/MobileDisclosure";
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -44,7 +47,9 @@ function SummaryMetric({ label, value, detail, icon }) {
         "&:last-of-type": { borderRight: 0, borderBottom: 0 },
       }}
     >
-      <Box sx={{ color: "primary.main", display: "grid", placeItems: "center" }}>
+      <Box
+        sx={{ color: "primary.main", display: "grid", placeItems: "center" }}
+      >
         {icon}
       </Box>
       <Box sx={{ minWidth: 0 }}>
@@ -65,6 +70,7 @@ function SummaryMetric({ label, value, detail, icon }) {
 }
 
 function PreviewRow({ mapLayer, index }) {
+  const phone = useAuroraPhone();
   const { t } = useTranslation();
   const mode = unifiedGamemodeName(mapLayer.game_mode);
   return (
@@ -86,9 +92,17 @@ function PreviewRow({ mapLayer, index }) {
       </Box>
       <Box
         component="img"
-        src={getMapLayerImageSrc(mapLayer)}
+        src={
+          (phone && getMapImageSrc(mapLayer)) || getMapLayerImageSrc(mapLayer)
+        }
+        loading={phone ? "lazy" : undefined}
         alt=""
-        sx={{ width: "100%", height: "100%", minHeight: 68, objectFit: "cover" }}
+        sx={{
+          width: "100%",
+          height: "100%",
+          minHeight: 68,
+          objectFit: "cover",
+        }}
       />
       <Stack justifyContent="center" sx={{ px: 1.5, minWidth: 0 }}>
         <Typography variant="body2" fontWeight={850} noWrap>
@@ -108,6 +122,7 @@ function MapRotationSettings() {
   const queryClient = useQueryClient();
   const loaderData = useLoaderData();
   const [draftShuffle, setDraftShuffle] = useState(loaderData.shuffleEnabled);
+  const phone = useAuroraPhone();
 
   const { data: shuffleEnabled } = useQuery({
     ...mapsManagerQueryOptions.mapRotationShuffle(),
@@ -159,9 +174,10 @@ function MapRotationSettings() {
 
   return (
     <>
-      <Box sx={{ p: { xs: 1.5, md: 2.5 }, pb: 0 }}>
+      <Box sx={{ p: { xs: phone ? 0 : 1.5, md: 2.5 }, pb: 0 }}>
         <Stack spacing={1.5}>
-          <Box data-theme-surface="panel"
+          <Box
+            data-theme-surface="panel"
             component="section"
             sx={{ border: "1px solid", borderColor: "divider" }}
           >
@@ -172,21 +188,23 @@ function MapRotationSettings() {
               gap={1.5}
               sx={{ p: 2, borderBottom: "1px solid", borderColor: "divider" }}
             >
-              <Box>
-                <Typography
-                  variant="overline"
-                  color="primary.main"
-                  sx={{ display: "block" }}
-                >
-                  {t("maps.rotationWorkbench.behaviorEyebrow")}
-                </Typography>
-                <Typography component="h2" variant="h6" fontWeight={850}>
-                  {t("maps.rotationWorkbench.behaviorTitle")}
-                </Typography>
-                <Typography variant="body2" color="text.secondary">
-                  {t("maps.rotationWorkbench.behaviorDescription")}
-                </Typography>
-              </Box>
+              {!phone && (
+                <Box>
+                  <Typography
+                    variant="overline"
+                    color="primary.main"
+                    sx={{ display: "block" }}
+                  >
+                    {t("maps.rotationWorkbench.behaviorEyebrow")}
+                  </Typography>
+                  <Typography component="h2" variant="h6" fontWeight={850}>
+                    {t("maps.rotationWorkbench.behaviorTitle")}
+                  </Typography>
+                  <Typography variant="body2" color="text.secondary">
+                    {t("maps.rotationWorkbench.behaviorDescription")}
+                  </Typography>
+                </Box>
+              )}
               <FormControlLabel
                 labelPlacement="start"
                 control={
@@ -215,42 +233,55 @@ function MapRotationSettings() {
               />
             </Stack>
 
-            <Box
-              sx={{
-                display: "grid",
-                gridTemplateColumns: { xs: "1fr", sm: "repeat(3, 1fr)" },
-              }}
-            >
-              <SummaryMetric
-                label={t("maps.rotationWorkbench.mode")}
-                value={
-                  draftShuffle
-                    ? t("maps.rotationWorkbench.random")
-                    : t("maps.rotationWorkbench.fixed")
+            {!phone && (
+              <MobileDisclosure
+                label={
+                  t("maps.rotationWorkbench.preview") +
+                  " · " +
+                  t("maps.rotationWorkbench.mapsCount", {
+                    count: previewMaps.length,
+                  })
                 }
-                detail={t("maps.rotationWorkbench.modeDetail")}
-                icon={<ShuffleOutlinedIcon />}
-              />
-              <SummaryMetric
-                label={t("maps.rotationWorkbench.rotationSize")}
-                value={t("maps.rotationWorkbench.mapsCount", {
-                  count: rotation?.maps?.length ?? 0,
-                })}
-                detail={t("maps.rotationWorkbench.rotationSizeDetail")}
-                icon={<AutorenewOutlinedIcon />}
-              />
-              <SummaryMetric
-                label={t("maps.rotationWorkbench.preview")}
-                value={t("maps.rotationWorkbench.mapsCount", {
-                  count: previewMaps.length,
-                })}
-                detail={t("maps.rotationWorkbench.previewDetail")}
-                icon={<CheckCircleOutlineIcon />}
-              />
-            </Box>
+              >
+                <Box
+                  sx={{
+                    display: "grid",
+                    gridTemplateColumns: { xs: "1fr", sm: "repeat(3, 1fr)" },
+                  }}
+                >
+                  <SummaryMetric
+                    label={t("maps.rotationWorkbench.mode")}
+                    value={
+                      draftShuffle
+                        ? t("maps.rotationWorkbench.random")
+                        : t("maps.rotationWorkbench.fixed")
+                    }
+                    detail={t("maps.rotationWorkbench.modeDetail")}
+                    icon={<ShuffleOutlinedIcon />}
+                  />
+                  <SummaryMetric
+                    label={t("maps.rotationWorkbench.rotationSize")}
+                    value={t("maps.rotationWorkbench.mapsCount", {
+                      count: rotation?.maps?.length ?? 0,
+                    })}
+                    detail={t("maps.rotationWorkbench.rotationSizeDetail")}
+                    icon={<AutorenewOutlinedIcon />}
+                  />
+                  <SummaryMetric
+                    label={t("maps.rotationWorkbench.preview")}
+                    value={t("maps.rotationWorkbench.mapsCount", {
+                      count: previewMaps.length,
+                    })}
+                    detail={t("maps.rotationWorkbench.previewDetail")}
+                    icon={<CheckCircleOutlineIcon />}
+                  />
+                </Box>
+              </MobileDisclosure>
+            )}
           </Box>
 
-          <Box data-theme-surface="panel"
+          <Box
+            data-theme-surface="panel"
             component="section"
             sx={{ border: "1px solid", borderColor: "divider" }}
           >
@@ -266,11 +297,13 @@ function MapRotationSettings() {
               <Typography component="h2" variant="h6" fontWeight={850}>
                 {t("maps.rotationWorkbench.nextFiveTitle")}
               </Typography>
-              <Typography variant="caption" color="text.secondary">
-                {draftShuffle
-                  ? t("maps.rotationWorkbench.nextFiveShuffleDescription")
-                  : t("maps.rotationWorkbench.nextFiveDescription")}
-              </Typography>
+              {(!phone || draftShuffle) && (
+                <Typography variant="caption" color="text.secondary">
+                  {draftShuffle
+                    ? t("maps.rotationWorkbench.nextFiveShuffleDescription")
+                    : t("maps.rotationWorkbench.nextFiveDescription")}
+                </Typography>
+              )}
             </Box>
             {previewMaps.length ? (
               <Box component="ol" sx={{ p: 0, m: 0, listStyle: "none" }}>

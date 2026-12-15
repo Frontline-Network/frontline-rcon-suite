@@ -64,7 +64,7 @@ export const getEventLabel = (type = "", t) => {
 
 export const removePlayerIds = (message = "") =>
   String(message)
-    .replace(/\((?:(?:Axis|Allies)\/)?(?:[0-9]{17}|[A-Z0-9]{16})\)/gi, "")
+    .replace(/\((?:(?:Axis|Allies)\/)?(?:[0-9]{17}|[A-Z0-9]{16}|[A-F0-9]{32})\)/gi, "")
     .replace(/\s{2,}/g, " ")
     .trim();
 
@@ -144,7 +144,7 @@ export const getTopPlayers = (logs, limit = 5) => {
 
 export const getRoundWindow = (logs) => {
   const validTimes = logs
-    .map((log) => dayjs(log.event_time))
+    .map((log) => dayjs.utc(log.event_time).local())
     .filter((value) => value.isValid())
     .sort((a, b) => a.valueOf() - b.valueOf());
 

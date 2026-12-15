@@ -95,6 +95,7 @@ function MapObjectivesPage() {
   const initialData = useLoaderData();
   const theme = useTheme();
   const mobile = useMediaQuery(theme.breakpoints.down("md"));
+  const phone = mobile && theme.frontline?.appearance?.preset === "wardogs";
   const sectorLayout = initialData.sectorLayout || {
     read: true,
     set: true,
@@ -119,7 +120,9 @@ function MapObjectivesPage() {
   const { data: objectiveNames, refetch: refetchObjectiveNames } = useQuery({
     ...mapsManagerQueryOptions.objectives(),
     initialData: initialData.objectives,
-    enabled: sectorLayout.read && ['vertical', 'horizontal'].includes(currentMap.map.orientation),
+    enabled:
+      sectorLayout.read &&
+      ["vertical", "horizontal"].includes(currentMap.map.orientation),
   });
   const mapOrientation = currentMap.map.orientation;
   const selectedObjectives = objectiveNames
@@ -239,7 +242,7 @@ function MapObjectivesPage() {
     throw new Error("skirmish");
   }
 
-  const orientationKnown = ['vertical', 'horizontal'].includes(mapOrientation);
+  const orientationKnown = ["vertical", "horizontal"].includes(mapOrientation);
   if (!sectorLayout.read || !orientationKnown) {
     return (
       <>
@@ -251,7 +254,11 @@ function MapObjectivesPage() {
         <PageState
           kind="offline"
           title={t("maps.objectivesUnavailableTitle")}
-          description={t(orientationKnown ? "maps.objectivesUnavailable" : "maps.objectivesMetadataUnavailable")}
+          description={t(
+            orientationKnown
+              ? "maps.objectivesUnavailable"
+              : "maps.objectivesMetadataUnavailable"
+          )}
         />
       </>
     );
@@ -286,6 +293,7 @@ function MapObjectivesPage() {
       {mobile && (
         <ToggleButtonGroup
           value={mobileView}
+          data-phone-tabs={phone || undefined}
           exclusive
           fullWidth
           onChange={(_, next) => next && setMobileView(next)}
@@ -302,6 +310,7 @@ function MapObjectivesPage() {
           <ToggleButton value="selection">
             <FormatListNumberedIcon fontSize="small" sx={{ mr: 0.75 }} />
             {t("maps.objectivesWorkbench.selectionTab")}
+            {phone && ` · ${selectedCount}/5`}
           </ToggleButton>
         </ToggleButtonGroup>
       )}
@@ -318,14 +327,17 @@ function MapObjectivesPage() {
         }}
       >
         {(!mobile || mobileView === "map") && (
-          <Box data-theme-surface="panel"
+          <Box
+            data-theme-surface="panel"
             component="section"
             sx={{ minWidth: 0, border: "1px solid", borderColor: "divider" }}
           >
             <SectionHeader
-              eyebrow={t("maps.objectivesWorkbench.mapEyebrow")}
+              eyebrow={phone ? null : t("maps.objectivesWorkbench.mapEyebrow")}
               title={currentMap.pretty_name}
-              description={t("maps.objectivesWorkbench.mapDescription")}
+              description={
+                phone ? null : t("maps.objectivesWorkbench.mapDescription")
+              }
               action={
                 <Stack alignItems="flex-end" sx={{ flexShrink: 0 }}>
                   <Typography variant="overline" color="text.secondary">
@@ -355,7 +367,8 @@ function MapObjectivesPage() {
         )}
 
         {(!mobile || mobileView === "selection") && (
-          <Box data-theme-surface="panel"
+          <Box
+            data-theme-surface="panel"
             component="section"
             sx={{ minWidth: 0, border: "1px solid", borderColor: "divider" }}
           >
@@ -428,7 +441,8 @@ function MapObjectivesPage() {
                 </FormGroup>
               </FormControl>
 
-              <Box data-theme-surface="panel"
+              <Box
+                data-theme-surface="panel"
                 sx={{
                   border: "1px solid",
                   borderColor: "warning.dark",
@@ -482,8 +496,10 @@ function MapObjectivesPage() {
         )}
       </Box>
 
-      <Stack data-theme-surface="panel"
-        direction={{ xs: "column-reverse", sm: "row" }}
+      <Stack
+        data-theme-surface="panel"
+        data-phone-footer={phone || undefined}
+        direction={phone ? "row" : { xs: "column-reverse", sm: "row" }}
         justifyContent="flex-end"
         gap={1}
         sx={{
@@ -529,7 +545,10 @@ function MapObjectivesPage() {
           <DialogContentText id="alert-dialog-description">
             {t("maps.objectiveRestart")}
           </DialogContentText>
-          <Box data-theme-surface="panel" sx={{ mt: 2, border: "1px solid", borderColor: "divider" }}>
+          <Box
+            data-theme-surface="panel"
+            sx={{ mt: 2, border: "1px solid", borderColor: "divider" }}
+          >
             <ImpactMetric
               label={t("maps.objectivesWorkbench.currentServer")}
               value={serverState?.name || t("common.unknown")}

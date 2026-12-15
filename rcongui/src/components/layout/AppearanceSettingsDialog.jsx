@@ -150,6 +150,35 @@ export default function AppearanceSettingsDialog({ open, onClose }) {
     onClose();
   };
 
+  // Keep the layout stable while previewing another theme.
+  const phone = fullScreen && appearance.preset === "wardogs";
+  const resetControls = (
+    <Stack direction="row" spacing={1} sx={phone ? { "& button": { flex: 1, minHeight: 48 } } : undefined}>
+      <Button
+        size="small"
+        startIcon={<RestartAltRoundedIcon />}
+        onClick={() => setDraft(normalizeAppearance(appearance))}
+        disabled={!dirty}
+      >
+        {t("appearance.restoreSaved")}
+      </Button>
+      <Button
+        size="small"
+        color="inherit"
+        onClick={() =>
+          setDraft(
+            normalizeAppearance({
+              ...DEFAULT_APPEARANCE,
+              wardogsShortcuts: draft.wardogsShortcuts,
+            })
+          )
+        }
+      >
+        {t("appearance.restoreDefault")}
+      </Button>
+    </Stack>
+  );
+
   return (
     <Dialog
       open={open}
@@ -177,9 +206,9 @@ export default function AppearanceSettingsDialog({ open, onClose }) {
             <Typography component="h2" variant="h6">
               {t("appearance.title")}
             </Typography>
-            <Typography variant="body2" color="text.secondary">
+            {!phone && (<Typography variant="body2" color="text.secondary">
               {t("appearance.subtitle")}
-            </Typography>
+            </Typography>)}
           </Box>
         </Stack>
         <IconButton
@@ -203,7 +232,7 @@ export default function AppearanceSettingsDialog({ open, onClose }) {
             <Box
               sx={{
                 display: "grid",
-                gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" },
+                gridTemplateColumns: phone ? "repeat(2, minmax(0, 1fr))" : { xs: "1fr", sm: "1fr 1fr" },
                 gap: 1.5,
               }}
             >
@@ -227,6 +256,7 @@ export default function AppearanceSettingsDialog({ open, onClose }) {
                     }
                     sx={{
                       display: "block",
+                      ...(phone && { minWidth: 0, alignContent: "start", overflowWrap: "anywhere" }),
                       textAlign: "left",
                       p: 1.5,
                       border: "1px solid",
@@ -240,7 +270,7 @@ export default function AppearanceSettingsDialog({ open, onClose }) {
                     <Box
                       aria-hidden
                       sx={{
-                        display: "flex",
+                        display: phone ? "none" : "flex",
                         height: 68,
                         mb: 1.5,
                         bgcolor: preset.dark.background,
@@ -631,10 +661,12 @@ export default function AppearanceSettingsDialog({ open, onClose }) {
           <Alert severity="info" icon={<InfoOutlinedIcon />}>
             {t("appearance.accessibilityHint")}
           </Alert>
+          {phone && resetControls}
         </Stack>
       </DialogContent>
 
       <DialogActions
+        disableSpacing={phone}
         sx={{
           px: { xs: 2, sm: 3 },
           py: 1.5,
@@ -645,31 +677,18 @@ export default function AppearanceSettingsDialog({ open, onClose }) {
           gap: 1,
         }}
       >
-        <Stack direction="row" spacing={1}>
-          <Button
-            size="small"
-            startIcon={<RestartAltRoundedIcon />}
-            onClick={() => setDraft(normalizeAppearance(appearance))}
-            disabled={!dirty}
-          >
-            {t("appearance.restoreSaved")}
-          </Button>
-          <Button
-            size="small"
-            color="inherit"
-            onClick={() =>
-              setDraft(
-                normalizeAppearance({
-                  ...DEFAULT_APPEARANCE,
-                  wardogsShortcuts: draft.wardogsShortcuts,
-                })
-              )
-            }
-          >
-            {t("appearance.restoreDefault")}
-          </Button>
-        </Stack>
-        <Stack direction="row" spacing={1} alignItems="center">
+        {!phone && resetControls}
+        <Stack
+          direction="row"
+          spacing={phone ? 0 : 1}
+          alignItems="center"
+          sx={phone ? {
+            width: "100%", gap: 1, flexWrap: "wrap",
+            "& [role=status]": { width: "100%", textAlign: "center" },
+            "& button": { minHeight: 48 },
+            "& button:last-of-type": { flex: 1 },
+          } : undefined}
+        >
           {dirty ? (
             <Typography variant="caption" color="warning.main" role="status">
               {t("appearance.unsaved")}

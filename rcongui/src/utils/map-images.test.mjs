@@ -3,6 +3,8 @@ import { readdirSync } from "node:fs";
 import test from "node:test";
 
 import {
+  getMapDisplayName,
+  getMobileMapBanner,
   getLiveMapArtwork,
   getMapIconSrc,
   getMapImageSrc,
@@ -10,6 +12,43 @@ import {
   resolveMapImageName,
   resolveTacticalMapImageName,
 } from "./map-images.mjs";
+
+test("archived Vietnamese rounds use the same map names as the catalog", () => {
+  assert.equal(getMapDisplayName({ map: { pretty_name: "Wdevb" } }), "Quảng Ngãi");
+  assert.equal(getMapDisplayName({ id: "wdev_d_warfare_day" }), "Đăk Tô Airfield");
+  assert.equal(getMapDisplayName({ id: "wdevb", pretty_name: "Actual title" }), "Actual title");
+  assert.equal(getMapDisplayName({ pretty_name: "Wdevx" }), "Wdevx");
+  assert.equal(getMapDisplayName(null), undefined);
+});
+
+test("mobile headers follow the current game, map and environment", () => {
+  const kheSanh = { map: { id: "WDEV_G" } };
+  const foy = { id: "foy_warfare_night", environment: "night" };
+  assert.equal(getMobileMapBanner(kheSanh, "hll_vietnam"), "/backgrounds/aurora-khe-sanh.jpg");
+  for (const suffix of "abcdef") {
+    assert.equal(getMobileMapBanner({ id: `wdev${suffix}_warfare_day` }, "hllv"), `/maps/wdev_${suffix}-day.webp`);
+  }
+  assert.equal(getMobileMapBanner(foy, "hll"), "/backgrounds/aurora-foy.jpg");
+  assert.equal(getMobileMapBanner({ image_name: "carentan-rain.webp" }, "hll"), "/maps/carentan-rain.webp");
+  assert.equal(getMobileMapBanner(foy, "hllv"), null);
+  assert.equal(getMobileMapBanner(kheSanh, "hll"), null);
+  assert.equal(getMobileMapBanner({ image_name: "unknown-day.webp" }), null);
+  assert.equal(getMobileMapBanner(undefined), null);
+});
+
+test("every shipped map has a phone background for its game only", () => {
+  const maps = readdirSync(new URL("../../../assets/images/maps/", import.meta.url))
+    .filter((name) => name.endsWith(".webp") && !name.startsWith("unknown"));
+  const artwork = readdirSync(new URL("../../../assets/rcongui/backgrounds/", import.meta.url));
+  assert.ok(maps.length > 0);
+  for (const image_name of maps) {
+    const vietnam = image_name.startsWith("wdev_");
+    const layer = { image_name };
+    const banner = getMobileMapBanner(layer, vietnam ? "hllv" : "hll");
+    assert.ok(banner === "/maps/" + image_name || artwork.some((file) => banner === "/backgrounds/" + file), image_name);
+    assert.equal(getMobileMapBanner(layer, vietnam ? "hll" : "hllv"), null);
+  }
+});
 
 test("Lake Balaton resolves old history placeholders by layer, team and time", () => {
   for (const [id, name] of [
@@ -22,6 +61,8 @@ test("Lake Balaton resolves old history placeholders by layer, team and time", (
     const layer = { id, image_name: "unknown.webp", map: { id: "lakebalaton" } };
     const layout = name.includes("skirmish") ? "lakebalaton-skirmish" : "lakebalaton";
     assert.equal(getMapImageSrc(layer), `/maps/${name}.webp`);
+    assert.equal(getMobileMapBanner(layer, "hll"), `/maps/${name}.webp`);
+    assert.equal(getMobileMapBanner(layer, "hllv"), null);
     assert.equal(getMapIconSrc(layer), `/maps/icons/${name}.webp`);
     assert.equal(getTacticalMapImageSrc(layer), `/tac-maps/${layout}.webp`);
     assert.deepEqual(getLiveMapArtwork(layer), {

@@ -1,3 +1,8 @@
+import PhoneTask from "@/components/shared/PhoneTask";
+import MobileDisclosure from "@/components/shared/MobileDisclosure";
+import { useGlobalStore } from "@/stores/global-state";
+import { phonePanel } from "@/components/shared/PhoneControls";
+import useAuroraPhone from "@/hooks/useAuroraPhone";
 import { Link } from "react-router-dom";
 import {
   Alert,
@@ -53,7 +58,8 @@ function WelcomeSummary({ message }) {
   const lines = message ? message.split(/\r?\n/).length : 0;
 
   return (
-    <Box data-theme-surface="panel"
+    <Box
+      data-theme-surface="panel"
       component="aside"
       aria-label={t(`${ROOT}.summaryTitle`)}
       sx={{
@@ -90,17 +96,19 @@ function WelcomeSummary({ message }) {
   );
 }
 
-function MessageEditor({ message, onMessageChange }) {
+function MessageEditor({ message, templatePicker, onMessageChange }) {
+  const phone = useAuroraPhone();
   const { t } = useTranslation();
 
   return (
     <ConfigFormSection
+      compactHeading={phone}
       plain
       id="welcome-message-editor"
-      eyebrow={t(`${ROOT}.messageEyebrow`)}
+      eyebrow={phone ? undefined : t(`${ROOT}.messageEyebrow`)}
       title={t(`${ROOT}.editorTitle`)}
-      description={t(`${ROOT}.editorDescription`)}
-      icon={<MessageOutlinedIcon />}
+      description={phone ? undefined : t(`${ROOT}.editorDescription`)}
+      icon={phone ? undefined : <MessageOutlinedIcon />}
     >
       <Box
         sx={{
@@ -115,50 +123,68 @@ function MessageEditor({ message, onMessageChange }) {
       >
         <TextField
           name="message"
-          label={t(`${ROOT}.messageLabel`)}
+          label={phone ? undefined : t(`${ROOT}.messageLabel`)}
           value={message}
           onChange={(event) => onMessageChange(event.target.value)}
           placeholder={t("settings.templates.messageContent")}
           multiline
-          minRows={12}
+          minRows={phone ? 5 : 12}
           fullWidth
-          helperText={t(`${ROOT}.editorHint`)}
-          slotProps={{ htmlInput: { "data-testid": "welcome-message-input" } }}
+          helperText={
+            phone
+              ? message.trim()
+                ? undefined
+                : t(`${ROOT}.disableHint`)
+              : t(`${ROOT}.editorHint`)
+          }
+          slotProps={{ htmlInput: { "data-testid": "welcome-message-input", "aria-label": t(`${ROOT}.messageLabel`) } }}
         />
 
-        <Stack data-theme-surface="panel"
-          spacing={1.5}
-          className="wardogs-writing-guide"
-          sx={{
-            p: 2,
-            border: "1px solid",
-            borderColor: "divider",
-            bgcolor: "background.default",
-          }}
-        >
-          <Typography variant="overline" color="primary.main">
-            {t(`${ROOT}.writingGuideTitle`)}
-          </Typography>
-          {["short", "clear", "lineBreaks"].map((key) => (
-            <Stack
-              key={key}
-              direction="row"
-              spacing={1}
-              alignItems="flex-start"
-            >
-              <CheckCircleOutlineIcon
-                color="success"
-                sx={{ fontSize: 18, mt: 0.15 }}
-              />
-              <Typography variant="body2" color="text.secondary">
-                {t(`${ROOT}.writingGuide.${key}`)}
-              </Typography>
-            </Stack>
-          ))}
-          <Alert severity={message.trim() ? "info" : "warning"}>
-            {t(message.trim() ? `${ROOT}.saveHint` : `${ROOT}.disableHint`)}
-          </Alert>
-        </Stack>
+        {phone && (
+          <>
+            {templatePicker}
+            <PhoneTask title={t(`${ROOT}.previewSection`)}>
+              <Preview message={message} />
+            </PhoneTask>
+          </>
+        )}
+        <MobileDisclosure label={t(`${ROOT}.writingGuideTitle`)}>
+          {" "}
+          <Stack
+            data-theme-surface="panel"
+            spacing={1.5}
+            className="wardogs-writing-guide"
+            sx={{
+              p: 2,
+              border: "1px solid",
+              borderColor: "divider",
+              bgcolor: "background.default",
+            }}
+          >
+            <Typography variant="overline" color="primary.main">
+              {t(`${ROOT}.writingGuideTitle`)}
+            </Typography>
+            {["short", "clear", "lineBreaks"].map((key) => (
+              <Stack
+                key={key}
+                direction="row"
+                spacing={1}
+                alignItems="flex-start"
+              >
+                <CheckCircleOutlineIcon
+                  color="success"
+                  sx={{ fontSize: 18, mt: 0.15 }}
+                />
+                <Typography variant="body2" color="text.secondary">
+                  {t(`${ROOT}.writingGuide.${key}`)}
+                </Typography>
+              </Stack>
+            ))}
+            <Alert severity={message.trim() ? "info" : "warning"}>
+              {t(message.trim() ? `${ROOT}.saveHint` : `${ROOT}.disableHint`)}
+            </Alert>
+          </Stack>
+        </MobileDisclosure>
       </Box>
     </ConfigFormSection>
   );
@@ -167,6 +193,35 @@ function MessageEditor({ message, onMessageChange }) {
 function Preview({ message }) {
   const { t } = useTranslation();
   const active = Boolean(message.trim());
+  const serverName = useGlobalStore((state) => state.serverState?.name);
+  if (useAuroraPhone())
+    return (
+      <Box sx={{ minWidth: 0 }}>
+        <Typography sx={{ fontWeight: 600, mb: 1 }}>
+          {t(`${ROOT}.previewTitle`)}
+        </Typography>
+        <Box sx={{ ...phonePanel, p: 1.75 }}>
+          <Stack
+            direction="row"
+            gap={1}
+            alignItems="center"
+            sx={{ color: "primary.main", fontWeight: 600, fontSize: 14, mb: 1 }}
+          >
+            <MessageOutlinedIcon fontSize="small" />
+            {serverName || t(`${ROOT}.playerJoinLabel`)}
+          </Stack>
+          <Typography
+            sx={{
+              whiteSpace: "pre-wrap",
+              overflowWrap: "anywhere",
+              lineHeight: 1.5,
+            }}
+          >
+            {active ? message : t(`${ROOT}.previewEmpty`)}
+          </Typography>
+        </Box>
+      </Box>
+    );
 
   return (
     <ConfigFormSection
@@ -177,7 +232,8 @@ function Preview({ message }) {
       description={t(`${ROOT}.previewDescription`)}
       icon={<VisibilityOutlinedIcon />}
     >
-      <Box data-theme-surface="panel"
+      <Box
+        data-theme-surface="panel"
         sx={{
           border: "1px solid",
           borderColor: active ? "primary.dark" : "divider",
@@ -260,15 +316,16 @@ export default function WelcomeMessageWorkbench({
     },
   ];
 
+  const phone = useAuroraPhone();
   return (
     <SeedingWorkbenchLayout
       testId="welcome-message-workbench"
       eyebrow={t(`${ROOT}.eyebrow`)}
       title={t(`${ROOT}.title`)}
       description={t(`${ROOT}.subtitle`)}
-      status={t(active ? `${ROOT}.active` : `${ROOT}.inactive`)}
+      status={phone && active ? undefined : t(active ? `${ROOT}.active` : `${ROOT}.inactive`)}
       statusColor={active ? "success" : "default"}
-      sections={sections}
+      sections={phone && activeSection === "messages" ? [] : sections}
       activeSection={activeSection}
       onSectionChange={onSectionChange}
       navigationLabel={t(`${ROOT}.sectionNavigation`)}
@@ -330,7 +387,24 @@ export default function WelcomeMessageWorkbench({
       }
     >
       {activeSection === "messages" && (
-        <MessageEditor message={message} onMessageChange={onMessageChange} />
+        <Stack spacing={2}>
+          <MessageEditor
+            message={message}
+            onMessageChange={onMessageChange}
+            templatePicker={
+              <>
+                {templatePicker}
+                <Button
+                  component={Link}
+                  startIcon={<AddCommentOutlinedIcon />}
+                  to="/settings/templates/welcome"
+                >
+                  {t("settings.broadcast.createTemplate")}
+                </Button>
+              </>
+            }
+          />
+        </Stack>
       )}
 
       {activeSection === "templates" && (

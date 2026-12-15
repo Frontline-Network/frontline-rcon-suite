@@ -1,3 +1,6 @@
+import MobileSectionPicker from "@/components/shared/MobileSectionPicker";
+import useAuroraPhone from "@/hooks/useAuroraPhone";
+import MobileDisclosure from "@/components/shared/MobileDisclosure";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLoaderData } from "react-router-dom";
 import {
@@ -86,7 +89,8 @@ function SectionHeading({ number, title, description, summary }) {
       gap={1}
     >
       <Stack direction="row" spacing={1.25} alignItems="flex-start">
-        <Box data-theme-surface="control"
+        <Box
+          data-theme-surface="control"
           aria-hidden="true"
           sx={{
             display: "grid",
@@ -240,6 +244,7 @@ function NumberStepper({
           <RemoveIcon fontSize="small" />
         </IconButton>
         <StableNumberField
+          withStepper={false}
           variant="outlined"
           value={value}
           requiredValue
@@ -387,6 +392,7 @@ function FlagChooserGroup({ title, help, items, addLabel, onEdit, onAdd }) {
 
 function VotemapSettingsPage() {
   const { t } = useTranslation();
+  const phone = useAuroraPhone();
   const loaderData = useLoaderData();
   const queryClient = useQueryClient();
   const theme = useTheme();
@@ -807,76 +813,79 @@ function VotemapSettingsPage() {
           pb: 1.5,
         }}
       >
-        <Box data-theme-surface="panel"
-          component="section"
-          aria-labelledby="votemap-effect-summary-title"
-          sx={{
-            mb: 1.25,
-            border: "1px solid",
-            borderColor: "divider",
-            bgcolor: "background.paper",
-          }}
-        >
-          <Typography
-            id="votemap-effect-summary-title"
-            variant="overline"
-            color="primary.main"
-            sx={{ display: "block", px: 2, pt: 1.25 }}
-          >
-            {t("maps.votemapWorkbench.effectSummary")}
-          </Typography>
+        <MobileDisclosure label={t("maps.votemapWorkbench.effectSummary")}>
           <Box
-            data-testid="votemap-effect-summary"
+            data-theme-surface="panel"
+            component="section"
+            aria-labelledby="votemap-effect-summary-title"
             sx={{
-              display: "grid",
-              width: "100%",
-              minWidth: 0,
-              gridTemplateColumns: {
-                xs: "minmax(0, 1fr)",
-                sm: "repeat(2, minmax(0, 1fr))",
-                lg: "repeat(4, minmax(0, 1fr))",
-              },
-              "& > *": {
-                borderRight: { xs: 0, sm: "1px solid" },
-                borderBottom: { xs: "1px solid", sm: 0 },
-                borderColor: "divider",
-              },
-              "& > *:nth-of-type(2n)": {
-                borderRight: { sm: 0, lg: "1px solid" },
-              },
-              "& > *:nth-of-type(n+3)": {
-                borderTop: { sm: "1px solid", lg: 0 },
-                borderColor: "divider",
-              },
-              "& > *:last-of-type": { borderRight: 0, borderBottom: 0 },
+              mb: 1.25,
+              border: "1px solid",
+              borderColor: "divider",
+              bgcolor: "background.paper",
             }}
           >
-            <SummaryMetric
-              icon={<BallotOutlinedIcon />}
-              label={t("maps.votemapWorkbench.optionMix")}
-              value={t("maps.votemapWorkbench.mapsTotal", {
-                count: totalMapOptions,
-              })}
-            />
-            <SummaryMetric
-              icon={<NotificationsNoneOutlinedIcon />}
-              label={t("maps.votemapWorkbench.reminders")}
-              value={reminderSummary}
-            />
-            <SummaryMetric
-              icon={<GroupsOutlinedIcon />}
-              label={t("maps.votemapWorkbench.eligibility")}
-              value={permissionSummary}
-            />
-            <SummaryMetric
-              icon={<StarBorderOutlinedIcon />}
-              label={t("maps.votemapWorkbench.vip")}
-              value={t("maps.votemapWorkbench.voteWeight", {
-                count: workingConfig.vip_vote_count,
-              })}
-            />
+            <Typography
+              id="votemap-effect-summary-title"
+              variant="overline"
+              color="primary.main"
+              sx={{ display: "block", px: 2, pt: 1.25 }}
+            >
+              {t("maps.votemapWorkbench.effectSummary")}
+            </Typography>
+            <Box
+              data-testid="votemap-effect-summary"
+              sx={{
+                display: "grid",
+                width: "100%",
+                minWidth: 0,
+                gridTemplateColumns: {
+                  xs: "minmax(0, 1fr)",
+                  sm: "repeat(2, minmax(0, 1fr))",
+                  lg: "repeat(4, minmax(0, 1fr))",
+                },
+                "& > *": {
+                  borderRight: { xs: 0, sm: "1px solid" },
+                  borderBottom: { xs: "1px solid", sm: 0 },
+                  borderColor: "divider",
+                },
+                "& > *:nth-of-type(2n)": {
+                  borderRight: { sm: 0, lg: "1px solid" },
+                },
+                "& > *:nth-of-type(n+3)": {
+                  borderTop: { sm: "1px solid", lg: 0 },
+                  borderColor: "divider",
+                },
+                "& > *:last-of-type": { borderRight: 0, borderBottom: 0 },
+              }}
+            >
+              <SummaryMetric
+                icon={<BallotOutlinedIcon />}
+                label={t("maps.votemapWorkbench.optionMix")}
+                value={t("maps.votemapWorkbench.mapsTotal", {
+                  count: totalMapOptions,
+                })}
+              />
+              <SummaryMetric
+                icon={<NotificationsNoneOutlinedIcon />}
+                label={t("maps.votemapWorkbench.reminders")}
+                value={reminderSummary}
+              />
+              <SummaryMetric
+                icon={<GroupsOutlinedIcon />}
+                label={t("maps.votemapWorkbench.eligibility")}
+                value={permissionSummary}
+              />
+              <SummaryMetric
+                icon={<StarBorderOutlinedIcon />}
+                label={t("maps.votemapWorkbench.vip")}
+                value={t("maps.votemapWorkbench.voteWeight", {
+                  count: workingConfig.vip_vote_count,
+                })}
+              />
+            </Box>
           </Box>
-        </Box>
+        </MobileDisclosure>
 
         <Box
           sx={{
@@ -894,7 +903,10 @@ function VotemapSettingsPage() {
             component="section"
             aria-labelledby="votemap-modes-heading"
             variant="outlined"
-            sx={workbenchCardSx}
+            sx={[
+              workbenchCardSx,
+              phone && { p: 0, borderRadius: "15px !important" },
+            ]}
           >
             <CardContent
               sx={{
@@ -917,7 +929,16 @@ function VotemapSettingsPage() {
                     justifyContent="space-between"
                     alignItems="center"
                     gap={2}
-                    sx={{ minHeight: 45, py: 0.35 }}
+                    sx={{
+                      minHeight: phone ? 58 : 45,
+                      py: 0.35,
+                      ...(phone && {
+                        gap: 1,
+                        "& .MuiIconButton-root": {
+                          borderRadius: "10px !important",
+                        },
+                      }),
+                    }}
                   >
                     <Stack
                       direction="row"
@@ -925,10 +946,12 @@ function VotemapSettingsPage() {
                       alignItems="center"
                       sx={{ minWidth: 0 }}
                     >
-                      <MapOutlinedIcon
-                        fontSize="small"
-                        sx={{ color: "text.secondary", flex: "0 0 auto" }}
-                      />
+                      {!phone && (
+                        <MapOutlinedIcon
+                          fontSize="small"
+                          sx={{ color: "text.secondary", flex: "0 0 auto" }}
+                        />
+                      )}
                       <Typography variant="body2" fontWeight={750}>
                         {getLabel(configItem)}
                       </Typography>
@@ -961,24 +984,37 @@ function VotemapSettingsPage() {
                 </Typography>
               )}
               <Divider sx={{ my: 1.25 }} />
-              <FormControl fullWidth size="small">
-                <InputLabel id="votemap-default-method-label">
-                  {t("maps.votemapWorkbench.fallbackSelection")}
-                </InputLabel>
-                <Select
-                  id="votemap-default-method"
-                  value={workingConfig.default_method ?? ""}
-                  onChange={handleWorkingChanges("default_method")}
+              {phone ? (
+                <MobileSectionPicker
+                  field
                   label={t("maps.votemapWorkbench.fallbackSelection")}
-                  labelId="votemap-default-method-label"
-                >
-                  {defaultMapOptions.map((option) => (
-                    <MenuItem key={option.name} value={option.name}>
-                      {t(`maps.votemapSettings.${option.labelKey}`)}
-                    </MenuItem>
-                  ))}
-                </Select>
-              </FormControl>
+                  value={workingConfig.default_method ?? ""}
+                  onSelect={handleWorkingChanges("default_method")}
+                  options={defaultMapOptions.map((o) => ({
+                    value: o.name,
+                    label: t(`maps.votemapSettings.${o.labelKey}`),
+                  }))}
+                />
+              ) : (
+                <FormControl fullWidth size="small">
+                  <InputLabel id="votemap-default-method-label">
+                    {t("maps.votemapWorkbench.fallbackSelection")}
+                  </InputLabel>
+                  <Select
+                    id="votemap-default-method"
+                    value={workingConfig.default_method ?? ""}
+                    onChange={handleWorkingChanges("default_method")}
+                    label={t("maps.votemapWorkbench.fallbackSelection")}
+                    labelId="votemap-default-method-label"
+                  >
+                    {defaultMapOptions.map((option) => (
+                      <MenuItem key={option.name} value={option.name}>
+                        {t(`maps.votemapSettings.${option.labelKey}`)}
+                      </MenuItem>
+                    ))}
+                  </Select>
+                </FormControl>
+              )}
             </CardContent>
           </Card>
 
@@ -986,7 +1022,10 @@ function VotemapSettingsPage() {
             component="section"
             aria-labelledby="votemap-rules-heading"
             variant="outlined"
-            sx={workbenchCardSx}
+            sx={[
+              workbenchCardSx,
+              phone && { p: 0, borderRadius: "15px !important" },
+            ]}
           >
             <CardContent
               sx={{
@@ -1216,6 +1255,7 @@ function VotemapSettingsPage() {
                         <Emoji emoji={item.flag || "❓"} />
                       </Button>
                       <StableNumberField
+                        withStepper={false}
                         label={t("maps.votemapAdvanced.voteCount")}
                         slotProps={{ htmlInput: { min: 1, max: 100 } }}
                         value={item.vote_count}

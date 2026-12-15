@@ -1,3 +1,7 @@
+import { PhoneSegments } from "@/components/shared/PhoneControls";
+import MobileDisclosure from "@/components/shared/MobileDisclosure";
+import useAuroraPhone from "@/hooks/useAuroraPhone";
+import MobileSectionPicker from "@/components/shared/MobileSectionPicker";
 import React from "react";
 import {
   Box,
@@ -20,6 +24,7 @@ export function ControlPageLayout({
   active,
   onChange,
   children,
+  phoneNavigation = true,
   navigationWidth = "190px",
 }) {
   const theme = useTheme();
@@ -27,7 +32,8 @@ export function ControlPageLayout({
   const compact = useMediaQuery(theme.breakpoints.down("md"));
 
   return (
-    <Box data-theme-surface="panel"
+    <Box
+      data-theme-surface="panel"
       className="wardogs-control-layout"
       sx={{
         display: { xs: "block", md: "grid" },
@@ -37,7 +43,19 @@ export function ControlPageLayout({
         bgcolor: "background.paper",
       }}
     >
-      {compact ? (
+      {compact && theme.frontline?.appearance?.preset === "wardogs" ? (
+        phoneNavigation && (
+          <MobileSectionPicker
+            value={active}
+            onSelect={onChange}
+            options={sections.map(({ label, key, disabled }) => ({
+              value: key,
+              label,
+              disabled,
+            }))}
+          />
+        )
+      ) : compact ? (
         <FormControl fullWidth size="small" sx={{ p: 1 }}>
           <InputLabel id="control-page-section-label" sx={{ ml: 1 }}>
             {t("common.section")}
@@ -103,7 +121,35 @@ export function ControlPageLayout({
   );
 }
 
+export function PhoneActivityToggle({ label, value, onChange, disabled }) {
+  const { t } = useTranslation();
+  return (
+    <PhoneSegments
+      label={label}
+      value={value}
+      onChange={onChange}
+      options={[
+        { value: false, label: t("settingsPanels.camera.inactive"), disabled },
+        { value: true, label: t("settingsPanels.camera.active"), disabled },
+      ]}
+    />
+  );
+}
+
 export function ControlSectionHeader({ title, description, action }) {
+  const phone = useAuroraPhone();
+  if (phone && description && !action)
+    return (
+      <MobileDisclosure label={title}>
+        <Typography
+          variant="body2"
+          color="text.secondary"
+          sx={{ px: 1, pb: 1 }}
+        >
+          {description}
+        </Typography>
+      </MobileDisclosure>
+    );
   return (
     <Stack
       className="wardogs-control-header"
@@ -136,6 +182,7 @@ export function ControlRow({
   status,
   disabled = false,
 }) {
+  const phone = useAuroraPhone();
   return (
     <Box
       className="wardogs-control-row"
@@ -165,7 +212,21 @@ export function ControlRow({
         )}
       </Box>
       <Box sx={{ minWidth: 0 }}>{value}</Box>
-      <Stack spacing={0.25}>
+      <Stack
+        spacing={0.25}
+        sx={
+          phone
+            ? {
+                flexDirection: "row",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: 1,
+                flexWrap: "wrap",
+                "&:empty": { display: "none" },
+              }
+            : undefined
+        }
+      >
         {meta && (
           <Typography variant="caption" color="text.secondary">
             {meta}
@@ -185,15 +246,19 @@ export function ControlActionBar({
   saveDisabled,
 }) {
   const { t } = useTranslation();
+  const phone = useAuroraPhone();
+  if (phone && !dirtyCount && !saving) return null;
   return (
-    <Stack data-theme-surface="panel"
+    <Stack
+      data-theme-surface="panel"
       className="wardogs-action-bar"
+      data-static={!dirtyCount || undefined}
       direction={{ xs: "column", sm: "row" }}
       spacing={1}
       alignItems={{ sm: "center" }}
       sx={{
-        position: "sticky",
-        bottom: 0,
+        position: { xs: dirtyCount ? "sticky" : "static", md: "sticky" },
+        bottom: "var(--mobile-action-offset, 0px)",
         zIndex: 5,
         mt: 1.5,
         p: 1.5,
@@ -247,6 +312,8 @@ export function ControlActionBar({
 
 export function RowStatus({ dirty, error }) {
   const { t } = useTranslation();
+  const phone = useAuroraPhone();
+  if (phone && !dirty && !error) return null;
   return (
     <Stack
       direction="row"

@@ -1,3 +1,8 @@
+import { PhoneRow } from "@/components/shared/PhoneControls";
+import MobileSheet from "@/components/shared/MobileSheet";
+
+import MobileDisclosure from "@/components/shared/MobileDisclosure";
+import useAuroraPhone from "@/hooks/useAuroraPhone";
 import {
   Alert,
   Box,
@@ -219,22 +224,34 @@ const BlacklistLists = () => {
       )
     : "";
 
+  const phone = useAuroraPhone();
+  const [showDetail, setShowDetail] = useState(false);
   const headerActions = (
-    <Stack direction={{ xs: "column", sm: "row" }} spacing={1}>
+    <Stack
+      direction={phone ? "row" : { xs: "column", sm: "row" }}
+      spacing={1}
+      sx={
+        phone
+          ? { "& > a, & > button": { flex: 1, minWidth: 0, px: 1 } }
+          : undefined
+      }
+    >
       <BlacklistListCreateButton
         servers={servers}
         onSubmit={onBlacklistCreate}
       />
-      <Button
-        component={Link}
-        to="/records/blacklists"
-        variant="outlined"
-        color="inherit"
-        startIcon={<ArrowBackIcon />}
-        sx={{ minHeight: 42, borderRadius: 0 }}
-      >
-        {t("records.blacklists.backToRecords")}
-      </Button>
+      {!phone && (
+        <Button
+          component={Link}
+          to="/records/blacklists"
+          variant="outlined"
+          color="inherit"
+          startIcon={<ArrowBackIcon />}
+          sx={{ minHeight: 42, borderRadius: 0 }}
+        >
+          {t("records.blacklists.backToRecords")}
+        </Button>
+      )}
     </Stack>
   );
 
@@ -252,34 +269,38 @@ const BlacklistLists = () => {
       <BlacklistSyncReview />
       <BarricadeScanReview />
 
-      <Box
-        component="section"
-        aria-label={t("records.blacklists.configuredLists")}
-        sx={{
-          display: "grid",
-          gridTemplateColumns: {
-            xs: "1fr",
-            sm: "repeat(3, minmax(0, 1fr))",
-          },
-          gap: 1,
-        }}
+      <MobileDisclosure
+        label={t("records.blacklists.listsTotal") + " · " + blacklists.length}
       >
-        <Metric
-          label={t("records.blacklists.listsTotal")}
-          value={blacklists.length}
-          icon={<SecurityOutlinedIcon />}
-        />
-        <Metric
-          label={t("records.blacklists.globalLists")}
-          value={globalListCount}
-          icon={<DnsOutlinedIcon />}
-        />
-        <Metric
-          label={t("records.blacklists.immediateLists")}
-          value={immediateListCount}
-          icon={<SyncAltIcon />}
-        />
-      </Box>
+        <Box
+          component="section"
+          aria-label={t("records.blacklists.configuredLists")}
+          sx={{
+            display: "grid",
+            gridTemplateColumns: {
+              xs: "1fr",
+              sm: "repeat(3, minmax(0, 1fr))",
+            },
+            gap: 1,
+          }}
+        >
+          <Metric
+            label={t("records.blacklists.listsTotal")}
+            value={blacklists.length}
+            icon={<SecurityOutlinedIcon />}
+          />
+          <Metric
+            label={t("records.blacklists.globalLists")}
+            value={globalListCount}
+            icon={<DnsOutlinedIcon />}
+          />
+          <Metric
+            label={t("records.blacklists.immediateLists")}
+            value={immediateListCount}
+            icon={<SyncAltIcon />}
+          />
+        </Box>
+      </MobileDisclosure>
 
       <Box
         sx={{
@@ -306,21 +327,46 @@ const BlacklistLists = () => {
             <Typography id="blacklist-list-title" component="h2" variant="h6">
               {t("records.blacklists.configuredLists")}
             </Typography>
-            <Typography variant="caption" color="text.secondary">
-              {t("records.blacklists.selectListHint")}
-            </Typography>
+            {!phone && (
+              <Typography variant="caption" color="text.secondary">
+                {t("records.blacklists.selectListHint")}
+              </Typography>
+            )}
           </Stack>
-          {blacklists.map((blacklist) => (
-            <BlacklistListTile
-              key={blacklist.id}
-              servers={servers}
-              blacklist={blacklist}
-              selected={activeBlacklist?.id === blacklist.id}
-              onSelect={setActiveBlacklist}
-              onEdit={onEditBlacklist}
-              onDelete={setDeleteCandidate}
-            />
-          ))}
+          {blacklists.map((blacklist) =>
+            phone ? (
+              <PhoneRow
+                key={blacklist.id}
+                icon={<SyncAltIcon />}
+                title={blacklist.name}
+                detail={[
+                  blacklist.servers === null
+                    ? t("records.blacklists.globalScope")
+                    : t("records.blacklists.serverScope", {
+                        count: blacklist.servers?.length || 0,
+                      }),
+                  t(
+                    "records.blacklists.syncMethods." + blacklist.sync,
+                    blacklist.sync || t("common.unknown")
+                  ),
+                ].join(" · ")}
+                onClick={() => {
+                  setActiveBlacklist(blacklist);
+                  setShowDetail(true);
+                }}
+              />
+            ) : (
+              <BlacklistListTile
+                key={blacklist.id}
+                servers={servers}
+                blacklist={blacklist}
+                selected={activeBlacklist?.id === blacklist.id}
+                onSelect={setActiveBlacklist}
+                onEdit={onEditBlacklist}
+                onDelete={setDeleteCandidate}
+              />
+            )
+          )}
           {!isLoading && !blacklists.length ? (
             <Paper variant="outlined" sx={{ borderRadius: 0, p: 3 }}>
               <Typography color="text.secondary" textAlign="center">
@@ -330,127 +376,144 @@ const BlacklistLists = () => {
           ) : null}
         </Stack>
 
-        <Paper
-          component="section"
-          aria-labelledby="blacklist-detail-title"
-          variant="outlined"
-          sx={{
-            borderRadius: 0,
-            position: { lg: "sticky" },
-            top: { lg: 68 },
-            minWidth: 0,
-            overflow: "hidden",
-          }}
+        <ListDetails
+          phone={phone}
+          open={showDetail && Boolean(activeBlacklist)}
+          title={activeBlacklist?.name}
+          onClose={() => setShowDetail(false)}
         >
-          {activeBlacklist ? (
-            <>
-              <Stack
-                direction={{ xs: "column", sm: "row" }}
-                alignItems={{ xs: "stretch", sm: "flex-start" }}
-                justifyContent="space-between"
-                spacing={1.5}
-                sx={{ p: 2, bgcolor: "action.selected" }}
-              >
-                <Box sx={{ minWidth: 0 }}>
-                  <Typography variant="overline" color="primary.main">
-                    {t("records.blacklists.selectedList")}
-                  </Typography>
-                  <Typography
-                    id="blacklist-detail-title"
-                    component="h2"
-                    variant="h5"
-                  >
-                    {activeBlacklist.name}
-                  </Typography>
-                  <Typography variant="caption" color="text.secondary">
-                    {t("records.blacklists.listId", { id: activeBlacklist.id })}
-                  </Typography>
-                </Box>
-                <Stack direction="row" spacing={1}>
-                  <Button
-                    variant="contained"
-                    startIcon={<EditOutlinedIcon />}
-                    onClick={() => onEditBlacklist(activeBlacklist)}
-                  >
-                    {t("common.edit")}
-                  </Button>
-                  <Button
-                    variant="outlined"
-                    color="error"
-                    startIcon={<DeleteOutlineIcon />}
-                    onClick={() => setDeleteCandidate(activeBlacklist)}
-                    disabled={activeBlacklist.id === 0}
-                  >
-                    {t("common.delete")}
-                  </Button>
+          <Paper
+            component="section"
+            aria-labelledby="blacklist-detail-title"
+            variant="outlined"
+            sx={{
+              borderRadius: 0,
+              position: { lg: "sticky" },
+              top: { lg: 68 },
+              minWidth: 0,
+              overflow: "hidden",
+            }}
+          >
+            {activeBlacklist ? (
+              <>
+                <Stack
+                  direction={{ xs: "column", sm: "row" }}
+                  alignItems={{ xs: "stretch", sm: "flex-start" }}
+                  justifyContent="space-between"
+                  spacing={1.5}
+                  sx={{ p: 2, bgcolor: "action.selected" }}
+                >
+                  {!phone && (
+                    <Box sx={{ minWidth: 0 }}>
+                      <Typography variant="overline" color="primary.main">
+                        {t("records.blacklists.selectedList")}
+                      </Typography>
+                      <Typography
+                        id="blacklist-detail-title"
+                        component="h2"
+                        variant="h5"
+                      >
+                        {activeBlacklist.name}
+                      </Typography>
+                      <Typography variant="caption" color="text.secondary">
+                        {t("records.blacklists.listId", {
+                          id: activeBlacklist.id,
+                        })}
+                      </Typography>
+                    </Box>
+                  )}
+                  <Stack direction="row" spacing={1}>
+                    <Button
+                      variant="contained"
+                      startIcon={<EditOutlinedIcon />}
+                      onClick={() => {
+                        setShowDetail(false);
+                        onEditBlacklist(activeBlacklist);
+                      }}
+                    >
+                      {t("common.edit")}
+                    </Button>
+                    <Button
+                      variant="outlined"
+                      color="error"
+                      startIcon={<DeleteOutlineIcon />}
+                      onClick={() => {
+                        setShowDetail(false);
+                        setDeleteCandidate(activeBlacklist);
+                      }}
+                      disabled={activeBlacklist.id === 0}
+                    >
+                      {t("common.delete")}
+                    </Button>
+                  </Stack>
                 </Stack>
-              </Stack>
 
-              <Stack spacing={2} sx={{ p: 2 }}>
-                <Box>
-                  <Typography variant="caption" color="text.secondary">
-                    {t("records.blacklists.affectedServers")}
-                  </Typography>
-                  <Stack
-                    direction="row"
-                    spacing={0.75}
-                    flexWrap="wrap"
-                    useFlexGap
-                    sx={{ mt: 0.75 }}
-                  >
-                    {selectedServers.length ? (
-                      selectedServers.map((serverName) => (
+                <Stack spacing={2} sx={{ p: 2 }}>
+                  <Box>
+                    <Typography variant="caption" color="text.secondary">
+                      {t("records.blacklists.affectedServers")}
+                    </Typography>
+                    <Stack
+                      direction="row"
+                      spacing={0.75}
+                      flexWrap="wrap"
+                      useFlexGap
+                      sx={{ mt: 0.75 }}
+                    >
+                      {selectedServers.length ? (
+                        selectedServers.map((serverName) => (
+                          <Chip
+                            key={serverName}
+                            size="small"
+                            variant="outlined"
+                            icon={<DnsOutlinedIcon />}
+                            label={serverName}
+                            sx={{ borderRadius: 0 }}
+                          />
+                        ))
+                      ) : (
                         <Chip
-                          key={serverName}
                           size="small"
                           variant="outlined"
-                          icon={<DnsOutlinedIcon />}
-                          label={serverName}
+                          label={t("records.blacklists.noServers")}
                           sx={{ borderRadius: 0 }}
                         />
-                      ))
-                    ) : (
-                      <Chip
-                        size="small"
-                        variant="outlined"
-                        label={t("records.blacklists.noServers")}
-                        sx={{ borderRadius: 0 }}
-                      />
-                    )}
-                  </Stack>
-                </Box>
+                      )}
+                    </Stack>
+                  </Box>
 
-                <Box>
-                  <Typography variant="caption" color="text.secondary">
-                    {t("records.blacklists.synchronization")}
-                  </Typography>
-                  <Typography sx={{ mt: 0.4, fontWeight: 700 }}>
-                    {activeSyncLabel}
-                  </Typography>
-                  <Typography variant="body2" color="text.secondary">
-                    {activeSyncDescription}
-                  </Typography>
-                </Box>
+                  <Box>
+                    <Typography variant="caption" color="text.secondary">
+                      {t("records.blacklists.synchronization")}
+                    </Typography>
+                    <Typography sx={{ mt: 0.4, fontWeight: 700 }}>
+                      {activeSyncLabel}
+                    </Typography>
+                    <Typography variant="body2" color="text.secondary">
+                      {activeSyncDescription}
+                    </Typography>
+                  </Box>
 
-                <Alert
-                  severity={
-                    activeBlacklist.servers?.length === 0 ? "warning" : "info"
-                  }
-                >
-                  {activeBlacklist.servers?.length === 0
-                    ? t("records.blacklists.warningNoServers")
-                    : t("records.blacklists.changeImpact")}
-                </Alert>
-              </Stack>
-            </>
-          ) : (
-            <Box sx={{ p: 4, textAlign: "center" }}>
-              <Typography color="text.secondary">
-                {t("records.blacklists.selectListHint")}
-              </Typography>
-            </Box>
-          )}
-        </Paper>
+                  <Alert
+                    severity={
+                      activeBlacklist.servers?.length === 0 ? "warning" : "info"
+                    }
+                  >
+                    {activeBlacklist.servers?.length === 0
+                      ? t("records.blacklists.warningNoServers")
+                      : t("records.blacklists.changeImpact")}
+                  </Alert>
+                </Stack>
+              </>
+            ) : (
+              <Box sx={{ p: 4, textAlign: "center" }}>
+                <Typography color="text.secondary">
+                  {t("records.blacklists.selectListHint")}
+                </Typography>
+              </Box>
+            )}
+          </Paper>
+        </ListDetails>
       </Box>
 
       <BlacklistListCreateDialog
@@ -505,3 +568,8 @@ const BlacklistLists = () => {
 };
 
 export default BlacklistLists;
+
+function ListDetails({ phone, children, ...props }) {
+  if (!phone) return children;
+  return <MobileSheet {...props}>{children}</MobileSheet>;
+}

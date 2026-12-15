@@ -9,6 +9,7 @@ export const incidentsFr = {
   queue: { title: "File de traitement", description: "Examinez les signalements par ordre d’urgence et prenez-les en charge." },
   detail: {
     panel: "Détails du signalement", eyebrow: "Dossier actif", mobileTitle: "Traiter le signalement",
+    history: "Horaires", historyAndOriginal: "Original et horaires", more: "Autres actions",
     received: "Reçu", original: "Signalement initial", nextAction: "Prochaine étape",
     emptyTitle: "Sélectionnez un signalement", emptyDescription: "Sélectionnez un dossier à gauche pour afficher son contexte et les actions possibles.",
     completedHint: "Ce dossier est clôturé et reste disponible dans le journal d’audit.",

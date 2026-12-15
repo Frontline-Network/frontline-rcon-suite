@@ -1,3 +1,6 @@
+import useAuroraPhone from "@/hooks/useAuroraPhone";
+import { PhoneSegments } from "@/components/shared/PhoneControls";
+import PhoneExportButton from "@mui/material/IconButton";
 import { useEffect, useMemo, useState } from "react";
 import {
   Box,
@@ -112,6 +115,7 @@ export default function AuditLogsPage() {
   const compactInspector = useMediaQuery("(max-width: 1439px)");
   const server = useGlobalStore((state) => state.serverState);
   const [category, setCategory] = useState("all");
+  const phone = useAuroraPhone();
   const [status, setStatus] = useState("all");
   const [selectedKey, setSelectedKey] = useState(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -192,6 +196,15 @@ export default function AuditLogsPage() {
         eyebrow={t("records.auditLogs.eyebrow")}
         title={t("records.auditLogs.title")}
         subtitle={t("records.auditLogs.subtitle")}
+        mobileAction={
+          <PhoneExportButton
+            aria-label={t("records.auditLogs.exportPage")}
+            onClick={() => downloadLogs(audit_logs)}
+            disabled={!audit_logs.length}
+          >
+            <DownloadIcon />
+          </PhoneExportButton>
+        }
         actions={
           <Stack direction="row" alignItems="center" spacing={1.5}>
             <Typography
@@ -230,6 +243,22 @@ export default function AuditLogsPage() {
         onReset={handleReset}
       />
 
+      {phone && (
+        <PhoneSegments
+          label={t("records.auditLogs.statusPage")}
+          value={status}
+          options={["all", "failed", "success"].map((value) => ({
+            value,
+            label:
+              value === "all"
+                ? t("common.all")
+                : value === "failed"
+                ? t("common.error")
+                : t("common.success"),
+          }))}
+          onChange={setStatus}
+        />
+      )}
       {navigation.state === "loading" && <LinearProgress />}
 
       <Box
@@ -249,7 +278,8 @@ export default function AuditLogsPage() {
             selectedKey={selectedKey}
             onSelect={handleSelect}
           />
-          <Stack data-theme-surface="control"
+          <Stack
+            data-theme-surface="control"
             direction={{ xs: "column", sm: "row" }}
             alignItems={{ xs: "stretch", sm: "center" }}
             gap={1}

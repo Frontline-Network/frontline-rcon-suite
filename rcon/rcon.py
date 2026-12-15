@@ -9,7 +9,7 @@ from functools import cached_property
 from itertools import chain
 from typing import Iterable, List, Literal, Optional, Sequence, overload
 
-from sqlalchemy import func
+from sqlalchemy import func, or_, select
 
 import rcon.settings
 import rcon.steam_utils
@@ -25,7 +25,7 @@ from rcon.commands import (
 from rcon.connection import HLLCommandError
 from rcon.game.player_adapter import PlayerResponseAdapterError
 from rcon.maps import UNKNOWN_MAP_NAME, Layer, is_server_loading_map
-from rcon.models import GameLayout, PlayerID, PlayerVIP, enter_session
+from rcon.models import GameLayout, PlayerID, PlayerName, PlayerSoldier, PlayerVIP, enter_session
 from rcon.perf_statistics import PerformanceStatistics
 from rcon.vip_rewards.locking import eos_vip_key, lock, serialized_vip, vietnam_eos_key
 from rcon.player_history import (
@@ -85,6 +85,7 @@ PERMA_BAN = "perma"
 # statistics and automation processes, but must still follow joins, leaves and
 # squad changes closely enough for live moderation.
 DETAILED_PLAYERS_CACHE_SECONDS = 2
+VIP_CACHE_VERSION = "vip-display-names-v2"
 
 USER_CONFIG_NAME_PATTERN = re.compile(r"set_.*_config")
 
@@ -223,6 +224,52 @@ def do_run_commands(rcon, commands):
 
 def is_user_config_func(name: str) -> bool:
     return re.match(USER_CONFIG_NAME_PATTERN, name) is not None
+
+
+def _vip_display_names(session, game: GameEnum, rows: list[VipId]) -> dict[str, str]:
+    """Look up only missing labels. The server comment stays unchanged for VIP edits."""
+    missing = {
+        row[PLAYER_ID] for row in rows
+        if not (row[NAME] or "").strip()
+        or row[NAME].strip() == row[PLAYER_ID]
+        or (eos_vip_key(row[PLAYER_ID]) and row[NAME].strip().lower() == row[PLAYER_ID].lower())
+    }
+    if not missing:
+        return {}
+
+    filters = [PlayerID.player_id.in_(missing)]
+    eos_keys = {key for pid in missing if (key := vietnam_eos_key(game, pid))}
+    if eos_keys:
+        filters.append(func.lower(PlayerID.player_id).in_(eos_keys))
+    latest_alias = (
+        select(PlayerName.name)
+        .where(
+            PlayerName.player_id_id == PlayerID.id,
+            func.trim(PlayerName.name) != "",
+            func.lower(PlayerName.name) != func.lower(PlayerID.player_id),
+        )
+        .order_by(PlayerName.last_seen.desc().nullslast(), PlayerName.id.desc())
+        .correlate(PlayerID)
+        .limit(1)
+        .scalar_subquery()
+    )
+    profiles = (
+        session.query(PlayerID.player_id, latest_alias, PlayerSoldier.name)
+        .outerjoin(PlayerSoldier, PlayerSoldier.player_id_id == PlayerID.id)
+        .filter(or_(*filters))
+    )
+    exact: dict[str, str] = {}
+    folded: dict[str, str] = {}
+    for pid, alias, soldier in profiles:
+        label = (alias or "").strip() or (soldier or "").strip()
+        exact[pid] = label if label.lower() != pid.lower() else ""
+        if key := vietnam_eos_key(game, pid):
+            # Two profiles differing only in case are not a safe fallback.
+            folded[key] = "" if key in folded else exact[pid]
+    return {
+        pid: exact.get(pid, folded.get(pid.lower(), ""))
+        for pid in missing
+    }
 
 
 class Rcon(ServerCtl):
@@ -746,7 +793,9 @@ class Rcon(ServerCtl):
         bans = self.get_bans()
         return list(filter(lambda x: x.get(PLAYER_ID) == player_id, bans))
 
-    @ttl_cache(ttl=60 * 5)
+    # During rolling updates older workers still cache comment-only entries.
+    # Isolate both fresh and stale responses until all readers use the new shape.
+    @ttl_cache(ttl=60 * 5, cache_version=VIP_CACHE_VERSION)
     def get_vip_ids(self) -> list[VipIdType]:
         return self.get_live_vip_ids()
 
@@ -767,6 +816,7 @@ class Rcon(ServerCtl):
         eos_expirations: dict[str, datetime | None] = {}
         with enter_session() as session:
             server_number = get_server_number()
+            display_names = _vip_display_names(session, self.config.game, res)
 
             players: list[PlayerVIP] = (
                 session.query(PlayerVIP)
@@ -787,9 +837,11 @@ class Rcon(ServerCtl):
                 deadline = eos_expirations.get(key)
             player: VipIdType = {
                 PLAYER_ID: live_id,
-                NAME: item["name"],
+                NAME: item["name"] or "",
                 "vip_expiration": deadline,
             }
+            if label := display_names.get(live_id):
+                player["display_name"] = label
             player_dicts.append(player)
 
         return sorted(player_dicts, key=lambda d: d[NAME])

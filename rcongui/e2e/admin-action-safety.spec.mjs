@@ -33,7 +33,7 @@ test.describe("safe squad-disband action", () => {
     await expect(context).toContainText("Frontline #2");
     await expect(context).toContainText("Server 2");
     await expect(context).toContainText("HLL");
-    await expect(context).toContainText("CRCON · Online");
+    await expect(context).toContainText("RCON · Online");
     await expect(context).toContainText("Gameserver · Online");
 
     await selectSquadAndReview(dialog);
@@ -110,7 +110,7 @@ test.describe("safe squad-disband action", () => {
 
     await expect(dialog).toContainText("Gameserver · Offline");
     await expect(dialog).toContainText(
-      "Die Aktion ist gesperrt, bis CRCON und Gameserver wieder aktuelle Online-Daten liefern."
+      "Die Aktion ist gesperrt, bis RCON und Gameserver wieder aktuelle Online-Daten liefern."
     );
     await expect(
       dialog.getByRole("button", {

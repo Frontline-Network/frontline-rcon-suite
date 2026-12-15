@@ -1,3 +1,6 @@
+import useAuroraPhone from "@/hooks/useAuroraPhone";
+import {PhoneSegments} from "@/components/shared/PhoneControls";
+import MobileDisclosure from "@/components/shared/MobileDisclosure";
 import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { playerEditorError } from '@/hooks/player-editor-errors.mjs';
@@ -10,6 +13,22 @@ import { Alert, Box, Button, Divider, Link, LinearProgress, MenuItem, Stack, Tex
 import { Link as RouterLink, useNavigate } from 'react-router-dom';
 import { buildPlayerActivity, filterPlayerActivity } from './activity-data.mjs';
 import { recordMenuListSx } from './layout';
+
+function ActivityText({ content, compact }) {
+  const { t } = useTranslation();
+  const [expanded, setExpanded] = useState(false);
+  const long = compact && (content.length > 155 || content.split("\n").length > 4);
+  return <>
+    <Typography sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', maxWidth: '75ch',
+      ...(long && !expanded && { display: '-webkit-box', WebkitLineClamp: 4, WebkitBoxOrient: 'vertical', overflow: 'hidden' }) }}>
+      {content}
+    </Typography>
+    {long && <Button aria-expanded={expanded} onClick={() => setExpanded(!expanded)}
+      sx={{ minHeight: 44, alignSelf: 'flex-start', px: 0 }}>
+      {t(expanded ? 'mobileLive.readLess' : 'mobileLive.readMore')}
+    </Button>}
+  </>;
+}
 
 const kinds = evidenceLabels({ actions: 'Maßnahmen', messages: 'Nachrichten', notes: 'Spielernotizen', cases: 'Fallchronik' });
 const pageSize = 25;
@@ -51,6 +70,7 @@ export default function PlayerActivity({ profile, cases = [], caseLoading = fals
   useEffect(() => setVisible(pageSize), [kind, search, profile.player_id]);
   useEffect(() => { if (!canReadNotes && kind === 'notes') setKind(''); }, [canReadNotes, kind]);
 
+  const phone=useAuroraPhone();
   const filtersActive = !!(search.trim() || kind || author || actionType || from || till);
   const incomplete = caseLoading || caseError || (canReadNotes && (notes.isFetching || notes.error));
   const sourceCount = source => rows.filter(row => row.kind === source).length;
@@ -66,9 +86,9 @@ export default function PlayerActivity({ profile, cases = [], caseLoading = fals
     { kind: 'cases', title: copy("Fallchronik"), to: '../cases' },
   ];
 
-  return <Stack data-testid="player-activity" gap={3} sx={{ minWidth: 0, containerType: 'inline-size', containerName: 'player-activity' }}>
-    {notes.canWrite && <Button variant="outlined" onClick={() => { setNewNote(''); setSaveError(''); }} sx={{ alignSelf: 'flex-start' }}>{t('records.playerDetails.addComment')}</Button>}
-    <Typography color="text.secondary" sx={{ maxWidth: '75ch' }}>{copy("Gespeicherte Vorgänge aus allen verfügbaren Quellen.")}</Typography>
+  return <Stack data-testid="player-activity" gap={phone?1:3} sx={{ minWidth: 0, containerType: 'inline-size', containerName: 'player-activity' }}>
+{!phone&&<>    {notes.canWrite && <Button variant="outlined" onClick={() => { setNewNote(''); setSaveError(''); }} sx={{ alignSelf: 'flex-start' }}>{t('records.playerDetails.addComment')}</Button>}
+    <Typography color="text.secondary" sx={{ maxWidth: '75ch' }}>{copy("Gespeicherte Vorgänge aus allen verfügbaren Quellen.")}</Typography></>}
     {caseError ? <Alert severity="warning">{copy("Die Fallchronik konnte nicht vollständig geladen werden. Die übrigen Quellen bleiben sichtbar.")}</Alert>
       : caseLoading ? <Stack gap={1}><Typography role="status" variant="body2" color="text.secondary">{copy("Fallchronik wird geladen …")}</Typography><LinearProgress aria-label={copy("Fallchronik wird geladen")} /></Stack> : null}
     {!canReadNotes ? <Typography variant="body2" color="text.secondary">{copy("Spielernotizen sind mit deinen Berechtigungen nicht verfügbar.")}</Typography>
@@ -77,14 +97,13 @@ export default function PlayerActivity({ profile, cases = [], caseLoading = fals
     <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr)', gap: 4, alignItems: 'start',
       '@container player-activity (min-width: 900px)': { gridTemplateColumns: 'minmax(0,1.6fr) minmax(0,1fr)' } }}>
       <Stack component="section" aria-label={copy("Verlaufseinträge")} gap={2} sx={{ minWidth: 0, containerType: 'inline-size', containerName: 'activity-entries' }}>
+<MobileDisclosure sheet leading={phone?          <TextField label={copy("Verlauf suchen")} value={search} onChange={event => setSearch(event.target.value)} fullWidth />:null} active={[kind,from,till,author,kind==="actions"&&actionType].filter(Boolean).length}>
         {<Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr)', gap: 2,
-          '@container activity-entries (min-width: 600px)': { gridTemplateColumns: 'minmax(0,1fr) 220px' } }}>
-          <TextField label={copy("Verlauf suchen")} value={search} onChange={event => setSearch(event.target.value)} fullWidth />
-          <TextField select label={copy("Quelle")} value={kind} onChange={event => setKind(event.target.value)} fullWidth slotProps={{ inputLabel: { shrink: true } }}
+          '@container activity-entries (min-width: 600px)': { gridTemplateColumns: 'minmax(0,1fr) 220px' } }}>{!phone&&          <TextField label={copy("Verlauf suchen")} value={search} onChange={event => setSearch(event.target.value)} fullWidth />}          {phone?<PhoneSegments label={copy("Quelle")} value={kind} onChange={setKind} options={[{value:"",label:t("common.all")},...Object.entries(kinds).map(([value,label])=>({value,label,disabled:value==="notes"&&!canReadNotes}))]}/>: <TextField select label={copy("Quelle")} value={kind} onChange={event => setKind(event.target.value)} fullWidth slotProps={{ inputLabel: { shrink: true } }}
             SelectProps={{ displayEmpty: true, MenuProps: { MenuListProps: { sx: recordMenuListSx } } }}>
             <MenuItem value="">{copy("Alle Quellen")}</MenuItem>
             {Object.entries(kinds).map(([value, label]) => <MenuItem key={value} value={value} disabled={value === 'notes' && !canReadNotes}>{label}</MenuItem>)}
-          </TextField>
+          </TextField>}
         </Box>}
         <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0,1fr)', sm: 'repeat(2,minmax(0,1fr))' }, gap: 2 }}>
           {kind === 'actions' && <TextField select label={t('records.playerDetails.actionType')} value={actionType} onChange={e => setActionType(e.target.value)}>
@@ -95,6 +114,7 @@ export default function PlayerActivity({ profile, cases = [], caseLoading = fals
           <TextField type="datetime-local" label={t('records.playerDetails.startDate')} value={from} onChange={e => setFrom(e.target.value)} InputLabelProps={{ shrink: true }} />
           <TextField type="datetime-local" label={t('records.playerDetails.endDate')} value={till} onChange={e => setTill(e.target.value)} InputLabelProps={{ shrink: true }} />
         </Box>
+        </MobileDisclosure>
         <Stack direction="row" flexWrap="wrap" alignItems="baseline" columnGap={2} rowGap={1}>
           <Typography variant="body2" role="status">{filtersActive ? copy(rows.length === 1 ? '{{shown}} von {{total}} Eintrag' : '{{shown}} von {{total}} Einträgen', { shown: filtered.length.toLocaleString(evidenceLocale()), total: rows.length.toLocaleString(evidenceLocale()) }) : countLabel(rows.length)}{incomplete ? copy(" · bisher geladen") : ''}</Typography>
           <Typography variant="caption" color="text.secondary">{copy("Neueste zuerst")}</Typography>
@@ -105,7 +125,7 @@ export default function PlayerActivity({ profile, cases = [], caseLoading = fals
             {filtered.slice(0, visible).map(row => {
               const hasCase = row.caseId !== null && row.caseId !== undefined && String(row.caseId) !== '';
               const caseRepeatsContent = hasCase && row.content === row.caseTitle;
-              return <Stack component="li" key={row.key} gap={0.75} sx={{ minWidth: 0, py: 2.5, borderTop: '1px solid', borderColor: 'divider' }}>
+              return <Stack component="li" key={row.key} gap={0.75} sx={{ minWidth: 0, py:phone?1.5:2.5, borderTop: '1px solid', borderColor: 'divider' }}>
                 <Stack direction="row" flexWrap="wrap" columnGap={2} rowGap={0.5} sx={{ minWidth: 0 }}>
                   <Typography component="time" dateTime={Number.isFinite(row.timestamp) ? new Date(row.timestamp).toISOString() : undefined} variant="caption" color="text.secondary">
                     {Number.isFinite(row.timestamp) ? new Date(row.timestamp).toLocaleString(evidenceLocale(), { dateStyle: 'medium', timeStyle: 'short' }) : copy("Zeit nicht aufgezeichnet")}
@@ -113,7 +133,7 @@ export default function PlayerActivity({ profile, cases = [], caseLoading = fals
                   <Typography variant="caption" color="text.secondary">{row.source}</Typography>
                 </Stack>
                 <Typography component="h3" variant="body1" fontWeight={600} sx={{ fontSize: '1.125rem !important', minWidth: 0 }}>{row.title}</Typography>
-                {row.content && !caseRepeatsContent && <Typography sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', maxWidth: '75ch' }}>{row.content}</Typography>}
+                {row.content && !caseRepeatsContent && <ActivityText compact={phone && !search.trim()} content={row.content} />}
                 {hasCase && <Link component={RouterLink} to={`../cases?case=${encodeURIComponent(row.caseId)}`} variant="body2" underline="hover" sx={{ alignSelf: 'flex-start', minWidth: 0, maxWidth: '100%', overflowWrap: 'anywhere' }}>{copy("Vorfall:")}{' '}{row.caseTitle}</Link>}
                 <Typography variant="caption" color="text.secondary" sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>{row.author ? copy('Von {{author}}', { author: row.author }) : copy("Autor nicht aufgezeichnet")}</Typography>
 
@@ -129,6 +149,7 @@ export default function PlayerActivity({ profile, cases = [], caseLoading = fals
                 : incomplete ? copy("Aus den bereits geladenen Quellen liegen keine Einträge vor.") : copy("Hier erscheinen gespeicherte Maßnahmen, Nachrichten, Notizen und Falländerungen.")}</Typography>
         </Stack>}
         {rows.some(row => !Number.isFinite(row.timestamp)) && <Typography variant="caption" color="text.secondary">{copy("Einträge ohne aufgezeichnete Zeit stehen am Ende.")}</Typography>}
+
       </Stack>
       <Stack component="aside" aria-labelledby="activity-sources-title" gap={2} sx={{ minWidth: 0, borderTop: '1px solid', borderColor: 'divider', pt: 3,
         '@container player-activity (min-width: 900px)': { borderTop: 0, pt: 0, borderLeft: '1px solid', borderColor: 'divider', pl: 4 } }}>
@@ -147,6 +168,7 @@ export default function PlayerActivity({ profile, cases = [], caseLoading = fals
     </Box>
     <Divider />
     <Typography variant="caption" color="text.secondary" sx={{ maxWidth: '100ch' }}>{copy("Eine Fallzuordnung oder Informationsnachricht allein belegt keinen Verstoß.")}</Typography>
+{phone&&notes.canWrite&&<Box data-phone-footer=""><Button variant="contained" fullWidth onClick={()=>{setNewNote('');setSaveError('')}}>{t('records.playerDetails.addComment')}</Button></Box>}
 
     {newNote !== null && <Dialog open onClose={saving ? undefined : () => setNewNote(null)} fullWidth maxWidth="sm">
       <DialogTitle>{t('records.playerDetails.addComment')}</DialogTitle><DialogContent>

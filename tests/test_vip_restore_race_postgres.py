@@ -29,7 +29,7 @@ def database(monkeypatch):
     with root.begin() as connection:
         connection.execute(text(f'CREATE SCHEMA "{schema}"'))
     engine = create_engine(dsn, connect_args={'options': f'-csearch_path={schema}'})
-    for model in (models.PlayerID, models.PlayerName, models.PlayerVIP):
+    for model in (models.PlayerID, models.PlayerName, models.PlayerSoldier, models.PlayerVIP):
         model.__table__.create(engine)
     action_guard.metadata.create_all(engine)
     maker = sessionmaker(bind=engine, expire_on_commit=False)

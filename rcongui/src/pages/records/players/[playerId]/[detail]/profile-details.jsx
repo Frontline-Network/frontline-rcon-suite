@@ -1,3 +1,5 @@
+import MobileDisclosure from "@/components/shared/MobileDisclosure";
+import useAuroraPhone from "@/hooks/useAuroraPhone";
 import { copy } from '@/features/player-evidence/copy';
 import PlayerLanguageProfile from '@/features/player-language/Profile';
 import { useAuth } from '@/hooks/useAuth';
@@ -30,6 +32,32 @@ import { useTranslation } from "react-i18next";
 
 const ProfileDetails = () => {
   const { profile } = useOutletContext();
+  const { t } = useTranslation();
+  const phone = useAuroraPhone();
+  if (phone) return (
+    <Stack gap={1.25} sx={{
+      "& .MuiCard-root": { p: 0, border: 0, boxShadow: "none", bgcolor: "transparent" },
+      "& .MuiCardHeader-root": { px: 1, py: 1, alignItems: "center" },
+      "& .MuiCardHeader-action": { m: 0 },
+      "& .MuiCardHeader-title": { display: "none" },
+      "& .MuiCardContent-root, & .MuiList-root": { p: "0 !important" },
+      "& .MuiListItem-root": {
+        gap: 1, px: 1, minHeight: 46, borderBottom: "1px solid", borderColor: "divider",
+        "& > *": { minWidth: 0, overflowWrap: "anywhere" },
+      },
+    }}>
+      {profile.soldier && (
+        <MobileDisclosure label={t("records.playerDetails.soldier")} icon={<MilitaryTechIcon />}>
+          <SoldierCard profile={profile} record />
+        </MobileDisclosure>
+      )}
+      {profile.account && (
+        <MobileDisclosure label={t("records.playerDetails.account")} icon={<AccountCircleIcon />}>
+          <AccountCard profile={profile} record showLanguage={false} />
+        </MobileDisclosure>
+      )}
+    </Stack>
+  );
 
   return (
     <Grid container spacing={2}>
@@ -46,6 +74,7 @@ const ProfileDetails = () => {
 export const SoldierCard = ({ profile, record = false }) => {
   const { t } = useTranslation();
   const { soldier } = profile;
+  const compactSoldier = useAuroraPhone() && record;
   const { permissions } = useAuth();
   const { openModal: editSoldier, modal: soldierEditForm } =
     useEditSoldierModal(profile.player_id, soldier);
@@ -60,18 +89,26 @@ export const SoldierCard = ({ profile, record = false }) => {
           title={
             <Stack direction={"row"} gap={1} alignItems={"center"} fontSize={"1rem"}>
               <MilitaryTechIcon sx={{ width: "1rem", height: "1rem" }} />
-              {t("records.playerDetails.soldier")}
+              {compactSoldier && soldier.name
+                ? soldier.name
+                : t("records.playerDetails.soldier")}
             </Stack>
           }
-          subheader={t("records.playerDetails.soldierDescription")}
-          action={allowed(permissions, "can_edit_player_soldier") &&
-            <IconButton
-              aria-label={t("playerEditor.soldier.title")}
-              onClick={editSoldier}
-              size={"small"}
-            >
-              <EditIcon sx={{ width: "1rem", height: "1rem" }} />
-            </IconButton>
+          subheader={
+            compactSoldier
+              ? null
+              : t("records.playerDetails.soldierDescription")
+          }
+          action={
+            allowed(permissions, "can_edit_player_soldier") && (
+              <IconButton
+                aria-label={t("playerEditor.soldier.title")}
+                onClick={editSoldier}
+                size={"small"}
+              >
+                <EditIcon sx={{ width: "1rem", height: "1rem" }} />
+              </IconButton>
+            )
           }
         />
         <CardContent sx={{ display: "flex" }}>
@@ -114,7 +151,7 @@ export const SoldierCard = ({ profile, record = false }) => {
   );
 };
 
-export const AccountCard = ({ profile, record = false }) => {
+export const AccountCard = ({ profile, record = false, showLanguage = true }) => {
   const { t } = useTranslation();
   const { account } = profile;
   const { permissions } = useAuth();
@@ -191,7 +228,7 @@ export const AccountCard = ({ profile, record = false }) => {
           </List>
         </CardContent>
       </Card>
-      <PlayerLanguageProfile playerId={profile.player_id} />
+      {showLanguage && <PlayerLanguageProfile playerId={profile.player_id} />}
       {accountEditForm}
     </>
   );

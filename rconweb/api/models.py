@@ -6,19 +6,45 @@ from django.contrib.auth.models import User
 from django.db import models
 
 from .live_view_preferences import default_user_live_view
-from .wardogs_styles import DEFAULT_WARDOGS_STYLE
 
 
 def default_user_appearance():
     return {
         "version": 1,
         "mode": "dark",
-        "preset": "frontline-gold",
+        "preset": "wardogs",
         "customAccent": "#c59a4a",
         "colorVision": "standard",
-        "wardogsStyle": DEFAULT_WARDOGS_STYLE,
+        "wardogsStyle": "amber",
         "wardogsShortcuts": ["/settings/broadcast-message", "/records/players"],
     }
+
+
+# Earlier GETs wrote one of these two exact defaults before the user ever
+# opened Appearance. Keep the historical values independent of today's defaults.
+_LEGACY_GOLD = {
+    "version": 1,
+    "mode": "dark",
+    "preset": "frontline-gold",
+    "customAccent": "#c59a4a",
+    "colorVision": "standard",
+}
+_LEGACY_GOLD_WITH_SHORTCUTS = {
+    **_LEGACY_GOLD,
+    "wardogsStyle": "rose",
+    "wardogsShortcuts": ["/settings/broadcast-message", "/records/players"],
+}
+
+
+def matches_legacy_appearance_default(preferences):
+    return preferences in (_LEGACY_GOLD, _LEGACY_GOLD_WITH_SHORTCUTS)
+
+
+def effective_user_appearance(stored):
+    """Resolve unmodified, automatically created settings without rewriting them."""
+    if not isinstance(stored, dict) or matches_legacy_appearance_default(stored):
+        return default_user_appearance()
+    return stored
 
 
 class PlayerEvidenceAccess(models.Model):
@@ -68,7 +94,7 @@ class SteamPlayer(models.Model):
 
 
 class UserAppearancePreference(models.Model):
-    """Versioned, account-bound visual preferences for the CRCON web UI."""
+    """Versioned, account-bound visual preferences for the RCON web UI."""
 
     # Preserve the BigAutoField created by migration 0033.
     id = models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name="ID")

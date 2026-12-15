@@ -1,3 +1,4 @@
+import PhoneTableSort from "@/components/table/PhoneTableSort";
 import Table from "@/components/table/Table";
 import {
   Box,
@@ -35,6 +36,7 @@ import { getTeamkillRisk } from "@/utils/teamkill-risk.mjs";
 import PlayerDetailPanel from "./player-detail-panel";
 import PlayerTableLayout from "./player-table-layout";
 import { usePlayerSidebar } from "@/hooks/usePlayerSidebar";
+import { mobileSearch } from "@/components/shared/AuroraMapHeader";
 import MobilePlayerList from "./mobile-player-list";
 
 const getPlayerRowProps = (row) => ({
@@ -83,6 +85,8 @@ const PlayersTable = ({
   tableConfig,
   onConfigure,
   settingsBusy,
+  mobileLive,
+  toolsOpen,
 }) => {
   const { t } = useTranslation();
   const theme = useTheme();
@@ -128,6 +132,8 @@ const PlayersTable = ({
 
     table.getColumn("team")?.setFilterValue(undefined);
     table.getColumn("team_kills")?.setFilterValue(undefined);
+    // Turning off a phone shortcut keeps the current player search intact.
+    if (mobileLive && nextValue === quickFilter) return;
     if (["axis", "allies", "unassigned"].includes(nextValue)) {
       table.getColumn("team")?.setFilterValue(nextValue);
     }
@@ -165,176 +171,303 @@ const PlayersTable = ({
   );
 
   return (
-    <Box data-theme-surface="panel"
+    <Box
+      data-theme-surface={mobileLive ? undefined : "panel"}
       component="section"
       data-testid="live-players-panel"
-      sx={(theme) => ({
-        border: `1px solid ${theme.palette.divider}`,
-        bgcolor: "background.paper",
-        minWidth: 0,
-      })}
+      data-roster={mobileLive || undefined}
+      sx={(theme) =>
+        mobileLive
+          ? {
+              "&&": {
+                minWidth: 0,
+                bgcolor: "transparent",
+                overflow: "visible",
+              },
+            }
+          : {
+              border: `1px solid ${theme.palette.divider}`,
+              bgcolor: "background.paper",
+              minWidth: 0,
+            }
+      }
     >
-      <Stack
-        direction="row"
-        alignItems="center"
-        justifyContent="space-between"
-        gap={1}
-        sx={{
-          px: 1.25,
-          py: { xs: 0.75, md: 1 },
-          borderBottom: "1px solid",
-          borderColor: "divider",
-        }}
-      >
-        <Stack direction="row" alignItems="center" spacing={0.75}>
-          <Typography variant="h6">{t("views.live.players")}</Typography>
-          <Typography variant="caption" sx={{ color: "text.secondary" }}>
-            · {counts.all} {t("views.live.online")}
-          </Typography>
-          <Box
-            sx={{
-              width: 7,
-              height: 7,
-              borderRadius: "50%",
-              bgcolor: "success.main",
-            }}
-          />
+      {(!mobileLive || toolsOpen) && (
+        <Stack
+          direction="row"
+          alignItems="center"
+          justifyContent="space-between"
+          gap={1}
+          sx={{
+            px: mobileLive ? 0.5 : 1.25,
+            py: { xs: 0.75, md: 1 },
+            ...(mobileLive && { mb: 1.5 }),
+            borderBottom: "1px solid",
+            borderColor: "divider",
+          }}
+        >
+          <Stack direction="row" alignItems="center" spacing={0.75}>
+            {!mobileLive && (
+              <Typography variant="h6">{t("views.live.players")}</Typography>
+            )}
+            <Typography
+              variant="caption"
+              sx={{ color: "text.secondary", whiteSpace: "nowrap" }}
+            >
+              {!mobileLive && "· "}
+              {counts.all} {t("views.live.online")}
+            </Typography>
+            <Box
+              sx={{
+                width: 7,
+                height: 7,
+                borderRadius: "50%",
+                bgcolor: "success.main",
+              }}
+            />
+          </Stack>
+          <Button
+            size="small"
+            startIcon={<TuneOutlinedIcon />}
+            onClick={onConfigure}
+            disabled={settingsBusy}
+            sx={{ minHeight: 44 }}
+          >
+            {t("views.live.configurePlayerTable")}
+          </Button>
         </Stack>
-        <Button
-          size="small"
-          startIcon={<TuneOutlinedIcon />}
-          onClick={onConfigure}
-          disabled={settingsBusy}
-          sx={{ minHeight: 44 }}
-        >
-          {t("views.live.configurePlayerTable")}
-        </Button>
-      </Stack>
+      )}
 
-      <Stack
-        direction={{ xs: "column", md: "row" }}
-        alignItems={{ xs: "stretch", md: "center" }}
-        gap={1}
-        sx={{
-          p: { xs: 0.75, md: 1 },
-          borderBottom: "1px solid",
-          borderColor: "divider",
-        }}
-      >
-        <Box
-          sx={{ minWidth: { xs: "100%", md: 220 }, flex: { md: "1 1 280px" } }}
-        >
+      {mobileLive ? (
+        <Stack gap={1.75} sx={{ mb: 1.5 }}>
+          {toolsOpen && <PhoneTableSort table={table} />}
           <DebouncedSearchInput
-            placeholder={t("views.team.searchPlayer")}
+            placeholder={t("mobileLive.search")}
             initialValue={
               table.getColumn("player_summary")?.getFilterValue() ?? ""
             }
             onChange={(value) =>
               table.getColumn("player_summary")?.setFilterValue(value)
             }
+            debounce={150}
+            sx={mobileSearch}
           />
-        </Box>
-        <FormControl
-          size="small"
-          sx={{ display: { xs: "flex", md: "none" }, width: "100%" }}
-        >
-          <InputLabel id="live-mobile-quick-filter-label">
-            {t("views.live.quickFilters")}
-          </InputLabel>
-          <Select
-            labelId="live-mobile-quick-filter-label"
-            value={quickFilter ?? "custom"}
-            label={t("views.live.quickFilters")}
-            onChange={(event) => handleQuickFilter(null, event.target.value)}
-          >
-            {quickFilter === null ? (
-              <MenuItem value="custom" disabled>
-                {t("views.live.customPreset")}
-              </MenuItem>
-            ) : null}
-            <MenuItem value="all">
-              {t("common.all")} · {counts.all}
-            </MenuItem>
-            <MenuItem value="axis">
-              {t("views.team.axis")} · {counts.axis}
-            </MenuItem>
-            <MenuItem value="allies">
-              {t("views.team.allies")} · {counts.allies}
-            </MenuItem>
-            <MenuItem value="unassigned">
-              {t("views.live.lobby")} · {counts.lobby}
-            </MenuItem>
-            <MenuItem value="risk">
-              {t("views.live.suspicious")} · {counts.risk}
-            </MenuItem>
-          </Select>
-        </FormControl>
-        <Box
-          sx={{
-            display: { xs: "none", md: "block" },
-            maxWidth: "100%",
-          }}
-        >
-          <ToggleButtonGroup
-            value={quickFilter}
-            exclusive
-            onChange={handleQuickFilter}
-            size="small"
+          <Box
+            role="group"
             aria-label={t("views.live.quickFilters")}
             sx={{
-              display: "inline-flex",
-              flexWrap: "wrap",
-              gap: "1px",
-              minWidth: 0,
-              "& .MuiToggleButtonGroup-grouped": {
-                border: "1px solid",
-                borderColor: "divider",
-                borderRadius: 0,
-                flex: "0 0 auto",
-                m: 0,
-                minHeight: 44,
-                whiteSpace: "nowrap",
-              },
+              display: "grid",
+              gridTemplateColumns: "repeat(3,1fr)",
+              padding: "3px",
+              gap: "3px",
+              border: "1px solid",
+              borderColor: "divider",
+              borderRadius: "10px",
+              bgcolor: "background.paper",
             }}
           >
-            <ToggleButton value="all">
-              {t("common.all")} {counts.all}
-            </ToggleButton>
-            <ToggleButton value="axis">
-              {t("views.team.axis")} {counts.axis}
-            </ToggleButton>
-            <ToggleButton value="allies">
-              {t("views.team.allies")} {counts.allies}
-            </ToggleButton>
-            <ToggleButton value="unassigned">
-              {t("views.live.lobby")} {counts.lobby}
-            </ToggleButton>
-            <ToggleButton value="risk">
-              {t("views.live.suspicious")} {counts.risk}
-            </ToggleButton>
-          </ToggleButtonGroup>
-        </Box>
-      </Stack>
-
-      <TableToolbar
-        sx={{
-          borderLeft: 0,
-          borderRight: 0,
-          minHeight: { xs: 44, md: 48 },
-          px: 0.5,
-          py: { xs: 0, md: 0.5 },
-        }}
-      >
-        <Button
-          size="small"
-          startIcon={<TuneOutlinedIcon />}
-          onClick={() => setAdvancedFiltersOpen((open) => !open)}
-          aria-expanded={advancedFiltersOpen}
+            {["all", "allies", "axis"].map((team) => {
+              const selected = team === (teamFilter || "all");
+              return (
+                <Button
+                  key={team}
+                  color="inherit"
+                  aria-pressed={selected}
+                  onClick={() =>
+                    table
+                      .getColumn("team")
+                      ?.setFilterValue(team === "all" ? undefined : team)
+                  }
+                  sx={(theme) => ({
+                    fontSize: "clamp(13px,4vw,16px)",
+                    "&&&": { fontWeight: 400, borderRadius: "9px !important" },
+                    p: 0.25,
+                    minWidth: 0,
+                    boxShadow: selected
+                      ? `inset 0 0 0 1.5px ${theme.palette.primary.main}`
+                      : "none",
+                    bgcolor: selected ? "action.selected" : "transparent",
+                    backgroundImage: selected
+                      ? `linear-gradient(${theme.palette.primary.main}85, ${theme.palette.primary.main}54)`
+                      : "none",
+                  })}
+                >
+                  {t(team === "all" ? "common.all" : `mobileLive.${team}`)}{" "}
+                  {counts[team]}
+                </Button>
+              );
+            })}
+          </Box>
+          {activeColumnFilters.some(
+            ({ id, value }) =>
+              id !== "player_summary" &&
+              (id !== "team" || !["allies", "axis"].includes(value))
+          ) && (
+            <Button onClick={() => table.resetColumnFilters()}>
+              {t("common.clearSelection")} · {t("views.live.quickFilters")}
+            </Button>
+          )}
+        </Stack>
+      ) : (
+        <Stack
+          direction={{ xs: "column", md: "row" }}
+          alignItems={{ xs: "stretch", md: "center" }}
+          gap={1}
+          sx={{
+            p: { xs: 0.75, md: 1 },
+            borderBottom: "1px solid",
+            borderColor: "divider",
+          }}
         >
-          {t("views.live.selectionFilters")}
-        </Button>
-        <Box sx={{ flexGrow: 1 }} />
-      </TableToolbar>
+          <Box
+            sx={{
+              minWidth: { xs: "100%", md: 220 },
+              flex: { md: "1 1 280px" },
+            }}
+          >
+            <DebouncedSearchInput
+              placeholder={t("views.team.searchPlayer")}
+              initialValue={
+                table.getColumn("player_summary")?.getFilterValue() ?? ""
+              }
+              onChange={(value) =>
+                table.getColumn("player_summary")?.setFilterValue(value)
+              }
+            />
+          </Box>
+          <FormControl
+            size="small"
+            sx={{ display: { xs: "flex", md: "none" }, width: "100%" }}
+          >
+            <InputLabel id="live-mobile-quick-filter-label">
+              {t("views.live.quickFilters")}
+            </InputLabel>
+            <Select
+              labelId="live-mobile-quick-filter-label"
+              value={quickFilter ?? "custom"}
+              label={t("views.live.quickFilters")}
+              onChange={(event) => handleQuickFilter(null, event.target.value)}
+            >
+              {quickFilter === null ? (
+                <MenuItem value="custom" disabled>
+                  {t("views.live.customPreset")}
+                </MenuItem>
+              ) : null}
+              <MenuItem value="all">
+                {t("common.all")} · {counts.all}
+              </MenuItem>
+              <MenuItem value="axis">
+                {t("views.team.axis")} · {counts.axis}
+              </MenuItem>
+              <MenuItem value="allies">
+                {t("views.team.allies")} · {counts.allies}
+              </MenuItem>
+              <MenuItem value="unassigned">
+                {t("views.live.lobby")} · {counts.lobby}
+              </MenuItem>
+              <MenuItem value="risk">
+                {t("views.live.suspicious")} · {counts.risk}
+              </MenuItem>
+            </Select>
+          </FormControl>
+          <Box
+            sx={{
+              display: { xs: "none", md: "block" },
+              maxWidth: "100%",
+            }}
+          >
+            <ToggleButtonGroup
+              value={quickFilter}
+              exclusive
+              onChange={handleQuickFilter}
+              size="small"
+              aria-label={t("views.live.quickFilters")}
+              sx={{
+                display: "inline-flex",
+                flexWrap: "wrap",
+                gap: "1px",
+                minWidth: 0,
+                "& .MuiToggleButtonGroup-grouped": {
+                  border: "1px solid",
+                  borderColor: "divider",
+                  borderRadius: 0,
+                  flex: "0 0 auto",
+                  m: 0,
+                  minHeight: 44,
+                  whiteSpace: "nowrap",
+                },
+              }}
+            >
+              <ToggleButton value="all">
+                {t("common.all")} {counts.all}
+              </ToggleButton>
+              <ToggleButton value="axis">
+                {t("views.team.axis")} {counts.axis}
+              </ToggleButton>
+              <ToggleButton value="allies">
+                {t("views.team.allies")} {counts.allies}
+              </ToggleButton>
+              <ToggleButton value="unassigned">
+                {t("views.live.lobby")} {counts.lobby}
+              </ToggleButton>
+              <ToggleButton value="risk">
+                {t("views.live.suspicious")} {counts.risk}
+              </ToggleButton>
+            </ToggleButtonGroup>
+          </Box>
+        </Stack>
+      )}
+
+      {(!mobileLive || toolsOpen || advancedFiltersOpen) && (
+        <TableToolbar
+          sx={{
+            ...(mobileLive && {
+              display: "grid",
+              gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+              gap: 0.75,
+              mb: 1,
+              "& > button": { minHeight: 44, px: 0.5 },
+              "& > button:first-of-type": { gridColumn: "1 / -1" },
+            }),
+            borderLeft: 0,
+            borderRight: 0,
+            minHeight: { xs: 44, md: 48 },
+            px: 0.5,
+            py: { xs: 0, md: 0.5 },
+          }}
+        >
+          <Button
+            size="small"
+            startIcon={<TuneOutlinedIcon />}
+            variant={mobileLive ? "outlined" : "text"}
+            onClick={() => setAdvancedFiltersOpen((open) => !open)}
+            aria-expanded={advancedFiltersOpen}
+          >
+            {t(
+              mobileLive ? "mobileLive.select" : "views.live.selectionFilters"
+            )}
+          </Button>
+          {!mobileLive && <Box sx={{ flexGrow: 1 }} />}
+          {mobileLive && (
+            <Button
+              aria-pressed={quickFilter === "risk"}
+              variant={quickFilter === "risk" ? "contained" : "outlined"}
+              onClick={() => handleQuickFilter(null, "risk")}
+            >
+              {t("views.live.suspicious")} {counts.risk}
+            </Button>
+          )}
+          {mobileLive && (
+            <Button
+              aria-pressed={quickFilter === "unassigned"}
+              variant={quickFilter === "unassigned" ? "contained" : "outlined"}
+              onClick={() => handleQuickFilter(null, "unassigned")}
+            >
+              {t("views.live.lobby")} {counts.lobby}
+            </Button>
+          )}
+        </TableToolbar>
+      )}
 
       <Collapse in={advancedFiltersOpen}>
         <Box sx={{ borderBottom: "1px solid", borderColor: "divider" }}>
@@ -347,7 +480,9 @@ const PlayersTable = ({
       {isCompactOperations ? (
         <MobilePlayerList
           table={table}
-          isFetching={isFetching}
+          aurora={mobileLive}
+          selecting={advancedFiltersOpen || selectedPlayers.length > 0}
+          isFetching={isFetching && (!mobileLive || !teamData)}
           onOpenProfile={(player) => openWithId(player.player_id)}
         />
       ) : (
@@ -375,7 +510,9 @@ const PlayersTable = ({
           gap={1}
           sx={(theme) => ({
             position: "sticky",
-            bottom: 0,
+            bottom: "var(--mobile-action-offset, 0px)",
+            maxHeight: isCompactOperations ? "48dvh" : undefined,
+            overflowY: "auto",
             zIndex: 6,
             borderTop: `1px solid ${theme.palette.primary.dark}`,
             bgcolor: "background.paper",

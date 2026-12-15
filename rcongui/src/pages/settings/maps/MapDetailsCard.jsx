@@ -1,5 +1,7 @@
 // Component for displaying a map name, image, and description
 
+import useAuroraPhone from "@/hooks/useAuroraPhone";
+import PhoneMapImage from "./PhoneMapImage";
 import { Typography, Box, Stack } from "@mui/material";
 import CopyableText from "@/components/shared/CopyableText";
 import { getMapLayerImageSrc, unifiedGamemodeName } from "./objectives/helpers";
@@ -9,6 +11,21 @@ import { getMapEnvironmentLabel, getMapModeLabel } from "@/utils/mapLabels";
 export function MapDetailsCard({ mapLayer }) {
   const { t } = useTranslation();
   const mode = unifiedGamemodeName(mapLayer.game_mode);
+  if (useAuroraPhone()) {
+    return (
+      <Stack direction="row" alignItems="center" gap={1.25} sx={{ minWidth: 0, flex: 1 }}>
+        <PhoneMapImage layer={mapLayer} sx={{ width: "clamp(54px, 18vw, 82px)", height: 56, flexShrink: 0, borderRadius: "9px" }} />
+        <Box sx={{ minWidth: 0, lineHeight: 1.35 }}>
+          <CopyableText text={mapLayer.id} label={mapLayer.map.pretty_name} sx={{ p: 0, m: 0, fontSize: 16, fontWeight: 600 }} />
+          <Box sx={{ color: "text.secondary", fontSize: 14 }}>
+            {getMapModeLabel(t, mode)}
+            {mode === "offensive" && mapLayer.attackers ? ` (${mapLayer.attackers})` : ""} ·{" "}
+            {getMapEnvironmentLabel(t, mapLayer.environment)}
+          </Box>
+        </Box>
+      </Stack>
+    );
+  }
   return (
     <Box
       sx={{

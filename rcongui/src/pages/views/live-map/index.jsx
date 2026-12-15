@@ -1,3 +1,6 @@
+import MobileMatchHeader from "@/components/layout/wardogs/MobileMatchHeader";
+import { PhoneSegments } from "@/components/shared/PhoneControls";
+import MobileDisclosure from "@/components/shared/MobileDisclosure";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -63,11 +66,15 @@ const localDateTime = (timestamp) => {
 
 export default function LiveMapPage() {
   const { i18n } = useTranslation();
-  const language = (i18n.resolvedLanguage || i18n.language || "en").split("-")[0];
+  const language = (i18n.resolvedLanguage || i18n.language || "en").split(
+    "-"
+  )[0];
   const t = (key) => (copy[language] || copy.en)[key] || key;
   const { permissions } = useAuth();
   const theme = useTheme();
   const mobile = useMediaQuery(theme.breakpoints.down("lg"));
+  const small = useMediaQuery(theme.breakpoints.down("md"));
+  const phone = small && theme.frontline?.appearance?.preset === "wardogs";
   const client = useQueryClient();
   const queryKey = ["live-map", window.location.origin];
   const allowed = canUse(permissions, "can_view_live_map");
@@ -677,9 +684,51 @@ export default function LiveMapPage() {
     });
   }, [rounds.data]);
 
-  if (forbidden) return <Alert severity="warning">{t("forbidden")}</Alert>;
+  // A replay or a separately selected server can differ from the main match.
+  const banner = phone && (
+    <Box
+      sx={{
+        ml: "calc(-18px - env(safe-area-inset-left))",
+        mr: "calc(-18px - env(safe-area-inset-right))",
+      }}
+    >
+      <MobileMatchHeader viewedMap={forbidden ? null : frame?.map} />
+    </Box>
+  );
+  if (forbidden)
+    return (
+      <>
+        {banner}
+        <Alert severity="warning">{t("forbidden")}</Alert>
+      </>
+    );
   if (capabilities.isLoading)
-    return <CircularProgress aria-label={t("collecting")} />;
+    return (
+      <>
+        {banner}
+        <CircularProgress aria-label={t("collecting")} />
+      </>
+    );
+  const sections = phone ? (
+    <PhoneSegments
+      label={t("title")}
+      value={tab}
+      onChange={setTab}
+      options={[
+        { value: 0, label: t("map") },
+        { value: 1, label: t("details") },
+      ]}
+    />
+  ) : null;
+  const receiving =
+    !capabilities.error &&
+    !live.error &&
+    replay === null &&
+    capabilities.data?.enabled &&
+    current &&
+    !stale &&
+    current.quality?.round_confirmed !== false;
+
   return (
     <Box
       data-testid="live-map-page"
@@ -689,11 +738,19 @@ export default function LiveMapPage() {
         },
       }}
     >
-      <PageHeader
-        title={t("title")}
-        subtitle={t("subtitle")}
-        eyebrow={t("group")}
-      />
+      {banner}
+      <Box
+        sx={{
+          display: phone ? "block" : "contents",
+          position: phone ? "relative" : undefined,
+        }}
+      >
+        <PageHeader
+          title={t("title")}
+          subtitle={t("subtitle")}
+          eyebrow={t("group")}
+        />
+      </Box>
       {isFakeMode() && <Alert severity="info">{t("demo")}</Alert>}
       {notice && (
         <Alert
@@ -704,13 +761,24 @@ export default function LiveMapPage() {
           {notice.text}
         </Alert>
       )}
-      <Stack data-theme-surface="panel"
+      <Stack
+        data-theme-surface="panel"
         direction="row"
         useFlexGap
         flexWrap="wrap"
         alignItems="center"
-        gap={2}
-        sx={{ ...panel, p: 1.5, mb: 1.5 }}
+        gap={phone ? 0.75 : 2}
+        sx={{
+          ...panel,
+          p: phone ? 1 : 1.5,
+          mb: phone ? 0.5 : 1.5,
+          ...(phone && {
+            border: 0,
+            bgcolor: "transparent",
+            px: 0,
+            justifyContent: "space-between",
+          }),
+        }}
       >
         <Typography fontWeight={800}>
           S{capabilities.data?.server_number ?? "–"} ·{" "}
@@ -722,7 +790,12 @@ export default function LiveMapPage() {
         >
           {t(replay === null ? "live" : "replay")}
         </Typography>
-        <Typography variant="body2">
+        <Typography
+          variant="body2"
+          sx={{
+            display: phone && tab === 0 && replay === null ? "none" : "block",
+          }}
+        >
           {frame
             ? new Date(frame.captured_at * 1000).toLocaleString(i18n.language)
             : t("collecting")}
@@ -730,13 +803,16 @@ export default function LiveMapPage() {
         {replay === null && age !== null && (
           <Typography
             variant="body2"
-            sx={{ minWidth: "18ch", fontVariantNumeric: "tabular-nums" }}
+            sx={{
+              minWidth: phone ? 0 : "18ch",
+              fontVariantNumeric: "tabular-nums",
+            }}
           >
             {t("fresh")}: {Number.isFinite(age) ? Math.floor(age) : "–"}{" "}
             {t("seconds")}
           </Typography>
         )}
-        {canManage && (
+        {canManage && (!phone || tab === 1) && (
           <Stack direction="row" useFlexGap flexWrap="wrap" sx={{ ml: "auto" }}>
             <FormControlLabel
               label={t("enabled")}
@@ -768,13 +844,24 @@ export default function LiveMapPage() {
           </Stack>
         )}
       </Stack>
-      <Box data-theme-surface="control"
+      <Box
+        data-theme-surface="control"
         data-testid="live-map-status"
         role="status"
         aria-live="polite"
         sx={{
           ...panel,
-          height: 44,
+          minHeight: phone ? 32 : 44,
+          ...(phone &&
+            tab === 0 &&
+            receiving && {
+              position: "absolute",
+              clipPath: "inset(50%)",
+              width: 1,
+              height: 1,
+              minHeight: 0,
+              p: 0,
+            }),
           boxSizing: "border-box",
           px: 1.5,
           mb: 1.5,
@@ -785,7 +872,8 @@ export default function LiveMapPage() {
       >
         <Typography
           variant="body2"
-          noWrap
+          noWrap={!phone}
+          sx={phone ? { overflowWrap: "anywhere", lineHeight: 1.4 } : undefined}
           color={
             capabilities.error || live.error
               ? "error.main"
@@ -814,12 +902,18 @@ export default function LiveMapPage() {
             : t("receiving")}
         </Typography>
       </Box>
-      {mobile && (
-        <Tabs value={tab} onChange={(_, v) => setTab(v)} variant="fullWidth">
-          <Tab label={t("map")} />
-          <Tab label={t("details")} />
-        </Tabs>
-      )}
+      {phone
+        ? tab !== 0 && sections
+        : mobile && (
+            <Tabs
+              value={tab}
+              onChange={(_, v) => setTab(v)}
+              variant="fullWidth"
+            >
+              <Tab label={t("map")} />
+              <Tab label={t("details")} />
+            </Tabs>
+          )}
       <Box
         sx={{
           display: "grid",
@@ -834,113 +928,130 @@ export default function LiveMapPage() {
         <Box
           sx={{ minWidth: 0, display: mobile && tab !== 0 ? "none" : "block" }}
         >
-          <Stack data-theme-surface="panel"
-            direction="row"
-            useFlexGap
-            flexWrap="wrap"
-            gap={1}
-            sx={{ ...panel, p: 1.5, mb: 1 }}
+          <MobileDisclosure
+            leading={tab === 0 ? sections : null}
+            active={
+              [
+                search,
+                team !== "all",
+                squad !== "all",
+                !showPlayers,
+                !showTrails,
+                showEvents,
+              ].filter(Boolean).length
+            }
           >
-            <TextField
-              size="small"
-              label={t("search")}
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              sx={{ flex: "1 1 180px" }}
-            />
-            <TextField
-              size="small"
-              select
-              label={t("team")}
-              value={team}
-              onChange={(e) => {
-                setTeam(e.target.value);
-                setSquad("all");
-              }}
-              sx={{ minWidth: 140 }}
+            <Stack
+              data-theme-surface="panel"
+              direction="row"
+              useFlexGap
+              flexWrap="wrap"
+              gap={1}
+              sx={{ ...panel, p: 1.5, mb: 1 }}
             >
-              <MenuItem value="all">{t("all")}</MenuItem>
-              <MenuItem value="allies">
-                {t(normalizeGame(frame?.game) === "hllv" ? "south" : "allies")}
-              </MenuItem>
-              <MenuItem value="axis">
-                {t(normalizeGame(frame?.game) === "hllv" ? "north" : "axis")}
-              </MenuItem>
-            </TextField>
-            <TextField
-              size="small"
-              select
-              label={t("squad")}
-              value={squad}
-              onChange={(e) => setSquad(e.target.value)}
-              sx={{ minWidth: 125 }}
-            >
-              <MenuItem value="all">{t("all")}</MenuItem>
-              {[
-                ...new Set(
-                  players
-                    .filter((p) => team === "all" || p.team === team)
-                    .map((p) => p.unit_name)
-                    .filter(Boolean)
-                ),
-              ]
-                .sort()
-                .map((s) => (
-                  <MenuItem key={s} value={s}>
-                    {s}
-                  </MenuItem>
-                ))}
-            </TextField>
-          </Stack>
-          <Stack direction="row" useFlexGap flexWrap="wrap" sx={{ px: 1 }}>
-            <FormControlLabel
-              control={
-                <Checkbox
-                  checked={showPlayers}
-                  onChange={(_, v) => setShowPlayers(v)}
-                />
-              }
-              label={t("players")}
-            />
-            <FormControlLabel
-              control={
-                <Checkbox
-                  checked={showTrails}
-                  onChange={(_, v) => setShowTrails(v)}
-                />
-              }
-              label={t("trails")}
-            />
-            <FormControlLabel
-              control={
-                <Checkbox
-                  checked={showEvents}
-                  onChange={(_, v) => setShowEvents(v)}
-                />
-              }
-              label={t("killConnections")}
-            />
-            {showEvents && selected && (
+              <TextField
+                size="small"
+                label={t("search")}
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                sx={{ flex: "1 1 180px" }}
+              />
+              <TextField
+                size="small"
+                select
+                label={t("team")}
+                value={team}
+                onChange={(e) => {
+                  setTeam(e.target.value);
+                  setSquad("all");
+                }}
+                sx={{ minWidth: 140 }}
+              >
+                <MenuItem value="all">{t("all")}</MenuItem>
+                <MenuItem value="allies">
+                  {t(
+                    normalizeGame(frame?.game) === "hllv" ? "south" : "allies"
+                  )}
+                </MenuItem>
+                <MenuItem value="axis">
+                  {t(normalizeGame(frame?.game) === "hllv" ? "north" : "axis")}
+                </MenuItem>
+              </TextField>
+              <TextField
+                size="small"
+                select
+                label={t("squad")}
+                value={squad}
+                onChange={(e) => setSquad(e.target.value)}
+                sx={{ minWidth: 125 }}
+              >
+                <MenuItem value="all">{t("all")}</MenuItem>
+                {[
+                  ...new Set(
+                    players
+                      .filter((p) => team === "all" || p.team === team)
+                      .map((p) => p.unit_name)
+                      .filter(Boolean)
+                  ),
+                ]
+                  .sort()
+                  .map((s) => (
+                    <MenuItem key={s} value={s}>
+                      {s}
+                    </MenuItem>
+                  ))}
+              </TextField>
+            </Stack>
+            <Stack direction="row" useFlexGap flexWrap="wrap" sx={{ px: 1 }}>
               <FormControlLabel
                 control={
                   <Checkbox
-                    checked={showAllKillConnections}
-                    onChange={(_, v) => setShowAllKillConnections(v)}
+                    checked={showPlayers}
+                    onChange={(_, v) => setShowPlayers(v)}
                   />
                 }
-                label={t("allKillConnections")}
+                label={t("players")}
               />
+              <FormControlLabel
+                control={
+                  <Checkbox
+                    checked={showTrails}
+                    onChange={(_, v) => setShowTrails(v)}
+                  />
+                }
+                label={t("trails")}
+              />
+              <FormControlLabel
+                control={
+                  <Checkbox
+                    checked={showEvents}
+                    onChange={(_, v) => setShowEvents(v)}
+                  />
+                }
+                label={t("killConnections")}
+              />
+              {showEvents && selected && (
+                <FormControlLabel
+                  control={
+                    <Checkbox
+                      checked={showAllKillConnections}
+                      onChange={(_, v) => setShowAllKillConnections(v)}
+                    />
+                  }
+                  label={t("allKillConnections")}
+                />
+              )}
+            </Stack>
+            {showEvents && (
+              <Typography
+                variant="caption"
+                color="text.secondary"
+                sx={{ display: "block", px: 2, pb: 1 }}
+              >
+                {t("killConnectionHelp")}
+              </Typography>
             )}
-          </Stack>
-          {showEvents && (
-            <Typography
-              variant="caption"
-              color="text.secondary"
-              sx={{ display: "block", px: 2, pb: 1 }}
-            >
-              {t("killConnectionHelp")}
-            </Typography>
-          )}
+          </MobileDisclosure>
           <TacticalMap
             encounter={focusedEncounter}
             frame={frame}

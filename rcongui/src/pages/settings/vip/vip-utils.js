@@ -1,5 +1,14 @@
 import dayjs from "dayjs";
 
+// Display labels must never become the server comment when extending a VIP.
+export function vipLabel(vip, t) {
+  const id = String(vip.player_id);
+  const label = vip.display_name?.trim() || vip.name?.trim();
+  return label && label.toLowerCase() !== id.toLowerCase()
+    ? label
+    : t("records.vips.noName", { id: id.slice(-8) });
+}
+
 export const INDEFINITE_EXPIRATION = "3000-01-01T00:00:00+00:00";
 
 export const isVipIndefinite = (expiration) =>

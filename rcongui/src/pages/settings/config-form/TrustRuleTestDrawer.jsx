@@ -19,7 +19,7 @@ const copyByLanguage = {
       description:
         "Prüfe eine Steam-Sperrhistorie gegen den aktuellen Entwurf und sieh, wie belastbar die Entscheidung ist.",
       notice:
-        "Die Simulation bildet den aktuellen CRCON-Ablauf ab: Beim Beitritt werden zuerst gespeicherte Steam-Daten geprüft. Eine Hintergrundaktualisierung kann danach eine zweite Prüfung auslösen. Es wird nichts gespeichert und keine Sperre ausgeführt.",
+        "Die Simulation bildet den aktuellen RCON-Ablauf ab: Beim Beitritt werden zuerst gespeicherte Steam-Daten geprüft. Eine Hintergrundaktualisierung kann danach eine zweite Prüfung auslösen. Es wird nichts gespeichert und keine Sperre ausgeführt.",
       dataStatus: "Zustand der gespeicherten Steam-Daten",
       dataStatuses: {
         current: "Vorhanden · jünger als 12 Stunden",
@@ -71,7 +71,7 @@ const copyByLanguage = {
       ],
       unavailable: [
         "Keine automatische Sperre mit diesen Daten",
-        "CRCON kann aus dem gespeicherten Datensatz keine belastbare Sperrentscheidung ableiten.",
+        "RCON kann aus dem gespeicherten Datensatz keine belastbare Sperrentscheidung ableiten.",
       ],
       exempt: [
         "Spieler ist ausgenommen",
@@ -94,7 +94,7 @@ const copyByLanguage = {
       staleData:
         "Der erste VAC-Entscheid basiert auf einem Datensatz, der älter als zwölf Stunden ist; die Aktualisierung läuft erst parallel an.",
       unknownAge:
-        "Das Aktualisierungsalter ist unbekannt. CRCON verwendet den vorhandenen Datensatz trotzdem für die erste Prüfung.",
+        "Das Aktualisierungsalter ist unbekannt. RCON verwendet den vorhandenen Datensatz trotzdem für die erste Prüfung.",
       profileUnavailable:
         "Ohne Spielerprofil können VIP-, Sitzungs- und Markierungs-Ausnahmen nicht bewertet werden; die TK-Prüfung läuft dennoch weiter.",
       vipLookupUnavailable:
@@ -171,7 +171,7 @@ const copyByLanguage = {
       description:
         "Check a Steam ban history against the current draft and see how trustworthy the decision is.",
       notice:
-        "The simulation mirrors CRCON's current flow: stored Steam data is checked first when a player connects. A background refresh can trigger a second check. Nothing is saved and no ban is executed.",
+        "The simulation mirrors RCON's current flow: stored Steam data is checked first when a player connects. A background refresh can trigger a second check. Nothing is saved and no ban is executed.",
       dataStatus: "Stored Steam data state",
       dataStatuses: {
         current: "Available · newer than 12 hours",
@@ -221,7 +221,7 @@ const copyByLanguage = {
       off: ["Rule is off", "This sample state is not checked."],
       unavailable: [
         "No automatic ban with this data",
-        "CRCON cannot derive a trustworthy ban decision from the stored record.",
+        "RCON cannot derive a trustworthy ban decision from the stored record.",
       ],
       exempt: [
         "Player is exempt",
@@ -244,7 +244,7 @@ const copyByLanguage = {
       staleData:
         "The first VAC decision uses data older than twelve hours; refresh starts in parallel.",
       unknownAge:
-        "The update age is unknown. CRCON still uses the stored record for the first check.",
+        "The update age is unknown. RCON still uses the stored record for the first check.",
       profileUnavailable:
         "Without a player profile, VIP, session and flag exemptions cannot be evaluated; teamkill enforcement still continues.",
       vipLookupUnavailable:

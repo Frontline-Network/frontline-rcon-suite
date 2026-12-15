@@ -4,7 +4,13 @@ import TextField from "@mui/material/TextField";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import Container from "@mui/material/Container";
-import { Alert, Stack } from "@mui/material";
+import useAuroraPhone from "@/hooks/useAuroraPhone";
+import {
+  LoginRounded,
+  VisibilityOffOutlined,
+  VisibilityOutlined,
+} from "@mui/icons-material";
+import { Alert, IconButton, InputAdornment, Stack } from "@mui/material";
 import {
   Form,
   Link,
@@ -156,6 +162,8 @@ const MainWrapper = styled(Stack)(({ theme }) => ({
 export default function Login() {
   const { t } = useTranslation();
   const [searchParams] = useSearchParams();
+  const phone = useAuroraPhone();
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
 
   const {
@@ -188,7 +196,11 @@ export default function Login() {
 
   return (
     <>
-      <HeroImage className="wardogs-login-image" src="/frontline-ops-night.png" alt="" />
+      <HeroImage
+        className="wardogs-login-image"
+        src="/frontline-ops-night.png"
+        alt=""
+      />
       <Wrapper className="wardogs-login">
         <HeroImageWrapper className="wardogs-login-hero">
           <Stack
@@ -225,7 +237,7 @@ export default function Login() {
             sx={{ p: 2 }}
           >
             <FrontlineBrand compact />
-            <LanguageSelector />
+            <LanguageSelector touchSafe={phone} />
           </Stack>
           <Container
             component="main"
@@ -248,6 +260,14 @@ export default function Login() {
               >
                 {t("login.title")}
               </Typography>
+              {phone && (
+                <Typography
+                  color="text.secondary"
+                  sx={{ alignSelf: "stretch", mb: 1 }}
+                >
+                  {t("login.mobileIntro")}
+                </Typography>
+              )}
               {searchParams.get("password_reset") === "1" && (
                 <Alert severity="success" sx={{ my: 2 }}>
                   {t("accountPassword.resetSuccess")}
@@ -281,6 +301,8 @@ export default function Login() {
                       inputRef={field.ref}
                       id="username"
                       label={t("login.username")}
+                      InputLabelProps={phone ? { shrink: true } : undefined}
+                      placeholder={phone ? t("login.userHint") : undefined}
                       margin="normal"
                       helperText={errors["username"]?.message}
                       error={!!errors["username"]}
@@ -301,7 +323,45 @@ export default function Login() {
                       name={field.name}
                       inputRef={field.ref}
                       id="password"
-                      type="password"
+                      type={phone && showPassword ? "text" : "password"}
+                      placeholder={phone ? t("login.passwordHint") : undefined}
+                      InputLabelProps={phone ? { shrink: true } : undefined}
+                      InputProps={
+                        phone
+                          ? {
+                              endAdornment: (
+                                <InputAdornment position="end">
+                                  <IconButton
+                                    type="button"
+                                    edge="end"
+                                    sx={{ minWidth: 44, minHeight: 44 }}
+                                    aria-label={
+                                      t("login.password") +
+                                      " · " +
+                                      t(
+                                        showPassword
+                                          ? "common.hide"
+                                          : "common.show"
+                                      )
+                                    }
+                                    onMouseDown={(event) =>
+                                      event.preventDefault()
+                                    }
+                                    onClick={() =>
+                                      setShowPassword(!showPassword)
+                                    }
+                                  >
+                                    {showPassword ? (
+                                      <VisibilityOffOutlined />
+                                    ) : (
+                                      <VisibilityOutlined />
+                                    )}
+                                  </IconButton>
+                                </InputAdornment>
+                              ),
+                            }
+                          : undefined
+                      }
                       label={t("login.password")}
                       margin="normal"
                       helperText={errors["password"]?.message}
@@ -311,24 +371,41 @@ export default function Login() {
                     />
                   )}
                 />
+                {phone && (
+                  <Box sx={{ textAlign: "right" }}>
+                    <Button
+                      component={Link}
+                      to="/forgot-password"
+                      sx={{ minHeight: 44 }}
+                    >
+                      {t("accountPassword.forgotTitle")}
+                    </Button>
+                  </Box>
+                )}
                 <Button
+                  startIcon={phone && <LoginRounded />}
                   type="submit"
                   disabled={loading}
                   fullWidth
                   variant="contained"
-                  sx={{ mt: 3, mb: 2 }}
+                  sx={{ mt: phone ? 1.5 : 3, mb: 2 }}
                 >
                   {loading ? t("login.submitting") : t("login.submit")}
                 </Button>
               </Form>
-              <Button component={Link} to="/forgot-password" sx={{ mb: 2 }}>
-                {t("accountPassword.forgotTitle")}
-              </Button>
+              {!phone && (
+                <Button component={Link} to="/forgot-password" sx={{ mb: 2 }}>
+                  {t("accountPassword.forgotTitle")}
+                </Button>
+              )}
             </Box>
           </Container>
-          <Stack justifyContent={"end"} sx={{ px: 3, pb: 2 }}>
+          <Stack
+            justifyContent={"end"}
+            sx={{ px: 3, pb: 2, textAlign: phone ? "center" : undefined }}
+          >
             <Typography variant="caption" color="text.secondary">
-              Frontline Network · CRCON
+              Frontline Network · RCON
             </Typography>
           </Stack>
         </MainWrapper>

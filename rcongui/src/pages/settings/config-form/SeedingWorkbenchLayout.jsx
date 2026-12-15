@@ -1,3 +1,7 @@
+import MobileHeading from "@/components/shared/MobileHeading";
+import useAuroraPhone from "@/hooks/useAuroraPhone";
+import PhoneTask from "@/components/shared/PhoneTask";
+import { useTranslation } from "react-i18next";
 import {
   Box,
   ButtonBase,
@@ -198,6 +202,7 @@ export default function SeedingWorkbenchLayout({
   status,
   statusColor = "default",
   headerActions,
+  impactAction,
   sections = [],
   activeSection,
   onSectionChange,
@@ -210,7 +215,9 @@ export default function SeedingWorkbenchLayout({
   sx,
   embedded = false,
 }) {
-  const hasNavigation = sections.length > 0;
+  const phone = useAuroraPhone();
+  const { t } = useTranslation();
+  const hasNavigation = sections.length > (phone ? 1 : 0);
   const hasSummary = Boolean(summary);
 
   return (
@@ -238,54 +245,69 @@ export default function SeedingWorkbenchLayout({
           },
           gap: { xs: 1.5, md: 3 },
           alignItems: "end",
-          mb: embedded ? 1 : 1.5,
+          mb:
+            phone && !headerActions && !hasNavigation ? 0 : embedded ? 1 : 1.5,
         }}
       >
         {!embedded && (
-          <Box sx={{ minWidth: 0 }}>
-            {eyebrow && (
-              <Typography
-                variant="overline"
-                color="primary.main"
-                sx={{ display: "block", mb: 0.25, letterSpacing: "0.08em" }}
-              >
-                {eyebrow}
-              </Typography>
+          <>
+            {phone ? (
+              <MobileHeading
+                title={title}
+                subtitle={description}
+                badge={
+                  status && (
+                    <Chip label={status} color={statusColor} size="small" />
+                  )
+                }
+              />
+            ) : (
+              <Box sx={{ minWidth: 0 }}>
+                {eyebrow && (
+                  <Typography
+                    variant="overline"
+                    color="primary.main"
+                    sx={{ display: "block", mb: 0.25, letterSpacing: "0.08em" }}
+                  >
+                    {eyebrow}
+                  </Typography>
+                )}
+                <Stack
+                  direction="row"
+                  spacing={1.25}
+                  alignItems="center"
+                  useFlexGap
+                  flexWrap="wrap"
+                >
+                  <Typography
+                    component="h1"
+                    variant="h4"
+                    fontWeight={850}
+                    sx={{ letterSpacing: "-0.02em" }}
+                  >
+                    {title}
+                  </Typography>
+                  {status && (
+                    <Chip
+                      label={status}
+                      color={statusColor}
+                      size="small"
+                      sx={{ borderRadius: 0, fontWeight: 800 }}
+                    />
+                  )}
+                </Stack>
+                {description && (
+                  <Typography
+                    variant="body2"
+                    color="text.secondary"
+                    sx={{ mt: 0.65, maxWidth: 880, lineHeight: 1.55 }}
+                  >
+                    {description}
+                  </Typography>
+                )}
+              </Box>
             )}
-            <Stack
-              direction="row"
-              spacing={1.25}
-              alignItems="center"
-              useFlexGap
-              flexWrap="wrap"
-            >
-              <Typography
-                component="h1"
-                variant="h4"
-                fontWeight={850}
-                sx={{ letterSpacing: "-0.02em" }}
-              >
-                {title}
-              </Typography>
-              {status && (
-                <Chip
-                  label={status}
-                  color={statusColor}
-                  size="small"
-                  sx={{ borderRadius: 0, fontWeight: 800 }}
-                />
-              )}
-            </Stack>
-            {description && (
-              <Typography
-                variant="body2"
-                color="text.secondary"
-                sx={{ mt: 0.65, maxWidth: 880, lineHeight: 1.55 }}
-              >
-                {description}
-              </Typography>
-            )}
-          </Box>
+          </>
         )}
 
         {headerActions && (
@@ -310,7 +332,8 @@ export default function SeedingWorkbenchLayout({
         )}
       </Box>
 
-      <Box data-theme-surface="panel"
+      <Box
+        data-theme-surface="panel"
         className="wardogs-panel"
         sx={{
           border: "1px solid",
@@ -319,6 +342,7 @@ export default function SeedingWorkbenchLayout({
           borderRadius: 0,
           bgcolor: "background.paper",
           overflow: "hidden",
+          ...(phone && { display: "flex", flexDirection: "column" }),
         }}
       >
         {hasNavigation && (
@@ -330,15 +354,12 @@ export default function SeedingWorkbenchLayout({
             mobileLabel={mobileNavigationLabel}
           />
         )}
-
-        {hasSummary && (
+        {hasSummary && !phone && (
           <Box
             sx={{
               mx: { xs: 1.5, md: 2.5 },
               mt: { xs: 1.5, md: 2.25 },
-              "& > aside": {
-                width: "100%",
-              },
+              "& > aside": { width: "100%" },
             }}
           >
             {summary}
@@ -356,26 +377,51 @@ export default function SeedingWorkbenchLayout({
           spacing={2}
         >
           {children}
+          {phone && (hasSummary || impactAction) && (
+            <Box
+              sx={{
+                display: "grid",
+                gap: 1,
+                gridTemplateColumns:
+                  "repeat(auto-fit,minmax(min(158px,100%),1fr))",
+                "& .MuiButton-root": {
+                  px: 0.75,
+                  fontSize: 14,
+                  lineHeight: 1.3,
+                  minHeight: 48,
+                },
+              }}
+            >
+              {impactAction}
+              {hasSummary && (
+                <PhoneTask title={t("mobileLive.summary")} button>
+                  {summary}
+                </PhoneTask>
+              )}
+            </Box>
+          )}
         </Stack>
       </Box>
 
-      {actionBar && (
-        <Box
-          sx={{
-            mt: 1.25,
-            "& > footer": {
-              mx: "0 !important",
-              borderTop: "1px solid !important",
-              borderRadius: "0 !important",
-              px: { xs: "12px !important", sm: "20px !important" },
-              py: { xs: "10px !important", sm: "12px !important" },
-              boxShadow: "0 -6px 24px rgba(0, 0, 0, 0.14)",
-            },
-          }}
-        >
-          {actionBar}
-        </Box>
-      )}
+      {phone
+        ? actionBar
+        : actionBar && (
+            <Box
+              sx={{
+                mt: 1.25,
+                "& > footer": {
+                  mx: "0 !important",
+                  borderTop: "1px solid !important",
+                  borderRadius: "0 !important",
+                  px: { xs: "12px !important", sm: "20px !important" },
+                  py: { xs: "10px !important", sm: "12px !important" },
+                  boxShadow: "0 -6px 24px rgba(0, 0, 0, 0.14)",
+                },
+              }}
+            >
+              {actionBar}
+            </Box>
+          )}
     </Box>
   );
 }

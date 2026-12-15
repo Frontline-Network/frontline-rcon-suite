@@ -49,7 +49,7 @@ class FrenchPermissionHelpTests(unittest.TestCase):
     def test_unknown_and_internal_permissions_are_not_guessed(self):
         unknown = permission_help(permission("can_future_extension"), False, "fr")
         self.assertFalse(unknown["documented"])
-        self.assertIn("sans description CRCON vérifiée", unknown["description"])
+        self.assertIn("sans description RCON vérifiée", unknown["description"])
         internal = permission_help(permission("change_contenttype", "contenttype", "contenttypes"), False, "fr")
         self.assertTrue(internal["internal"] and internal["sensitive"])
         self.assertIn("Django", internal["description"])

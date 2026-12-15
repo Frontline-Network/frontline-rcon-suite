@@ -1,8 +1,14 @@
+import PhoneTableSort from "@/components/table/PhoneTableSort";
+import MobileSectionPicker from "@/components/shared/MobileSectionPicker";
+import useAuroraPhone from "@/hooks/useAuroraPhone";
+import MobileDisclosure from "@/components/shared/MobileDisclosure";
+import PhoneSearch from "@/components/shared/PhoneSearch";
 import { useMemo, useState } from "react";
 import {
   Box,
   Button,
   ButtonBase,
+  Checkbox,
   Collapse,
   FormControl,
   IconButton,
@@ -309,6 +315,14 @@ const PlayersTable = ({ table, selectedPlayers, onColumnVisibilityChange }) => {
       ].sort((a, b) => a.localeCompare(b)),
     [table.options.data]
   );
+  const phone = useAuroraPhone();
+  const [selectionOpen, setSelectionOpen] = useState(false);
+  const [showTable, setShowTable] = useState(false);
+  const listMode = phone && !showTable;
+  const selecting = listMode && (selectionOpen || selectedPlayers.length > 0);
+  const selectionLabel = t("stats.gameDetails.selectedPlayers", {
+    count: selectedPlayers.length,
+  });
   const teamFilter = table.getColumn("team")?.getFilterValue() ?? "all";
   const roleFilter = table.getColumn("role")?.getFilterValue() ?? "all";
   const rows = table.getRowModel().rows;
@@ -322,7 +336,8 @@ const PlayersTable = ({ table, selectedPlayers, onColumnVisibilityChange }) => {
   };
 
   return (
-    <Box data-theme-surface="panel"
+    <Box
+      data-theme-surface="panel"
       component="section"
       aria-labelledby="completed-game-players-heading"
       sx={{
@@ -359,63 +374,133 @@ const PlayersTable = ({ table, selectedPlayers, onColumnVisibilityChange }) => {
           minHeight: 48,
         }}
       >
-        <DebouncedSearchInput
-          placeholder={t("stats.liveSessions.searchPlayer")}
-          initialValue={table.getColumn("name")?.getFilterValue() ?? ""}
-          onChange={(value) => {
-            table.getColumn("name")?.setFilterValue(value);
-            table.setPageIndex(0);
-          }}
-          sx={{
-            flex: { xs: "1 1 100%", md: "1 1 280px" },
-            maxWidth: { md: 360 },
-            "& .MuiOutlinedInput-root": { borderRadius: 0, height: 48 },
-            "& fieldset": { borderTop: 0, borderBottom: 0, borderLeft: 0 },
-          }}
-        />
-        <FormControl
-          size="small"
-          sx={{
-            flex: { xs: "1 1 50%", sm: "0 0 170px" },
-            "& .MuiOutlinedInput-root": { borderRadius: 0, height: 48 },
-          }}
-        >
-          <Select
-            value={teamFilter}
-            onChange={(event) => updateFilter("team", event.target.value)}
-            inputProps={{ "aria-label": t("stats.gameDetails.teamFilter") }}
-          >
-            <MenuItem value="all">{t("stats.gameDetails.allTeams")}</MenuItem>
-            <MenuItem value="allies">{t("views.team.allies")}</MenuItem>
-            <MenuItem value="axis">{t("views.team.axis")}</MenuItem>
-            <MenuItem value="review">
-              {t("stats.gameDetails.teamReview")}
-            </MenuItem>
-          </Select>
-        </FormControl>
-        {table.getColumn("role") ? (
-          <FormControl
-            size="small"
-            sx={{
-              flex: { xs: "1 1 50%", sm: "0 0 170px" },
-              "& .MuiOutlinedInput-root": { borderRadius: 0, height: 48 },
+        {phone ? (
+          <Box sx={{ width: "100%", p: 1.25 }}>
+            <MobileDisclosure
+              active={
+                Number(teamFilter !== "all") + Number(roleFilter !== "all")
+              }
+              leading={
+                <PhoneSearch
+                  label={t("mobileLive.search")}
+                  value={table.getColumn("name")?.getFilterValue() ?? ""}
+                  onChange={(value) => {
+                    table.getColumn("name")?.setFilterValue(value);
+                    table.setPageIndex(0);
+                    table.resetRowSelection();
+                  }}
+                />
+              }
+            >
+              <PhoneTableSort table={table} />
+              <MobileSectionPicker
+                field
+                label={t("stats.gameDetails.teamFilter")}
+                value={teamFilter}
+                options={[
+                  { value: "all", label: t("stats.gameDetails.allTeams") },
+                  { value: "allies", label: t("views.team.allies") },
+                  { value: "axis", label: t("views.team.axis") },
+                  { value: "review", label: t("stats.gameDetails.teamReview") },
+                ]}
+                onSelect={(value) => updateFilter("team", value)}
+              />
+              {table.getColumn("role") && (
+                <MobileSectionPicker
+                  field
+                  label={t("stats.gameDetails.roleFilter")}
+                  value={roleFilter}
+                  options={[
+                    { value: "all", label: t("stats.gameDetails.allRoles") },
+                    ...roleOptions.map((role) => ({
+                      value: role,
+                      label: formatRoleLabel(t, role),
+                    })),
+                  ]}
+                  onSelect={(value) => updateFilter("role", value)}
+                />
+              )}
+            </MobileDisclosure>
+          </Box>
+        ) : (
+          <>
+            <DebouncedSearchInput
+              placeholder={t("stats.liveSessions.searchPlayer")}
+              initialValue={table.getColumn("name")?.getFilterValue() ?? ""}
+              onChange={(value) => {
+                table.getColumn("name")?.setFilterValue(value);
+                table.setPageIndex(0);
+              }}
+              sx={{
+                flex: { xs: "1 1 100%", md: "1 1 280px" },
+                maxWidth: { md: 360 },
+                "& .MuiOutlinedInput-root": { borderRadius: 0, height: 48 },
+                "& fieldset": { borderTop: 0, borderBottom: 0, borderLeft: 0 },
+              }}
+            />
+            <FormControl
+              size="small"
+              sx={{
+                flex: { xs: "1 1 50%", sm: "0 0 170px" },
+                "& .MuiOutlinedInput-root": { borderRadius: 0, height: 48 },
+              }}
+            >
+              <Select
+                value={teamFilter}
+                onChange={(event) => updateFilter("team", event.target.value)}
+                inputProps={{ "aria-label": t("stats.gameDetails.teamFilter") }}
+              >
+                <MenuItem value="all">
+                  {t("stats.gameDetails.allTeams")}
+                </MenuItem>
+                <MenuItem value="allies">{t("views.team.allies")}</MenuItem>
+                <MenuItem value="axis">{t("views.team.axis")}</MenuItem>
+                <MenuItem value="review">
+                  {t("stats.gameDetails.teamReview")}
+                </MenuItem>
+              </Select>
+            </FormControl>
+            {table.getColumn("role") ? (
+              <FormControl
+                size="small"
+                sx={{
+                  flex: { xs: "1 1 50%", sm: "0 0 170px" },
+                  "& .MuiOutlinedInput-root": { borderRadius: 0, height: 48 },
+                }}
+              >
+                <Select
+                  value={roleFilter}
+                  onChange={(event) => updateFilter("role", event.target.value)}
+                  inputProps={{
+                    "aria-label": t("stats.gameDetails.roleFilter"),
+                  }}
+                >
+                  <MenuItem value="all">
+                    {t("stats.gameDetails.allRoles")}
+                  </MenuItem>
+                  {roleOptions.map((role) => (
+                    <MenuItem key={role} value={role}>
+                      {formatRoleLabel(t, role)}
+                    </MenuItem>
+                  ))}
+                </Select>
+              </FormControl>
+            ) : null}
+            <Box sx={{ flex: { md: 1 } }} />
+          </>
+        )}
+        {listMode && (
+          <Button
+            sx={{ minHeight: 48, flex: 1 }}
+            startIcon={selecting ? undefined : <GroupsOutlinedIcon />}
+            onClick={() => {
+              if (selecting) table.resetRowSelection();
+              setSelectionOpen(!selecting);
             }}
           >
-            <Select
-              value={roleFilter}
-              onChange={(event) => updateFilter("role", event.target.value)}
-              inputProps={{ "aria-label": t("stats.gameDetails.roleFilter") }}
-            >
-              <MenuItem value="all">{t("stats.gameDetails.allRoles")}</MenuItem>
-              {roleOptions.map((role) => (
-                <MenuItem key={role} value={role}>
-                  {formatRoleLabel(t, role)}
-                </MenuItem>
-              ))}
-            </Select>
-          </FormControl>
-        ) : null}
-        <Box sx={{ flex: { md: 1 } }} />
+            {t(selecting ? "mobileLive.done" : "mobileLive.choose")}
+          </Button>
+        )}
         {selectedPlayers.length ? (
           <ActionMenuButton
             actions={generatePlayerActions({
@@ -426,46 +511,91 @@ const PlayersTable = ({ table, selectedPlayers, onColumnVisibilityChange }) => {
             renderButton={(props) => (
               <Button
                 {...props}
+                aria-label={
+                  phone
+                    ? t("actions.menu") + " · " + selectionLabel
+                    : props["aria-label"]
+                }
                 startIcon={<GroupsOutlinedIcon />}
                 sx={{ minHeight: 48, borderRadius: 0, px: 1.5 }}
               >
-                {t("stats.gameDetails.selectedPlayers", {
-                  count: selectedPlayers.length,
-                })}
+                {selectionLabel}
               </Button>
             )}
           />
         ) : null}
-        <Button
-          startIcon={<DownloadIcon />}
-          onClick={() => downloadGame(table.options.data, csvHeaders(t))}
-          sx={{ minHeight: 48, borderRadius: 0, px: 1.5 }}
-        >
-          {t("stats.gameDetails.csvExport")}
-        </Button>
-        <TableColumnSelection
-          table={table}
-          onColumnVisibilityChange={onColumnVisibilityChange}
-          renderButton={(props) => (
+        {phone && !selecting && (
+          <>
             <Button
-              {...props}
-              startIcon={<ViewColumnIcon />}
-              sx={{ minHeight: 48, borderRadius: 0, px: 1.5 }}
+              sx={{ minHeight: 48 }}
+              onClick={() => setShowTable(!showTable)}
             >
-              {t("stats.gameDetails.columns")}
+              {t(listMode ? "mobileLive.table" : "records.players.listView")}
             </Button>
-          )}
-        />
-        <IconButton
-          aria-label={t("stats.gameDetails.tableSettings")}
-          onClick={() => setTableConfigDrawerOpen(true)}
-          sx={{ width: 48, height: 48, borderRadius: 0 }}
-        >
-          <SettingsIcon fontSize="small" />
-        </IconButton>
+            <IconButton
+              aria-label={t("stats.gameDetails.csvExport")}
+              onClick={() => downloadGame(table.options.data, csvHeaders(t))}
+              sx={{ width: 48, height: 48 }}
+            >
+              <DownloadIcon />
+            </IconButton>
+          </>
+        )}
+        {!phone && (
+          <Button
+            startIcon={<DownloadIcon />}
+            onClick={() => downloadGame(table.options.data, csvHeaders(t))}
+            sx={{ minHeight: 48, borderRadius: 0, px: 1.5 }}
+          >
+            {t("stats.gameDetails.csvExport")}
+          </Button>
+        )}
+        {!listMode && (
+          <>
+            <TableColumnSelection
+              table={table}
+              onColumnVisibilityChange={onColumnVisibilityChange}
+              renderButton={(props) => (
+                <Button
+                  {...props}
+                  startIcon={<ViewColumnIcon />}
+                  sx={{ minHeight: 48, borderRadius: 0, px: 1.5 }}
+                >
+                  {t("stats.gameDetails.columns")}
+                </Button>
+              )}
+            />
+            <IconButton
+              aria-label={t("stats.gameDetails.tableSettings")}
+              onClick={() => setTableConfigDrawerOpen(true)}
+              sx={{ width: 48, height: 48, borderRadius: 0 }}
+            >
+              <SettingsIcon fontSize="small" />
+            </IconButton>
+          </>
+        )}
       </TableToolbar>
+      {selecting && (
+        <Stack
+          component="label"
+          direction="row"
+          alignItems="center"
+          gap={1}
+          sx={{ minHeight: 48, px: 0.5, bgcolor: "background.paper" }}
+        >
+          <Checkbox
+            checked={table.getIsAllRowsSelected()}
+            indeterminate={table.getIsSomeRowsSelected()}
+            disabled={!rows.length}
+            onChange={table.getToggleAllRowsSelectedHandler()}
+          />
+          <Typography component="span" variant="body2">
+            {t("stats.gameDetails.selectAllPlayers")}
+          </Typography>
+        </Stack>
+      )}
 
-      {compact ? (
+      {compact && !(phone && showTable) ? (
         rows.length ? (
           <Stack
             component="div"
@@ -490,130 +620,172 @@ const PlayersTable = ({ table, selectedPlayers, onColumnVisibilityChange }) => {
                     bgcolor: "transparent",
                   }}
                 >
-                  <Stack
-                    direction="row"
-                    alignItems="center"
-                    sx={{ minHeight: 58, pr: 0.5 }}
-                  >
-                    <ButtonBase
-                      aria-expanded={expanded}
-                      aria-controls={
-                        expanded ? row.id + "-mobile-details" : undefined
-                      }
-                      aria-label={
-                        player.player +
-                        " " +
-                        (expanded ? t("common.close") : t("common.open"))
-                      }
-                      onClick={() =>
-                        setExpandedPlayerId(expanded ? null : player.player_id)
-                      }
+                  {selecting ? (
+                    <Stack
+                      component="label"
+                      direction="row"
+                      alignItems="center"
+                      gap={1}
                       sx={{
-                        display: "grid",
-                        gridTemplateColumns:
-                          "28px minmax(0, 1fr) repeat(3, 34px)",
-                        alignItems: "center",
-                        flex: 1,
-                        minWidth: 0,
                         minHeight: 58,
-                        textAlign: "left",
+                        px: 0.5,
+                        bgcolor: row.getIsSelected()
+                          ? "action.selected"
+                          : undefined,
                       }}
                     >
-                      <ChevronRightIcon
-                        sx={{
-                          transform: expanded ? "rotate(90deg)" : "none",
-                          transition: "transform 120ms",
+                      <Checkbox
+                        checked={row.getIsSelected()}
+                        disabled={!row.getCanSelect()}
+                        onChange={row.getToggleSelectedHandler()}
+                        inputProps={{
+                          "aria-label": t("stats.gameDetails.selectPlayer", {
+                            player: player.player,
+                          }),
                         }}
                       />
-                      <Box
-                        sx={{
-                          minWidth: 0,
-                          maxWidth: "100%",
-                          overflow: "hidden",
-                        }}
-                      >
-                        <Typography
-                          variant="body2"
-                          noWrap
-                          sx={{ display: "block" }}
-                        >
+                      <Box sx={{ minWidth: 0, overflowWrap: "anywhere" }}>
+                        <Typography fontWeight={700}>
                           {player.player}
                         </Typography>
-                        <Typography
-                          variant="caption"
-                          color={teamColor(side)}
-                          noWrap
-                          sx={{ display: "block", maxWidth: "100%" }}
-                        >
+                        <Typography variant="body2" color="text.secondary">
                           {[
                             teamLabel(t, side),
-                            squad ? formatSquadLabel(squad) : null,
-                            role ? formatRoleLabel(t, role) : null,
+                            role && formatRoleLabel(t, role),
                           ]
                             .filter(Boolean)
                             .join(" · ")}
                         </Typography>
                       </Box>
-                      {[
-                        ["K", player.kills ?? 0],
-                        ["T", player.deaths ?? 0],
-                        ["TK", player.teamkills ?? 0],
-                      ].map(([label, value]) => (
-                        <Box key={label} sx={{ textAlign: "center" }}>
-                          <Typography
-                            variant="caption"
-                            color="text.secondary"
-                            display="block"
-                          >
-                            {label}
-                          </Typography>
+                    </Stack>
+                  ) : (
+                    <Stack
+                      direction="row"
+                      alignItems="center"
+                      sx={{ minHeight: 58, pr: 0.5 }}
+                    >
+                      <ButtonBase
+                        aria-expanded={expanded}
+                        aria-controls={
+                          expanded ? row.id + "-mobile-details" : undefined
+                        }
+                        aria-label={
+                          player.player +
+                          " " +
+                          (expanded ? t("common.close") : t("common.open"))
+                        }
+                        onClick={() =>
+                          setExpandedPlayerId(
+                            expanded ? null : player.player_id
+                          )
+                        }
+                        sx={{
+                          display: "grid",
+                          gridTemplateColumns:
+                            "28px minmax(0, 1fr) repeat(3, 34px)",
+                          alignItems: "center",
+                          flex: 1,
+                          minWidth: 0,
+                          minHeight: 58,
+                          textAlign: "left",
+                        }}
+                      >
+                        <ChevronRightIcon
+                          sx={{
+                            transform: expanded ? "rotate(90deg)" : "none",
+                            transition: "transform 120ms",
+                          }}
+                        />
+                        <Box
+                          sx={{
+                            minWidth: 0,
+                            maxWidth: "100%",
+                            overflow: "hidden",
+                          }}
+                        >
                           <Typography
                             variant="body2"
-                            color={
-                              label === "TK" && Number(value) > 0
-                                ? "error.main"
-                                : "text.primary"
-                            }
+                            noWrap
+                            sx={{ display: "block" }}
                           >
-                            {value}
+                            {player.player}
+                          </Typography>
+                          <Typography
+                            variant="caption"
+                            color={teamColor(side)}
+                            noWrap
+                            sx={{ display: "block", maxWidth: "100%" }}
+                          >
+                            {[
+                              teamLabel(t, side),
+                              squad ? formatSquadLabel(squad) : null,
+                              role ? formatRoleLabel(t, role) : null,
+                            ]
+                              .filter(Boolean)
+                              .join(" · ")}
                           </Typography>
                         </Box>
-                      ))}
-                    </ButtonBase>
-                    <IconButton
-                      aria-controls={
-                        table.options.meta?.activePlayerActionId ===
-                        player.player_id
-                          ? "completed-game-player-actions-menu"
-                          : undefined
-                      }
-                      aria-expanded={
-                        table.options.meta?.activePlayerActionId ===
-                        player.player_id
-                          ? "true"
-                          : undefined
-                      }
-                      aria-haspopup="true"
-                      aria-label={t("stats.gameDetails.playerActions", {
-                        player: player.player,
-                      })}
-                      data-testid="completed-game-player-action-trigger"
-                      disableRipple
-                      onClick={(event) =>
-                        table.options.meta?.openPlayerActionMenu?.(
-                          event.currentTarget,
-                          {
-                            name: player.player,
-                            player_id: player.player_id,
-                          }
-                        )
-                      }
-                      sx={{ minWidth: 44, minHeight: 44, borderRadius: 0 }}
-                    >
-                      <MoreHorizIcon />
-                    </IconButton>
-                  </Stack>
-                  <Collapse in={expanded} unmountOnExit>
+                        {[
+                          ["K", player.kills ?? 0],
+                          ["T", player.deaths ?? 0],
+                          ["TK", player.teamkills ?? 0],
+                        ].map(([label, value]) => (
+                          <Box key={label} sx={{ textAlign: "center" }}>
+                            <Typography
+                              variant="caption"
+                              color="text.secondary"
+                              display="block"
+                            >
+                              {label}
+                            </Typography>
+                            <Typography
+                              variant="body2"
+                              color={
+                                label === "TK" && Number(value) > 0
+                                  ? "error.main"
+                                  : "text.primary"
+                              }
+                            >
+                              {value}
+                            </Typography>
+                          </Box>
+                        ))}
+                      </ButtonBase>
+                      <IconButton
+                        aria-controls={
+                          table.options.meta?.activePlayerActionId ===
+                          player.player_id
+                            ? "completed-game-player-actions-menu"
+                            : undefined
+                        }
+                        aria-expanded={
+                          table.options.meta?.activePlayerActionId ===
+                          player.player_id
+                            ? "true"
+                            : undefined
+                        }
+                        aria-haspopup="true"
+                        aria-label={t("stats.gameDetails.playerActions", {
+                          player: player.player,
+                        })}
+                        data-testid="completed-game-player-action-trigger"
+                        disableRipple
+                        onClick={(event) =>
+                          table.options.meta?.openPlayerActionMenu?.(
+                            event.currentTarget,
+                            {
+                              name: player.player,
+                              player_id: player.player_id,
+                            }
+                          )
+                        }
+                        sx={{ minWidth: 44, minHeight: 44, borderRadius: 0 }}
+                      >
+                        <MoreHorizIcon />
+                      </IconButton>
+                    </Stack>
+                  )}
+                  <Collapse in={!selecting && expanded} unmountOnExit>
                     <Box id={row.id + "-mobile-details"}>
                       {renderSubComponent({ row }, t, playerNames)}
                     </Box>

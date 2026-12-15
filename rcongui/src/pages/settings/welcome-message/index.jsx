@@ -1,3 +1,5 @@
+import PhoneTemplatePicker from "@/components/shared/PhoneTemplatePicker";
+import useAuroraPhone from "@/hooks/useAuroraPhone";
 import { Suspense, useEffect, useMemo, useState } from "react";
 import {
   Await,
@@ -50,13 +52,17 @@ export const action = async ({ request }) => {
 };
 
 const TemplateSkeleton = () => (
-  <Box data-theme-surface="panel" sx={{ border: "1px solid", borderColor: "divider", p: 2 }}>
+  <Box
+    data-theme-surface="panel"
+    sx={{ border: "1px solid", borderColor: "divider", p: 2 }}
+  >
     <Skeleton height={54} />
     <Skeleton width="54%" />
   </Box>
 );
 
 export default function WelcomeMessagePage() {
+  const phone = useAuroraPhone();
   const { t } = useTranslation();
   const data = useLoaderData();
   const navigation = useNavigation();
@@ -92,40 +98,52 @@ export default function WelcomeMessagePage() {
           <AsyncClientError title={t("settings.welcome.templates")} />
         }
       >
-        {(templates) => (
-          <Autocomplete
-            id="welcome-template-select"
-            fullWidth
-            options={templates}
-            onChange={(_, template) => {
-              if (!template) return;
-              setMessage(template.content ?? "");
-              setActiveSection("messages");
-            }}
-            autoHighlight
-            getOptionLabel={(option) => option.title}
-            renderOption={(props, option) => {
-              const { key, ...optionProps } = props;
-              return (
-                <Box key={key} component="li" {...optionProps}>
-                  #{option.id} {option.title}
-                </Box>
-              );
-            }}
-            renderInput={(params) => (
-              <TextField
-                {...params}
-                label={t("settings.templates.select")}
-                helperText={t("settings.welcome.templatePickerHint")}
-                slotProps={{
-                  htmlInput: {
-                    ...params.inputProps,
-                  },
-                }}
-              />
-            )}
-          />
-        )}
+        {(templates) =>
+          phone ? (
+            <PhoneTemplatePicker
+              templates={templates}
+              label={t("settings.templates.select")}
+              hint={t("settings.welcome.templatePickerHint")}
+              onSelect={(template) => {
+                setMessage(template.content ?? "");
+                setActiveSection("messages");
+              }}
+            />
+          ) : (
+            <Autocomplete
+              id="welcome-template-select"
+              fullWidth
+              options={templates}
+              onChange={(_, template) => {
+                if (!template) return;
+                setMessage(template.content ?? "");
+                setActiveSection("messages");
+              }}
+              autoHighlight
+              getOptionLabel={(option) => option.title}
+              renderOption={(props, option) => {
+                const { key, ...optionProps } = props;
+                return (
+                  <Box key={key} component="li" {...optionProps}>
+                    #{option.id} {option.title}
+                  </Box>
+                );
+              }}
+              renderInput={(params) => (
+                <TextField
+                  {...params}
+                  label={t("settings.templates.select")}
+                  helperText={t("settings.welcome.templatePickerHint")}
+                  slotProps={{
+                    htmlInput: {
+                      ...params.inputProps,
+                    },
+                  }}
+                />
+              )}
+            />
+          )
+        }
       </Await>
     </Suspense>
   );

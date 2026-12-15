@@ -39,7 +39,7 @@ const normalizeDashboardLogs = (rawLogs) => {
   return groups;
 };
 
-const Dashboard = () => {
+const Dashboard = ({ phone = false }) => {
   const { t, i18n } = useTranslation();
   const isWardogs = useTheme().frontline?.appearance?.preset === "wardogs";
   const status = useGlobalStore((state) => state.status);
@@ -54,6 +54,14 @@ const Dashboard = () => {
         })
       ),
   });
+
+  if (phone) {
+    return (
+      <MobileOperationsHub
+        overview={<OperationsOverview phone logs={logs} logsLoading={logsLoading} />}
+      />
+    );
+  }
 
   return (
     <Box sx={{ py: isWardogs ? 0 : { xs: 2, md: 2.5 } }}>
@@ -76,7 +84,8 @@ const Dashboard = () => {
 
 const ResponsiveDashboard = () => {
   const compact = useMediaQuery((theme) => theme.breakpoints.down("md"));
-  return compact ? <MobileOperationsHub /> : <Dashboard />;
+  const aurora = useTheme().frontline?.appearance?.preset === "wardogs";
+  return compact && !aurora ? <MobileOperationsHub /> : <Dashboard phone={compact} />;
 };
 
 export default ResponsiveDashboard;

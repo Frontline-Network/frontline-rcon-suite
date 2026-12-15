@@ -1,3 +1,5 @@
+import { phonePanel } from "@/components/shared/PhoneControls";
+import ForumOutlined from "@mui/icons-material/ForumOutlined";
 import {
   faArrowRight,
   faCheckDouble,
@@ -285,7 +287,7 @@ const CombatEvent = ({ event, weapon, teams, t }) => (
   </Box>
 );
 
-const ChatEvent = ({ event, team, t }) => {
+const ChatEvent = ({ event, team, t, bodyOnly }) => {
   const playerName = String(event.player_name_1 ?? "").trim();
   let message = String(event.message ?? "").trim();
 
@@ -295,15 +297,17 @@ const ChatEvent = ({ event, team, t }) => {
 
   return (
     <Stack spacing={0.25} sx={{ minWidth: 0, maxWidth: "100%" }}>
-      <Typography component="div" variant="body2" sx={{ lineHeight: 1.25 }}>
-        <PlayerName
-          id={event.player_id_1}
-          name={playerName}
-          team={team}
-          teamLabel={getTeamLabel(team, t)}
-        />
-        :
-      </Typography>
+      {!bodyOnly && (
+        <Typography component="div" variant="body2" sx={{ lineHeight: 1.25 }}>
+          <PlayerName
+            id={event.player_id_1}
+            name={playerName}
+            team={team}
+            teamLabel={getTeamLabel(team, t)}
+          />
+          :
+        </Typography>
+      )}
       <Typography
         component="div"
         variant="body2"
@@ -322,6 +326,7 @@ const ChatEvent = ({ event, team, t }) => {
 };
 
 function LogMessageStack({
+  mobileLive,
   group,
   table,
   displaySettings,
@@ -335,6 +340,22 @@ function LogMessageStack({
   const start = dayjs(group.start);
   const end = dayjs(group.end);
   const presentation = getLogPresentation(displaySettings);
+  const time = (
+    <Typography
+      component="time"
+      dateTime={end.toISOString()}
+      title={`${start.format("HH:mm:ss")} – ${end.format("HH:mm:ss")}`}
+      variant="caption"
+      sx={{
+        color: "text.secondary",
+        flex: mobileLive ? "0 0 auto" : "0 0 42px",
+        pt: 0.15,
+        fontVariantNumeric: "tabular-nums",
+      }}
+    >
+      {end.format("HH:mm")}
+    </Typography>
+  );
   const highlighted = matchesLogActions("MESSAGE", highlightedActions);
   return (
     <Box
@@ -344,30 +365,36 @@ function LogMessageStack({
       data-highlighted={highlighted}
       sx={(theme) => ({
         borderBottom: `1px solid ${theme.palette.divider}`,
-        borderLeft: `3px solid ${alpha(theme.palette.primary.main, 0.75)}`,
+        borderLeft: mobileLive
+          ? undefined
+          : `3px solid ${alpha(theme.palette.primary.main, 0.75)}`,
         bgcolor: alpha(theme.palette.primary.main, highlighted ? 0.16 : 0.035),
         boxShadow: highlighted
           ? `inset 0 0 0 1px ${theme.palette.primary.main}`
           : undefined,
-        px: 1.25,
+        px: mobileLive ? 1.75 : 1.25,
         py: presentation.paddingY,
       })}
     >
       <Stack direction="row" alignItems="flex-start" spacing={0.8}>
-        <Typography
-          component="time"
-          dateTime={end.toISOString()}
-          title={`${start.format("HH:mm:ss")} – ${end.format("HH:mm:ss")}`}
-          variant="caption"
-          sx={{ color: "text.secondary", flex: "0 0 42px", pt: 0.15 }}
-        >
-          {end.format("HH:mm")}
-        </Typography>
+        {!mobileLive && time}
         <Box sx={{ minWidth: 0, flex: 1 }}>
-          <Typography variant="caption" color="primary.light">
-            <FontAwesomeIcon icon={faCircleExclamation} fixedWidth />{" "}
-            {t("actions.types.MESSAGE")}
-          </Typography>
+          <Stack
+            direction="row"
+            alignItems="center"
+            justifyContent="space-between"
+            gap={1}
+          >
+            <Typography
+              variant="caption"
+              color="primary.light"
+              sx={mobileLive ? { fontSize: 14, fontWeight: 600 } : undefined}
+            >
+              <FontAwesomeIcon icon={faCircleExclamation} fixedWidth />{" "}
+              {t("actions.types.MESSAGE")}
+            </Typography>
+            {mobileLive && time}
+          </Stack>
           <Typography
             variant="body2"
             sx={{
@@ -443,6 +470,7 @@ function LogMessageStack({
                 table={table}
                 rows={group.rows}
                 stackedDetail
+                mobileLive={mobileLive}
                 displaySettings={displaySettings}
                 highlightedActions={highlightedActions}
               />
@@ -455,6 +483,9 @@ function LogMessageStack({
 }
 
 function CompactLogsList({
+  mobileLive,
+  waiting,
+  emptyFeed,
   table,
   rows,
   scrollable = false,
@@ -563,11 +594,27 @@ function CompactLogsList({
           : { overflow: "visible" }),
       })}
     >
-      <Box component="ol" role="list" sx={{ listStyle: "none", m: 0, p: 0 }}>
+      <Box
+        component="ol"
+        role="list"
+        sx={{
+          listStyle: "none",
+          m: 0,
+          p: 0,
+          ...(mobileLive &&
+            !stackedDetail &&
+            rows.length > 0 && {
+              ...phonePanel,
+              overflow: "clip",
+              "& > li:last-child": { borderBottom: 0 },
+            }),
+        }}
+      >
         {groups.map((group) => {
           if (group.rows.length > 1) {
             return (
               <LogMessageStack
+                mobileLive={mobileLive}
                 key={group.key}
                 group={group}
                 table={table}
@@ -626,6 +673,30 @@ function CompactLogsList({
             safeEvent.action
           );
           const isChatEvent = safeEvent.action.startsWith("CHAT");
+          const phoneChat = mobileLive && isChatEvent && !!playerName1;
+          const time = (
+            <Typography
+              component="time"
+              dateTime={
+                eventTime.isValid() ? eventTime.toISOString() : undefined
+              }
+              variant="caption"
+              sx={{
+                color: "text.secondary",
+                fontVariantNumeric: "tabular-nums",
+                flex: mobileLive
+                  ? "0 0 auto"
+                  : stackedDetail
+                  ? "0 0 58px"
+                  : "0 0 42px",
+                pt: 0.15,
+              }}
+            >
+              {eventTime.isValid()
+                ? eventTime.format(stackedDetail ? "HH:mm:ss" : "HH:mm")
+                : "--:--"}
+            </Typography>
+          );
           const weapon = getWeaponName(safeEvent, cleanText);
           return (
             <Box
@@ -635,12 +706,16 @@ function CompactLogsList({
               data-highlighted={highlighted}
               sx={(theme) => ({
                 borderBottom: `1px solid ${theme.palette.divider}`,
-                borderLeft: `3px solid ${alpha(
-                  theme.palette[color].main,
-                  0.75
-                )}`,
-                px: 1.25,
+                borderLeft: mobileLive
+                  ? undefined
+                  : `3px solid ${alpha(theme.palette[color].main, 0.75)}`,
+                px: mobileLive ? (stackedDetail ? 0.5 : 1.75) : 1.25,
                 py: presentation.paddingY,
+                ...(mobileLive && {
+                  paddingTop: presentation.paddingY - 0.75,
+                  paddingBottom: presentation.paddingY + 0.5,
+                  "& a, & span": { overflowWrap: "anywhere", maxWidth: "100%" },
+                }),
                 bgcolor: highlighted
                   ? alpha(theme.palette.primary.main, 0.16)
                   : undefined,
@@ -661,51 +736,71 @@ function CompactLogsList({
               })}
             >
               <Stack direction="row" alignItems="flex-start" spacing={0.8}>
-                <Typography
-                  component="time"
-                  dateTime={
-                    eventTime.isValid() ? eventTime.toISOString() : undefined
-                  }
-                  variant="caption"
-                  sx={{
-                    color: "text.secondary",
-                    flex: stackedDetail ? "0 0 58px" : "0 0 42px",
-                    pt: 0.15,
-                  }}
-                >
-                  {eventTime.isValid()
-                    ? eventTime.format(stackedDetail ? "HH:mm:ss" : "HH:mm")
-                    : "--:--"}
-                </Typography>
+                {!mobileLive && time}
                 <Box sx={{ minWidth: 0, flex: 1, maxWidth: "100%" }}>
                   <Stack
                     direction="row"
                     alignItems="center"
                     justifyContent="space-between"
                     gap={0.75}
-                    sx={{ minWidth: 0, mb: 0.35 }}
+                    sx={{
+                      minWidth: 0,
+                      mb: mobileLive ? 0 : 0.35,
+                      ...(mobileLive && { mr: -1 }),
+                    }}
                   >
                     <Stack
                       direction="row"
                       alignItems="center"
                       spacing={0.5}
-                      sx={{ minWidth: 0 }}
+                      sx={{
+                        minWidth: 0,
+                        ...(mobileLive && {
+                          flex: 1,
+                          overflowWrap: "anywhere",
+                          "& button": {
+                            display: "inline-flex",
+                            alignItems: "center",
+                            minHeight: 44,
+                          },
+                        }),
+                      }}
                     >
                       <Box
                         component="span"
-                        aria-hidden="true"
+                        role={phoneChat ? "img" : undefined}
+                        aria-label={phoneChat ? eventLabel : undefined}
+                        aria-hidden={phoneChat ? undefined : true}
                         sx={{ color: `${color}.main`, fontSize: "0.85rem" }}
                       >
                         <FontAwesomeIcon icon={icon} fixedWidth />
                       </Box>
-                      <Typography
-                        variant="caption"
-                        noWrap
-                        sx={{ color: `${color}.light` }}
-                      >
-                        {eventLabel}
-                      </Typography>
+                      {phoneChat ? (
+                        <PlayerName
+                          id={event.player_id_1}
+                          name={playerName1}
+                          team={playerTeams[0]}
+                          teamLabel={getTeamLabel(playerTeams[0], t)}
+                        />
+                      ) : (
+                        <Typography
+                          variant="caption"
+                          noWrap={!mobileLive}
+                          sx={{
+                            color: `${color}.light`,
+                            ...(mobileLive && {
+                              fontSize: 14,
+                              fontWeight: 600,
+                            }),
+                          }}
+                        >
+                          {mobileLive && safeEvent.action === "MESSAGE"
+                            ? t("actions.types.MESSAGE")
+                            : eventLabel}
+                        </Typography>
+                      )}
                     </Stack>
+                    {mobileLive && time}
                     <CopyToClipboardButton
                       text={cleanText}
                       title={t("views.live.copyLog")}
@@ -747,6 +842,7 @@ function CompactLogsList({
                       />
                     ) : isChatEvent ? (
                       <ChatEvent
+                        bodyOnly={phoneChat}
                         event={safeEvent}
                         team={playerTeams[0]}
                         t={t}
@@ -799,7 +895,32 @@ function CompactLogsList({
           );
         })}
       </Box>
-      {rows.length === 0 ? <NoRowsOverlay /> : null}
+      {rows.length === 0 &&
+        (mobileLive ? (
+          <Stack
+            alignItems="center"
+            gap={1.5}
+            sx={{
+              ...phonePanel,
+              p: 4,
+              textAlign: "center",
+              color: "text.secondary",
+            }}
+          >
+            <ForumOutlined sx={{ fontSize: 32 }} />
+            <Typography>
+              {t(
+                waiting
+                  ? "common.loading"
+                  : emptyFeed
+                  ? "mobileLive.emptyLog"
+                  : "common.noResults"
+              )}
+            </Typography>
+          </Stack>
+        ) : (
+          <NoRowsOverlay />
+        ))}
     </Box>
   );
 }

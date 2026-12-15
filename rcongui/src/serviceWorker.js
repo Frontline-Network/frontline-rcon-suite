@@ -153,6 +153,6 @@ export async function unregister() {
       sessionStorage.removeItem(reloadMarker);
     }
   } catch (error) {
-    console.warn("Unable to remove the legacy CRCON service worker", error);
+    console.warn("Unable to remove the legacy RCON service worker", error);
   }
 }

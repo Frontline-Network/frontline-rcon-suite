@@ -1,8 +1,14 @@
+import TableRowsOutlined from "@mui/icons-material/TableRowsOutlined";
+import ViewListOutlined from "@mui/icons-material/ViewListOutlined";
+import PhoneTask from "@/components/shared/PhoneTask";
+import { PhoneSegments } from "@/components/shared/PhoneControls";
+import MobileSectionPicker from "@/components/shared/MobileSectionPicker";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Alert,
   Box,
   Button,
+  Checkbox,
   Divider,
   Drawer,
   FormControl,
@@ -12,7 +18,9 @@ import {
   Stack,
   Typography,
   useMediaQuery,
+  useTheme,
 } from "@mui/material";
+import MobileSessions from "./MobileSessions";
 import FilterListIcon from "@mui/icons-material/FilterList";
 import CloseIcon from "@mui/icons-material/Close";
 import GroupIcon from "@mui/icons-material/Group";
@@ -121,6 +129,12 @@ const FilterButton = ({ active, label, count, onClick, color }) => (
 export default function LiveSessionsPage() {
   const { t } = useTranslation();
   const wideInspector = useMediaQuery("(min-width:1280px)");
+  const theme = useTheme();
+  const compact = useMediaQuery(theme.breakpoints.down("md"));
+  const phone = compact && theme.frontline?.appearance?.preset === "wardogs";
+  const [showTable, setShowTable] = useState(false);
+  const listMode = phone && !showTable;
+  const [selecting, setSelecting] = useState(false);
   const { data, isLoading, isFetching, error, dataUpdatedAt } = teamsLiveQuery({
     refetchInterval: 15 * 1000,
   });
@@ -152,7 +166,9 @@ export default function LiveSessionsPage() {
   const [mobileInspectorOpen, setMobileInspectorOpen] = useState(false);
   const [activeFilter, setActiveFilter] = useState("all");
   const [globalFilter, setGlobalFilter] = useState("");
-  const [sorting, setSorting] = useState([{ id: "kdr", desc: true }]);
+  const [sorting, setSorting] = useState([
+    { id: phone ? "time" : "kdr", desc: true },
+  ]);
   const [selectedPlayerId, setSelectedPlayerId] = useState(null);
 
   const players = useMemo(() => flattenLiveSessionPlayers(data), [data]);
@@ -295,7 +311,8 @@ export default function LiveSessionsPage() {
         }
       />
 
-      <Box data-theme-surface="panel"
+      <Box
+        data-theme-surface="panel"
         sx={{
           display: "grid",
           gridTemplateColumns: {
@@ -315,146 +332,249 @@ export default function LiveSessionsPage() {
             borderColor: "divider",
           }}
         >
-          <DebouncedSearchInput
-            placeholder={t("stats.liveSessions.searchPlayer")}
-            initialValue={globalFilter}
-            onChange={setGlobalFilter}
-            sx={{ width: "100%", maxWidth: "none" }}
-          />
+          <Box
+            sx={
+              phone
+                ? {
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 0.75,
+                    "& > :first-child": { minWidth: 0, flex: 1 },
+                  }
+                : undefined
+            }
+          >
+            {" "}
+            <DebouncedSearchInput
+              placeholder={t("stats.liveSessions.searchPlayer")}
+              initialValue={globalFilter}
+              onChange={setGlobalFilter}
+              sx={{ width: "100%", maxWidth: "none" }}
+            />
+            {phone && (
+              <PhoneTask
+                compact
+                active={activeFilter !== "all" || sorting[0]?.id !== "time"}
+                icon={<FilterListIcon />}
+                title={t("mobileLive.filters")}
+              >
+                <PhoneSegments
+                  label={t("stats.liveSessions.sorting")}
+                  options={[
+                    { value: "time", label: t("mobileLive.timeLabel") },
+                    { value: "kdr", label: t("stats.liveSessions.kdrShort") },
+                    {
+                      value: "kills",
+                      label: t("stats.liveSessions.sortKills").split(" ")[0],
+                    },
+                    { value: "name", label: t("mobileLive.names") },
+                  ]}
+                  value={sorting[0]?.id}
+                  onChange={(id) => setSorting([{ id, desc: id !== "name" }])}
+                />
+                <MobileSectionPicker
+                  sx={{ flex: 1, minWidth: 0 }}
+                  label={t("mobileLive.filters")}
+                  value={activeFilter}
+                  onSelect={setActiveFilter}
+                  options={filterOptions.map(([value, label, count]) => ({
+                    value,
+                    label: label + " · " + count,
+                  }))}
+                />
+              </PhoneTask>
+            )}
+          </Box>
         </Box>
 
+        {!phone && (
+          <Stack
+            direction="row"
+            alignItems="center"
+            gap={1}
+            sx={{
+              px: 1,
+              py: 0.75,
+              borderRight: { md: "1px solid" },
+              borderColor: "divider",
+            }}
+          >
+            <FilterListIcon sx={{ fontSize: 17, color: "text.secondary" }} />
+            <FormControl fullWidth size="small">
+              <Select
+                value={
+                  sorting[0]?.id === "time"
+                    ? "time"
+                    : sorting[0]?.id === "kills"
+                    ? "kills"
+                    : sorting[0]?.id === "name"
+                    ? "name"
+                    : "kdr"
+                }
+                onChange={(event) => {
+                  const id = event.target.value;
+                  setSorting([{ id, desc: id !== "name" }]);
+                }}
+                inputProps={{ "aria-label": t("stats.liveSessions.sorting") }}
+                sx={{ borderRadius: 0 }}
+              >
+                <MenuItem value="kdr">
+                  {t("stats.liveSessions.sortKdr")}
+                </MenuItem>
+                <MenuItem value="kills">
+                  {t("stats.liveSessions.sortKills")}
+                </MenuItem>
+                <MenuItem value="time">
+                  {t("stats.liveSessions.sortTime")}
+                </MenuItem>
+                <MenuItem value="name">
+                  {t("stats.liveSessions.sortName")}
+                </MenuItem>
+              </Select>
+            </FormControl>
+          </Stack>
+        )}
+        {(!listMode || selectedRecipients.length > 0) && (
+          <Stack
+            direction="row"
+            alignItems="stretch"
+            sx={{
+              minWidth: 0,
+              width: "100%",
+              overflowX: "auto",
+              scrollbarWidth: "thin",
+            }}
+          >
+            {!phone && (
+              <>
+                <SummaryItem
+                  label={t("stats.liveSessions.summary.allies")}
+                  value={counts.allies}
+                  color="info.main"
+                />
+                <Divider orientation="vertical" flexItem />
+                <SummaryItem
+                  label={t("stats.liveSessions.summary.axis")}
+                  value={counts.axis}
+                  color="error.main"
+                />
+              </>
+            )}
+            <Divider orientation="vertical" flexItem />
+            {(!phone || selectedRecipients.length > 0) && (
+              <ActionMenuButton
+                actions={generatePlayerActions({
+                  multiAction: true,
+                  onlineAction: true,
+                })}
+                recipients={selectedRecipients}
+                renderButton={(props) => (
+                  <Button
+                    {...props}
+                    disabled={!selectedRecipients.length}
+                    startIcon={<GroupIcon />}
+                    sx={{ height: "100%", minWidth: 118, borderRadius: 0 }}
+                  >
+                    {selectedRecipients.length
+                      ? t("stats.liveSessions.selected", {
+                          count: selectedRecipients.length,
+                        })
+                      : t("stats.liveSessions.noneSelected")}
+                  </Button>
+                )}
+              />
+            )}
+            {!listMode && (
+              <>
+                <Divider orientation="vertical" flexItem />
+                <TableColumnSelection
+                  table={table}
+                  onColumnVisibilityChange={setColumnVisibility}
+                  renderButton={(props) => (
+                    <Button
+                      {...props}
+                      startIcon={<ViewColumnIcon />}
+                      sx={{ height: "100%", borderRadius: 0, px: 1.25 }}
+                    >
+                      {t("stats.liveSessions.columns")}
+                    </Button>
+                  )}
+                />
+                <Divider orientation="vertical" flexItem />
+                <IconButton
+                  aria-label={t("stats.liveSessions.tableSettings")}
+                  onClick={() => setTableConfigDrawerOpen(true)}
+                  sx={{ borderRadius: 0, px: 1.25 }}
+                >
+                  <SettingsIcon fontSize="small" />
+                </IconButton>
+              </>
+            )}
+          </Stack>
+        )}
+      </Box>
+      {phone ? (
         <Stack
           direction="row"
           alignItems="center"
-          gap={1}
-          sx={{
-            px: 1,
-            py: 0.75,
-            borderRight: { md: "1px solid" },
-            borderColor: "divider",
-          }}
+          justifyContent="space-between"
         >
-          <FilterListIcon sx={{ fontSize: 17, color: "text.secondary" }} />
-          <FormControl fullWidth size="small">
-            <Select
-              value={
-                sorting[0]?.id === "time"
-                  ? "time"
-                  : sorting[0]?.id === "kills"
-                  ? "kills"
-                  : sorting[0]?.id === "name"
-                  ? "name"
-                  : "kdr"
-              }
-              onChange={(event) => {
-                const id = event.target.value;
-                setSorting([{ id, desc: id !== "name" }]);
-              }}
-              inputProps={{ "aria-label": t("stats.liveSessions.sorting") }}
-              sx={{ borderRadius: 0 }}
+          {listMode && selecting && (
+            <>
+              {" "}
+              <Checkbox
+                checked={table.getIsAllPageRowsSelected()}
+                indeterminate={table.getIsSomePageRowsSelected()}
+                disabled={isLoading || !table.getRowModel().rows.length}
+                onChange={table.getToggleAllPageRowsSelectedHandler()}
+                inputProps={{ "aria-label": t("common.selectAll") }}
+                sx={{ width: 44, minHeight: 44 }}
+              />
+              <Box sx={{ flex: 1, fontSize: 14 }}>{t("common.selectAll")}</Box>
+            </>
+          )}
+          {!selecting && (
+            <Button
+              startIcon={listMode ? <TableRowsOutlined /> : <ViewListOutlined />}
+              onClick={() => setShowTable(!showTable)}
+              sx={{ textTransform: "none" }}
             >
-              <MenuItem value="kdr">{t("stats.liveSessions.sortKdr")}</MenuItem>
-              <MenuItem value="kills">
-                {t("stats.liveSessions.sortKills")}
-              </MenuItem>
-              <MenuItem value="time">
-                {t("stats.liveSessions.sortTime")}
-              </MenuItem>
-              <MenuItem value="name">
-                {t("stats.liveSessions.sortName")}
-              </MenuItem>
-            </Select>
-          </FormControl>
+              {t(listMode ? "mobileLive.table" : "records.players.listView")}
+            </Button>
+          )}
+          {listMode && (
+            <Button
+              onClick={() => {
+                if (selecting) table.resetRowSelection();
+                setSelecting(!selecting);
+              }}
+            >
+              {t(selecting ? "mobileLive.done" : "mobileLive.choose")}
+            </Button>
+          )}
         </Stack>
-
+      ) : (
         <Stack
           direction="row"
-          alignItems="stretch"
           sx={{
-            minWidth: 0,
-            width: "100%",
             overflowX: "auto",
+            borderBottom: "1px solid",
+            borderColor: "divider",
             scrollbarWidth: "thin",
           }}
         >
-          <SummaryItem
-            label={t("stats.liveSessions.summary.allies")}
-            value={counts.allies}
-            color="info.main"
-          />
-          <Divider orientation="vertical" flexItem />
-          <SummaryItem
-            label={t("stats.liveSessions.summary.axis")}
-            value={counts.axis}
-            color="error.main"
-          />
-          <Divider orientation="vertical" flexItem />
-          <ActionMenuButton
-            actions={generatePlayerActions({
-              multiAction: true,
-              onlineAction: true,
-            })}
-            recipients={selectedRecipients}
-            renderButton={(props) => (
-              <Button
-                {...props}
-                disabled={!selectedRecipients.length}
-                startIcon={<GroupIcon />}
-                sx={{ height: "100%", minWidth: 118, borderRadius: 0 }}
-              >
-                {selectedRecipients.length
-                  ? t("stats.liveSessions.selected", {
-                      count: selectedRecipients.length,
-                    })
-                  : t("stats.liveSessions.noneSelected")}
-              </Button>
-            )}
-          />
-          <Divider orientation="vertical" flexItem />
-          <TableColumnSelection
-            table={table}
-            onColumnVisibilityChange={setColumnVisibility}
-            renderButton={(props) => (
-              <Button
-                {...props}
-                startIcon={<ViewColumnIcon />}
-                sx={{ height: "100%", borderRadius: 0, px: 1.25 }}
-              >
-                {t("stats.liveSessions.columns")}
-              </Button>
-            )}
-          />
-          <Divider orientation="vertical" flexItem />
-          <IconButton
-            aria-label={t("stats.liveSessions.tableSettings")}
-            onClick={() => setTableConfigDrawerOpen(true)}
-            sx={{ borderRadius: 0, px: 1.25 }}
-          >
-            <SettingsIcon fontSize="small" />
-          </IconButton>
+          {filterOptions.map(([id, label, count, color]) => (
+            <FilterButton
+              key={id}
+              active={activeFilter === id}
+              label={label}
+              count={count}
+              color={color}
+              onClick={() => setActiveFilter(id)}
+            />
+          ))}
         </Stack>
-      </Box>
-
-      <Stack
-        direction="row"
-        sx={{
-          overflowX: "auto",
-          borderBottom: "1px solid",
-          borderColor: "divider",
-          scrollbarWidth: "thin",
-        }}
-      >
-        {filterOptions.map(([id, label, count, color]) => (
-          <FilterButton
-            key={id}
-            active={activeFilter === id}
-            label={label}
-            count={count}
-            color={color}
-            onClick={() => setActiveFilter(id)}
-          />
-        ))}
-      </Stack>
+      )}
 
       {error && (
         <Alert severity="error" sx={{ borderRadius: 0 }}>
@@ -482,110 +602,123 @@ export default function LiveSessionsPage() {
             },
           }}
         >
-          <Table
-            table={table}
-            config={tableConfig}
-            isLoading={isLoading}
-            isFetching={isFetching}
-            rowProps={(row) => ({
-              "data-interactive": "true",
-              "data-inspected": String(
-                getLiveSessionRowId(row.original) === selectedPlayerId
-              ),
-              tabIndex: 0,
-              onClick: () => handlePlayerSelect(row.original),
-              onKeyDown: (event) => {
-                if (event.key === "Enter" || event.key === " ") {
-                  event.preventDefault();
-                  handlePlayerSelect(row.original);
-                }
-              },
-            })}
-          />
-
-          <Stack data-theme-surface="control"
-            direction={{ xs: "column", sm: "row" }}
-            alignItems={{ xs: "stretch", sm: "center" }}
-            justifyContent="space-between"
-            gap={1}
-            sx={{
-              minHeight: 48,
-              px: 1.25,
-              py: 0.75,
-              border: "1px solid",
-              borderTop: 0,
-              borderColor: "divider",
-              bgcolor: "background.paper",
-            }}
-          >
-            <Typography variant="caption" color="text.secondary">
-              {t("stats.liveSessions.range", {
-                from: rangeStart,
-                to: rangeEnd,
-                total: filteredRows.length,
+          {listMode ? (
+            <MobileSessions
+              selecting={selecting}
+              table={table}
+              loading={isLoading}
+              onInspect={handlePlayerSelect}
+            />
+          ) : (
+            <Table
+              table={table}
+              config={tableConfig}
+              isLoading={isLoading}
+              isFetching={isFetching}
+              rowProps={(row) => ({
+                "data-interactive": "true",
+                "data-inspected": String(
+                  getLiveSessionRowId(row.original) === selectedPlayerId
+                ),
+                tabIndex: 0,
+                onClick: () => handlePlayerSelect(row.original),
+                onKeyDown: (event) => {
+                  if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault();
+                    handlePlayerSelect(row.original);
+                  }
+                },
               })}
-            </Typography>
+            />
+          )}
+
+          {(!listMode || table.getPageCount() > 1) && (
             <Stack
-              direction="row"
-              alignItems="center"
-              justifyContent="flex-end"
-              gap={0.5}
+              data-theme-surface="control"
+              direction={{ xs: "column", sm: "row" }}
+              alignItems={{ xs: "stretch", sm: "center" }}
+              justifyContent="space-between"
+              gap={1}
+              sx={{
+                minHeight: 48,
+                px: 1.25,
+                py: 0.75,
+                border: "1px solid",
+                borderTop: 0,
+                borderColor: "divider",
+                bgcolor: "background.paper",
+              }}
             >
-              <IconButton
-                aria-label={t("common.pagination.previous")}
-                onClick={() => table.previousPage()}
-                disabled={!table.getCanPreviousPage()}
-                size="small"
-                sx={{
-                  borderRadius: 0,
-                  border: "1px solid",
-                  borderColor: "divider",
-                }}
-              >
-                <KeyboardArrowLeftIcon fontSize="small" />
-              </IconButton>
-              <Typography
-                variant="caption"
-                sx={{ minWidth: 62, textAlign: "center" }}
-              >
-                {t("common.pagination.page", {
-                  current: pageIndex + 1,
-                  total: Math.max(1, table.getPageCount()),
+              <Typography variant="caption" color="text.secondary">
+                {t("stats.liveSessions.range", {
+                  from: rangeStart,
+                  to: rangeEnd,
+                  total: filteredRows.length,
                 })}
               </Typography>
-              <IconButton
-                aria-label={t("common.pagination.next")}
-                onClick={() => table.nextPage()}
-                disabled={!table.getCanNextPage()}
-                size="small"
-                sx={{
-                  borderRadius: 0,
-                  border: "1px solid",
-                  borderColor: "divider",
-                }}
+              <Stack
+                direction="row"
+                alignItems="center"
+                justifyContent="flex-end"
+                flexWrap="wrap"
+                gap={0.5}
               >
-                <KeyboardArrowRightIcon fontSize="small" />
-              </IconButton>
-              <FormControl size="small">
-                <Select
-                  value={pageSize}
-                  onChange={(event) =>
-                    table.setPageSize(Number(event.target.value))
-                  }
-                  inputProps={{
-                    "aria-label": t("common.pagination.pageSize"),
+                <IconButton
+                  aria-label={t("common.pagination.previous")}
+                  onClick={() => table.previousPage()}
+                  disabled={!table.getCanPreviousPage()}
+                  size="small"
+                  sx={{
+                    borderRadius: 0,
+                    border: "1px solid",
+                    borderColor: "divider",
                   }}
-                  sx={{ borderRadius: 0 }}
                 >
-                  {[16, 25, 50, 100].map((size) => (
-                    <MenuItem key={size} value={size}>
-                      {t("common.pagination.show", { count: size })}
-                    </MenuItem>
-                  ))}
-                </Select>
-              </FormControl>
+                  <KeyboardArrowLeftIcon fontSize="small" />
+                </IconButton>
+                <Typography
+                  variant="caption"
+                  sx={{ minWidth: 62, textAlign: "center" }}
+                >
+                  {t("common.pagination.page", {
+                    current: pageIndex + 1,
+                    total: Math.max(1, table.getPageCount()),
+                  })}
+                </Typography>
+                <IconButton
+                  aria-label={t("common.pagination.next")}
+                  onClick={() => table.nextPage()}
+                  disabled={!table.getCanNextPage()}
+                  size="small"
+                  sx={{
+                    borderRadius: 0,
+                    border: "1px solid",
+                    borderColor: "divider",
+                  }}
+                >
+                  <KeyboardArrowRightIcon fontSize="small" />
+                </IconButton>
+                <FormControl size="small">
+                  <Select
+                    value={pageSize}
+                    onChange={(event) =>
+                      table.setPageSize(Number(event.target.value))
+                    }
+                    inputProps={{
+                      "aria-label": t("common.pagination.pageSize"),
+                    }}
+                    sx={{ borderRadius: 0 }}
+                  >
+                    {[16, 25, 50, 100].map((size) => (
+                      <MenuItem key={size} value={size}>
+                        {t("common.pagination.show", { count: size })}
+                      </MenuItem>
+                    ))}
+                  </Select>
+                </FormControl>
+              </Stack>
             </Stack>
-          </Stack>
+          )}
         </Box>
 
         {wideInspector && (
@@ -596,14 +729,24 @@ export default function LiveSessionsPage() {
       </Box>
 
       <Drawer
-        anchor="right"
+        anchor={phone ? "bottom" : "right"}
         open={!wideInspector && mobileInspectorOpen}
         onClose={() => setMobileInspectorOpen(false)}
         PaperProps={{
+          role: "dialog",
+          "aria-label": t("stats.liveSessions.sessionDetails"),
           sx: {
-            width: { xs: "100%", sm: 390 },
-            maxWidth: "100%",
             p: 1,
+            width: phone ? "100%" : { xs: "100%", sm: 390 },
+            ...(phone && {
+              maxHeight: "calc(95dvh - env(safe-area-inset-top))",
+              borderRadius: "22px 22px 0 0",
+              overscrollBehavior: "contain",
+              paddingBottom: "calc(8px + env(safe-area-inset-bottom))",
+              paddingLeft: "calc(12px + env(safe-area-inset-left))",
+              paddingRight: "calc(12px + env(safe-area-inset-right))",
+            }),
+            maxWidth: "100%",
             bgcolor: "background.default",
           },
         }}

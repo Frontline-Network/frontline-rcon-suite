@@ -1,3 +1,4 @@
+import { useLocation } from "react-router-dom";
 import React, { useCallback, useEffect, useState } from "react";
 import {
   Alert,
@@ -28,6 +29,8 @@ import { QRCodeSVG } from "qrcode.react";
 import { cmd, mobileRequest } from "@/utils/fetchUtils";
 import { toast } from "react-toastify";
 import { useTranslation } from "react-i18next";
+import useAuroraPhone from "@/hooks/useAuroraPhone";
+import PhoneUtilities from "./PhoneUtilities";
 import { ControlPageLayout } from "../ControlPageLayout";
 
 function CrconAppSettings({
@@ -36,6 +39,7 @@ function CrconAppSettings({
   frontlinePresentation = false,
 }) {
   const { t, i18n } = useTranslation();
+  const phone = useAuroraPhone();
   const [password, setPassword] = useState("");
   const [desktopPassword, setDesktopPassword] = useState("");
   const [desktopCode, setDesktopCode] = useState("");
@@ -43,7 +47,20 @@ function CrconAppSettings({
   const [devices, setDevices] = useState([]);
   const [bootstrap, setBootstrap] = useState(null);
   const [mobileError, setMobileError] = useState("");
-  const [activeSection, setActiveSection] = useState("pairing");
+  const { hash, key } = useLocation();
+  const [activeSection, setActiveSection] = useState(() =>
+    !showFrontline
+      ? "utilities"
+      : new URLSearchParams(window.location.search).has("desktop_code")
+      ? "desktop"
+      : "pairing"
+  );
+
+  useEffect(() => {
+    if (showFrontline && hash === "#frontline-pairing") {
+      setActiveSection("pairing");
+    }
+  }, [showFrontline, hash, key]);
 
   const loadDevices = useCallback(async () => {
     try {
@@ -192,13 +209,43 @@ function CrconAppSettings({
     borderRadius: 0,
     bgcolor: "background.default",
   };
+  if (phone && showUtilities && !showFrontline) {
+    return (
+      <PhoneUtilities
+        cache={flushCacheMutation}
+        reconnect={reconnectMutation}
+      />
+    );
+  }
+
   const sections = [
-    { key: "pairing", label: t("settingsPanels.mobile.pairing") },
-    { key: "devices", label: t("settingsPanels.mobile.devices") },
-    { key: "utilities", label: t("settingsPanels.mobile.utilities") },
-  ];
+    showFrontline && {
+      key: "pairing",
+      label: t("settingsPanels.mobile.pairing"),
+    },
+    showFrontline && {
+      key: "desktop",
+      label: t("settings.desktopMobile.title"),
+    },
+    showFrontline && {
+      key: "devices",
+      label: t("settingsPanels.mobile.devices"),
+    },
+    showUtilities && {
+      key: "utilities",
+      label: t("settingsPanels.mobile.utilities"),
+    },
+  ].filter(Boolean);
+  const sectionDisplay = (key) =>
+    phone && activeSection !== key ? "none" : "flex";
   const selectSection = (key) => {
     setActiveSection(key);
+    if (phone) {
+      document
+        .getElementById("frontline-pairing")
+        ?.scrollIntoView({ block: "start" });
+      return;
+    }
     window.requestAnimationFrame(() => {
       document
         .getElementById(`crcon-${key}`)
@@ -208,9 +255,7 @@ function CrconAppSettings({
 
   return (
     <ControlPageLayout
-      sections={sections.filter(
-        (section) => showUtilities || section.key !== "utilities"
-      )}
+      sections={sections}
       active={activeSection}
       onChange={selectSection}
     >
@@ -218,10 +263,34 @@ function CrconAppSettings({
         container
         spacing={1.5}
         sx={{
-          p: 1.5,
+          p: phone ? 0 : 1.5,
+          ...(phone && {
+            overflowWrap: "anywhere",
+            "& .MuiCardHeader-root": { display: "none" },
+            "& .MuiCardContent-root": { p: "12px 0 !important" },
+            "& .MuiCard-root": { border: "none", background: "transparent" },
+            "& .MuiChip-label": { whiteSpace: "normal", py: 0.5 },
+            "& .MuiChip-root": { height: "auto", maxWidth: "100%" },
+            "& .MuiListItem-root": {
+              display: "grid",
+              gridTemplateColumns: "auto minmax(0,1fr)",
+              px: 0,
+            },
+            "& .MuiListItemSecondaryAction-root": {
+              position: "static",
+              transform: "none",
+              gridColumn: "2",
+            },
+            "& .MuiListItemText-primary": { overflowWrap: "anywhere" },
+            "& .MuiButton-root": {
+              minHeight: 46,
+              width: "100%",
+              whiteSpace: "normal",
+            },
+          }),
           "& .MuiButton-root, & .MuiCard-root, & .MuiOutlinedInput-root, & .MuiChip-root":
             {
-              borderRadius: 0,
+              borderRadius: phone ? "12px" : 0,
             },
         }}
       >
@@ -240,108 +309,143 @@ function CrconAppSettings({
               >
                 <Stack spacing={2}>
                   {mobileError && <Alert severity="info">{mobileError}</Alert>}
-                  <Alert
-                    severity={frontlinePresentation ? "info" : "warning"}
-                    variant={frontlinePresentation ? "outlined" : "standard"}
-                  >
-                    {t("settings.mobile.pairingWarning")}
-                  </Alert>
-                  {!pairing ||
-                  ["consumed", "denied"].includes(pairing.state) ? (
-                    <Stack data-theme-surface="panel"
-                      direction={{ xs: "column", sm: "row" }}
-                      spacing={2}
-                      sx={frontlineSectionSx}
+                  <Stack gap={1.5} sx={{ display: sectionDisplay("pairing") }}>
+                    <Alert
+                      severity={frontlinePresentation ? "info" : "warning"}
+                      variant={frontlinePresentation ? "outlined" : "standard"}
                     >
-                      <TextField
-                        label={t("settings.mobile.confirmPassword")}
-                        type="password"
-                        value={password}
-                        onChange={(event) => setPassword(event.target.value)}
-                        autoComplete="current-password"
-                        fullWidth
-                      />
-                      <Button
-                        variant="contained"
-                        startIcon={<QrCodeIcon />}
-                        disabled={!password || createPairingMutation.isPending}
-                        onClick={() => createPairingMutation.mutate()}
+                      {t("settings.mobile.pairingWarning")}
+                    </Alert>
+                    {!pairing ||
+                    ["consumed", "denied"].includes(pairing.state) ? (
+                      <Stack
+                        data-theme-surface="panel"
+                        direction={{ xs: "column", sm: "row" }}
+                        spacing={2}
+                        sx={frontlineSectionSx}
                       >
-                        {t("settings.mobile.createQr")}
-                      </Button>
-                    </Stack>
-                  ) : (
-                    <Stack data-theme-surface="panel"
-                      direction={{ xs: "column", md: "row" }}
-                      spacing={3}
-                      alignItems="center"
-                      sx={frontlineSectionSx}
-                    >
-                      {pairing.qr_payload && pairing.state === "pending" && (
-                        <Box sx={{ bgcolor: "white", p: 2, borderRadius: 1 }}>
-                          <QRCodeSVG
-                            value={pairing.qr_payload}
-                            size={224}
-                            level="Q"
-                          />
-                        </Box>
-                      )}
-                      <Stack spacing={1} sx={{ minWidth: 280 }}>
-                        <Chip
-                          label={`${t("settings.mobile.statusLabel")}: ${t(
-                            `settings.mobile.status.${pairing.state}`,
-                            { defaultValue: pairing.state }
-                          )}`}
-                          color="primary"
-                          variant="outlined"
+                        <TextField
+                          label={t("settings.mobile.confirmPassword")}
+                          type="password"
+                          value={password}
+                          onChange={(event) => setPassword(event.target.value)}
+                          autoComplete="current-password"
+                          fullWidth
                         />
-                        {pairing.state === "pending" && (
-                          <Typography color="text.secondary">
-                            {t("settings.mobile.scanCode")}
-                          </Typography>
-                        )}
-                        {pairing.state === "scanned" && (
-                          <>
-                            <Typography variant="h3" sx={{ letterSpacing: 6 }}>
-                              {pairing.verification_code}
-                            </Typography>
-                            <Typography>
-                              {pairing.device_name} · {pairing.platform}
-                            </Typography>
-                            <Stack direction="row" spacing={1}>
-                              <Button
-                                variant="contained"
-                                onClick={() =>
-                                  approvePairingMutation.mutate(true)
-                                }
-                              >
-                                {t("settings.mobile.approve")}
-                              </Button>
-                              <Button
-                                color="error"
-                                onClick={() =>
-                                  approvePairingMutation.mutate(false)
-                                }
-                              >
-                                {t("settings.mobile.deny")}
-                              </Button>
-                            </Stack>
-                          </>
-                        )}
-                        {pairing.state === "approved" && (
-                          <Typography>
-                            {t("settings.mobile.approved")}
-                          </Typography>
-                        )}
+                        <Button
+                          variant="contained"
+                          startIcon={<QrCodeIcon />}
+                          disabled={
+                            !password || createPairingMutation.isPending
+                          }
+                          onClick={() => createPairingMutation.mutate()}
+                        >
+                          {t("settings.mobile.createQr")}
+                        </Button>
                       </Stack>
-                    </Stack>
-                  )}
-
-                  <Divider />
-                  <Stack data-theme-surface="panel"
-                    id="crcon-devices"
+                    ) : (
+                      <Stack
+                        data-theme-surface="panel"
+                        direction={{ xs: "column", md: "row" }}
+                        spacing={3}
+                        alignItems="center"
+                        sx={frontlineSectionSx}
+                      >
+                        {pairing.qr_payload && pairing.state === "pending" && (
+                          <Box
+                            sx={{
+                              bgcolor: "white",
+                              p: 2,
+                              borderRadius: 1,
+                              maxWidth: "100%",
+                              "& svg": {
+                                display: "block",
+                                maxWidth: "100%",
+                                height: "auto",
+                              },
+                            }}
+                          >
+                            <QRCodeSVG
+                              value={pairing.qr_payload}
+                              size={224}
+                              level="Q"
+                            />
+                          </Box>
+                        )}
+                        <Stack
+                          spacing={1}
+                          sx={{
+                            minWidth: { xs: 0, md: 280 },
+                            maxWidth: "100%",
+                            overflowWrap: "anywhere",
+                          }}
+                        >
+                          <Chip
+                            label={`${t("settings.mobile.statusLabel")}: ${t(
+                              `settings.mobile.status.${pairing.state}`,
+                              { defaultValue: pairing.state }
+                            )}`}
+                            color="primary"
+                            variant="outlined"
+                          />
+                          {pairing.state === "pending" && (
+                            <Typography color="text.secondary">
+                              {t("settings.mobile.scanCode")}
+                            </Typography>
+                          )}
+                          {pairing.state === "scanned" && (
+                            <>
+                              <Typography
+                                variant="h3"
+                                sx={{ letterSpacing: 6 }}
+                              >
+                                {pairing.verification_code}
+                              </Typography>
+                              <Typography>
+                                {pairing.device_name} · {pairing.platform}
+                              </Typography>
+                              <Stack
+                                direction={{ xs: "column", md: "row" }}
+                                spacing={1}
+                              >
+                                <Button
+                                  variant="contained"
+                                  onClick={() =>
+                                    approvePairingMutation.mutate(true)
+                                  }
+                                >
+                                  {t("settings.mobile.approve")}
+                                </Button>
+                                <Button
+                                  color="error"
+                                  onClick={() =>
+                                    approvePairingMutation.mutate(false)
+                                  }
+                                >
+                                  {t("settings.mobile.deny")}
+                                </Button>
+                              </Stack>
+                            </>
+                          )}
+                          {pairing.state === "approved" && (
+                            <Typography>
+                              {t("settings.mobile.approved")}
+                            </Typography>
+                          )}
+                        </Stack>
+                      </Stack>
+                    )}
+                  </Stack>
+                  {!phone && <Divider />}
+                  <Stack
+                    data-theme-surface="panel"
+                    id="crcon-desktop"
                     spacing={2}
-                    sx={{ ...frontlineSectionSx, scrollMarginTop: 96 }}
+                    sx={{
+                      ...frontlineSectionSx,
+                      scrollMarginTop: 96,
+                      display: sectionDisplay("desktop"),
+                    }}
                   >
                     <Stack direction="row" spacing={1} alignItems="center">
                       <DesktopIcon color="primary" />
@@ -391,8 +495,17 @@ function CrconAppSettings({
                     </Stack>
                   </Stack>
 
-                  <Divider />
-                  <Stack data-theme-surface="panel" spacing={2} sx={frontlineSectionSx}>
+                  {!phone && <Divider />}
+                  <Stack
+                    data-theme-surface="panel"
+                    id="crcon-devices"
+                    spacing={2}
+                    sx={{
+                      ...frontlineSectionSx,
+                      scrollMarginTop: 96,
+                      display: sectionDisplay("devices"),
+                    }}
+                  >
                     {bootstrap?.user?.permissions?.includes(
                       "api.can_manage_all_mobile_devices"
                     ) && (

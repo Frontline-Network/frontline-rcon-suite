@@ -28,11 +28,11 @@ import LanguageSelector from "../LanguageSelector";
 import OptionsMenu from "../OptionsMenu";
 import ServerStatus from "@/components/Header/server-status";
 
-export default function WardogsToolbar() {
+export default function WardogsToolbar({ inline = false }) {
   const { t } = useTranslation();
   const { permissions } = useAuth();
   const navigate = useNavigate();
-  const toggleDrawer = useAppStore((state) => state.toggleWardogsDrawer);
+  const toggleDrawer = useAppStore((state) => state.toggleMobileMenu);
   const [searchOpen, setSearchOpen] = useState(false);
   const [search, setSearch] = useState("");
   const links = useMemo(
@@ -68,26 +68,29 @@ export default function WardogsToolbar() {
         sx={{
           display: "grid",
           gridTemplateAreas: {
-            xs: '"search tools" "status status"',
+            xs: inline ? '"search tools"' : '"search tools" "status status"',
             md: '"search status tools"',
           },
           gridTemplateColumns: {
             xs: "minmax(0, 1fr) auto",
             md: "auto minmax(0, 1fr) auto",
           },
-          gridTemplateRows: { xs: "56px 48px", md: "64px" },
+          gridTemplateRows: { xs: inline ? "56px" : "56px 48px", md: "64px" },
           alignItems: "center",
           columnGap: { xs: 1, md: 2 },
           width: "100%",
           minWidth: 0,
-          px: { xs: 1.5, md: "var(--wardogs-gutter)" },
-          pt: { xs: "env(safe-area-inset-top)", md: 0 },
+          px: { xs: inline ? 0 : 1.5, md: "var(--wardogs-gutter)" },
+          pt: { xs: inline ? 0 : "env(safe-area-inset-top)", md: 0 },
           pb: { xs: 1, md: 0 },
-          position: { xs: "fixed", md: "relative" },
+          position: { xs: inline ? "relative" : "fixed", md: "relative" },
           top: 0,
           left: 0,
-          zIndex: (theme) => theme.zIndex.appBar,
-          bgcolor: { xs: "background.default", md: "transparent" },
+          zIndex: (theme) => (inline ? "auto" : theme.zIndex.appBar),
+          bgcolor: {
+            xs: inline ? "transparent" : "background.default",
+            md: "transparent",
+          },
         }}
       >
         <Stack
@@ -96,18 +99,26 @@ export default function WardogsToolbar() {
           gap={1}
           sx={{ gridArea: "search", minWidth: 0 }}
         >
-          <IconButton
-            sx={{ display: { xs: "inline-flex", lg: "none" } }}
-            aria-label={t("navigation.toggleMenu")}
-            onClick={toggleDrawer}
-            size="small"
-          >
-            <MenuOutlinedIcon fontSize="small" />
-          </IconButton>
+          {!inline && (
+            <IconButton
+              sx={{ display: { xs: "inline-flex", lg: "none" } }}
+              aria-label={t("navigation.toggleMenu")}
+              onClick={toggleDrawer}
+              size="small"
+            >
+              <MenuOutlinedIcon fontSize="small" />
+            </IconButton>
+          )}
           <ButtonBase
             onClick={() => setSearchOpen(true)}
             aria-label={t("common.search")}
-            sx={{ color: "text.secondary", gap: 1.25, py: 1, px: 0.5 }}
+            sx={{
+              color: "text.secondary",
+              gap: 1.25,
+              py: 1,
+              px: 0.5,
+              minHeight: 44,
+            }}
           >
             <SearchOutlinedIcon sx={{ fontSize: 19 }} />
             <Typography variant="body2">{t("common.search")}</Typography>
@@ -123,19 +134,21 @@ export default function WardogsToolbar() {
             </Typography>
           </ButtonBase>
         </Stack>
-        <Box sx={{ gridArea: "status", minWidth: 0 }}>
-          <ServerStatus variant="toolbar" />
-        </Box>
+        {!inline && (
+          <Box sx={{ gridArea: "status", minWidth: 0 }}>
+            <ServerStatus variant="toolbar" />
+          </Box>
+        )}
         <Stack
           direction="row"
           alignItems="center"
           gap={1}
           sx={{ gridArea: "tools" }}
         >
-          <LanguageSelector />
+          <LanguageSelector touchSafe={inline} />
           <OptionsMenu
             renderTrigger={(props) => (
-              <ButtonBase {...props} sx={{ gap: 1, p: 0.75 }}>
+              <ButtonBase {...props} sx={{ gap: 1, p: 0.75, minHeight: inline ? 44 : undefined }}>
                 <Avatar
                   sx={{
                     width: 30,

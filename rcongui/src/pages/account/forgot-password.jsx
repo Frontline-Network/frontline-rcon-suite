@@ -10,11 +10,13 @@ import {
 import { Link, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import SectionSurface from "@/components/shared/SectionSurface";
+import useAuroraPhone from "@/hooks/useAuroraPhone";
 import RecoveryLayout from "./RecoveryLayout";
 import { passwordLanguage, passwordRequest } from "./password-client.mjs";
 
 export default function ForgotPassword() {
   const { t, i18n } = useTranslation();
+  const phone = useAuroraPhone();
   const [searchParams] = useSearchParams();
   const language = passwordLanguage(i18n.resolvedLanguage);
   const [email, setEmail] = useState("");
@@ -99,9 +101,15 @@ export default function ForgotPassword() {
       title={t("accountPassword.forgotTitle")}
       subtitle={t("accountPassword.forgotSubtitle")}
     >
-      <SectionSurface sx={{ p: { xs: 2, md: 3 } }}>
+      <SectionSurface
+        sx={
+          phone
+            ? { p: 0, border: 0, bgcolor: "transparent", boxShadow: "none" }
+            : { p: { xs: 2, md: 3 } }
+        }
+      >
         <Stack
-          gap={2.5}
+          gap={phone ? 1.5 : 2.5}
           component="form"
           onSubmit={submit}
           aria-label={t("accountPassword.forgotTitle")}
@@ -140,6 +148,8 @@ export default function ForgotPassword() {
               )}
               <TextField
                 id="recovery-email"
+                InputLabelProps={phone ? { shrink: true } : undefined}
+                sx={phone ? { "&&": { mt: 0 } } : undefined}
                 name="email"
                 type="email"
                 label={t("accountPassword.email")}

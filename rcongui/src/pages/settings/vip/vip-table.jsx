@@ -1,3 +1,6 @@
+import PhoneTableSort from "@/components/table/PhoneTableSort";
+import PlayerInitials from "@/components/shared/PlayerInitials";
+import useAuroraPhone from "@/hooks/useAuroraPhone";
 import { memo, useMemo, useState } from "react";
 import {
   Box,
@@ -27,7 +30,7 @@ import { TablePagination } from "@/components/table/TablePagination";
 import ConfirmButton from "@/components/shared/ConfirmButton";
 import CopyableText from "@/components/shared/CopyableText";
 import getVipColumns, { StatusCell } from "./vip-columns";
-import { getVipRemainingLabel, isVipIndefinite } from "./vip-utils";
+import { getVipCategory, getVipStatusLabel, vipLabel, getVipRemainingLabel, isVipIndefinite } from "./vip-utils";
 
 const DetailMetric = ({ label, children }) => (
   <Box sx={{ minWidth: 0 }}>
@@ -51,7 +54,8 @@ const VipRecordDetail = ({
 }) => {
   const { t } = useTranslation();
   return (
-    <Box data-theme-surface="panel"
+    <Box
+      data-theme-surface="panel"
       sx={{
         m: { xs: 0, md: 0.75 },
         border: "1px solid",
@@ -85,7 +89,7 @@ const VipRecordDetail = ({
       >
         <DetailMetric label={t("records.vips.player")}>
           <Typography variant="body2" noWrap>
-            {vip.name}
+            {vipLabel(vip, t)}
           </Typography>
           <CopyableText
             text={vip.player_id}
@@ -159,6 +163,7 @@ const VipRecordDetail = ({
 
 const VipMobileRow = ({
   row,
+  selecting,
   isFetching,
   mutationScope,
   onEdit,
@@ -166,6 +171,7 @@ const VipMobileRow = ({
   openProfile,
 }) => {
   const { t } = useTranslation();
+  const phone = useAuroraPhone();
   const vip = row.original;
 
   return (
@@ -176,16 +182,45 @@ const VipMobileRow = ({
         bgcolor: row.getIsExpanded() ? "action.selected" : "transparent",
       }}
     >
-      <Stack direction="row" alignItems="center" gap={1} sx={{ p: 1 }}>
-        <Checkbox
-          checked={row.getIsSelected()}
-          onChange={row.getToggleSelectedHandler()}
-          disabled={isFetching}
-          inputProps={{
-            "aria-label": t("records.vips.selectPlayer", { name: vip.name }),
-          }}
-          sx={{ p: 0.75 }}
-        />
+      <Stack
+        direction="row"
+        alignItems="center"
+        gap={1}
+        sx={{
+          p: 1,
+          ...(phone && {
+            display: "grid",
+            gridTemplateColumns: selecting
+              ? "44px minmax(0,1fr) 44px"
+              : "48px minmax(0,1fr) 44px",
+            py: 0.75,
+            px: 1,
+            columnGap: 0.75,
+            rowGap: 0,
+            "& > :first-child": { gridRow: "1/3" },
+            "& > :last-child": { gridColumn: 3, gridRow: "1/3" },
+            "& > :nth-child(2)": { gridColumn: 2, gridRow: "1/3" },
+            "& > :nth-child(2) button": {
+              minHeight: 44,
+              paddingTop: "8px",
+              fontSize: 16,
+              fontWeight: 700,
+            },
+          }),
+        }}
+      >
+        {(!phone || selecting) && (
+          <Checkbox
+            checked={row.getIsSelected()}
+            onChange={row.getToggleSelectedHandler()}
+            disabled={isFetching}
+            inputProps={{
+              "aria-label": t("records.vips.selectPlayer", { name: vipLabel(vip, t) }),
+            }}
+            sx={{ p: 0.75 }}
+          />
+        )}
+        {phone && !selecting && <PlayerInitials player={{ ...vip, name: vipLabel(vip, t) }} />}
         <Box minWidth={0} flex={1}>
           <Typography
             component="button"
@@ -198,13 +233,20 @@ const VipMobileRow = ({
               color: "text.primary",
               p: 0,
               font: "inherit",
+              ...(phone && {
+                display: "block",
+                width: "100%",
+                textAlign: "left",
+                mt: "-6px",
+                mb: 0,
+              }),
               maxWidth: "100%",
               overflow: "hidden",
               textOverflow: "ellipsis",
               whiteSpace: "nowrap",
             }}
           >
-            {vip.name}
+            {vipLabel(vip, t)}
           </Typography>
           <Typography
             variant="caption"
@@ -212,16 +254,21 @@ const VipMobileRow = ({
             noWrap
             display="block"
           >
+            {phone && (
+              <Box component="span" sx={{ color: getVipCategory(vip.vip_expiration) === "expired" ? "error.main" : getVipCategory(vip.vip_expiration) === "expiring" ? "warning.main" : "success.main" }}>
+                {getVipStatusLabel(vip.vip_expiration, t)} ·{" "}
+              </Box>
+            )}
             {getVipRemainingLabel(vip.vip_expiration, t)}
           </Typography>
         </Box>
-        <StatusCell expiration={vip.vip_expiration} t={t} />
+        {!phone && <StatusCell expiration={vip.vip_expiration} t={t} />}
         <IconButton
           onClick={row.getToggleExpandedHandler()}
           aria-label={
             row.getIsExpanded()
-              ? t("records.vips.collapseDetails", { name: vip.name })
-              : t("records.vips.expandDetails", { name: vip.name })
+              ? t("records.vips.collapseDetails", { name: vipLabel(vip, t) })
+              : t("records.vips.expandDetails", { name: vipLabel(vip, t) })
           }
           sx={{ borderRadius: 0 }}
         >
@@ -258,8 +305,10 @@ const VipTable = memo(function VipTable({
   openProfile,
 }) {
   const { t } = useTranslation();
+  const phone = useAuroraPhone();
   const [pagination, setPagination] = useState({ pageIndex: 0, pageSize: 50 });
   const [rowSelection, setRowSelection] = useState({});
+  const [selecting, setSelecting] = useState(false);
   const [expanded, setExpanded] = useState({});
 
   const columns = useMemo(
@@ -292,25 +341,65 @@ const VipTable = memo(function VipTable({
   const visibleRows = table.getRowModel().rows;
 
   return (
-    <Stack data-theme-surface="panel"
+    <Stack
+      data-theme-surface="panel"
       component="section"
       aria-label={t("records.vips.register")}
       sx={{ minWidth: 0, border: "1px solid", borderColor: "divider" }}
     >
       <Stack
-        direction={{ xs: "column", sm: "row" }}
-        alignItems={{ xs: "stretch", sm: "center" }}
+        direction={phone ? "row" : { xs: "column", sm: "row" }}
+        alignItems={phone ? "center" : { xs: "stretch", sm: "center" }}
         justifyContent="space-between"
         gap={1}
-        sx={{ px: 1.25, py: 0.75, minHeight: 46, bgcolor: "background.paper" }}
+        sx={
+          phone
+            ? { px: 0.5, py: 0.5, flexWrap: "wrap" }
+            : { px: 1.25, py: 0.75, minHeight: 46, bgcolor: "background.paper" }
+        }
       >
-        <Typography variant="body2" color="text.secondary">
+        {phone && selecting && (
+          <Checkbox
+            checked={table.getIsAllPageRowsSelected()}
+            indeterminate={table.getIsSomePageRowsSelected()}
+            disabled={isFetching || !visibleRows.length}
+            onChange={table.getToggleAllPageRowsSelectedHandler()}
+            inputProps={{ "aria-label": t("records.vips.selectVisible") }}
+            sx={{ minWidth: 44, minHeight: 44 }}
+          />
+        )}
+        <Typography
+          variant="body2"
+          color="text.secondary"
+          sx={phone ? { flex: 1 } : undefined}
+        >
           {t("records.vips.resultCount", {
             shown: data?.length || 0,
             total: totalCount,
           })}
         </Typography>
-        <TablePagination table={table} />
+        {phone && (
+          <Button
+            onClick={() => {
+              if (selecting) setRowSelection({});
+              setSelecting(!selecting);
+            }}
+          >
+            {t(selecting ? "mobileLive.done" : "mobileLive.choose")}
+          </Button>
+        )}{" "}
+        {phone ? (
+          <Box
+            sx={{
+              minWidth: 0,
+              ...(table.getState().sorting.length && { width: "100%" }),
+            }}
+          >
+            <PhoneTableSort table={table} compact />
+          </Box>
+        ) : (
+          <TablePagination table={table} />
+        )}
       </Stack>
       <Divider />
 
@@ -338,6 +427,7 @@ const VipTable = memo(function VipTable({
       <Box sx={{ display: { xs: "block", md: "none" } }}>
         {visibleRows.map((row) => (
           <VipMobileRow
+            selecting={selecting}
             key={row.id}
             row={row}
             isFetching={isFetching}
@@ -349,6 +439,7 @@ const VipTable = memo(function VipTable({
         ))}
       </Box>
 
+      {phone && table.getPageCount() > 1 && <TablePagination table={table} />}
       {selectedRows > 0 ? (
         <Stack
           direction={{ xs: "column", sm: "row" }}
@@ -356,7 +447,9 @@ const VipTable = memo(function VipTable({
           gap={1}
           sx={{
             position: "sticky",
-            bottom: 0,
+            bottom: "var(--mobile-action-offset, 0px)",
+            maxHeight: { xs: "44dvh", md: "none" },
+            overflowY: { xs: "auto", md: "visible" },
             zIndex: 5,
             px: 1.5,
             py: 1,

@@ -1,4 +1,20 @@
-export const getMobileNavigationValue = (pathname) => {
+export const getMobileNavigationValue = (pathname, aurora = false) => {
+  if (aurora) {
+    if (/^\/views\/(team|autobalancer)(\/|$)/.test(pathname))
+      return "operations";
+    if (
+      /^\/settings\/(general|game|admin-cam-notifications|server-name|services|console-admins|others\/(game-server|crcon|steam|log-stream))(\/|$)/.test(
+        pathname
+      )
+    )
+      return "server-operations";
+    if (
+      /^\/records\/(blacklists|vips)|^\/settings\/profanity-filter/.test(
+        pathname
+      )
+    )
+      return "players";
+  }
   if (pathname.startsWith("/incidents")) return "incidents";
   if (pathname.startsWith("/records/players")) return "players";
   if (pathname.startsWith("/views/live")) return "operations";

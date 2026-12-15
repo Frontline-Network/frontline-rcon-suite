@@ -1,3 +1,6 @@
+import useAuroraPhone from "@/hooks/useAuroraPhone";
+import {PhoneMetrics} from "@/components/shared/PhoneControls";
+import MobileDisclosure from "@/components/shared/MobileDisclosure";
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -32,32 +35,36 @@ export default function PlayerHistory({ profile }) {
   const sessions = overviewSessions({ ...profile, sessions: filterRecordedSessions(profile.sessions, { from, till }) }, { locale: evidenceLocale() });
   const visits = recordedNumber(profile.sessions_count);
   const ambiguousStarts = sessions.some(session => !session.started);
+  const phone=useAuroraPhone();
   const facts = [
     [copy("Gesamtspielzeit"), durationLabel(profile.total_playtime_seconds)],
     [copy("Besuche"), visits === null ? copy('Nicht aufgezeichnet') : numbers.format(visits)],
   ];
 
-  return <Stack data-testid="player-history" gap={3} sx={{ minWidth: 0, containerType: 'inline-size', containerName: 'player-history' }}>
+  return <Stack data-testid="player-history" gap={phone?1.5:3} sx={{ minWidth: 0, containerType: 'inline-size', containerName: 'player-history' }}>
+      {phone&&<PhoneMetrics items={facts}/> }
     <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr)', gap: 4, alignItems: 'start',
       '@container player-history (min-width: 900px)': { gridTemplateColumns: 'minmax(0,1.6fr) minmax(0,1fr)' } }}>
       <Stack component="section" aria-labelledby="history-sessions-title" gap={2} sx={{ minWidth: 0, containerType: 'inline-size', containerName: 'history-sessions' }}>
-        <Stack direction="row" justifyContent="space-between" alignItems="baseline" gap={1.5} flexWrap="wrap">
+<MobileDisclosure sheet leading={phone?<Typography id="history-sessions-title" component="h3" variant="h6">{copy("Sitzungen")}</Typography>:null} active={Number(!!from)+Number(!!till)}>
+{!phone&&<Stack direction="row" justifyContent="space-between" alignItems="baseline" gap={1.5} flexWrap="wrap">
           <Typography id="history-sessions-title" component="h3" variant="h6">{copy("Sitzungen")}</Typography>
 
-        </Stack>
+        </Stack>}
         <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0,1fr)', sm: 'repeat(2,minmax(0,1fr))' }, gap: 2 }}>
           <TextField type="number" label={t('records.playerDetails.sessionCount')} value={params.get('num_sessions') || 10} inputProps={{ min: 1, max: 1000 }}
             onChange={e => { const n = Number(e.target.value); if (Number.isInteger(n) && n >= 1 && n <= 1000) setParams(p => { p.set('num_sessions', String(n)); return p; }); }} />
           <TextField type="datetime-local" label={t('records.playerDetails.startDate')} value={from} onChange={e => setFrom(e.target.value)} InputLabelProps={{ shrink: true }} />
           <TextField type="datetime-local" label={t('records.playerDetails.endDate')} value={till} onChange={e => setTill(e.target.value)} InputLabelProps={{ shrink: true }} />
         </Box>
+        </MobileDisclosure>
         {(from || till) && <Button onClick={() => { setFrom(''); setTill(''); }}>{copy('Filter zurücksetzen')}</Button>}
         <Stack direction="row" flexWrap="wrap" columnGap={2} rowGap={0.5}>
           <Typography variant="body2">{numbers.format(sessions.length)} {sessions.length === 1 ? copy("Aufzeichnung im Profil") : copy("Aufzeichnungen im Profil")}</Typography>
           {!!sessions.length && <Typography variant="caption" color="text.secondary">{ambiguousStarts ? copy("In Erfassungsreihenfolge") : copy("Neueste zuerst")}</Typography>}
         </Stack>
-        <Typography variant="body2" data-testid="filtered-session-duration">{t('records.playerDetails.totalPlaytime')}: {durationLabel(sessions.reduce((total, entry) => total + (entry.durationSeconds || 0), 0))}{sessions.some(entry => entry.durationSeconds === null) ? ` · ${copy('Dauer nicht eindeutig')}` : ''}</Typography>
-        {ambiguousStarts && <Typography variant="caption" color="text.secondary">{copy("Sitzungen ohne Zeitzone behalten ihre aufgezeichnete Uhrzeit. Reihenfolge und Dauer lassen sich nicht für alle Sitzungen eindeutig bestimmen.")}</Typography>}
+{(!phone||from||till)&&        <Typography variant="body2" data-testid="filtered-session-duration">{t('records.playerDetails.totalPlaytime')}: {durationLabel(sessions.reduce((total, entry) => total + (entry.durationSeconds || 0), 0))}{sessions.some(entry => entry.durationSeconds === null) ? ` · ${copy('Dauer nicht eindeutig')}` : ''}</Typography>}
+        {!phone&&ambiguousStarts && <Typography variant="caption" color="text.secondary">{copy("Sitzungen ohne Zeitzone behalten ihre aufgezeichnete Uhrzeit. Reihenfolge und Dauer lassen sich nicht für alle Sitzungen eindeutig bestimmen.")}</Typography>}
         {sessions.length ? <>
           <Box aria-hidden="true" sx={{ display: 'none', gridTemplateColumns: 'minmax(0,.9fr) minmax(0,1.25fr) minmax(0,1fr)', columnGap: 2,
             '@container history-sessions (min-width: 680px)': { display: 'grid' } }}>
@@ -67,18 +74,18 @@ export default function PlayerHistory({ profile }) {
           </Box>
           <Box component="ol" aria-label={copy("Aufgezeichnete Spielsitzungen")} sx={{ listStyle: 'none', p: 0, m: 0 }}>
             {sessions.map((session, index) => <Box component="li" key={session.id ?? `${session.start}-${index}`} sx={{ py: 2, borderTop: '1px solid', borderColor: 'divider', display: 'grid',
-              gridTemplateColumns: 'minmax(0,1fr)', columnGap: 2, rowGap: 0.75,
+              gridTemplateColumns: phone?'minmax(0,1fr) minmax(0,.65fr)':'minmax(0,1fr)', columnGap: 2, rowGap: 0.75,
               '@container history-sessions (min-width: 400px)': { gridTemplateColumns: 'minmax(0,1fr) minmax(0,1fr)' },
               '@container history-sessions (min-width: 680px)': { gridTemplateColumns: 'minmax(0,.9fr) minmax(0,1.25fr) minmax(0,1fr)', alignItems: 'baseline' } }}>
               <Typography fontWeight={600} sx={{ minWidth: 0 }}>{session.dateLabel}</Typography>
-              <Box sx={{ minWidth: 0, '@container history-sessions (min-width: 400px)': { gridColumn: 1 },
+              <Box sx={{ minWidth:0,gridColumn:phone?1:undefined, '@container history-sessions (min-width: 400px)': { gridColumn: 1 },
                 '@container history-sessions (min-width: 680px)': { gridColumn: 'auto' } }}>
                 <Typography color="text.secondary" sx={{ overflowWrap: 'anywhere' }}>{session.startLabel}{session.endLabel ? ` – ${session.endLabel}` : ''}</Typography>
                 {!session.endLabel && <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5 }}>{copy("Ende nicht aufgezeichnet")}</Typography>}
                 {session.ambiguousTimezone && <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5 }}>{copy("Zeitzone unbekannt")}</Typography>}
               </Box>
               <Typography fontWeight={session.durationSeconds !== null ? 600 : 400} color={session.durationSeconds !== null ? 'text.primary' : 'text.secondary'}
-                sx={{ minWidth: 0, overflowWrap: 'anywhere',
+                sx={{ minWidth:0,...(phone&&{gridColumn:2,gridRow:"1/3",textAlign:"right",alignSelf:"center"}), overflowWrap: 'anywhere',
                   '@container history-sessions (min-width: 400px)': { textAlign: 'right', gridColumn: 2, gridRow: '1 / span 2' },
                   '@container history-sessions (min-width: 680px)': { gridColumn: 'auto', gridRow: 'auto' } }}>
                 {session.durationSeconds !== null ? durationLabel(session.durationSeconds) : copy("Dauer nicht bestimmbar")}

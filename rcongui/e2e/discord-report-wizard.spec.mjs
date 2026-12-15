@@ -33,7 +33,7 @@ for (const language of ["de", "en"]) {
       await install.click();
       const error = page.getByTestId("discord-install-error");
       await expect(error).toBeVisible();
-      await expect(error).toContainText("CRCON pairing is invalid or expired");
+      await expect(error).toContainText("RCON pairing is invalid or expired");
       await expect(error).toContainText(language === "de" ? "Installations-ID" : "installation ID");
       await expect(install).toBeEnabled();
       if (popupPromise) {

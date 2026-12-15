@@ -1,3 +1,10 @@
+import MobileSheet from "@/components/shared/MobileSheet";
+import { PhoneRow } from "@/components/shared/PhoneControls";
+import MobileHeading from "@/components/shared/MobileHeading";
+import { PhoneSegments } from "@/components/shared/PhoneControls";
+import PhoneRewardJournal from "./PhoneRewardJournal";
+import useAuroraPhone from "@/hooks/useAuroraPhone";
+import MobileSectionPicker from "@/components/shared/MobileSectionPicker";
 import { useTranslation } from "react-i18next";
 import { tr, vipLocale } from "./copy";
 import ExcludedPlayers from "./ExcludedPlayers";
@@ -431,6 +438,7 @@ function RewardStatus({ status }) {
 }
 
 export default function VipRewards() {
+  const phone = useAuroraPhone();
   useTranslation("vipRewards");
   const { labels, notes, results, noticeResults, reasons, ruleLabels } = getCopy();
   const { permissions } = useAuth();
@@ -441,6 +449,7 @@ export default function VipRewards() {
   const canInspect = has("can_view_vip_ids");
   const [section, setSection] = useState("rules");
   const [selectedRule, setSelectedRule] = useState("weekly_support");
+  const [phoneRule,setPhoneRule]=useState(null);
   const [config, setConfig] = useState(null);
   const [saved, setSaved] = useState(null);
   const [status, setStatus] = useState(null);
@@ -621,6 +630,7 @@ export default function VipRewards() {
   return (
     <Stack
       spacing={2}
+      data-phone-form={phone || undefined}
       sx={{
         "& .MuiTypography-body2": { fontSize: 14, lineHeight: 1.6 },
         "& .MuiTypography-caption": { fontSize: 12, lineHeight: 1.6 },
@@ -635,16 +645,25 @@ export default function VipRewards() {
         boxSizing: "border-box",
         maxWidth: 1440,
         mx: "auto",
-        p: { xs: 1, md: 2 },
+        p: phone ? 0 : { xs: 1, md: 2 },
       }}
     >
-      {isFakeMode() && (
-        <Alert severity="info">
-          {tr(
-            "Lokaler Formulartest · Nur simulierte Daten. Keine VIP-Vergaben oder Spielernachrichten."
-          )}
-        </Alert>
-      )}
+      {phone ? (
+        <Stack gap={1.25}>
+          <MobileHeading title={tr("VIP-Belohnungen")}
+            subtitle={tr("Zusätzliche Belohnungen für Spielzeit, Teamhilfe und Herausforderungen.")}
+          />
+          <Stack direction="row" alignItems="center" flexWrap="wrap" gap={1}>
+            <RewardStatus status={status} />
+          <Chip
+            size="small"
+            color="primary"
+            variant="outlined"
+            label={config.dry_run ? tr("Vorschau") : tr("Livebetrieb")}
+          />
+          </Stack>
+        </Stack>
+      ) : (
       <Box>
         <Stack
           direction="row"
@@ -673,6 +692,14 @@ export default function VipRewards() {
           )}
         </Typography>
       </Box>
+      )}
+      {isFakeMode() && (
+        <Alert severity="info">
+          {tr(
+            "Lokaler Formulartest · Nur simulierte Daten. Keine VIP-Vergaben oder Spielernachrichten."
+          )}
+        </Alert>
+      )}
       {error && (
         <Alert severity="error" onClose={() => setError("")}>
           {error}
@@ -683,17 +710,32 @@ export default function VipRewards() {
           {notice}
         </Alert>
       )}
-      <Tabs
-        value={section}
-        onChange={(_, value) => setSection(value)}
-        variant="scrollable"
-        scrollButtons="auto"
-        aria-label={tr("VIP-Bereiche")}
-      >
-        <Tab value="rules" label={tr("Belohnungen")} />
-        <Tab value="general" label={tr("Grundeinstellungen")} />
-        {canInspect && <Tab value="journal" label={tr("Vergabejournal")} />}
-      </Tabs>
+      {phone ? (
+        <MobileSectionPicker
+          label={tr("VIP-Bereiche")}
+          value={section}
+          onSelect={setSection}
+          options={[
+            { value: "rules", label: tr("Belohnungen") },
+            { value: "general", label: tr("Grundeinstellungen") },
+            ...(canInspect
+              ? [{ value: "journal", label: tr("Vergabejournal") }]
+              : []),
+          ]}
+        />
+      ) : (
+        <Tabs
+          value={section}
+          onChange={(_, value) => setSection(value)}
+          variant="scrollable"
+          scrollButtons="auto"
+          aria-label={tr("VIP-Bereiche")}
+        >
+          <Tab value="rules" label={tr("Belohnungen")} />
+          <Tab value="general" label={tr("Grundeinstellungen")} />
+          {canInspect && <Tab value="journal" label={tr("Vergabejournal")} />}
+        </Tabs>
+      )}
       {!canEdit && (
         <Alert severity="info">
           {tr(
@@ -744,7 +786,12 @@ export default function VipRewards() {
                   (v) => change("notify_player", v)
                 )}
               </Stack>
-              <TextField
+              {phone ? <Stack gap={.5} sx={{my:2}}><MobileSectionPicker field label={tr("Sprache der Spielernachrichten")}
+                value={config.message_language || "de"}
+                options={[{value:"de",label:tr("Deutsch")},{value:"en",label:tr("Englisch")},{value:"fr",label:tr("Französisch")}]}
+                onSelect={value=>change("message_language",value)}/>
+                <Typography variant="caption" color="text.secondary">{tr("Gilt für automatische VIP-Benachrichtigungen und die private Statusantwort.")}</Typography>
+              </Stack> : <TextField
                 select
                 fullWidth
                 size="small"
@@ -757,7 +804,7 @@ export default function VipRewards() {
                 <MenuItem value="de">{tr("Deutsch")}</MenuItem>
                 <MenuItem value="en">{tr("Englisch")}</MenuItem>
                 <MenuItem value="fr">{tr("Französisch")}</MenuItem>
-              </TextField>
+              </TextField>}
               <Typography variant="body2" sx={{ mb: 2 }}>
                 {tr(
                   "Seed-VIP-Zielzahlen müssen fünf Minuten gehalten werden. Prüfung alle 30 Sekunden. Vorschau und Livebetrieb haben getrennte Fortschritte und Budgets."
@@ -859,7 +906,7 @@ export default function VipRewards() {
                   pr: { md: 2 },
                 }}
               >
-                <TextField
+{phone ? <Stack>{Object.entries(ruleLabels).map(([key,title])=><PhoneRow key={key} title={title} end={<Typography color={isRuleEnabled(config,key)?"primary.main":"text.secondary"} variant="body2">{tr(isRuleEnabled(config,key)?"Aktiv":"Aus")}</Typography>} aria-haspopup="dialog" onClick={()=>{setSelectedRule(key);setPhoneRule(key)}}/>)}</Stack> : <TextField
                   select
                   fullWidth
                   size="small"
@@ -874,7 +921,7 @@ export default function VipRewards() {
                       {isRuleEnabled(config, key) ? tr("Aktiv") : tr("Aus")}
                     </MenuItem>
                   ))}
-                </TextField>
+                </TextField>}
                 <Typography
                   variant="h6"
                   sx={{ display: { xs: "none", md: "block" } }}
@@ -937,7 +984,7 @@ export default function VipRewards() {
                   })}
                 </List>
               </Box>
-              <Box
+<RuleEditor phone={phone} title={ruleLabels[phoneRule]} open={Boolean(phoneRule)} onClose={()=>setPhoneRule(null)}>              <Box
                 sx={{
                   minWidth: 0,
                   "& > .MuiCard-root": {
@@ -964,9 +1011,10 @@ export default function VipRewards() {
                           alignItems={{ xs: "flex-start", sm: "center" }}
                           sx={{ mb: 1 }}
                         >
-                          <Typography variant="h5">{title}</Typography>
+                          {!phone && <Typography variant="h5">{title}</Typography>}
                           <FormControlLabel
-                            sx={{ m: 0, flexShrink: 0 }}
+                            labelPlacement={phone ? "start" : "end"}
+                            sx={{ m: 0, flexShrink: 0, ...(phone && { width: "100%", justifyContent: "space-between", pr: 1.5 }) }}
                             label={
                               config[key].enabled ? tr("Aktiv") : tr("Aus")
                             }
@@ -1464,14 +1512,16 @@ export default function VipRewards() {
                       </CardContent>
                     </Card>
                   ))}
-              </Box>
+              </Box></RuleEditor>
             </Box>
           )}
-          {section !== "journal" && (
+          {section !== "journal" && (!phone || changed || busy) && (
             <Box
               sx={{
-                position: "sticky",
-                bottom: 0,
+                position: { xs: changed ? "sticky" : "static", md: "sticky" },
+                bottom: "var(--mobile-action-offset, 0px)",
+                maxHeight: { xs: changed ? "44dvh" : "none", md: "none" },
+                overflowY: { xs: "auto", md: "visible" },
                 zIndex: 5,
                 bgcolor: "background.paper",
                 borderTop: 1,
@@ -1528,7 +1578,7 @@ export default function VipRewards() {
             <Typography variant="h6">
               {tr("Vergabejournal und Spielerfortschritt")}
             </Typography>
-            <Stack direction="row" gap={2} flexWrap="wrap" sx={{ my: 2 }}>
+            <Stack direction={phone ? "column" : "row"} gap={1.5} flexWrap="wrap" sx={{ my: 2 }}>
               <TextField
                 size="small"
                 label={tr("Spieler-ID filtern")}
@@ -1539,7 +1589,12 @@ export default function VipRewards() {
                   setProgress(null);
                 }}
               />
-              <TextField
+              {phone ? (
+                <PhoneSegments label={tr("Journal")} value={mode}
+                  options={[{ value: "true", label: tr("Vorschau") }, { value: "false", label: tr("Live") }]}
+                  onChange={(v) => { setMode(v); setOffset(0); }}
+                />
+              ) : <TextField
                 size="small"
                 select
                 label={tr("Journal")}
@@ -1551,7 +1606,7 @@ export default function VipRewards() {
               >
                 <MenuItem value="true">{tr("Vorschau")}</MenuItem>
                 <MenuItem value="false">{tr("Live")}</MenuItem>
-              </TextField>
+              </TextField>}
               <Button
                 disabled={!filter}
                 onClick={() =>
@@ -1588,7 +1643,13 @@ export default function VipRewards() {
                 )}
               </Alert>
             )}
-            <Box
+            {phone ? (
+              <PhoneRewardJournal
+                rows={journal.results} labels={labels} results={results}
+                reasons={reasons} noticeResults={noticeResults}
+                onReview={has("can_add_vip") ? acknowledge : undefined}
+              />
+            ) : <Box
               sx={{
                 overflowX: "auto",
                 border: 1,
@@ -1754,7 +1815,7 @@ export default function VipRewards() {
                   )}
                 </TableBody>
               </Table>
-            </Box>
+            </Box>}
             <Stack direction="row" alignItems="center" gap={2} sx={{ mt: 2 }}>
               <Button
                 disabled={!offset}
@@ -1782,4 +1843,10 @@ export default function VipRewards() {
       )}
     </Stack>
   );
+}
+
+function RuleEditor({phone,title,open,onClose,children}){
+  const {t}=useTranslation();
+  if(!phone)return children;
+  return <MobileSheet open={open} title={title} onClose={onClose} footer={<Button fullWidth onClick={onClose} variant="contained">{t("mobileLive.done")}</Button>}>{children}</MobileSheet>
 }

@@ -1,3 +1,4 @@
+import PhoneExportButton from "@mui/material/IconButton";
 import { useMemo, useState } from "react";
 import { Box, Button, Stack, Typography } from "@mui/material";
 import DownloadIcon from "@mui/icons-material/Download";
@@ -147,6 +148,15 @@ const GameLogsPage = () => {
         eyebrow={t("records.gameLogs.eyebrow")}
         title={t("records.gameLogs.title")}
         subtitle={t("records.gameLogs.timeline.subtitle")}
+        mobileAction={
+          <PhoneExportButton
+            aria-label={t("records.gameLogs.timeline.export")}
+            onClick={() => downloadLogs(logs)}
+            disabled={!logs.length}
+          >
+            <DownloadIcon />
+          </PhoneExportButton>
+        }
         actions={
           <Stack direction="row" alignItems="center" spacing={1.5}>
             <Typography

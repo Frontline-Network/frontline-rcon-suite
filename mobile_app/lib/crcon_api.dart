@@ -68,10 +68,10 @@ class CrconApi {
   static void validateProductionUrl(String baseUrl) {
     final uri = Uri.parse(baseUrl);
     if (!uri.hasAuthority || (!kDebugMode && uri.scheme != 'https')) {
-      throw const CrconApiException('CRCON requires a public HTTPS URL.');
+      throw const CrconApiException('RCON requires a public HTTPS URL.');
     }
     if (kDebugMode && !{'http', 'https'}.contains(uri.scheme)) {
-      throw const CrconApiException('Unsupported CRCON URL.');
+      throw const CrconApiException('Unsupported RCON URL.');
     }
   }
 
@@ -367,7 +367,7 @@ class CrconApi {
     );
     if (result is! Map) {
       throw const CrconApiException(
-        'CRCON hat kein gültiges Spielerprofil geliefert.',
+        'RCON hat kein gültiges Spielerprofil geliefert.',
       );
     }
     return Map<String, dynamic>.from(result);
@@ -385,7 +385,7 @@ class CrconApi {
     );
     if (result is! Map) {
       throw const CrconApiException(
-        'CRCON hat keinen gültigen Fallauszug geliefert.',
+        'RCON hat keinen gültigen Fallauszug geliefert.',
       );
     }
     return Map<String, dynamic>.from(result);
@@ -441,7 +441,7 @@ class CrconApi {
     final result = await _authorized('GET', 'servers/$serverNumber/roster');
     if (result is! Map) {
       throw const CrconApiException(
-        'CRCON hat keinen gültigen Spielerkader geliefert.',
+        'RCON hat keinen gültigen Spielerkader geliefert.',
       );
     }
     return Map<String, dynamic>.from(result);
@@ -459,7 +459,7 @@ class CrconApi {
     );
     if (result is! Map) {
       throw const CrconApiException(
-        'CRCON hat keine gültigen Squad-Daten geliefert.',
+        'RCON hat keine gültigen Squad-Daten geliefert.',
       );
     }
     return Map<String, dynamic>.from(result);
@@ -473,7 +473,7 @@ class CrconApi {
     );
     if (result is! Map) {
       throw const CrconApiException(
-        'CRCON hat keinen gültigen Autobalancer-Status geliefert.',
+        'RCON hat keinen gültigen Autobalancer-Status geliefert.',
       );
     }
     return Map<String, dynamic>.from(result);
@@ -486,7 +486,7 @@ class CrconApi {
     );
     if (result is! Map) {
       throw const CrconApiException(
-        'CRCON hat keinen gültigen Serverstatus geliefert.',
+        'RCON hat keinen gültigen Serverstatus geliefert.',
       );
     }
     return Map<String, dynamic>.from(result);
@@ -554,7 +554,7 @@ class CrconApi {
     } on CrconApiException catch (error) {
       if (error.statusCode == 401) {
         throw CrconAuthException(
-          'Die CRCON-Kopplung ist abgelaufen. Bitte dieses Gerät neu koppeln.',
+          'Die RCON-Kopplung ist abgelaufen. Bitte dieses Gerät neu koppeln.',
           statusCode: error.statusCode,
         );
       }
@@ -572,13 +572,13 @@ dynamic decodeCrconResponse(Response<dynamic> response) {
       final status = response.statusCode;
       AppLogger.instance.warning(
         'api',
-        'CRCON returned non-JSON data for ${response.requestOptions.method} '
+        'RCON returned non-JSON data for ${response.requestOptions.method} '
             '${response.requestOptions.uri.path} (HTTP ${status ?? 'unknown'})',
       );
       throw CrconApiException(
         status == 404
-            ? 'CRCON Mobile API ist noch nicht auf dem benötigten Stand.'
-            : 'CRCON hat eine ungültige Antwort geliefert${status == null ? '' : ' (HTTP $status)'}.',
+            ? 'RCON Mobile API ist noch nicht auf dem benötigten Stand.'
+            : 'RCON hat eine ungültige Antwort geliefert${status == null ? '' : ' (HTTP $status)'}.',
         statusCode: status,
       );
     }
@@ -586,11 +586,11 @@ dynamic decodeCrconResponse(Response<dynamic> response) {
   if (payload is! Map) {
     AppLogger.instance.warning(
       'api',
-      'CRCON returned ${payload.runtimeType} instead of an envelope for '
+      'RCON returned ${payload.runtimeType} instead of an envelope for '
           '${response.requestOptions.method} ${response.requestOptions.uri.path}',
     );
     throw CrconApiException(
-      'CRCON hat ein unerwartetes Antwortformat geliefert.',
+      'RCON hat ein unerwartetes Antwortformat geliefert.',
       statusCode: response.statusCode,
     );
   }
@@ -599,7 +599,7 @@ dynamic decodeCrconResponse(Response<dynamic> response) {
       response.statusCode! >= 400 ||
       envelope['failed'] == true) {
     throw CrconApiException(
-      envelope['error']?.toString() ?? 'CRCON request failed',
+      envelope['error']?.toString() ?? 'RCON request failed',
       statusCode: response.statusCode,
     );
   }

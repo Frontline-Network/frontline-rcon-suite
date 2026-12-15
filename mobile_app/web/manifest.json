@@ -5,7 +5,7 @@
     "display": "standalone",
     "background_color": "#080b0a",
     "theme_color": "#080b0a",
-    "description": "Frontline – mobile CRCON Leitstelle.",
+    "description": "Frontline – mobile RCON Leitstelle.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

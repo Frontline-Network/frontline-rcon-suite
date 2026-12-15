@@ -25,7 +25,19 @@ import {
   useReactTable,
 } from "@tanstack/react-table";
 import InfoPanel from "./info-panel";
-import { Box, IconButton, Stack, Tooltip, Typography } from "@mui/material";
+import {
+  Box,
+  Collapse,
+  IconButton,
+  Stack,
+  Tooltip,
+  Typography,
+  useMediaQuery,
+  useTheme,
+} from "@mui/material";
+import MobileMatchHeader from "@/components/layout/wardogs/MobileMatchHeader";
+import TuneOutlined from "@mui/icons-material/TuneOutlined";
+import { mobileGutters } from "@/components/shared/AuroraMapHeader";
 import KeyboardArrowDownIcon from "@mui/icons-material/KeyboardArrowDown";
 import KeyboardArrowRightIcon from "@mui/icons-material/KeyboardArrowRight";
 import DisbandSquadDialog from "@/features/player-action/DisbandSquad";
@@ -54,6 +66,11 @@ export const loader = () => ({ initialLogsView: undefined });
 
 const Live = () => {
   const { t } = useTranslation();
+  const theme = useTheme();
+  const compact = useMediaQuery(theme.breakpoints.down("md"));
+  const mobileLive =
+    compact && theme.frontline?.appearance?.preset === "wardogs";
+  const [toolsOpen, setToolsOpen] = useState(false);
   const liveViewSettings = useLiveViewPreferences();
   const [displaySettingsOpen, setDisplaySettingsOpen] = useState(false);
   const [displaySection, setDisplaySection] = useState("status");
@@ -311,7 +328,7 @@ const Live = () => {
 
   const selectedPlayers = useMemo(
     () => playersTable.getSelectedRowModel().rows.map((row) => row.original),
-    [playersRowSelection, playersTable]
+    [playersRowSelection, playersTable, playersData]
   );
 
   const effectiveLayout =
@@ -341,6 +358,63 @@ const Live = () => {
     }
   };
 
+  const tools = (
+    <>
+      <LiveCommandBar
+        layoutMode={effectiveLayout}
+        onLayoutModeChange={(mode) => {
+          setLayoutMode(mode);
+          setToolsOpen(false);
+        }}
+        splitDisabled={!splitAvailable}
+        mobileLive={mobileLive}
+        settingsControl={
+          <LiveViewSettings
+            mobileLive={mobileLive}
+            key={liveViewSettings.userName}
+            settings={liveViewSettings}
+            open={displaySettingsOpen}
+            onOpen={openDisplaySettings}
+            onClose={() => setDisplaySettingsOpen(false)}
+            section={displaySection}
+            onSectionChange={setDisplaySection}
+          />
+        }
+      />
+      <InfoPanel
+        gameData={gameData}
+        playersData={playersData}
+        onFilter={(filter) => {
+          handleStatusFilter(filter);
+          setToolsOpen(false);
+        }}
+        activeFilters={playersColumnFilters}
+        visibility={liveViewSettings.preferences.cards}
+      />
+      <LiveBalanceCard
+        teams={teamData}
+        gameState={gameState}
+        settings={liveViewSettings}
+      />
+      <Stack
+        direction="row"
+        alignItems="center"
+        justifyContent="space-between"
+        gap={1}
+        flexWrap="wrap"
+        sx={{ mb: 1 }}
+      >
+        <Typography variant="caption" sx={{ color: "text.secondary" }}>
+          {t("views.live.serverActions")}
+        </Typography>
+        <Stack direction="row" alignItems="center" gap={1} flexWrap="wrap">
+          <MessageAllDialog />
+          <DisbandSquadDialog />
+        </Stack>
+      </Stack>
+    </>
+  );
+
   return (
     <Box
       ref={workspaceRef}
@@ -359,51 +433,34 @@ const Live = () => {
         },
       })}
     >
-      <LiveCommandBar
-        layoutMode={effectiveLayout}
-        onLayoutModeChange={setLayoutMode}
-        splitDisabled={!splitAvailable}
-        settingsControl={
-          <LiveViewSettings
-            key={liveViewSettings.userName}
-            settings={liveViewSettings}
-            open={displaySettingsOpen}
-            onOpen={openDisplaySettings}
-            onClose={() => setDisplaySettingsOpen(false)}
-            section={displaySection}
-            onSectionChange={setDisplaySection}
+      {mobileLive ? (
+        <>
+          <MobileMatchHeader
+            id="live-operations-title"
+            title={t(showPlayers ? "mobileLive.players" : "views.live.logs")}
+            action={
+              <IconButton
+                aria-label={t("mobileLive.tools")}
+                aria-expanded={toolsOpen}
+                aria-controls="mobile-live-tools"
+                color={toolsOpen ? "primary" : "inherit"}
+                onClick={() => setToolsOpen((open) => !open)}
+              >
+                <TuneOutlined sx={{ fontSize: 28 }} />
+              </IconButton>
+            }
           />
-        }
-      />
-
-      <InfoPanel
-        gameData={gameData}
-        playersData={playersData}
-        onFilter={handleStatusFilter}
-        activeFilters={playersColumnFilters}
-        visibility={liveViewSettings.preferences.cards}
-      />
-
-      <LiveBalanceCard teams={teamData} gameState={gameState} settings={liveViewSettings} />
-
-      <Stack
-        direction="row"
-        alignItems="center"
-        justifyContent="space-between"
-        spacing={1}
-        sx={{ mb: 1 }}
-      >
-        <Typography variant="caption" sx={{ color: "text.secondary" }}>
-          {t("views.live.serverActions")}
-        </Typography>
-        <Stack direction="row" alignItems="center" spacing={1}>
-          <MessageAllDialog />
-          <DisbandSquadDialog />
-        </Stack>
-      </Stack>
+          <Collapse id="mobile-live-tools" in={toolsOpen} sx={mobileGutters}>
+            {tools}
+          </Collapse>
+        </>
+      ) : (
+        tools
+      )}
 
       <Box
         sx={{
+          ...(mobileLive && mobileGutters),
           display: "grid",
           gridTemplateColumns:
             showPlayers && showLogs
@@ -416,6 +473,8 @@ const Live = () => {
       >
         {showPlayers ? (
           <PlayersTable
+            mobileLive={mobileLive}
+            toolsOpen={toolsOpen}
             table={playersTable}
             teamData={teamData}
             selectedPlayers={selectedPlayers}
@@ -432,6 +491,7 @@ const Live = () => {
             sx={{ alignSelf: "stretch", minWidth: 0 }}
           >
             <LogsTable
+              mobileLive={mobileLive}
               table={logsTable}
               logsViewData={logsView}
               feed={logFeed}

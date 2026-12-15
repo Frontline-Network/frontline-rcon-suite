@@ -1,3 +1,4 @@
+import useAuroraPhone from "@/hooks/useAuroraPhone";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -154,8 +155,25 @@ const BlacklistRecords = () => {
   const pageStart = totalRecords ? (page - 1) * searchQuery.page_size + 1 : 0;
   const pageEnd = Math.min(page * searchQuery.page_size, totalRecords);
 
+  const phone = useAuroraPhone();
   const headerActions = (
-    <Stack direction={{ xs: "column", sm: "row" }} gap={1}>
+    <Stack
+      direction={phone ? "row" : { xs: "column", sm: "row" }}
+      gap={1}
+      sx={
+        phone
+          ? {
+              width: "100%",
+              "& > button": {
+                width: "100%",
+                bgcolor: "primary.main",
+                color: "primary.contrastText",
+                minHeight: 50,
+              },
+            }
+          : undefined
+      }
+    >
       <BlacklistRecordCreateButton
         blacklists={blacklists}
         onSubmit={createRecord}
@@ -165,16 +183,18 @@ const BlacklistRecords = () => {
           <span>{t("records.blacklists.createRecordShort")}</span>
         </Stack>
       </BlacklistRecordCreateButton>
-      <Button
-        component={Link}
-        to="manage"
-        variant="outlined"
-        color="inherit"
-        startIcon={<ListAltIcon />}
-        sx={{ borderRadius: 0, minHeight: 42 }}
-      >
-        {t("records.blacklists.manageLists")}
-      </Button>
+      {!phone && (
+        <Button
+          component={Link}
+          to="manage"
+          variant="outlined"
+          color="inherit"
+          startIcon={<ListAltIcon />}
+          sx={{ borderRadius: 0, minHeight: 42 }}
+        >
+          {t("records.blacklists.manageLists")}
+        </Button>
+      )}
     </Stack>
   );
 
@@ -184,7 +204,19 @@ const BlacklistRecords = () => {
         eyebrow={t("records.blacklists.eyebrow")}
         title={t("records.blacklists.title")}
         subtitle={t("records.blacklists.subtitle")}
-        actions={headerActions}
+        actions={phone ? null : headerActions}
+        mobileAction={
+          phone && (
+            <Button
+              component={Link}
+              to="manage"
+              aria-label={t("records.blacklists.manageLists")}
+              sx={{ minWidth: 46, minHeight: 46 }}
+            >
+              <ListAltIcon />
+            </Button>
+          )
+        }
       />
 
       <Box
@@ -259,6 +291,7 @@ const BlacklistRecords = () => {
           </Stack>
         </Box>
       </Box>
+      {phone && <Box data-phone-footer="">{headerActions}</Box>}
     </Stack>
   );
 };

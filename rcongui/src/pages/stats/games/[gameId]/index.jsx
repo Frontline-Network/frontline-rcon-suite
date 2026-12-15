@@ -1,3 +1,8 @@
+import MobileHeading from "@/components/shared/MobileHeading";
+import { PhoneMetrics } from "@/components/shared/PhoneControls";
+import MobileDisclosure from "@/components/shared/MobileDisclosure";
+import useAuroraPhone from "@/hooks/useAuroraPhone";
+import MobileSectionPicker from "@/components/shared/MobileSectionPicker";
 import { useCallback, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -9,7 +14,17 @@ import {
   getSortedRowModel,
   useReactTable,
 } from "@tanstack/react-table";
-import { Alert, Button, Box, LinearProgress, Skeleton, Stack, Tab, Tabs, Typography } from "@mui/material";
+import {
+  Alert,
+  Button,
+  Box,
+  LinearProgress,
+  Skeleton,
+  Stack,
+  Tab,
+  Tabs,
+  Typography,
+} from "@mui/material";
 import RefreshIcon from "@mui/icons-material/Refresh";
 import { isRecordedGame } from "@/queries/game-recording-policy.mjs";
 import AccessTimeOutlinedIcon from "@mui/icons-material/AccessTimeOutlined";
@@ -31,7 +46,7 @@ import { ActionMenu } from "@/features/player-action/ActionMenu";
 import { generatePlayerActions } from "@/features/player-action/actions";
 import { gameQueryOptions } from "@/queries/game-query";
 import { getGameDuration } from "@/utils/lib";
-import { resolveMapImageName } from "@/utils/map-images.mjs";
+import { getMapDisplayName, resolveMapImageName } from "@/utils/map-images.mjs";
 import { getMapEnvironmentLabel, getMapModeLabel } from "@/utils/mapLabels";
 
 import { createGameColumns } from "./game-columns";
@@ -84,7 +99,12 @@ const SectionHeading = ({ children, id, component = "h2" }) => (
   </Typography>
 );
 
-const RankedMetric = ({ playerStats, statsKey, limit = 6 }) => {
+const RankedMetric = ({
+  playerStats,
+  statsKey,
+  limit = 6,
+  compact = false,
+}) => {
   const { t } = useTranslation();
   const Icon = METRIC_ICONS[statsKey];
   const title = t("stats.gameDetails.metrics." + statsKey, {
@@ -102,15 +122,20 @@ const RankedMetric = ({ playerStats, statsKey, limit = 6 }) => {
 
   return (
     <Box sx={{ minWidth: 0, p: { xs: 1.25, md: 1.5 } }}>
-      <Stack direction="row" alignItems="center" gap={1} sx={{ mb: 0.75 }}>
-        <Icon aria-hidden="true" sx={{ color: "primary.main", fontSize: 19 }} />
-        <Typography
-          variant="overline"
-          sx={{ fontWeight: 900, letterSpacing: "0.1em" }}
-        >
-          {title}
-        </Typography>
-      </Stack>
+      {!compact && (
+        <Stack direction="row" alignItems="center" gap={1} sx={{ mb: 0.75 }}>
+          <Icon
+            aria-hidden="true"
+            sx={{ color: "primary.main", fontSize: 19 }}
+          />
+          <Typography
+            variant="overline"
+            sx={{ fontWeight: 900, letterSpacing: "0.1em" }}
+          >
+            {title}
+          </Typography>
+        </Stack>
+      )}
       {leaders.length ? (
         <Stack gap={0.25}>
           {leaders.map((player, index) => (
@@ -120,7 +145,12 @@ const RankedMetric = ({ playerStats, statsKey, limit = 6 }) => {
                 display: "grid",
                 gridTemplateColumns: "24px minmax(0, 1fr) auto",
                 alignItems: "baseline",
-                minHeight: 20,
+                minHeight: compact ? 44 : 20,
+                ...(compact && {
+                  borderBottom: "1px solid",
+                  borderColor: "divider",
+                  "& .MuiTypography-root": { fontSize: "15px !important" },
+                }),
                 gap: 0.75,
               }}
             >
@@ -163,10 +193,12 @@ const RankedMetric = ({ playerStats, statsKey, limit = 6 }) => {
 
 export const PerformanceMatrix = ({ playerStats }) => {
   const { t } = useTranslation();
+  const phone = useAuroraPhone();
   const [mobileMetric, setMobileMetric] = useState(METRIC_KEYS[0]);
 
   return (
-    <Box data-theme-surface="panel"
+    <Box
+      data-theme-surface="panel"
       component="section"
       aria-labelledby="completed-game-performance-heading"
       sx={{ border: "1px solid", borderColor: DOSSIER_BORDER }}
@@ -174,34 +206,51 @@ export const PerformanceMatrix = ({ playerStats }) => {
       <SectionHeading id="completed-game-performance-heading">
         {t("stats.gameDetails.bestPerformances")}
       </SectionHeading>
-      <Tabs
-        value={mobileMetric}
-        onChange={(_, value) => setMobileMetric(value)}
-        variant="scrollable"
-        scrollButtons="auto"
-        aria-label={t("stats.gameDetails.metricFilter")}
-        sx={{
-          display: { xs: "flex", sm: "none" },
-          minHeight: 40,
-          borderBottom: "1px solid",
-          borderColor: DOSSIER_BORDER,
-          "& .MuiTab-root": {
+      {phone ? (
+        <MobileSectionPicker
+          sx={{ display: { sm: "none" } }}
+          label={t("stats.gameDetails.metricFilter")}
+          value={mobileMetric}
+          onSelect={setMobileMetric}
+          options={METRIC_KEYS.map((value) => ({
+            value,
+            label: t("stats.gameDetails.metrics." + value),
+          }))}
+        />
+      ) : (
+        <Tabs
+          value={mobileMetric}
+          onChange={(_, value) => setMobileMetric(value)}
+          variant="scrollable"
+          scrollButtons="auto"
+          aria-label={t("stats.gameDetails.metricFilter")}
+          sx={{
+            display: { xs: "flex", sm: "none" },
             minHeight: 40,
-            borderRadius: 0,
-            px: 1.5,
-          },
-        }}
-      >
-        {METRIC_KEYS.map((metric) => (
-          <Tab
-            key={metric}
-            value={metric}
-            label={t("stats.gameDetails.metrics." + metric)}
-          />
-        ))}
-      </Tabs>
+            borderBottom: "1px solid",
+            borderColor: DOSSIER_BORDER,
+            "& .MuiTab-root": {
+              minHeight: 40,
+              borderRadius: 0,
+              px: 1.5,
+            },
+          }}
+        >
+          {METRIC_KEYS.map((metric) => (
+            <Tab
+              key={metric}
+              value={metric}
+              label={t("stats.gameDetails.metrics." + metric)}
+            />
+          ))}
+        </Tabs>
+      )}
       <Box sx={{ display: { xs: "block", sm: "none" } }}>
-        <RankedMetric playerStats={playerStats} statsKey={mobileMetric} />
+        <RankedMetric
+          playerStats={playerStats}
+          statsKey={mobileMetric}
+          compact={phone}
+        />
       </Box>
       <Box
         sx={{
@@ -275,14 +324,14 @@ export const MatchDossier = ({
   serverNumber,
 }) => {
   const { t } = useTranslation();
+  const phone = useAuroraPhone();
   const [imageFailed, setImageFailed] = useState(false);
   const startValue = dayjs(start);
   const endValue = dayjs(end);
   const hasStart = startValue.isValid();
   const hasEnd = endValue.isValid();
   const mapName =
-    mapLayer?.map?.pretty_name ??
-    mapLayer?.pretty_name ??
+    getMapDisplayName(mapLayer) ??
     t("stats.games.unknownMap");
   const descriptor = [
     mapName,
@@ -307,7 +356,7 @@ export const MatchDossier = ({
         sx={{ minHeight: 34, px: 1 }}
       >
         <Typography
-          component="h1"
+          component={phone ? "h2" : "h1"}
           id="completed-game-heading"
           variant="overline"
           color="primary.main"
@@ -324,6 +373,7 @@ export const MatchDossier = ({
             display: "inline-flex",
             alignItems: "center",
             gap: 0.75,
+            ...(phone && { minHeight: 44, fontSize: 15 }),
             textDecoration: "none",
             "&:hover": { color: "primary.main" },
           }}
@@ -332,7 +382,8 @@ export const MatchDossier = ({
           {t("stats.gameDetails.backToArchive")}
         </Typography>
       </Stack>
-      <Box data-theme-surface="panel"
+      <Box
+        data-theme-surface="panel"
         sx={{
           display: "grid",
           gridTemplateColumns: {
@@ -625,6 +676,7 @@ export const GameTable = ({ playerStats, columns }) => {
 
 const CompletedGamePage = () => {
   const { t } = useTranslation();
+  const phone = useAuroraPhone();
   const { gameId } = useParams();
   const { data, isLoading, error, isFetching, refetch } = useQuery({
     ...gameQueryOptions.detail(gameId),
@@ -652,23 +704,37 @@ const CompletedGamePage = () => {
   }
 
   const refresh = (
-    <Button startIcon={<RefreshIcon />} disabled={isFetching} onClick={() => refetch()}>
+    <Button
+      startIcon={<RefreshIcon />}
+      disabled={isFetching}
+      onClick={() => refetch()}
+    >
       {t("stats.gameDetails.refresh")}
     </Button>
   );
 
   if (data && !isRecordedGame(data)) {
-    return <Stack data-recording-state="processing" gap={2} sx={{ p: 3 }}>
-      <Typography variant="h5" component="h1">{t("stats.gameDetails.processingTitle")}</Typography>
-      <Alert severity="info" action={refresh}>{t("stats.gameDetails.processingBody")}</Alert>
-      {isFetching && <LinearProgress aria-label={t("stats.gameDetails.processingTitle")} />}
-    </Stack>;
+    return (
+      <Stack data-recording-state="processing" gap={2} sx={{ p: 3 }}>
+        <Typography variant="h5" component="h1">
+          {t("stats.gameDetails.processingTitle")}
+        </Typography>
+        <Alert severity="info" action={refresh}>
+          {t("stats.gameDetails.processingBody")}
+        </Alert>
+        {isFetching && (
+          <LinearProgress aria-label={t("stats.gameDetails.processingTitle")} />
+        )}
+      </Stack>
+    );
   }
 
   if (error && !data) {
     return (
       <Box sx={{ p: 3 }}>
-        <Alert severity="error" action={refresh}>{t("stats.gameDetails.loadError", { message: error.message })}</Alert>
+        <Alert severity="error" action={refresh}>
+          {t("stats.gameDetails.loadError", { message: error.message })}
+        </Alert>
       </Box>
     );
   }
@@ -684,16 +750,48 @@ const CompletedGamePage = () => {
       }}
     >
       <Stack gap={1.5}>
-        <Stack direction="row" justifyContent="flex-end">{refresh}</Stack>
-        {error && <Alert severity="warning">{t("stats.gameDetails.loadError", { message: error.message })}</Alert>}
-        <MatchDossier
-          mapLayer={data.map}
-          result={data.result}
-          start={data.start}
-          end={data.end}
-          id={data.id}
-          serverNumber={data.server_number}
-        />
+        {phone ? (
+          <>
+            <MobileHeading
+              title={
+                getMapDisplayName(data.map) ||
+                t("stats.gameDetails.completedGame")
+              }
+              trailing={refresh}
+            />
+            <PhoneMetrics
+              items={[
+                [t("mobileLive.allies"), data.result?.allied],
+                [
+                  t("mobileLive.timeLabel"),
+                  data.start && data.end
+                    ? dayjs(data.end).diff(dayjs(data.start), "minute") + " min"
+                    : "–",
+                ],
+                [t("mobileLive.axis"), data.result?.axis],
+              ]}
+            />
+          </>
+        ) : (
+          <Stack direction="row" justifyContent="flex-end">
+            {refresh}
+          </Stack>
+        )}
+        {error && (
+          <Alert severity="warning">
+            {t("stats.gameDetails.loadError", { message: error.message })}
+          </Alert>
+        )}
+        <MobileDisclosure label={t("mobileLive.match")}>
+          <MatchDossier
+            mapLayer={data.map}
+            result={data.result}
+            start={data.start}
+            end={data.end}
+            id={data.id}
+            serverNumber={data.server_number}
+          />
+        </MobileDisclosure>
         <PerformanceMatrix playerStats={playerStats} />
         <GameTable playerStats={playerStats} columns={columns} />
       </Stack>

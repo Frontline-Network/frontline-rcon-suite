@@ -1,3 +1,7 @@
+import PhoneNumberStepper from "@/components/shared/PhoneNumberStepper";
+import useAuroraPhone from "@/hooks/useAuroraPhone";
+import { PhoneRow } from "@/components/shared/PhoneControls";
+import MobileSectionPicker from "@/components/shared/MobileSectionPicker";
 import React, { useMemo, useState } from "react";
 import {
   Alert,
@@ -155,11 +159,17 @@ function CompactSlider({ settingKey, value, disabled, onChange, ariaLabel }) {
   const min = getMinValue(settingKey);
   const max = getMaxValue(settingKey);
 
+  const phone = useAuroraPhone();
   const commitInput = (raw) => {
     const numeric = Number(raw);
     if (Number.isNaN(numeric)) return;
     onChange(Math.max(min, Math.min(max, numeric)));
   };
+
+  if (phone) return (
+    <PhoneNumberStepper min={min} max={max} step={step} disabled={disabled}
+      label={ariaLabel} value={value ?? min} onChange={onChange} />
+  );
 
   return (
     <Stack
@@ -376,27 +386,65 @@ export default function OperationsMatrix({ settings, autokickSettings }) {
   const queryClient = useQueryClient();
   const theme = useTheme();
   const compact = useMediaQuery(theme.breakpoints.down("md"));
+  const phone = compact && theme.frontline?.appearance?.preset === "wardogs";
   const language = i18n.resolvedLanguage?.split("-")[0] || "de";
   const copy =
     language === "fr"
       ? {
-          sections: ["Jeu", "Accès et places", "Équilibrage des équipes", "Votes"],
+          sections: [
+            "Jeu",
+            "Accès et places",
+            "Équilibrage des équipes",
+            "Votes",
+          ],
           sectionKeys: ["gameplay", "access", "balance", "voting"],
-          columnSetting: "Paramètre", columnValue: "Valeur", columnCurrent: "Dernière lecture",
-          columnRecommendation: "Recommandation", columnStatus: "État",
-          saved: "Enregistré", changed: "Modifié", saving: "Enregistrement", failed: "Échec",
-          active: "Actif", inactive: "Inactif", thresholds: "seuils", notDocumented: "Non documenté",
-          useRecommendation: "Appliquer la recommandation", edit: "Modifier", close: "Fermer",
-          reset: "Réinitialiser les valeurs", save: "Enregistrer les modifications", noChanges: "Aucune modification non enregistrée",
+          columnSetting: "Paramètre",
+          columnValue: "Valeur",
+          columnCurrent: "Dernière lecture",
+          columnRecommendation: "Recommandation",
+          columnStatus: "État",
+          saved: "Enregistré",
+          changed: "Modifié",
+          saving: "Enregistrement",
+          failed: "Échec",
+          active: "Actif",
+          inactive: "Inactif",
+          thresholds: "seuils",
+          notDocumented: "Non documenté",
+          useRecommendation: "Appliquer la recommandation",
+          edit: "Modifier",
+          close: "Fermer",
+          reset: "Réinitialiser les valeurs",
+          save: "Enregistrer les modifications",
+          noChanges: "Aucune modification non enregistrée",
           unsavedCount: "{{count}} modifications non enregistrées",
-          partial: "Certains paramètres n’ont pas pu être enregistrés et restent marqués comme modifiés.",
+          partial:
+            "Certains paramètres n’ont pas pu être enregistrés et restent marqués comme modifiés.",
           success: "Toutes les modifications ont été envoyées.",
-          blocked: "La connexion au serveur doit être en ligne pour envoyer les paramètres.",
-          unverified: "Valeurs non vérifiées", lastRead: "Dernière lecture", minimumPlayers: "Nombre minimum de joueurs",
-          requiredVotes: "Votes requis", from: "À partir de", votes: "votes", remove: "Retirer", addThreshold: "Ajouter un seuil",
-          autoVotekick: "Vote d’expulsion automatique", ingameModerators: "Modérateurs en jeu", onlineModerators: "Modérateurs CRCON en ligne",
-          ingameShort: "En jeu", onlineShort: "En ligne", logic: "Logique", recommendationRange: "1 à 2 places",
-          pending: "Application par le serveur en attente", unitLabels: { minutes: "min", milliseconds: "ms", players: "joueurs", slots: "places" },
+          blocked:
+            "La connexion au serveur doit être en ligne pour envoyer les paramètres.",
+          unverified: "Valeurs non vérifiées",
+          lastRead: "Dernière lecture",
+          minimumPlayers: "Nombre minimum de joueurs",
+          requiredVotes: "Votes requis",
+          from: "À partir de",
+          votes: "votes",
+          remove: "Retirer",
+          addThreshold: "Ajouter un seuil",
+          autoVotekick: "Vote d’expulsion automatique",
+          ingameModerators: "Modérateurs en jeu",
+          onlineModerators: "Modérateurs RCON en ligne",
+          ingameShort: "En jeu",
+          onlineShort: "En ligne",
+          logic: "Logique",
+          recommendationRange: "1 à 2 places",
+          pending: "Application par le serveur en attente",
+          unitLabels: {
+            minutes: "min",
+            milliseconds: "ms",
+            players: "joueurs",
+            slots: "places",
+          },
         }
       : language === "en"
       ? {
@@ -436,7 +484,7 @@ export default function OperationsMatrix({ settings, autokickSettings }) {
           addThreshold: "Add threshold",
           autoVotekick: "Automatic votekick",
           ingameModerators: "In-game moderators",
-          onlineModerators: "Online CRCON moderators",
+          onlineModerators: "Online RCON moderators",
           ingameShort: "In game",
           onlineShort: "Online",
           logic: "Logic",
@@ -492,7 +540,7 @@ export default function OperationsMatrix({ settings, autokickSettings }) {
           addThreshold: "Schwelle hinzufügen",
           autoVotekick: "Automatischer Votekick",
           ingameModerators: "Moderatoren im Spiel",
-          onlineModerators: "CRCON-Moderatoren online",
+          onlineModerators: "RCON-Moderatoren online",
           ingameShort: "Im Spiel",
           onlineShort: "Online",
           logic: "Logik",
@@ -513,6 +561,7 @@ export default function OperationsMatrix({ settings, autokickSettings }) {
   const [baseline, setBaseline] = useState(() => initialValues);
   const [draft, setDraft] = useState(() => deepClone(initialValues));
   const [activeSection, setActiveSection] = useState("gameplay");
+  const [phoneEdit, setPhoneEdit] = useState(null);
   const [expandedKey, setExpandedKey] = useState(null);
   const [pendingKeys, setPendingKeys] = useState([]);
   const [rowErrors, setRowErrors] = useState({});
@@ -609,6 +658,11 @@ export default function OperationsMatrix({ settings, autokickSettings }) {
     .filter((row) => !valuesEqual(baseline[row.key], draft[row.key]))
     .map((row) => row.key);
   const editableDirtyKeys = dirtyKeys.filter((key) => canChange(key));
+  const invalidNumber = rows.some(({ key, kind }) =>
+    kind === "slider" && editableDirtyKeys.includes(key) && (
+      !Number.isInteger(draft[key]) || draft[key] < getMinValue(key) || draft[key] > getMaxValue(key)
+    )
+  );
   const isSaving = pendingKeys.length > 0;
 
   const setValue = (key, value) => {
@@ -624,7 +678,7 @@ export default function OperationsMatrix({ settings, autokickSettings }) {
 
   const saveAll = async () => {
     const keys = [...editableDirtyKeys];
-    if (!keys.length || isSaving) return;
+    if (!keys.length || isSaving || invalidNumber) return;
     const failed = {};
     let pendingServerApply = false;
 
@@ -667,16 +721,17 @@ export default function OperationsMatrix({ settings, autokickSettings }) {
   };
 
   const lastRead = actionContext.gameServer.lastSuccessAt
-    ? new Date(actionContext.gameServer.lastSuccessAt).toLocaleString(
-        language
-      )
+    ? new Date(actionContext.gameServer.lastSuccessAt).toLocaleString(language)
     : t("settingEffect.notAvailable");
 
   return (
     <Stack spacing={1.5} data-testid="general-settings-operations-matrix">
-      <Stack data-theme-surface="panel"
-        direction={{ xs: "column", lg: "row" }}
+      <Stack
+        data-theme-surface="panel"
+        direction={phone ? "row" : { xs: "column", lg: "row" }}
         spacing={1}
+        useFlexGap={phone}
+        flexWrap={phone ? "wrap" : "nowrap"}
         alignItems={{ lg: "center" }}
         sx={{
           px: 1.75,
@@ -687,7 +742,7 @@ export default function OperationsMatrix({ settings, autokickSettings }) {
           borderRadius: 0,
         }}
       >
-        <Typography variant="body2" fontWeight={800} sx={{ mr: "auto" }}>
+        <Typography variant="body2" fontWeight={800} sx={{ mr: "auto", ...(phone && { width: "100%" }) }}>
           {actionContext.serverName || t("dashboard.unknownServer")}
           {actionContext.serverNumber != null
             ? ` · ${t("sidebar.serverNumber", {
@@ -698,7 +753,7 @@ export default function OperationsMatrix({ settings, autokickSettings }) {
         <Chip
           size="small"
           variant="outlined"
-          label={`CRCON · ${t(
+          label={`RCON · ${t(
             `connectionStates.${actionContext.crcon.state}`
           )}`}
           color={
@@ -741,7 +796,8 @@ export default function OperationsMatrix({ settings, autokickSettings }) {
         <Alert severity="warning">{copy.blocked}</Alert>
       )}
 
-      <Box data-theme-surface="panel"
+      <Box
+        data-theme-surface="panel"
         className="wardogs-control-layout"
         sx={{
           display: { xs: "block", md: "grid" },
@@ -751,7 +807,20 @@ export default function OperationsMatrix({ settings, autokickSettings }) {
           bgcolor: "background.paper",
         }}
       >
-        {compact ? (
+        {phone ? (
+          <MobileSectionPicker
+            label={copy.columnSetting}
+            value={activeSection}
+            options={copy.sections.map((label, i) => ({
+              label,
+              value: copy.sectionKeys[i],
+            }))}
+            onSelect={(key) => {
+              setActiveSection(key);
+              setExpandedKey(null);
+            }}
+          />
+        ) : compact ? (
           <FormControl fullWidth size="small" sx={{ p: 1 }}>
             <InputLabel id="general-settings-section-label" sx={{ ml: 1 }}>
               {copy.columnSetting}
@@ -857,6 +926,31 @@ export default function OperationsMatrix({ settings, autokickSettings }) {
             const expandable =
               row.kind === "thresholds" || row.kind === "autoVotekick";
             const expanded = expandedKey === row.key;
+            if (phone && phoneEdit !== row.key && !dirty && !rowErrors[row.key])
+              return (
+                <PhoneRow
+                  key={row.key}
+                  title={row.title}
+                  onClick={() => setPhoneEdit(row.key)}
+                  end={
+                    <Box
+                      sx={{
+                        maxWidth: "38%",
+                        fontSize: 14,
+                        color: "text.secondary",
+                      }}
+                    >
+                      {typeof draft[row.key] === "boolean"
+                        ? draft[row.key]
+                          ? copy.active
+                          : copy.inactive
+                        : typeof draft[row.key] !== "object"
+                        ? formatValue(draft[row.key], metadata?.unit, copy)
+                        : null}
+                    </Box>
+                  }
+                />
+              );
 
             return (
               <Box
@@ -887,6 +981,11 @@ export default function OperationsMatrix({ settings, autokickSettings }) {
                     <Typography variant="body2" fontWeight={800}>
                       {row.title}
                     </Typography>
+                    {phone && (
+                      <Button onClick={() => setPhoneEdit(null)}>
+                        {t("mobileLive.done")}
+                      </Button>
+                    )}
                     <Typography variant="caption" color="text.secondary">
                       {row.subtitle}
                     </Typography>
@@ -1045,14 +1144,19 @@ export default function OperationsMatrix({ settings, autokickSettings }) {
         </Box>
       </Box>
 
-      <Stack data-theme-surface="panel"
+      {(!phone || dirtyKeys.length > 0 || isSaving) && <Stack
+        data-theme-surface="panel"
         className="wardogs-action-bar"
+        data-static={!dirtyKeys.length || undefined}
         direction={{ xs: "column", sm: "row" }}
         spacing={1}
         alignItems={{ sm: "center" }}
         sx={{
-          position: "sticky",
-          bottom: 0,
+          position: {
+            xs: dirtyKeys.length ? "sticky" : "static",
+            md: "sticky",
+          },
+          bottom: "var(--mobile-action-offset, 0px)",
           zIndex: 5,
           p: 1.5,
           border: "1px solid",
@@ -1103,14 +1207,14 @@ export default function OperationsMatrix({ settings, autokickSettings }) {
             )
           }
           disabled={
-            !editableDirtyKeys.length || isSaving || !actionContext.canExecute
+            !editableDirtyKeys.length || invalidNumber || isSaving || !actionContext.canExecute
           }
           onClick={saveAll}
           sx={{ borderRadius: 0, minWidth: 210 }}
         >
           {isSaving ? copy.saving : copy.save}
         </Button>
-      </Stack>
+      </Stack>}
     </Stack>
   );
 }

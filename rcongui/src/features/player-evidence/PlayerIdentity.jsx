@@ -1,3 +1,6 @@
+import useAuroraPhone from '@/hooks/useAuroraPhone';
+import { PhoneSegments, phonePanel } from '@/components/shared/PhoneControls';
+import PhoneSearch from '@/components/shared/PhoneSearch';
 import { copy, evidenceLocale } from './copy';
 import { useState } from 'react';
 import { Accordion, AccordionDetails, AccordionSummary, Box, Divider, Link, Stack, TextField, Typography } from '@mui/material';
@@ -32,6 +35,8 @@ export default function PlayerIdentity({ profile }) {
   const { t } = useTranslation();
   const serverNumber = useGlobalStore(state => state.serverState?.server_number);
   const names = Array.isArray(profile.names) ? profile.names : [];
+  const phone = useAuroraPhone();
+  const [section, setSection] = useState('soldier');
   const [nameSearch, setNameSearch] = useState('');
   const shownNames = names.filter(entry => entry.name?.toLocaleLowerCase().includes(nameSearch.trim().toLocaleLowerCase()));
   const vips = Array.isArray(profile.vips) ? profile.vips : [];
@@ -49,7 +54,7 @@ export default function PlayerIdentity({ profile }) {
       ? `${Math.floor(profile.total_playtime_seconds / 3600)} ${t('playerDrawer.summary.hours')}` : copy("Nicht aufgezeichnet")],
   ];
 
-  return <Stack data-testid="player-identity" gap={3} sx={{ minWidth: 0, fontSize: '1.0625rem', containerType: 'inline-size', containerName: 'player-identity',
+  return <Stack data-testid="player-identity" gap={phone ? 1.5 : 3} sx={{ minWidth: 0, fontSize: '1.0625rem', containerType: 'inline-size', containerName: 'player-identity',
     '&& .copyable-text-icon-button': { width: 44, height: 44, minWidth: 44, minHeight: 44, flexShrink: 0, visibility: 'visible' },
     '&& .copyable-text-icon-button .MuiSvgIcon-root': { width: 18, height: 18 },
     '& .MuiCard-root': { p: 0, minWidth: 0, border: 0, borderRadius: 0, boxShadow: 'none', backgroundColor: 'transparent', containerType: 'inline-size', containerName: 'identity-source' },
@@ -68,10 +73,24 @@ export default function PlayerIdentity({ profile }) {
       '@container identity-source (max-width: 420px)': { gridTemplateColumns: 'minmax(0,.8fr) minmax(0,1.2fr)' },
       '@container identity-source (max-width: 300px)': { gridTemplateColumns: 'minmax(0,1fr)', rowGap: 0.5 },
     },
+    ...(phone && {
+      '&& .MuiCardHeader-title, & h3.MuiTypography-root': { fontSize: 18 },
+      '&& .MuiCardHeader-subheader': { fontSize: 14 },
+"&& .MuiListItem-root .MuiStack-root:has(button)":{width:"100%",justifyContent:"space-between"},
+"&& .MuiListItem-root button, && dd button":{minHeight:44,minWidth:44},
+"&& .MuiListItem-root > :last-child":{justifySelf:"stretch"},
+      '&& .MuiListItem-root, && .MuiListItem-root > .MuiBox-root, && .MuiListItem-root .MuiStack-root': { fontSize: 15 },
+      '&& .MuiListItem-root': { py: 0.75, minHeight:44, borderBottom: '1px solid', borderColor:'divider' },
+    }),
   }}>
+    {phone && <PhoneSegments label={copy("Identität")} value={section} onChange={setSection} options={[
+      {value:'soldier',label:t('records.playerDetails.soldier')},
+      {value:'account',label:t('records.playerDetails.account')},
+    ]}/>}
     <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr)', gap: 4, alignItems: 'start',
       '@container player-identity (min-width: 900px)': { gridTemplateColumns: 'minmax(0,1.6fr) minmax(0,1fr)' } }}>
-      <Stack gap={3} sx={{ minWidth: 0, containerType: 'inline-size', containerName: 'identity-main' }}>
+      <Stack gap={phone ? 1.5 : 3} sx={{ minWidth: 0, containerType: 'inline-size', containerName: 'identity-main',
+        ...(phone && { ...phonePanel, p:1.75, display: section === 'soldier' ? 'flex' : 'none' }) }}>
         {profile.soldier ? <SoldierCard profile={profile} record /> : <IdentitySection title={t('records.playerDetails.soldier')}>
           <Typography color="text.secondary">{copy("Keine Soldatendaten aufgezeichnet.")}</Typography>
         </IdentitySection>}
@@ -79,9 +98,9 @@ export default function PlayerIdentity({ profile }) {
           '@container identity-main (max-width: 420px)': { gridTemplateColumns: 'minmax(0,1fr)', gap: 0.5 } }}>
           <Typography component="dt" color="text.secondary">{copy("Spieler-ID")}</Typography>
           <Box component="dd" sx={{ m: 0, minWidth: 0, overflowWrap: 'anywhere' }}>
-            {profile.player_id ? <CopyableText text={profile.player_id} size="1rem"
-              label={<Box component="span" sx={{ minWidth: 0, flex: '1 1 auto', overflowWrap: 'anywhere' }}>{profile.player_id}</Box>}
-              sx={{ minWidth: 0, maxWidth: '100%', width: 'fit-content', overflowWrap: 'anywhere' }} /> : copy("Nicht aufgezeichnet")}
+            {profile.player_id ? <CopyableText text={profile.player_id} size={phone ? "0.875rem" : "1rem"}
+              label={<Box component="span" sx={{ minWidth: 0, flex: '1 1 auto', overflowWrap: 'anywhere', ...(phone && { fontFamily:'monospace', fontSize: 'clamp(13px,3.55vw,15px)', textWrap:'balance' }) }}>{profile.player_id}</Box>}
+              sx={{ minWidth: 0, maxWidth: '100%', width: phone?'100%':'fit-content',justifyContent:phone?'space-between':undefined, overflowWrap: 'anywhere' }} /> : copy("Nicht aufgezeichnet")}
           </Box>
         </Box>
         <Divider />
@@ -95,7 +114,8 @@ export default function PlayerIdentity({ profile }) {
         <Divider />
         <IdentitySection title={copy("Namenshistorie")}>
           <Typography variant="caption" color="text.secondary">{names.length.toLocaleString(evidenceLocale())} {names.length === 1 ? copy("Namenseintrag im Profil") : copy("Namenseinträge im Profil")}</Typography>
-          <TextField label={t('records.playerDetails.searchNames')} value={nameSearch} onChange={e => setNameSearch(e.target.value)} size="small" />
+          {phone ? <PhoneSearch label={t('records.playerDetails.searchNames')} value={nameSearch} onChange={setNameSearch} />
+            : <TextField label={t('records.playerDetails.searchNames')} value={nameSearch} onChange={e => setNameSearch(e.target.value)} size="small" />}
           {shownNames.length ? <Stack component="ul" divider={<Divider />} sx={{ listStyle: 'none', m: 0, p: 0 }}>
             {shownNames.map((entry, index) => <Stack component="li" key={entry.id ?? `${entry.name}-${index}`} gap={0.5} sx={{ py: 1.5, minWidth: 0 }}>
               <Box sx={{ minWidth: 0, overflowWrap: 'anywhere' }}><CopyableText text={entry.name} label={entry.name} position="end"
@@ -123,7 +143,8 @@ export default function PlayerIdentity({ profile }) {
           </AccordionDetails>
         </Accordion>
       </Stack>
-      <Stack component="aside" aria-label={copy("Konto und Community")} gap={3} sx={{ minWidth: 0, borderTop: '1px solid', borderColor: 'divider', pt: 3,
+      <Stack component="aside" aria-label={copy("Konto und Community")} gap={phone ? 1.5 : 3} sx={{ minWidth: 0, borderTop: '1px solid', borderColor: 'divider', pt: 3,
+        ...(phone && { ...phonePanel, p:1.75, pt:1.75, display: section === 'account' ? 'flex' : 'none' }),
         '@container player-identity (min-width: 900px)': { borderTop: 0, pt: 0, borderLeft: '1px solid', borderColor: 'divider', pl: 4 } }}>
         {profile.account ? <AccountCard profile={profile} record /> : <IdentitySection title={t('records.playerDetails.account')}>
           <Typography color="text.secondary">{copy("Keine Kontodaten aufgezeichnet.")}</Typography>

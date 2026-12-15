@@ -1,3 +1,7 @@
+import PhoneTask from "@/components/shared/PhoneTask";
+import MobileSectionPicker from "@/components/shared/MobileSectionPicker";
+import useAuroraPhone from "@/hooks/useAuroraPhone";
+import { PhoneSegments } from "@/components/shared/PhoneControls";
 import { useEffect, useMemo, useState } from "react";
 import { Alert, Box, Card, CardContent, Checkbox, Chip, FormControlLabel, FormGroup, MenuItem, Skeleton, Stack, Switch, TextField, Typography } from "@mui/material";
 import { get, execute } from "@/utils/fetchUtils";
@@ -52,15 +56,38 @@ const asDraft = (config) => ({ ...config, ...Object.fromEntries(numericFields.ma
 const asPayload = (config) => ({ ...config, ...Object.fromEntries(numericFields.map((key) => [key, Number(config[key])])) });
 const choicesGrid = { display: "grid", gridTemplateColumns: { xs: "1fr", sm: "repeat(2, minmax(0, 1fr))" }, gap: { xs: 0, sm: "0 16px" } };
 
-function Section({ title, description, children }) {
-  return <Card variant="outlined"><CardContent sx={{ p: { xs: 2, md: 2.5 }, "&:last-child": { pb: { xs: 2, md: 2.5 } } }}>
-    <Typography component="h2" variant="h6">{title}</Typography>
-    {description && <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>{description}</Typography>}
-    <Stack spacing={2} sx={{ mt: 2 }}>{children}</Stack>
-  </CardContent></Card>;
+function Section({ preview = false, title, description, children }) {
+  const phone = useAuroraPhone();
+  if (phone && !preview) return <Stack gap={1.5}>{children}</Stack>;
+  return (
+    <Card
+      variant="outlined"
+      sx={phone ? { p: 0, "& > .MuiCardContent-root": { p: 1.75 } } : undefined}
+    >
+      <CardContent
+        sx={{
+          p: { xs: 2, md: 2.5 },
+          "&:last-child": { pb: { xs: 2, md: 2.5 } },
+        }}
+      >
+        <Typography component="h2" variant="h6">
+          {title}
+        </Typography>
+        {description && (
+          <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+            {description}
+          </Typography>
+        )}
+        <Stack spacing={2} sx={{ mt: 2 }}>
+          {children}
+        </Stack>
+      </CardContent>
+    </Card>
+  );
 }
 
 export default function EndMatchStats() {
+  const phone = useAuroraPhone();
   const { i18n } = useTranslation();
   const language = (i18n.resolvedLanguage || i18n.language || "de").split("-")[0];
   const tr = (value) => language === "fr" ? (french[value] || english[value] || value) : language === "en" ? (english[value] || value) : value;
@@ -119,63 +146,510 @@ export default function EndMatchStats() {
     return [`${labelFor(i)}: ${entries.join(", ")}`];
   });
   const disabled = !canEdit || busy;
-  return <Stack spacing={2} sx={{ maxWidth: 1440, mx: "auto", px: { xs: 1, md: 2 }, pb: 3 }}>
-    <PageHeader eyebrow={tr("Automatisierung")} title={tr("Match-Statistiken")} subtitle={tr("Sende die besten Leistungen nach einem regulären Match automatisch als Admin-Nachricht an alle Spieler.")} actions={config && <Chip size="small" color={config.enabled ? "success" : "default"} label={tr(config.enabled ? "Aktiv" : "Pausiert")} />} />
-    {error && <Alert severity="error" role="alert">{error}</Alert>}{notice && <Alert severity="success" role="status">{tr(notice)}</Alert>}
-    {!config && !error && <><Skeleton variant="rounded" height={160} /><Skeleton variant="rounded" height={240} /></>}
-    {config && <>
-      {!canEdit && <Alert severity="info">{tr("Du darfst diese Einstellungen ansehen, aber nicht ändern.")}</Alert>}
-      <Box sx={{ display: "grid", gridTemplateColumns: { xs: "minmax(0, 1fr)", lg: "minmax(0, 1.15fr) minmax(340px, 0.85fr)" }, gap: 2, alignItems: "start" }}>
-        <Stack spacing={2}>
-          <Section title={tr("Versand")} description={tr("Nachrichtensprache unabhängig von der Sprache dieser Oberfläche.")}>
-            <FormControlLabel control={<Switch checked={config.enabled} disabled={disabled} onChange={(e) => change("enabled", e.target.checked)} />} label={tr("Automatisch am Matchende senden")} />
-            <TextField select label={tr("Sprache der Nachricht")} value={config.language} disabled={disabled} onChange={(e) => change("language", e.target.value)} fullWidth>{Object.entries(languages).map(([key, value]) => <MenuItem key={key} value={key}>{value[0]}</MenuItem>)}</TextField>
-            <TextField label={tr("Eigene Überschrift (optional)")} value={config.title} placeholder={languages[config.language][1]} disabled={disabled} inputProps={{ maxLength: 60 }} onChange={(e) => change("title", e.target.value)} helperText={tr("Optionaler eigener Text ersetzt die übersetzte Überschrift.")} fullWidth />
-          </Section>
-          <Section title={tr("Ranglisten und Trupparten")} description={tr("Wähle, welche Ranglisten automatisch gesendet werden.")}>
-            <FormGroup sx={choicesGrid}>
-              <FormControlLabel control={<Checkbox checked={config.include_players} disabled={disabled} onChange={(e) => change("include_players", e.target.checked)} />} label={tr("Spieler")} />
-              <FormControlLabel control={<Checkbox checked={config.include_squads} disabled={disabled} onChange={(e) => change("include_squads", e.target.checked)} />} label={tr("Squads")} />
-            </FormGroup>
-            {issues.includes("Bitte mindestens eine Rangliste auswählen.") && <Alert severity="warning">{tr("Bitte mindestens eine Rangliste auswählen.")}</Alert>}
-            {config.include_squads && !config.unit_types.some((unit) => unit !== "commander") && <Alert severity="warning">{tr("Wähle mindestens eine Squad-Truppart für die Rangliste.")}</Alert>}
-            <Typography variant="body2" color="text.secondary">{tr("Eine Nachricht pro Rangliste; die Squad-Nachricht folgt nach dem eingestellten Abstand.")}</Typography>
-            <Box sx={choicesGrid}>
-              <TextField select label={tr("Platzierungen je Kategorie")} value={config.top_count} disabled={disabled} onChange={(e) => change("top_count", Number(e.target.value))} fullWidth>{[1, 2, 3].map((n) => <MenuItem key={n} value={n}>Top {n}</MenuItem>)}</TextField>
-              <TextField type="number" label={tr("Abstand zwischen Nachrichten (Sekunden)")} value={config.message_gap_seconds} disabled={disabled} error={issues.includes("Der Nachrichtenabstand muss eine ganze Zahl von 5 bis 30 sein.")} inputProps={{ min: 5, max: 30, step: 1 }} onChange={(e) => change("message_gap_seconds", e.target.value)} helperText={tr("Gilt nur, wenn beide Ranglisten aktiviert sind; 5 bis 30 Sekunden.")} fullWidth />
+  return (
+    <Stack
+      data-phone-form={phone || undefined}
+      spacing={2}
+      sx={{
+        maxWidth: 1440,
+        mx: "auto",
+        px: phone ? 0 : { xs: 1, md: 2 },
+        pb: 3,
+      }}
+    >
+      <PageHeader
+        eyebrow={tr("Automatisierung")}
+        title={tr("Match-Statistiken")}
+        subtitle={tr(
+          "Sende die besten Leistungen nach einem regulären Match automatisch als Admin-Nachricht an alle Spieler."
+        )}
+        actions={
+          config && (
+            <Chip
+              size="small"
+              color={config.enabled ? "success" : "default"}
+              label={tr(config.enabled ? "Aktiv" : "Pausiert")}
+            />
+          )
+        }
+      />
+      {error && (
+        <Alert severity="error" role="alert">
+          {error}
+        </Alert>
+      )}
+      {notice && (
+        <Alert severity="success" role="status">
+          {tr(notice)}
+        </Alert>
+      )}
+      {!config && !error && (
+        <>
+          <Skeleton variant="rounded" height={160} />
+          <Skeleton variant="rounded" height={240} />
+        </>
+      )}
+      {config && (
+        <>
+          {!canEdit && (
+            <Alert severity="info">
+              {tr("Du darfst diese Einstellungen ansehen, aber nicht ändern.")}
+            </Alert>
+          )}
+          <Box
+            sx={{
+              display: "grid",
+              gridTemplateColumns: {
+                xs: "minmax(0, 1fr)",
+                lg: "minmax(0, 1.15fr) minmax(340px, 0.85fr)",
+              },
+              gap: 2,
+              alignItems: "start",
+            }}
+          >
+            <Stack spacing={2}>
+              <Section
+                title={tr("Versand")}
+                description={tr(
+                  "Nachrichtensprache unabhängig von der Sprache dieser Oberfläche."
+                )}
+              >
+                <FormControlLabel
+                  sx={
+                    phone
+                      ? {
+                          mx: "0 !important",
+                          justifyContent: "space-between",
+                          gap: 1,
+                        }
+                      : undefined
+                  }
+                  labelPlacement={phone ? "start" : "end"}
+                  control={
+                    <Switch
+                      checked={config.enabled}
+                      disabled={disabled}
+                      onChange={(e) => change("enabled", e.target.checked)}
+                    />
+                  }
+                  label={tr("Automatisch am Matchende senden")}
+                />
+                <PhoneTask
+                  title={tr("Sprache der Nachricht")}
+                  detail={
+                    languages[config.language][0] +
+                    " · " +
+                    (config.title.trim() || languages[config.language][1])
+                  }
+                >
+                  {" "}
+                  {phone ? (
+                    <MobileSectionPicker
+                      field
+                      label={tr("Sprache der Nachricht")}
+                      value={config.language}
+                      disabled={disabled}
+                      options={Object.entries(languages).map(
+                        ([code, items]) => ({ value: code, label: items[0] })
+                      )}
+                      onSelect={(code) => change("language", code)}
+                    />
+                  ) : (
+                    <TextField
+                      select
+                      label={tr("Sprache der Nachricht")}
+                      value={config.language}
+                      disabled={disabled}
+                      onChange={(e) => change("language", e.target.value)}
+                      fullWidth
+                    >
+                      {Object.entries(languages).map(([key, value]) => (
+                        <MenuItem key={key} value={key}>
+                          {value[0]}
+                        </MenuItem>
+                      ))}
+                    </TextField>
+                  )}
+                  <TextField
+                    label={tr("Eigene Überschrift (optional)")}
+                    value={config.title}
+                    placeholder={languages[config.language][1]}
+                    disabled={disabled}
+                    inputProps={{ maxLength: 60 }}
+                    onChange={(e) => change("title", e.target.value)}
+                    helperText={tr(
+                      "Optionaler eigener Text ersetzt die übersetzte Überschrift."
+                    )}
+                    fullWidth
+                  />
+                </PhoneTask>
+              </Section>
+              <PhoneTask title={tr("Ranglisten und Trupparten")}>
+                <Section
+                  title={tr("Ranglisten und Trupparten")}
+                  description={tr(
+                    "Wähle, welche Ranglisten automatisch gesendet werden."
+                  )}
+                >
+                  <FormGroup sx={choicesGrid}>
+                    <FormControlLabel
+                      control={
+                        <Checkbox
+                          checked={config.include_players}
+                          disabled={disabled}
+                          onChange={(e) =>
+                            change("include_players", e.target.checked)
+                          }
+                        />
+                      }
+                      label={tr("Spieler")}
+                    />
+                    <FormControlLabel
+                      control={
+                        <Checkbox
+                          checked={config.include_squads}
+                          disabled={disabled}
+                          onChange={(e) =>
+                            change("include_squads", e.target.checked)
+                          }
+                        />
+                      }
+                      label={tr("Squads")}
+                    />
+                  </FormGroup>
+                  {issues.includes(
+                    "Bitte mindestens eine Rangliste auswählen."
+                  ) && (
+                    <Alert severity="warning">
+                      {tr("Bitte mindestens eine Rangliste auswählen.")}
+                    </Alert>
+                  )}
+                  {config.include_squads &&
+                    !config.unit_types.some((unit) => unit !== "commander") && (
+                      <Alert severity="warning">
+                        {tr(
+                          "Wähle mindestens eine Squad-Truppart für die Rangliste."
+                        )}
+                      </Alert>
+                    )}
+                  <Typography variant="body2" color="text.secondary">
+                    {tr(
+                      "Eine Nachricht pro Rangliste; die Squad-Nachricht folgt nach dem eingestellten Abstand."
+                    )}
+                  </Typography>
+                  <Box sx={choicesGrid}>
+                    {phone ? (
+                      <Stack gap={0.5}>
+                        <Typography>
+                          {tr("Platzierungen je Kategorie")}
+                        </Typography>
+                        <PhoneSegments
+                          label={tr("Platzierungen je Kategorie")}
+                          options={[1, 2, 3].map((n) => ({
+                            value: n,
+                            label: "Top " + n,
+                            disabled,
+                          }))}
+                          value={Number(config.top_count)}
+                          onChange={(n) => change("top_count", n)}
+                        />
+                      </Stack>
+                    ) : (
+                      <TextField
+                        select
+                        label={tr("Platzierungen je Kategorie")}
+                        value={config.top_count}
+                        disabled={disabled}
+                        onChange={(e) =>
+                          change("top_count", Number(e.target.value))
+                        }
+                        fullWidth
+                      >
+                        {[1, 2, 3].map((n) => (
+                          <MenuItem key={n} value={n}>
+                            Top {n}
+                          </MenuItem>
+                        ))}
+                      </TextField>
+                    )}
+                    <TextField
+                      type="number"
+                      label={tr("Abstand zwischen Nachrichten (Sekunden)")}
+                      value={config.message_gap_seconds}
+                      disabled={disabled}
+                      error={issues.includes(
+                        "Der Nachrichtenabstand muss eine ganze Zahl von 5 bis 30 sein."
+                      )}
+                      inputProps={{ min: 5, max: 30, step: 1 }}
+                      onChange={(e) =>
+                        change("message_gap_seconds", e.target.value)
+                      }
+                      helperText={tr(
+                        "Gilt nur, wenn beide Ranglisten aktiviert sind; 5 bis 30 Sekunden."
+                      )}
+                      fullWidth
+                    />
+                  </Box>
+                  <Box>
+                    <Typography component="h3" variant="subtitle1">
+                      {tr("Trupparten")}
+                    </Typography>
+                    <Typography variant="body2" color="text.secondary">
+                      {tr(
+                        "Die ausgewählten Trupparten werden gemeinsam gewertet."
+                      )}
+                    </Typography>
+                    <Typography variant="body2" color="text.secondary">
+                      {tr(
+                        "Für bestehende Einstellungen Vietnam-Trupparten bei Bedarf auswählen."
+                      )}
+                    </Typography>
+                    <FormGroup sx={{ ...choicesGrid, mt: 0.5 }}>
+                      {units.map(([key, label]) => (
+                        <FormControlLabel
+                          key={key}
+                          control={
+                            <Checkbox
+                              checked={config.unit_types.includes(key)}
+                              disabled={disabled}
+                              onChange={(e) =>
+                                change(
+                                  "unit_types",
+                                  e.target.checked
+                                    ? [...config.unit_types, key]
+                                    : config.unit_types.filter((v) => v !== key)
+                                )
+                              }
+                            />
+                          }
+                          label={tr(label)}
+                        />
+                      ))}
+                    </FormGroup>
+                    {issues.includes(
+                      "Bitte mindestens eine Truppart auswählen."
+                    ) && (
+                      <Alert severity="warning">
+                        {tr("Bitte mindestens eine Truppart auswählen.")}
+                      </Alert>
+                    )}
+                  </Box>
+                </Section>
+              </PhoneTask>
+              <PhoneTask
+                title={tr("Angezeigte Statistiken")}
+                detail={stats
+                  .filter(([key]) => config[key])
+                  .map(([, label]) => tr(label))
+                  .join(" · ")}
+              >
+                {" "}
+                <Section
+                  title={tr("Angezeigte Statistiken")}
+                  description={tr(
+                    "Wähle mindestens eine Kategorie für den automatischen Versand."
+                  )}
+                >
+                  <FormGroup sx={choicesGrid}>
+                    {stats.map(([key, label]) => (
+                      <FormControlLabel
+                        key={key}
+                        control={
+                          <Checkbox
+                            checked={config[key]}
+                            disabled={disabled}
+                            onChange={(e) => change(key, e.target.checked)}
+                          />
+                        }
+                        label={tr(label)}
+                      />
+                    ))}
+                  </FormGroup>
+                  {issues.includes(
+                    "Bitte mindestens eine Statistik auswählen."
+                  ) && (
+                    <Alert severity="warning">
+                      {tr("Bitte mindestens eine Statistik auswählen.")}
+                    </Alert>
+                  )}
+                  <Box>
+                    <Typography component="h3" variant="subtitle1">
+                      {tr("Gewichtung kombinierter Werte")}
+                    </Typography>
+                    <Typography variant="body2" color="text.secondary">
+                      {tr("Faktor von 0 bis 5")}
+                    </Typography>
+                  </Box>
+                  <Box sx={choicesGrid}>
+                    <TextField
+                      type="number"
+                      label={tr("Support-Faktor für Teamplay")}
+                      value={config.support_multiplier}
+                      disabled={disabled}
+                      error={issues.includes(
+                        "Die Faktoren müssen zwischen 0 und 5 liegen."
+                      )}
+                      inputProps={{ min: 0, max: 5, step: 0.1 }}
+                      onChange={(e) =>
+                        change("support_multiplier", e.target.value)
+                      }
+                      helperText={tr("Kampf + Support × Faktor")}
+                      fullWidth
+                    />
+                    <TextField
+                      type="number"
+                      label={tr("Verteidigungsfaktor")}
+                      value={config.defense_multiplier}
+                      disabled={disabled}
+                      error={issues.includes(
+                        "Die Faktoren müssen zwischen 0 und 5 liegen."
+                      )}
+                      inputProps={{ min: 0, max: 5, step: 0.1 }}
+                      onChange={(e) =>
+                        change("defense_multiplier", e.target.value)
+                      }
+                      helperText={tr("Angriff + Verteidigung × Faktor")}
+                      fullWidth
+                    />
+                  </Box>
+                </Section>
+              </PhoneTask>
+            </Stack>
+            <Box
+              sx={{
+                position: { xs: "static", lg: "sticky" },
+                top: { lg: 16 },
+                minWidth: 0,
+              }}
+            >
+              <Section
+                preview
+                title={tr("Nachrichtenvorschau")}
+                description={tr(
+                  "Die Vorschau verwendet Beispieldaten. Die Darstellung im Spiel kann abweichen."
+                )}
+              >
+                <Stack direction="row" spacing={1} useFlexGap flexWrap="wrap">
+                  <Chip size="small" label={tr("Beispieldaten")} />
+                  <Chip
+                    size="small"
+                    variant="outlined"
+                    label={config.top_count === 1 ? i18n.t("mobileLive.firstPlace") : `${tr("Bis zu")} ${config.top_count} ${tr(
+                      "Platzierungen"
+                    )}`}
+                  />
+                </Stack>
+                {!phone && !config.enabled && (
+                  <Alert severity="info">
+                    {tr("Automatischer Versand deaktiviert")}
+                  </Alert>
+                )}
+                {config.enabled &&
+                  !config.include_players &&
+                  !config.include_squads && (
+                    <Alert severity="warning">
+                      {tr("Keine Rangliste ausgewählt.")}
+                    </Alert>
+                  )}
+                {config.enabled && !stats.some(([key]) => config[key]) && (
+                  <Alert severity="warning">
+                    {tr(
+                      "Bitte wähle mindestens eine Statistik für die Vorschau."
+                    )}
+                  </Alert>
+                )}
+                {(phone || config.enabled) &&
+                  stats.some(([key]) => config[key]) &&
+                  [
+                    [
+                      config.include_players,
+                      "Spieler-Nachricht",
+                      config.title.trim() || languages[config.language][1],
+                      false,
+                    ],
+                    [
+                      config.include_squads,
+                      "Squad-Nachricht",
+                      extra[config.language][4],
+                      true,
+                    ],
+                  ].map(
+                    ([enabled, label, heading, squad]) =>
+                      enabled && (
+                        <Box key={label}>
+                          <Typography component="h3" variant="subtitle2">
+                            {tr(label)}
+                          </Typography>
+                          <Box
+                            component="pre"
+                            sx={{
+                              whiteSpace: "pre-wrap",
+                              overflowWrap: "anywhere",
+                              bgcolor: "action.hover",
+                              p: 2,
+                              mt: 1,
+                              mb: 0,
+                              borderRadius: 1,
+                              fontFamily: "inherit",
+                              fontSize: "body2.fontSize",
+                              lineHeight: 1.6,
+                            }}
+                          >
+                            {[heading, ...previewLines(squad)].join("\n")}
+                          </Box>
+                        </Box>
+                      )
+                  )}
+                <Typography variant="body2" color="text.secondary">
+                  {tr(
+                    "Nur verbundene Spieler zählen. Kein Chat-Befehl erforderlich."
+                  )}
+                </Typography>
+              </Section>
             </Box>
-            <Box><Typography component="h3" variant="subtitle1">{tr("Trupparten")}</Typography><Typography variant="body2" color="text.secondary">{tr("Die ausgewählten Trupparten werden gemeinsam gewertet.")}</Typography>
-              <Typography variant="body2" color="text.secondary">{tr("Für bestehende Einstellungen Vietnam-Trupparten bei Bedarf auswählen.")}</Typography>
-              <FormGroup sx={{ ...choicesGrid, mt: 0.5 }}>{units.map(([key, label]) => <FormControlLabel key={key} control={<Checkbox checked={config.unit_types.includes(key)} disabled={disabled} onChange={(e) => change("unit_types", e.target.checked ? [...config.unit_types, key] : config.unit_types.filter((v) => v !== key))} />} label={tr(label)} />)}</FormGroup>
-              {issues.includes("Bitte mindestens eine Truppart auswählen.") && <Alert severity="warning">{tr("Bitte mindestens eine Truppart auswählen.")}</Alert>}
-            </Box>
-          </Section>
-          <Section title={tr("Angezeigte Statistiken")} description={tr("Wähle mindestens eine Kategorie für den automatischen Versand.")}>
-            <FormGroup sx={choicesGrid}>{stats.map(([key, label]) => <FormControlLabel key={key} control={<Checkbox checked={config[key]} disabled={disabled} onChange={(e) => change(key, e.target.checked)} />} label={tr(label)} />)}</FormGroup>
-            {issues.includes("Bitte mindestens eine Statistik auswählen.") && <Alert severity="warning">{tr("Bitte mindestens eine Statistik auswählen.")}</Alert>}
-            <Box><Typography component="h3" variant="subtitle1">{tr("Gewichtung kombinierter Werte")}</Typography><Typography variant="body2" color="text.secondary">{tr("Faktor von 0 bis 5")}</Typography></Box>
-            <Box sx={choicesGrid}>
-              <TextField type="number" label={tr("Support-Faktor für Teamplay")} value={config.support_multiplier} disabled={disabled} error={issues.includes("Die Faktoren müssen zwischen 0 und 5 liegen.")} inputProps={{ min: 0, max: 5, step: 0.1 }} onChange={(e) => change("support_multiplier", e.target.value)} helperText={tr("Kampf + Support × Faktor")} fullWidth />
-              <TextField type="number" label={tr("Verteidigungsfaktor")} value={config.defense_multiplier} disabled={disabled} error={issues.includes("Die Faktoren müssen zwischen 0 und 5 liegen.")} inputProps={{ min: 0, max: 5, step: 0.1 }} onChange={(e) => change("defense_multiplier", e.target.value)} helperText={tr("Angriff + Verteidigung × Faktor")} fullWidth />
-            </Box>
-          </Section>
-        </Stack>
-        <Box sx={{ position: { xs: "static", lg: "sticky" }, top: { lg: 16 }, minWidth: 0 }}>
-          <Section title={tr("Nachrichtenvorschau")} description={tr("Die Vorschau verwendet Beispieldaten. Die Darstellung im Spiel kann abweichen.")}>
-            <Stack direction="row" spacing={1} useFlexGap flexWrap="wrap"><Chip size="small" label={tr("Beispieldaten")} /><Chip size="small" variant="outlined" label={`${tr("Bis zu")} ${config.top_count} ${tr("Platzierungen")}`} /></Stack>
-            {!config.enabled && <Alert severity="info">{tr("Automatischer Versand deaktiviert")}</Alert>}
-            {config.enabled && !config.include_players && !config.include_squads && <Alert severity="warning">{tr("Keine Rangliste ausgewählt.")}</Alert>}
-            {config.enabled && !stats.some(([key]) => config[key]) && <Alert severity="warning">{tr("Bitte wähle mindestens eine Statistik für die Vorschau.")}</Alert>}
-            {config.enabled && stats.some(([key]) => config[key]) && [[config.include_players, "Spieler-Nachricht", config.title.trim() || languages[config.language][1], false], [config.include_squads, "Squad-Nachricht", extra[config.language][4], true]].map(([enabled, label, heading, squad]) => enabled && <Box key={label}>
-              <Typography component="h3" variant="subtitle2">{tr(label)}</Typography>
-              <Box component="pre" sx={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", bgcolor: "action.hover", p: 2, mt: 1, mb: 0, borderRadius: 1, fontFamily: "inherit", fontSize: "body2.fontSize", lineHeight: 1.6 }}>{[heading, ...previewLines(squad)].join("\n")}</Box>
-            </Box>)}
-            <Typography variant="body2" color="text.secondary">{tr("Nur verbundene Spieler zählen. Kein Chat-Befehl erforderlich.")}</Typography>
-          </Section>
-        </Box>
-      </Box>
-      {issues.length > 0 && <Alert severity="warning" role="alert"><Typography variant="body2">{tr("Bitte die markierten Einstellungen prüfen.")}</Typography><Box component="ul" sx={{ my: 0.5, pl: 2 }}>{issues.map((issue) => <li key={issue}>{tr(issue)}</li>)}</Box></Alert>}
-      <ConfigActionBar dirty={dirty} dirtyLabel={tr("Nicht gespeicherte Änderungen")} stateLabel={tr(dirty ? "Nicht gespeicherte Änderungen" : "Keine Änderungen")} stateDescription={tr("Einstellungen werden nur für diesen Server gespeichert.")} primaryAction={{ label: tr("Speichern"), loadingLabel: tr("Wird gespeichert …"), loading: busy, disabled: disabled || !dirty || issues.length > 0, onClick: save }} secondaryActions={[{ label: tr("Zurücksetzen"), disabled: disabled || !dirty, onClick: () => { setConfig(saved); setError(""); setNotice(""); } }]} />
-    </>}
-  </Stack>;
+          </Box>
+          {issues.length > 0 && (
+            <Alert severity="warning" role="alert">
+              <Typography variant="body2">
+                {tr("Bitte die markierten Einstellungen prüfen.")}
+              </Typography>
+              <Box component="ul" sx={{ my: 0.5, pl: 2 }}>
+                {issues.map((issue) => (
+                  <li key={issue}>{tr(issue)}</li>
+                ))}
+              </Box>
+            </Alert>
+          )}
+          <ConfigActionBar
+            dirty={dirty}
+            dirtyLabel={tr("Nicht gespeicherte Änderungen")}
+            stateLabel={tr(
+              dirty ? "Nicht gespeicherte Änderungen" : "Keine Änderungen"
+            )}
+            stateDescription={tr(
+              "Einstellungen werden nur für diesen Server gespeichert."
+            )}
+            primaryAction={{
+              label: tr("Speichern"),
+              loadingLabel: tr("Wird gespeichert …"),
+              loading: busy,
+              disabled: disabled || !dirty || issues.length > 0,
+              onClick: save,
+            }}
+            secondaryActions={[
+              {
+                label: tr("Zurücksetzen"),
+                disabled: disabled || !dirty,
+                onClick: () => {
+                  setConfig(saved);
+                  setError("");
+                  setNotice("");
+                },
+              },
+            ]}
+          />
+        </>
+      )}
+    </Stack>
+  );
 }

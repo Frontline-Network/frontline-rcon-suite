@@ -313,7 +313,7 @@ export default function LiveSessionInspector({ player, t }) {
         <Box
           sx={{
             display: "grid",
-            gridTemplateColumns: "repeat(5, minmax(0, 1fr))",
+            gridTemplateColumns: { xs: "repeat(3, minmax(0, 1fr))", sm: "repeat(5, minmax(0, 1fr))" },
             gap: 0.5,
           }}
         >

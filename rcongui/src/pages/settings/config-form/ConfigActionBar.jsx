@@ -1,3 +1,5 @@
+import { ExpandMoreRounded } from "@mui/icons-material";
+import useAuroraPhone from "@/hooks/useAuroraPhone";
 import {
   Box,
   Button,
@@ -53,22 +55,24 @@ export default function ConfigActionBar({
   result,
   metaItems = [],
 }) {
+  const phone = useAuroraPhone();
+  const compactStatus =
+    phone &&
+    stateLabel &&
+    !dirty &&
+    !result &&
+    (stateDescription || metaItems.length > 0);
   return (
-    <Box data-theme-surface="panel"
+    <Box
+      data-theme-surface="panel"
       component="footer"
       className="wardogs-action-bar"
+      data-static={!sticky || !mobileSticky || (!dirty && !result) || undefined}
       sx={{
         position: sticky
           ? { xs: mobileSticky ? "sticky" : "static", md: "sticky" }
           : "static",
-        bottom: sticky
-          ? {
-              xs: mobileSticky
-                ? "calc(var(--mobile-bottom-nav-height, 0px) + env(safe-area-inset-bottom))"
-                : "auto",
-              md: 0,
-            }
-          : "auto",
+        bottom: sticky ? "var(--mobile-action-offset, 0px)" : "auto",
         zIndex: (theme) => theme.zIndex.appBar - 1,
         mt: 0,
         mx: { xs: -1, sm: 0 },
@@ -107,7 +111,7 @@ export default function ConfigActionBar({
           alignItems="center"
           sx={{ minWidth: 0 }}
         >
-          {stateIcon && (
+          {stateIcon && !phone && (
             <Box
               sx={{
                 display: "grid",
@@ -122,57 +126,100 @@ export default function ConfigActionBar({
               {stateIcon}
             </Box>
           )}
-          <Box sx={{ minWidth: 0 }}>
-            {dirty && dirtyLabel && (
-              <Typography
-                variant="overline"
-                color="warning.main"
-                data-testid="config-dirty-indicator"
-                sx={{ display: "block", textTransform: "none" }}
-              >
-                {dirtyLabel}
-              </Typography>
-            )}
-            {stateLabel && (
-              <Typography variant="body2" fontWeight={800}>
-                {stateLabel}
-              </Typography>
-            )}
-            {stateDescription && (
-              <Typography variant="caption" color="text.secondary">
-                {stateDescription}
-              </Typography>
-            )}
-            {metaItems.length > 0 && (
-              <Stack
-                direction="row"
-                spacing={1}
-                useFlexGap
-                flexWrap="wrap"
-                sx={{ mt: 0.5 }}
-              >
-                {metaItems.map((item) => (
-                  <Stack
-                    key={item.id || item.label}
-                    direction="row"
-                    spacing={0.5}
-                    alignItems="baseline"
-                    sx={{ minWidth: 0 }}
-                  >
-                    <Typography variant="overline" color="text.secondary">
-                      {item.label}
-                    </Typography>
-                    <Typography
-                      variant="caption"
-                      color={item.color || "text.primary"}
-                      fontWeight={800}
+          <Box sx={{ minWidth: 0, flex: phone ? 1 : undefined }}>
+            <Box
+              component={compactStatus ? "details" : "div"}
+              sx={
+                compactStatus
+                  ? {
+                      width: "100%",
+                      "&[open] > summary .status-arrow": {
+                        transform: "rotate(180deg)",
+                      },
+                      "&[open]": { pb: 1 },
+                      "& .MuiTypography-caption": { fontSize: 14 },
+                    }
+                  : undefined
+              }
+            >
+              {dirty && dirtyLabel && (
+                <Typography
+                  variant="overline"
+                  color="warning.main"
+                  data-testid="config-dirty-indicator"
+                  sx={{ display: "block", textTransform: "none" }}
+                >
+                  {dirtyLabel}
+                </Typography>
+              )}
+              {stateLabel && (
+                <Typography
+                  component={compactStatus ? "summary" : "div"}
+                  variant="body2"
+                  fontWeight={800}
+                  sx={
+                    compactStatus
+                      ? {
+                          cursor: "pointer",
+                          minHeight: 48,
+                          display: "flex",
+                          gap: 1.25,
+                          alignItems: "center",
+                          fontSize: 15,
+                          fontWeight: 550,
+                          lineHeight: 1.35,
+                          color: "text.secondary",
+                          "&::-webkit-details-marker": { display: "none" },
+                        }
+                      : undefined
+                  }
+                >
+                  {compactStatus && stateIcon}
+                  {stateLabel}
+                  {compactStatus && (
+                    <ExpandMoreRounded
+                      className="status-arrow"
+                      sx={{ ml: "auto" }}
+                    />
+                  )}
+                </Typography>
+              )}
+              {stateDescription && (
+                <Typography variant="caption" color="text.secondary">
+                  {stateDescription}
+                </Typography>
+              )}
+              {metaItems.length > 0 && (
+                <Stack
+                  direction="row"
+                  spacing={1}
+                  useFlexGap
+                  flexWrap="wrap"
+                  sx={{ mt: 0.5 }}
+                >
+                  {metaItems.map((item) => (
+                    <Stack
+                      key={item.id || item.label}
+                      direction="row"
+                      spacing={0.5}
+                      alignItems="baseline"
+                      sx={{ minWidth: 0 }}
                     >
-                      {item.value}
-                    </Typography>
-                  </Stack>
-                ))}
-              </Stack>
-            )}
+                      <Typography variant="overline" color="text.secondary">
+                        {item.label}
+                      </Typography>
+                      <Typography
+                        variant="caption"
+                        color={item.color || "text.primary"}
+                        fontWeight={800}
+                      >
+                        {item.value}
+                      </Typography>
+                    </Stack>
+                  ))}
+                </Stack>
+              )}
+            </Box>
             {leading}
           </Box>
         </Stack>
@@ -190,11 +237,11 @@ export default function ConfigActionBar({
             },
           }}
         >
-          {secondaryActions.map((action) =>
-            renderAction(action, "outlined", false)
-          )}
+          {secondaryActions
+            .filter((action) => !phone || dirty || !action.disabled)
+            .map((action) => renderAction(action, "outlined", false))}
           {renderAction(
-            primaryAction
+            primaryAction && !(phone && !dirty && primaryAction.disabled)
               ? {
                   ...primaryAction,
                   testId: primaryAction.testId || "config-save-button",

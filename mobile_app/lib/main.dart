@@ -36,77 +36,77 @@ extension FrontlineCopy on BuildContext {
   String localizeError(Object? error) {
     final message = error.toString();
     final invalidResponse = RegExp(
-      r'^CRCON hat eine ungültige Antwort geliefert(?: \(HTTP (\d+)\))?\.$',
+      r'^RCON hat eine ungültige Antwort geliefert(?: \(HTTP (\d+)\))?\.$',
     ).firstMatch(message);
     if (invalidResponse != null) {
       final status = invalidResponse.group(1);
       final suffix = status == null ? '' : ' (HTTP $status)';
       return tr(
-        'CRCON hat eine ungültige Antwort geliefert$suffix.',
-        'CRCON returned an invalid response$suffix.',
-        'CRCON a renvoyé une réponse invalide$suffix.',
+        'RCON hat eine ungültige Antwort geliefert$suffix.',
+        'RCON returned an invalid response$suffix.',
+        'RCON a renvoyé une réponse invalide$suffix.',
       );
     }
     return switch (message) {
-      'CRCON requires a public HTTPS URL.' => tr(
-        'CRCON benötigt eine öffentliche HTTPS-Adresse.',
-        'CRCON requires a public HTTPS URL.',
-        'CRCON nécessite une adresse HTTPS publique.',
+      'RCON requires a public HTTPS URL.' => tr(
+        'RCON benötigt eine öffentliche HTTPS-Adresse.',
+        'RCON requires a public HTTPS URL.',
+        'RCON nécessite une adresse HTTPS publique.',
       ),
-      'Unsupported CRCON URL.' => tr(
-        'Die CRCON-Adresse wird nicht unterstützt.',
-        'Unsupported CRCON URL.',
-        'Cette adresse CRCON n’est pas prise en charge.',
+      'Unsupported RCON URL.' => tr(
+        'Die RCON-Adresse wird nicht unterstützt.',
+        'Unsupported RCON URL.',
+        'Cette adresse RCON n’est pas prise en charge.',
       ),
-      'CRCON hat kein gültiges Spielerprofil geliefert.' => tr(
+      'RCON hat kein gültiges Spielerprofil geliefert.' => tr(
         message,
-        'CRCON did not return a valid player profile.',
-        'CRCON n’a pas renvoyé de profil de joueur valide.',
+        'RCON did not return a valid player profile.',
+        'RCON n’a pas renvoyé de profil de joueur valide.',
       ),
-      'CRCON hat keinen gültigen Fallauszug geliefert.' => tr(
+      'RCON hat keinen gültigen Fallauszug geliefert.' => tr(
         message,
-        'CRCON did not return valid incident context.',
-        'CRCON n’a pas renvoyé de contexte d’incident valide.',
+        'RCON did not return valid incident context.',
+        'RCON n’a pas renvoyé de contexte d’incident valide.',
       ),
-      'CRCON hat keinen gültigen Spielerkader geliefert.' => tr(
+      'RCON hat keinen gültigen Spielerkader geliefert.' => tr(
         message,
-        'CRCON did not return a valid player roster.',
-        'CRCON n’a pas renvoyé de liste de joueurs valide.',
+        'RCON did not return a valid player roster.',
+        'RCON n’a pas renvoyé de liste de joueurs valide.',
       ),
-      'CRCON hat keine gültigen Squad-Daten geliefert.' => tr(
+      'RCON hat keine gültigen Squad-Daten geliefert.' => tr(
         message,
-        'CRCON did not return valid squad data.',
-        'CRCON n’a pas renvoyé de données d’escouade valides.',
+        'RCON did not return valid squad data.',
+        'RCON n’a pas renvoyé de données d’escouade valides.',
       ),
-      'CRCON hat keinen gültigen Autobalancer-Status geliefert.' => tr(
+      'RCON hat keinen gültigen Autobalancer-Status geliefert.' => tr(
         message,
-        'CRCON did not return a valid autobalancer status.',
-        'CRCON n’a pas renvoyé d’état valide de l’équilibrage automatique.',
+        'RCON did not return a valid autobalancer status.',
+        'RCON n’a pas renvoyé d’état valide de l’équilibrage automatique.',
       ),
-      'CRCON hat keinen gültigen Serverstatus geliefert.' => tr(
+      'RCON hat keinen gültigen Serverstatus geliefert.' => tr(
         message,
-        'CRCON did not return a valid server status.',
-        'CRCON n’a pas renvoyé d’état de serveur valide.',
+        'RCON did not return a valid server status.',
+        'RCON n’a pas renvoyé d’état de serveur valide.',
       ),
-      'Die CRCON-Kopplung ist abgelaufen. Bitte dieses Gerät neu koppeln.' => tr(
+      'Die RCON-Kopplung ist abgelaufen. Bitte dieses Gerät neu koppeln.' => tr(
         message,
-        'The CRCON pairing has expired. Please pair this device again.',
-        'L’association CRCON a expiré. Veuillez associer à nouveau cet appareil.',
+        'The RCON pairing has expired. Please pair this device again.',
+        'L’association RCON a expiré. Veuillez associer à nouveau cet appareil.',
       ),
-      'CRCON Mobile API ist noch nicht auf dem benötigten Stand.' => tr(
+      'RCON Mobile API ist noch nicht auf dem benötigten Stand.' => tr(
         message,
-        'The CRCON mobile API needs to be updated.',
-        'L’API mobile CRCON doit être mise à jour.',
+        'The RCON mobile API needs to be updated.',
+        'L’API mobile RCON doit être mise à jour.',
       ),
-      'CRCON hat ein unerwartetes Antwortformat geliefert.' => tr(
+      'RCON hat ein unerwartetes Antwortformat geliefert.' => tr(
         message,
-        'CRCON returned an unexpected response format.',
-        'CRCON a renvoyé un format de réponse inattendu.',
+        'RCON returned an unexpected response format.',
+        'RCON a renvoyé un format de réponse inattendu.',
       ),
-      'CRCON request failed' => tr(
-        'Die CRCON-Anfrage ist fehlgeschlagen.',
+      'RCON request failed' => tr(
+        'Die RCON-Anfrage ist fehlgeschlagen.',
         message,
-        'La requête CRCON a échoué.',
+        'La requête RCON a échoué.',
       ),
       'FormatException: Push relay returned an invalid identity' => tr(
         'Der Push-Dienst hat eine ungültige Identität geliefert.',
@@ -118,20 +118,20 @@ extension FrontlineCopy on BuildContext {
         'The push relay returned an empty response.',
         'Le relais de notifications a renvoyé une réponse vide.',
       ),
-      'FormatException: This is not a CRCON pairing code.' => tr(
-        'Dies ist kein CRCON-Kopplungscode.',
-        'This is not a CRCON pairing code.',
-        'Ce code n’est pas un code d’association CRCON.',
+      'FormatException: This is not a RCON pairing code.' => tr(
+        'Dies ist kein RCON-Kopplungscode.',
+        'This is not a RCON pairing code.',
+        'Ce code n’est pas un code d’association RCON.',
       ),
-      'FormatException: Unsupported CRCON mobile protocol.' => tr(
-        'Das CRCON-Mobilprotokoll wird nicht unterstützt.',
-        'Unsupported CRCON mobile protocol.',
-        'Ce protocole mobile CRCON n’est pas pris en charge.',
+      'FormatException: Unsupported RCON mobile protocol.' => tr(
+        'Das RCON-Mobilprotokoll wird nicht unterstützt.',
+        'Unsupported RCON mobile protocol.',
+        'Ce protocole mobile RCON n’est pas pris en charge.',
       ),
-      'FormatException: Incomplete CRCON pairing code.' => tr(
-        'Der CRCON-Kopplungscode ist unvollständig.',
-        'Incomplete CRCON pairing code.',
-        'Le code d’association CRCON est incomplet.',
+      'FormatException: Incomplete RCON pairing code.' => tr(
+        'Der RCON-Kopplungscode ist unvollständig.',
+        'Incomplete RCON pairing code.',
+        'Le code d’association RCON est incomplet.',
       ),
       'Bad state: Push registration returned no device identity' => tr(
         'Die Push-Registrierung lieferte keine Geräteidentität.',
@@ -620,7 +620,7 @@ class DiagnosticsScreen extends StatelessWidget {
     try {
       await SharePlus.instance.share(
         ShareParams(
-          subject: 'Frontline CRCON Admin diagnostics',
+          subject: 'Frontline RCON Admin diagnostics',
           text: AppLogger.instance.exportText(),
         ),
       );
@@ -824,9 +824,9 @@ class ConnectionsScreen extends ConsumerWidget {
             const SizedBox(height: 6),
             Text(
               context.tr(
-                'Gekoppelte CRCON-Installationen und dieses Gerät.',
-                'Paired CRCON installations and this device.',
-                "Installations CRCON associées et cet appareil.",
+                'Gekoppelte RCON-Installationen und dieses Gerät.',
+                'Paired RCON installations and this device.',
+                "Installations RCON associées et cet appareil.",
               ),
               style: const TextStyle(color: FrontlineTheme.muted),
             ),
@@ -866,9 +866,9 @@ class ConnectionsScreen extends ConsumerWidget {
                   padding: const EdgeInsets.all(16),
                   child: Text(
                     context.tr(
-                      'Kopple zuerst eine CRCON-Installation.',
-                      'Pair your first CRCON installation.',
-                      "Associez votre première installation CRCON.",
+                      'Kopple zuerst eine RCON-Installation.',
+                      'Pair your first RCON installation.',
+                      "Associez votre première installation RCON.",
                     ),
                   ),
                 ),
@@ -891,14 +891,14 @@ class ConnectionsScreen extends ConsumerWidget {
               label: Text(
                 appIsWindows
                     ? context.tr(
-                        'CRCON verbinden',
-                        'Connect CRCON',
-                        "Connecter CRCON",
+                        'RCON verbinden',
+                        'Connect RCON',
+                        "Connecter RCON",
                       )
                     : context.tr(
-                        'CRCON koppeln',
-                        'Pair CRCON',
-                        "Associer CRCON",
+                        'RCON koppeln',
+                        'Pair RCON',
+                        "Associer RCON",
                       ),
               ),
               style: OutlinedButton.styleFrom(
@@ -925,7 +925,7 @@ class _WindowsConnectionsPage extends StatelessWidget {
         onPressed: () => context.push('/pair'),
         icon: const Icon(Icons.open_in_browser_outlined),
         label: Text(
-          context.tr('CRCON verbinden', 'Connect CRCON', "Connecter CRCON"),
+          context.tr('RCON verbinden', 'Connect RCON', "Connecter RCON"),
         ),
       ),
     ],
@@ -942,9 +942,9 @@ class _WindowsConnectionsPage extends StatelessWidget {
               "Connexions de commande",
             ),
             description: context.tr(
-              'Jede Verbindung bleibt einem persönlichen CRCON-Konto zugeordnet. Windows verwendet dafür die Browser-Anmeldung – keinen QR-Code.',
-              'Every connection remains tied to a personal CRCON account. Windows uses browser sign-in – not a QR code.',
-              "Chaque connexion reste liée à un compte CRCON personnel. Sous Windows, la connexion s’effectue dans le navigateur, sans code QR.",
+              'Jede Verbindung bleibt einem persönlichen RCON-Konto zugeordnet. Windows verwendet dafür die Browser-Anmeldung – keinen QR-Code.',
+              'Every connection remains tied to a personal RCON account. Windows uses browser sign-in – not a QR code.',
+              "Chaque connexion reste liée à un compte RCON personnel. Sous Windows, la connexion s’effectue dans le navigateur, sans code QR.",
             ),
           ),
           const SizedBox(height: 24),
@@ -960,9 +960,9 @@ class _WindowsConnectionsPage extends StatelessWidget {
                 children: [
                   Text(
                     context.tr(
-                      'Starte die Browser-Anmeldung, gib die HTTPS-Adresse deines CRCON ein und bestätige den Gerätecode in deinem Browser.',
-                      'Start browser sign-in, enter your CRCON HTTPS address, and confirm the device code in your browser.',
-                      "Démarrez la connexion par navigateur, saisissez l’adresse HTTPS de CRCON et confirmez le code de l’appareil dans votre navigateur.",
+                      'Starte die Browser-Anmeldung, gib die HTTPS-Adresse deines RCON ein und bestätige den Gerätecode in deinem Browser.',
+                      'Start browser sign-in, enter your RCON HTTPS address, and confirm the device code in your browser.',
+                      "Démarrez la connexion par navigateur, saisissez l’adresse HTTPS de RCON et confirmez le code de l’appareil dans votre navigateur.",
                     ),
                   ),
                   const SizedBox(height: 16),
@@ -1058,9 +1058,9 @@ class SettingsScreen extends ConsumerWidget {
             "Paramètres Frontline",
           ),
           description: context.tr(
-            'Diese Einstellungen gelten nur für Frontline. Rollen, Rechte und Serverkonfiguration bleiben in CRCON.',
-            'These settings apply only to Frontline. Roles, permissions, and server configuration remain in CRCON.',
-            "Ces paramètres ne s’appliquent qu’à Frontline. Les rôles, autorisations et la configuration du serveur restent dans CRCON.",
+            'Diese Einstellungen gelten nur für Frontline. Rollen, Rechte und Serverkonfiguration bleiben in RCON.',
+            'These settings apply only to Frontline. Roles, permissions, and server configuration remain in RCON.',
+            "Ces paramètres ne s’appliquent qu’à Frontline. Les rôles, autorisations et la configuration du serveur restent dans RCON.",
           ),
         ),
         const SizedBox(height: 24),
@@ -1608,9 +1608,9 @@ class _LiveStatusScreenState extends ConsumerState<LiveStatusScreen> {
                       if (_status?['crcon_admin_count'] != null)
                         _LiveStatusRow(
                           label: context.tr(
-                            'CRCON-Admins',
-                            'CRCON admins',
-                            "Administrateurs CRCON",
+                            'RCON-Admins',
+                            'RCON admins',
+                            "Administrateurs RCON",
                           ),
                           value: _status!['crcon_admin_count'].toString(),
                         ),
@@ -1841,9 +1841,9 @@ class _AutobalancerScreenState extends ConsumerState<AutobalancerScreen> {
               padding: const EdgeInsets.all(24),
               child: Text(
                 context.tr(
-                  'Kopple zuerst eine CRCON-Installation.',
-                  'Pair a CRCON installation first.',
-                  "Associez d’abord une installation CRCON.",
+                  'Kopple zuerst eine RCON-Installation.',
+                  'Pair a RCON installation first.',
+                  "Associez d’abord une installation RCON.",
                 ),
                 textAlign: TextAlign.center,
               ),
@@ -1926,9 +1926,9 @@ class _AutobalancerScreenState extends ConsumerState<AutobalancerScreen> {
               const SizedBox(height: 14),
               Text(
                 context.tr(
-                  'Diese mobile Ansicht ist nur lesend. Entscheidungen, Konfiguration und Eingriffe bleiben in CRCON.',
-                  'This mobile view is read-only. Decisions, configuration, and interventions remain in CRCON.',
-                  "Cette vue mobile est en lecture seule. Les décisions, la configuration et les interventions restent dans CRCON.",
+                  'Diese mobile Ansicht ist nur lesend. Entscheidungen, Konfiguration und Eingriffe bleiben in RCON.',
+                  'This mobile view is read-only. Decisions, configuration, and interventions remain in RCON.',
+                  "Cette vue mobile est en lecture seule. Les décisions, la configuration et les interventions restent dans RCON.",
                 ),
                 style: const TextStyle(
                   color: FrontlineTheme.muted,
@@ -2471,9 +2471,9 @@ class _ConnectionCardState extends ConsumerState<_ConnectionCard> {
         ),
         content: Text(
           context.tr(
-            'CRCON entwertet Zugriffs- und Erneuerungstoken sofort.',
-            'CRCON will invalidate its access and refresh tokens immediately.',
-            "CRCON invalidera immédiatement ses jetons d’accès et de renouvellement.",
+            'RCON entwertet Zugriffs- und Erneuerungstoken sofort.',
+            'RCON will invalidate its access and refresh tokens immediately.',
+            "RCON invalidera immédiatement ses jetons d’accès et de renouvellement.",
           ),
         ),
         actions: [
@@ -2651,7 +2651,7 @@ class _PairingScreenState extends ConsumerState<PairingScreen>
       }
       final session = await CrconApi.scanPairing(
         payload,
-        deviceName: appDeviceName('CRCON phone'),
+        deviceName: appDeviceName('RCON phone'),
         platform: appDevicePlatform,
         pushHandle: relayIdentity?.handle ?? '',
         pushCapability: relayIdentity?.capability ?? '',
@@ -2723,7 +2723,7 @@ class _PairingScreenState extends ConsumerState<PairingScreen>
     try {
       final session = await CrconApi.startDesktopAuthorization(
         _desktopUrl.text,
-        deviceName: appDeviceName('CRCON Windows app'),
+        deviceName: appDeviceName('RCON Windows app'),
       );
       if (!mounted) return;
       setState(() => _desktopSession = session);
@@ -2746,9 +2746,9 @@ class _PairingScreenState extends ConsumerState<PairingScreen>
     if (!opened && mounted) {
       setState(
         () => _error = context.tr(
-          'Browser konnte nicht geöffnet werden. Öffne die CRCON-Adresse manuell und gib den Gerätecode ein.',
-          'The browser could not be opened. Open the CRCON address manually and enter the device code.',
-          "Impossible d’ouvrir le navigateur. Ouvrez manuellement l’adresse CRCON et saisissez le code de l’appareil.",
+          'Browser konnte nicht geöffnet werden. Öffne die RCON-Adresse manuell und gib den Gerätecode ein.',
+          'The browser could not be opened. Open the RCON address manually and enter the device code.',
+          "Impossible d’ouvrir le navigateur. Ouvrez manuellement l’adresse RCON et saisissez le code de l’appareil.",
         ),
       );
     }
@@ -2808,14 +2808,14 @@ class _PairingScreenState extends ConsumerState<PairingScreen>
                   Text(
                     session == null
                         ? context.tr(
-                            'Gib die öffentliche HTTPS-Adresse deines CRCON ein. Anschließend öffnet sich der Browser zur sicheren Freigabe.',
-                            'Enter the public HTTPS address of your CRCON. The browser will then open for secure approval.',
-                            "Entrez l'adresse publique HTTPS de votre CRCON. Le navigateur s'ouvrira ensuite pour une approbation sécurisée.",
+                            'Gib die öffentliche HTTPS-Adresse deines RCON ein. Anschließend öffnet sich der Browser zur sicheren Freigabe.',
+                            'Enter the public HTTPS address of your RCON. The browser will then open for secure approval.',
+                            "Entrez l'adresse publique HTTPS de votre RCON. Le navigateur s'ouvrira ensuite pour une approbation sécurisée.",
                           )
                         : context.tr(
-                            'Bestätige diesen Code im CRCON-Browser mit deinem eigenen Konto. Die Windows-App verbindet sich danach automatisch.',
-                            'Confirm this code in the CRCON browser with your own account. The Windows app will then connect automatically.',
-                            "Confirmez ce code dans le navigateur CRCON avec votre propre compte. L'application Windows se connectera ensuite automatiquement.",
+                            'Bestätige diesen Code im RCON-Browser mit deinem eigenen Konto. Die Windows-App verbindet sich danach automatisch.',
+                            'Confirm this code in the RCON browser with your own account. The Windows app will then connect automatically.',
+                            "Confirmez ce code dans le navigateur RCON avec votre propre compte. L'application Windows se connectera ensuite automatiquement.",
                           ),
                     textAlign: TextAlign.center,
                   ),
@@ -2827,9 +2827,9 @@ class _PairingScreenState extends ConsumerState<PairingScreen>
                       autofillHints: const [AutofillHints.url],
                       decoration: InputDecoration(
                         labelText: context.tr(
-                          'CRCON-Adresse',
-                          'CRCON address',
-                          "Adresse CRCON",
+                          'RCON-Adresse',
+                          'RCON address',
+                          "Adresse RCON",
                         ),
                         hintText: 'https://crcon.example.org',
                         prefixIcon: const Icon(Icons.language_outlined),
@@ -2929,7 +2929,7 @@ class _PairingScreenState extends ConsumerState<PairingScreen>
                 'Connect Windows app',
                 "Connecter l’application Windows",
               )
-            : context.tr('CRCON koppeln', 'Pair CRCON', "Associer CRCON"),
+            : context.tr('RCON koppeln', 'Pair RCON', "Associer RCON"),
       ),
       actions: const [_LanguageButton()],
     ),
@@ -2963,9 +2963,9 @@ class _PairingScreenState extends ConsumerState<PairingScreen>
                           _error != null
                               ? context.localizeError(_error)
                               : context.tr(
-                                  'Öffne in CRCON „Apps einrichten“, erstelle einen QR-Code und scanne ihn hier.',
-                                  'Open “Set up apps” in CRCON, create a QR code, then scan it here.',
-                                  "Dans CRCON, ouvrez « Configurer les applications », créez un code QR, puis scannez-le ici.",
+                                  'Öffne in RCON „Apps einrichten“, erstelle einen QR-Code und scanne ihn hier.',
+                                  'Open “Set up apps” in RCON, create a QR code, then scan it here.',
+                                  "Dans RCON, ouvrez « Configurer les applications », créez un code QR, puis scannez-le ici.",
                                 ),
                           textAlign: TextAlign.center,
                         ),
@@ -2993,9 +2993,9 @@ class _PairingScreenState extends ConsumerState<PairingScreen>
                       const SizedBox(height: 20),
                       Text(
                         context.tr(
-                          'Vergleiche diesen Code mit CRCON',
-                          'Compare this code with CRCON',
-                          "Comparez ce code avec CRCON",
+                          'Vergleiche diesen Code mit RCON',
+                          'Compare this code with RCON',
+                          "Comparez ce code avec RCON",
                         ),
                       ),
                       const SizedBox(height: 12),
@@ -3010,9 +3010,9 @@ class _PairingScreenState extends ConsumerState<PairingScreen>
                       const SizedBox(height: 12),
                       Text(
                         context.tr(
-                          'Bestätige das Gerät im CRCON-Browser. Kehre anschließend hierher zurück – die Verbindung wird automatisch abgeschlossen.',
-                          'Approve the device in the CRCON browser, then return here. The connection will finish automatically.',
-                          "Approuvez l'appareil dans le navigateur CRCON, puis retournez ici. La connexion se terminera automatiquement.",
+                          'Bestätige das Gerät im RCON-Browser. Kehre anschließend hierher zurück – die Verbindung wird automatisch abgeschlossen.',
+                          'Approve the device in the RCON browser, then return here. The connection will finish automatically.',
+                          "Approuvez l'appareil dans le navigateur RCON, puis retournez ici. La connexion se terminera automatiquement.",
                         ),
                         textAlign: TextAlign.center,
                       ),
@@ -3115,7 +3115,7 @@ class _ManualIncidentDialogState extends State<ManualIncidentDialog> {
             DropdownButtonFormField<String>(
               initialValue: _connectionId,
               isExpanded: true,
-              decoration: const InputDecoration(labelText: 'CRCON'),
+              decoration: const InputDecoration(labelText: 'RCON'),
               items: widget.profiles
                   .map(
                     (profile) => DropdownMenuItem(
@@ -3430,9 +3430,9 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
                 value: 'connections',
                 child: Text(
                   context.tr(
-                    'CRCON-Verbindungen',
-                    'CRCON connections',
-                    "Connexions CRCON",
+                    'RCON-Verbindungen',
+                    'RCON connections',
+                    "Connexions RCON",
                   ),
                 ),
               ),
@@ -4887,14 +4887,14 @@ class _FirstConnectionWizard extends StatelessWidget {
                 Text(
                   appIsWindows
                       ? context.tr(
-                          'Melde die Windows-App direkt über deinen Browser und dein eigenes CRCON-Konto an.',
-                          'Sign the Windows app in directly through your browser and your own CRCON account.',
-                          "Connectez l’application Windows directement via votre navigateur et votre compte CRCON personnel.",
+                          'Melde die Windows-App direkt über deinen Browser und dein eigenes RCON-Konto an.',
+                          'Sign the Windows app in directly through your browser and your own RCON account.',
+                          "Connectez l’application Windows directement via votre navigateur et votre compte RCON personnel.",
                         )
                       : context.tr(
-                          'Kopple dein persönliches CRCON-Konto sicher in weniger als einer Minute.',
-                          'Securely connect your own CRCON account in less than a minute.',
-                          "Connectez en toute sécurité votre propre compte CRCON en moins d'une minute.",
+                          'Kopple dein persönliches RCON-Konto sicher in weniger als einer Minute.',
+                          'Securely connect your own RCON account in less than a minute.',
+                          "Connectez en toute sécurité votre propre compte RCON en moins d'une minute.",
                         ),
                   textAlign: TextAlign.center,
                   style: const TextStyle(color: FrontlineTheme.muted),
@@ -4904,25 +4904,25 @@ class _FirstConnectionWizard extends StatelessWidget {
                   number: '1',
                   title: appIsWindows
                       ? context.tr(
-                          'CRCON-Adresse eingeben',
-                          'Enter CRCON address',
-                          "Saisir l’adresse CRCON",
+                          'RCON-Adresse eingeben',
+                          'Enter RCON address',
+                          "Saisir l’adresse RCON",
                         )
                       : context.tr(
-                          'CRCON öffnen',
-                          'Open CRCON',
-                          "Ouvrir CRCON",
+                          'RCON öffnen',
+                          'Open RCON',
+                          "Ouvrir RCON",
                         ),
                   description: appIsWindows
                       ? context.tr(
-                          'Gib die öffentliche HTTPS-Adresse deiner CRCON-Installation ein.',
-                          'Enter the public HTTPS address of your CRCON installation.',
-                          "Entrez l'adresse publique HTTPS de votre installation CRCON.",
+                          'Gib die öffentliche HTTPS-Adresse deiner RCON-Installation ein.',
+                          'Enter the public HTTPS address of your RCON installation.',
+                          "Entrez l'adresse publique HTTPS de votre installation RCON.",
                         )
                       : context.tr(
-                          'Melde dich im CRCON mit deinem eigenen Admin-Konto an.',
-                          'Sign in to CRCON with your own administrator account.',
-                          "Connectez-vous à CRCON avec votre propre compte administrateur.",
+                          'Melde dich im RCON mit deinem eigenen Admin-Konto an.',
+                          'Sign in to RCON with your own administrator account.',
+                          "Connectez-vous à RCON avec votre propre compte administrateur.",
                         ),
                 ),
                 const SizedBox(height: 12),
@@ -4972,9 +4972,9 @@ class _FirstConnectionWizard extends StatelessWidget {
                           "Approuvez le code de l’appareil dans votre navigateur. L’application Windows se connecte automatiquement.",
                         )
                       : context.tr(
-                          'Scanne den Code hier und bestätige anschließend den Vergleichscode im CRCON.',
-                          'Scan the code here, then confirm the comparison code in CRCON.',
-                          "Scannez le code ici, puis confirmez le code de comparaison dans CRCON.",
+                          'Scanne den Code hier und bestätige anschließend den Vergleichscode im RCON.',
+                          'Scan the code here, then confirm the comparison code in RCON.',
+                          "Scannez le code ici, puis confirmez le code de comparaison dans RCON.",
                         ),
                 ),
                 const SizedBox(height: 30),
@@ -5006,14 +5006,14 @@ class _FirstConnectionWizard extends StatelessWidget {
                 Text(
                   context.tr(
                     appIsWindows
-                        ? 'Für Windows wird kein QR-Code verwendet. CRCON bestimmt weiterhin deine Rollen und Rechte.'
-                        : 'CRCON bestimmt weiterhin deine Rollen und Rechte. Frontline speichert keine gemeinsamen Zugangsdaten.',
+                        ? 'Für Windows wird kein QR-Code verwendet. RCON bestimmt weiterhin deine Rollen und Rechte.'
+                        : 'RCON bestimmt weiterhin deine Rollen und Rechte. Frontline speichert keine gemeinsamen Zugangsdaten.',
                     appIsWindows
-                        ? 'Windows does not use a QR code. CRCON continues to determine your roles and permissions.'
-                        : 'CRCON continues to determine your roles and permissions. Frontline does not store shared credentials.',
+                        ? 'Windows does not use a QR code. RCON continues to determine your roles and permissions.'
+                        : 'RCON continues to determine your roles and permissions. Frontline does not store shared credentials.',
                     appIsWindows
-                        ? "Windows n'utilise pas de code QR. CRCON continue de déterminer vos rôles et vos autorisations."
-                        : "CRCON continue de déterminer vos rôles et autorisations. Frontline ne stocke pas d’identifiants partagés.",
+                        ? "Windows n'utilise pas de code QR. RCON continue de déterminer vos rôles et vos autorisations."
+                        : "RCON continue de déterminer vos rôles et autorisations. Frontline ne stocke pas d’identifiants partagés.",
                   ),
                   textAlign: TextAlign.center,
                   style: const TextStyle(
@@ -5870,9 +5870,9 @@ class _PlayerSearchScreenState extends ConsumerState<PlayerSearchScreen> {
               return Center(
                 child: Text(
                   context.tr(
-                    'Verbinde zuerst eine CRCON-Installation.',
-                    'Pair a CRCON connection first.',
-                    "Associez d’abord une connexion CRCON.",
+                    'Verbinde zuerst eine RCON-Installation.',
+                    'Pair a RCON connection first.',
+                    "Associez d’abord une connexion RCON.",
                   ),
                 ),
               );
@@ -6450,9 +6450,9 @@ class _PlayerWatchCardState extends ConsumerState<_PlayerWatchCard> {
         ),
         content: Text(
           context.tr(
-            'Der Spieler wird aus der CRCON-Watchlist entfernt.',
-            'The player will be removed from CRCON\'s watchlist.',
-            "Le joueur sera retiré de la liste de surveillance de CRCON.",
+            'Der Spieler wird aus der RCON-Watchlist entfernt.',
+            'The player will be removed from RCON\'s watchlist.',
+            "Le joueur sera retiré de la liste de surveillance de RCON.",
           ),
         ),
         actions: [

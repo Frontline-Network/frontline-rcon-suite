@@ -1,0 +1,31 @@
+html[data-crcon-theme="wardogs"][data-crcon-embedded="true"] .crcon-quick-search:not([hidden]) {
+  grid-template-columns: minmax(0, 1fr) 48px;
+  gap: 8px;
+}
+.crcon-quick-search select {
+  grid-column: 1 / -1;
+}
+html[data-crcon-theme="wardogs"][data-crcon-embedded="true"] .crcon-admin-cards {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+html[data-crcon-theme="wardogs"][data-crcon-embedded="true"] .crcon-admin-card {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  padding: 8px 14px;
+  position: relative;
+}
+html[data-crcon-theme="wardogs"][data-crcon-embedded="true"] .crcon-admin-card .crcon-card-icon {
+  margin: 0;
+}
+.crcon-admin-card h3 a::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+/* Keep creation reachable for accounts with add permission only. */
+html[data-crcon-theme="wardogs"][data-crcon-embedded="true"] .crcon-admin-card:has(h3 a) .crcon-card-actions {
+  display: none;
+}

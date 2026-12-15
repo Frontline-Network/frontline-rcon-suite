@@ -1,12 +1,21 @@
-const HLLV_IMAGE_SUFFIX_BY_NAME = new Map([
-  ["van tuong", "a"],
-  ["quang ngai", "b"],
-  ["hue outskirts", "c"],
-  ["dak to airfield", "d"],
-  ["cam ranh port", "e"],
-  ["thanh hoa bridge", "f"],
-  ["khe sanh", "g"],
-]);
+import { normalizeGame } from "./game-context.js";
+
+const HLLV_NAMES = {
+  a: "Vạn Tường",
+  b: "Quảng Ngãi",
+  c: "Huế Outskirts",
+  d: "Đăk Tô Airfield",
+  e: "Cam Ranh Port",
+  f: "Thanh Hòa Bridge",
+  g: "Khe Sanh",
+};
+
+// Archived rounds may have only the internal map identifier as a title.
+export function getMapDisplayName(layer) {
+  const name = layer?.map?.pretty_name || layer?.pretty_name;
+  const code = /^wdev[_-]?([a-g])(?:[_-].*)?$/i.exec(name || layer?.map?.id || layer?.id);
+  return code ? HLLV_NAMES[code[1].toLowerCase()] : name;
+}
 
 const normalizeMapIdentifier = (value) =>
   String(value ?? "")
@@ -14,6 +23,10 @@ const normalizeMapIdentifier = (value) =>
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
     .replace(/đ/g, "d");
+
+const HLLV_IMAGE_SUFFIX_BY_NAME = new Map(
+  Object.entries(HLLV_NAMES).map(([suffix, name]) => [normalizeMapIdentifier(name), suffix])
+);
 
 const getLayerIdentifiers = (layer) => [
   layer?.image_name,
@@ -73,6 +86,26 @@ export const getMapImageSrc = (layer, fallback = null) => {
   const imageName = resolveMapImageName(layer, fallback);
   return imageName ? `/maps/${imageName}` : null;
 };
+
+// Never show artwork from the previous game while server and match
+// updates arrive independently. Unknown maps use the header's gradient.
+export function getMobileMapBanner(layer, game) {
+  let name = resolveMapImageName(layer);
+  if (!name || name.startsWith("unknown")) {
+    const id = normalizeMapIdentifier(layer?.map?.id || layer?.id?.split("_")[0] || layer?.map?.pretty_name).replace(/[^a-z0-9]/g, "");
+    if (!HLL_LIVE_MAP_IDS.has(id)) return null;
+    const variant = normalizeMapIdentifier(layer?.environment || layer?.id?.split("_").pop());
+    const environment = ["dawn", "dusk", "night", "rain", "overcast"].includes(variant) ? variant : "day";
+    name = `${id}-${environment}.webp`;
+  }
+  if (!/^[a-z0-9_-]+\.webp$/i.test(name)) return null;
+  const vietnam = name.startsWith("wdev_");
+  const currentGame = normalizeGame(game);
+  if (currentGame && vietnam !== (currentGame === "hllv")) return null;
+  if (name === "wdev_g-day.webp") return "/backgrounds/aurora-khe-sanh.jpg";
+  if (name === "foy-night.webp") return "/backgrounds/aurora-foy.jpg";
+  return `/maps/${name}`;
+}
 
 export const getMapIconSrc = (layer, fallback = "unknown.webp") =>
   `/maps/icons/${resolveMapImageName(layer, fallback)}`;

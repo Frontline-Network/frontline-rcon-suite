@@ -190,6 +190,18 @@ def test_worker_reports_partial_outcomes(scenario, monkeypatch, operation, outco
     assert set(scenario.members) == {ALPHA, BRAVO}
 
 
+def test_profile_name_does_not_replace_vip_comment_on_export(scenario, database):
+    scenario.members[BRAVO] = BRAVO
+    with database.begin() as db:
+        player = db.scalar(select(models.PlayerID).where(models.PlayerID.player_id == BRAVO))
+        db.add(models.PlayerSoldier(player=player, name="Bravo Profile"))
+
+    row = next(item for item in scenario.api.get_live_vip_ids() if item["player_id"] == BRAVO)
+    assert row["display_name"] == "Bravo Profile"
+    assert row["name"] == BRAVO
+    assert line(BRAVO, BRAVO).rstrip() in scenario.export().splitlines()
+
+
 def test_valid_roundtrip_and_in_place_update(scenario):
     del scenario.members[BRAVO]
     assert not scenario.submit(scenario.export())["failed"]

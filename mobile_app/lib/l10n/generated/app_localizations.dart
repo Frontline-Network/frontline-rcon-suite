@@ -103,25 +103,25 @@ abstract class AppLocalizations {
   /// No description provided for @appTitle.
   ///
   /// In en, this message translates to:
-  /// **'Frontline CRCON Admin'**
+  /// **'Frontline RCON Admin'**
   String get appTitle;
 
   /// No description provided for @connections.
   ///
   /// In en, this message translates to:
-  /// **'CRCON connections'**
+  /// **'RCON connections'**
   String get connections;
 
   /// No description provided for @pairCrcon.
   ///
   /// In en, this message translates to:
-  /// **'Pair CRCON'**
+  /// **'Pair RCON'**
   String get pairCrcon;
 
   /// No description provided for @pairFirst.
   ///
   /// In en, this message translates to:
-  /// **'Pair your first CRCON installation.'**
+  /// **'Pair your first RCON installation.'**
   String get pairFirst;
 
   /// No description provided for @incidentNotifications.
@@ -139,7 +139,7 @@ abstract class AppLocalizations {
   /// No description provided for @revokeDeviceBody.
   ///
   /// In en, this message translates to:
-  /// **'CRCON will invalidate its access and refresh tokens immediately.'**
+  /// **'RCON will invalidate its access and refresh tokens immediately.'**
   String get revokeDeviceBody;
 
   /// No description provided for @cancel.
@@ -157,19 +157,19 @@ abstract class AppLocalizations {
   /// No description provided for @pairInstructions.
   ///
   /// In en, this message translates to:
-  /// **'Open “Set up apps” in CRCON, create a QR code, then scan it here.'**
+  /// **'Open “Set up apps” in RCON, create a QR code, then scan it here.'**
   String get pairInstructions;
 
   /// No description provided for @compareCode.
   ///
   /// In en, this message translates to:
-  /// **'Compare this code with CRCON'**
+  /// **'Compare this code with RCON'**
   String get compareCode;
 
   /// No description provided for @approvePhone.
   ///
   /// In en, this message translates to:
-  /// **'Approve the phone in the CRCON browser to finish pairing.'**
+  /// **'Approve the phone in the RCON browser to finish pairing.'**
   String get approvePhone;
 
   /// No description provided for @createIncident.
@@ -229,13 +229,13 @@ abstract class AppLocalizations {
   /// No description provided for @pairConnectionFirst.
   ///
   /// In en, this message translates to:
-  /// **'Pair a CRCON connection first.'**
+  /// **'Pair a RCON connection first.'**
   String get pairConnectionFirst;
 
   /// No description provided for @crconConnection.
   ///
   /// In en, this message translates to:
-  /// **'CRCON connection'**
+  /// **'RCON connection'**
   String get crconConnection;
 
   /// No description provided for @nameOrPlayerId.
@@ -409,7 +409,7 @@ abstract class AppLocalizations {
   /// No description provided for @linkPlayerFirst.
   ///
   /// In en, this message translates to:
-  /// **'Link a unique player in CRCON before using player actions.'**
+  /// **'Link a unique player in RCON before using player actions.'**
   String get linkPlayerFirst;
 
   /// No description provided for @message.
@@ -499,7 +499,7 @@ abstract class AppLocalizations {
   /// No description provided for @crconUsername.
   ///
   /// In en, this message translates to:
-  /// **'CRCON username'**
+  /// **'RCON username'**
   String get crconUsername;
 
   /// No description provided for @confirm.

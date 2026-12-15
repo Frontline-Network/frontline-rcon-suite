@@ -96,7 +96,7 @@ const examples = {
           "Windows-Store-Spieler sind auf diesem Server nicht erlaubt.",
         audit_message:
           "Windows-Store-Spieler {name} ({player_id}), Maßnahme: {action}",
-        audit_message_author: "CRCON",
+        audit_message_author: "RCON",
         temp_ban_length_hours: 1,
       },
       message_enhancements: {
@@ -107,8 +107,8 @@ const examples = {
     },
     schema: schema({
       short_name: text("Kurzname der Instanz"),
-      server_url: text("Öffentliche CRCON-Adresse", "uri"),
-      discord_invite_url: text("Discord-Einladungslink", "uri"),
+      server_url: { title: "Öffentliche RCON-Adresse", anyOf: [{ type: "string", format: "uri" }, { type: "null" }] },
+      discord_invite_url: { title: "Discord-Einladungslink", anyOf: [{ type: "string", format: "uri" }, { type: "null" }] },
       lock_stats_api: boolean("Statistik-API schützen"),
       broadcast_unbans: boolean("Entsperrungen an verbundene Instanzen senden"),
       live_stats_refresh_seconds: integer("Live-Statistiken aktualisieren", 1),
@@ -143,7 +143,7 @@ const examples = {
   steam_config: {
     data: { api_key: "demo-steam-web-api-key" },
     schema: schema({
-      api_key: text("Steam-Web-API-Schlüssel"),
+      api_key: { title: "Steam-Web-API-Schlüssel", anyOf: [{ type: "string" }, { type: "null" }] },
     }),
   },
   log_stream_config: {
@@ -181,7 +181,7 @@ const examples = {
       ignore_armor: true,
       ignore_artillery: true,
       ignore_mg: true,
-      author: "CRCON Watch KillRate",
+      author: "RCON Watch KillRate",
       webhooks: [
         {
           url: "https://discord.com/api/webhooks/123456/demo-token",
@@ -736,7 +736,7 @@ const examples = {
       player_announce_thresholds: [10, 15, 20],
       reward: {
         forward: false,
-        player_name_format_not_current_vip: "{player_name} - CRCON Seed VIP",
+        player_name_format_not_current_vip: "{player_name} - RCON Seed VIP",
         cumulative: true,
         timeframe: { minutes: 0, hours: 0, days: 7, weeks: 0 },
       },

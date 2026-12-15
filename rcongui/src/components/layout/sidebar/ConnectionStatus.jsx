@@ -89,7 +89,7 @@ const ConnectionStatus = () => {
               }
             />
             <Typography variant="body2" sx={{ flexGrow: 1 }}>
-              CRCON · {stateLabel(crconState)}
+              RCON · {stateLabel(crconState)}
             </Typography>
             <Box
               aria-hidden

@@ -77,10 +77,10 @@ export const COLOR_VISION_PALETTES = Object.freeze({
 export const DEFAULT_APPEARANCE = Object.freeze({
   version: APPEARANCE_VERSION,
   mode: "dark",
-  preset: "frontline-gold",
+  preset: "wardogs",
   customAccent: "#c59a4a",
   colorVision: "standard",
-  wardogsStyle: DEFAULT_WARDOGS_STYLE,
+  wardogsStyle: "amber",
   wardogsShortcuts: DEFAULT_WARDOGS_SHORTCUTS,
 });
 
@@ -100,14 +100,15 @@ export function normalizeAppearance(value) {
     : DEFAULT_APPEARANCE.preset;
   const customAccent = isValidHexColor(source.customAccent)
     ? source.customAccent.toLowerCase()
-    : APPEARANCE_PRESETS[preset].accent;
+    : source.preset ? APPEARANCE_PRESETS[preset].accent : DEFAULT_APPEARANCE.customAccent;
 
   return {
     version: APPEARANCE_VERSION,
     mode: MODES.has(source.mode) ? source.mode : DEFAULT_APPEARANCE.mode,
     preset,
     customAccent,
-    wardogsStyle: normalizeWardogsStyle(source.wardogsStyle),
+    wardogsStyle: normalizeWardogsStyle(source.wardogsStyle ??
+      (source.preset === "wardogs" ? DEFAULT_WARDOGS_STYLE : DEFAULT_APPEARANCE.wardogsStyle)),
     colorVision: COLOR_VISION_MODES.has(source.colorVision)
       ? source.colorVision
       : DEFAULT_APPEARANCE.colorVision,

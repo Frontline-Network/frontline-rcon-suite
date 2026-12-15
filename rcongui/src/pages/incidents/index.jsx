@@ -1,3 +1,9 @@
+import PhoneIncidentDetail from "./PhoneIncidentDetail";
+import MobileSectionPicker from "@/components/shared/MobileSectionPicker";
+import useAuroraPhone from "@/hooks/useAuroraPhone";
+import { PhoneSegments, PhoneRow } from "@/components/shared/PhoneControls";
+import PlayerInitials from "@/components/shared/PlayerInitials";
+import MobileDisclosure from "@/components/shared/MobileDisclosure";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Alert,
@@ -96,7 +102,8 @@ const statusForFilter = (filter) => {
 };
 
 const MetricCard = ({ icon: Icon, label, value }) => (
-  <Box data-theme-surface="panel"
+  <Box
+    data-theme-surface="panel"
     sx={{
       alignItems: "center",
       bgcolor: "background.paper",
@@ -105,9 +112,9 @@ const MetricCard = ({ icon: Icon, label, value }) => (
       display: "grid",
       gap: 1,
       gridTemplateColumns: "auto minmax(0, 1fr)",
-      minHeight: 72,
-      px: 1.5,
-      py: 1.25,
+      minHeight: { xs: 56, md: 72 },
+      px: { xs: 1, md: 1.5 },
+      py: { xs: 0.5, md: 1.25 },
     }}
   >
     <Icon color="primary" sx={{ fontSize: 22 }} />
@@ -122,14 +129,98 @@ const MetricCard = ({ icon: Icon, label, value }) => (
   </Box>
 );
 
-const IncidentCard = ({ incident, isSelected, onOpen }) => {
+const IncidentCard = ({ incident, isSelected, featured, onOpen }) => {
   const { t, i18n } = useTranslation();
+  const phone = useAuroraPhone();
   const subject = getSubject(incident);
   const target = subject?.name ?? incident.target_name;
   const reporter = incident.reporter_name || t("incidents.unknownReporter");
 
+  if (phone)
+    return (
+      <PhoneRow
+        onClick={() => onOpen(incident)}
+        aria-pressed={isSelected}
+        icon={
+          <PlayerInitials
+            player={{
+              name: target || reporter,
+              player_id: target
+                ? subject?.player_id || incident.target_id || incident.id
+                : incident.reporter_id || incident.id,
+            }}
+          />
+        }
+        title={
+          <Stack
+            component="span"
+            direction="row"
+            justifyContent="space-between"
+            flexWrap="wrap"
+            columnGap={1}
+            rowGap={0.25}
+          >
+            <span>{target || t("incidents.generalReport")}</span>
+            <Box
+              component="span"
+              sx={{
+                color: "text.secondary",
+                fontSize: 13,
+                fontWeight: 400,
+                maxWidth: "100%",
+              }}
+            >
+              {formatAge(incident.created_at, i18n.language)}
+            </Box>
+          </Stack>
+        }
+        detail={
+          <>
+            <Box
+              component="span"
+              sx={{
+                display: "-webkit-box",
+                WebkitBoxOrient: "vertical",
+                WebkitLineClamp: 3,
+                overflow: "hidden",
+                fontSize: 16,
+                lineHeight: 1.4,
+                color: "text.primary",
+                mb: 0.75,
+              }}
+            >
+              {incident.reason ||
+                incident.raw_message ||
+                t("incidents.noReason")}
+            </Box>
+            <Box
+              component="span"
+              sx={{ display: "block", textWrap: "balance" }}
+            >
+              {t("incidents.status." + incident.status)} ·{" "}
+              {incident.assigned_to || reporter} ·{" "}
+              <Box component="span" sx={{ whiteSpace: "nowrap" }}>
+                {t("incidents.server", { number: incident.server_number })}
+              </Box>
+            </Box>
+          </>
+        }
+        sx={
+          isSelected || featured
+            ? {
+                bgcolor: "action.selected",
+                borderRadius: "14px",
+                p: 1.5,
+                border: "1px solid",
+                borderColor: "primary.dark",
+              }
+            : { px: 1.5, py: 1.75, borderInline: "1px solid transparent" }
+        }
+      />
+    );
   return (
-    <Box data-theme-surface="panel"
+    <Box
+      data-theme-surface="panel"
       component="article"
       sx={(theme) => ({
         bgcolor: isSelected ? "action.selected" : "background.paper",
@@ -224,6 +315,8 @@ const DetailField = ({ label, children }) => (
 
 const IncidentDetail = ({
   incident,
+  phone,
+  onClose,
   dismissConfirmation,
   mutation,
   onDismissCancel,
@@ -244,7 +337,8 @@ const IncidentDetail = ({
 
   if (!incident) {
     return (
-      <Stack data-theme-surface="panel"
+      <Stack
+        data-theme-surface="panel"
         alignItems="center"
         justifyContent="center"
         spacing={1.5}
@@ -274,8 +368,37 @@ const IncidentDetail = ({
       ? t("incidents.nextStep.resolve")
       : t("incidents.nextStep.review");
 
+  const vote = incident.leadership_vote && (
+    <VotePanel
+      vote={incident.leadership_vote}
+      canCancel={canUse(permissions, "can_claim_admin_incidents")}
+      pending={mutation.isPending}
+      onCancel={() => onOperation("cancel_leadership_vote")}
+    />
+  );
+  if (phone) {
+    return (
+      <PhoneIncidentDetail
+        key={incident.id}
+        incident={incident}
+        target={target}
+        tone={STATUS_TONES[incident.status] || "default"}
+        active={ACTIVE_STATUSES.has(incident.status)}
+        age={formatAge(incident.created_at, i18n.language)}
+        received={formatTime(incident.created_at, i18n.language)}
+        updated={formatTime(incident.updated_at, i18n.language)}
+        nextStep={nextStep}
+        vote={vote}
+        mutation={mutation}
+        onOperation={onOperation}
+        onClose={onClose}
+      />
+    );
+  }
+
   return (
-    <Box data-theme-surface="panel"
+    <Box
+      data-theme-surface="panel"
       component="section"
       aria-labelledby="incident-detail-title"
       sx={{
@@ -333,14 +456,7 @@ const IncidentDetail = ({
       </Box>
 
       <Stack spacing={2} sx={{ p: 2 }}>
-        {incident.leadership_vote && (
-          <VotePanel
-            vote={incident.leadership_vote}
-            canCancel={canUse(permissions, "can_claim_admin_incidents")}
-            pending={mutation.isPending}
-            onCancel={() => onOperation("cancel_leadership_vote")}
-          />
-        )}
+        {vote}
         <Box>
           <Typography color="text.secondary" variant="caption">
             {t("incidents.reason")}
@@ -354,7 +470,8 @@ const IncidentDetail = ({
           </Typography>
         </Box>
 
-        <Box data-theme-surface="panel"
+        <Box
+          data-theme-surface="panel"
           sx={{
             bgcolor: "background.default",
             border: "1px solid",
@@ -512,6 +629,7 @@ export default function IncidentsPage() {
   const openedIncident = useRef(null);
   const { t, i18n } = useTranslation();
   const theme = useTheme();
+  const phone = useAuroraPhone();
   const isMobile = useMediaQuery(theme.breakpoints.down("md"));
   const queryClient = useQueryClient();
   const [filter, setFilter] = useState(requestedIncident ? "all" : "new");
@@ -533,7 +651,12 @@ export default function IncidentsPage() {
       }),
     onSuccess: (response) => {
       const updated = response?.result ?? response;
-      setSelected(updated);
+      // A late response must not reopen a closed sheet or replace a different report.
+      setSelected((current) =>
+        current?.id === updated.id || (!current && !isMobile)
+          ? updated
+          : current
+      );
       setDismissConfirmation(false);
       queryClient.setQueryData(["mobile-incidents"], (current = []) =>
         current.map((item) => (item.id === updated.id ? updated : item))
@@ -543,9 +666,15 @@ export default function IncidentsPage() {
 
   const incidents = Array.isArray(query.data) ? query.data : [];
   useEffect(() => {
-    if (!requestedIncident || openedIncident.current === requestedIncident) return;
-    const item = incidents.find(incident => incident.id === requestedIncident);
-    if (item) { setSelected(item); openedIncident.current = requestedIncident; }
+    if (!requestedIncident || openedIncident.current === requestedIncident)
+      return;
+    const item = incidents.find(
+      (incident) => incident.id === requestedIncident
+    );
+    if (item) {
+      setSelected(item);
+      openedIncident.current = requestedIncident;
+    }
   }, [requestedIncident, incidents]);
   const counts = useMemo(
     () =>
@@ -608,8 +737,16 @@ export default function IncidentsPage() {
     mutation.mutate({ incident: detailIncident, operation });
   };
 
+  const closeDetail = () => {
+    setSelected(null);
+    setDismissConfirmation(false);
+    if (!mutation.isPending) mutation.reset();
+  };
+
   const detail = (
     <IncidentDetail
+      phone={phone}
+      onClose={closeDetail}
       incident={detailIncident}
       dismissConfirmation={dismissConfirmation}
       mutation={mutation}
@@ -620,33 +757,16 @@ export default function IncidentsPage() {
     />
   );
 
-  return (
-    <Box component="section" aria-labelledby="incidents-title" sx={{ pb: 2 }}>
-      <PageHeader
-        eyebrow={t("incidents.eyebrow")}
-        title={t("incidents.title")}
-        subtitle={t("incidents.subtitle")}
-        titleId="incidents-title"
-        actions={
-          <Stack direction="row" spacing={1} alignItems="center">
-            <Chip
-              icon={<FiberManualRecordRoundedIcon color="success" />}
-              label={t("incidents.liveUpdates")}
-              size="small"
-              variant="outlined"
-            />
-            <Button
-              disabled={query.isFetching}
-              onClick={() => query.refetch()}
-              startIcon={<SyncRoundedIcon />}
-              variant="outlined"
-            >
-              {t("common.refresh")}
-            </Button>
-          </Stack>
-        }
-      />
-
+  const summary = (
+    <MobileDisclosure
+      label={
+        (phone ? "" : t("incidents.summary") + " · ") +
+        t("incidents.metrics.open") +
+        " " +
+        activeIncidents.length
+      }
+      icon={<ReportProblemRoundedIcon color="warning" />}
+    >
       <Box
         aria-label={t("incidents.summary")}
         sx={{
@@ -682,7 +802,44 @@ export default function IncidentsPage() {
           }
         />
       </Box>
-
+    </MobileDisclosure>
+  );
+  return (
+    <Box component="section" aria-labelledby="incidents-title" sx={{ pb: 2 }}>
+      <PageHeader
+        eyebrow={t("incidents.eyebrow")}
+        title={t("incidents.title")}
+        subtitle={t("incidents.subtitle")}
+        titleId="incidents-title"
+        mobileAction={
+          <IconButton
+            disabled={query.isFetching}
+            aria-label={t("common.refresh")}
+            onClick={() => query.refetch()}
+          >
+            <SyncRoundedIcon />
+          </IconButton>
+        }
+        actions={
+          <Stack direction="row" spacing={1} alignItems="center">
+            <Chip
+              icon={<FiberManualRecordRoundedIcon color="success" />}
+              label={t("incidents.liveUpdates")}
+              size="small"
+              variant="outlined"
+            />
+            <Button
+              disabled={query.isFetching}
+              onClick={() => query.refetch()}
+              startIcon={<SyncRoundedIcon />}
+              variant="outlined"
+            >
+              {t("common.refresh")}
+            </Button>
+          </Stack>
+        }
+      />
+      {!phone && summary}
       <Box
         sx={{
           display: "grid",
@@ -695,28 +852,60 @@ export default function IncidentsPage() {
       >
         <Box
           component="section"
-          aria-labelledby="incident-queue-title"
+          aria-label={phone ? t("incidents.queue.title") : undefined}
+          aria-labelledby={phone ? undefined : "incident-queue-title"}
           sx={{ minWidth: 0 }}
         >
-          <Stack
-            direction="row"
-            alignItems="baseline"
-            justifyContent="space-between"
-            gap={1}
-            sx={{ mb: 1 }}
-          >
-            <Box>
-              <Typography id="incident-queue-title" component="h2" variant="h6">
-                {t("incidents.queue.title")}
-              </Typography>
-              <Typography color="text.secondary" variant="body2">
-                {t("incidents.queue.description")}
-              </Typography>
-            </Box>
-            <Chip label={filtered.length} size="small" />
-          </Stack>
-
-          {isMobile ? (
+          {!phone && (
+            <Stack
+              direction="row"
+              alignItems="baseline"
+              justifyContent="space-between"
+              gap={1}
+              sx={{ mb: 1 }}
+            >
+              <Box>
+                <Typography
+                  id="incident-queue-title"
+                  component="h2"
+                  variant="h6"
+                >
+                  {t("incidents.queue.title")}
+                </Typography>
+                <Typography color="text.secondary" variant="body2">
+                  {t("incidents.queue.description")}
+                </Typography>
+              </Box>
+              <Chip label={filtered.length} size="small" />
+            </Stack>
+          )}
+          {phone ? (
+            <>
+              <PhoneSegments
+                fitLabels
+                label={t("incidents.filters")}
+                value={["new", "claimed"].includes(filter) ? filter : "history"}
+                onChange={(v) => setFilter(v === "history" ? "all" : v)}
+                options={[
+                  { value: "new", label: filterLabel("new") },
+                  { value: "claimed", label: filterLabel("claimed") },
+                  { value: "history", label: filterLabel("all") },
+                ]}
+              />
+              {filter !== "new" && filter !== "claimed" && (
+                <MobileSectionPicker
+                  label={t("incidents.filters")}
+                  value={filter}
+                  onSelect={setFilter}
+                  options={["all", "done", "dismissed"].map((value) => ({
+                    value,
+                    label: filterLabel(value),
+                  }))}
+                  sx={{ mt: 1 }}
+                />
+              )}
+            </>
+          ) : isMobile ? (
             <FormControl fullWidth size="small" sx={{ mb: 1.5 }}>
               <InputLabel id="incident-filter-label">
                 {t("incidents.filters")}
@@ -773,10 +962,14 @@ export default function IncidentsPage() {
               description={t("incidents.emptyDescription")}
             />
           ) : (
-            <Stack spacing={1}>
-              {filtered.map((incident) => (
+            <Stack
+              spacing={phone ? 0 : 1}
+              sx={phone ? { mt: 1.75 } : undefined}
+            >
+              {filtered.map((incident, index) => (
                 <IncidentCard
                   key={incident.id}
+                  featured={phone && index === 0 && incident.status === "new"}
                   incident={incident}
                   isSelected={detailIncident?.id === incident.id}
                   onOpen={setSelected}
@@ -796,14 +989,12 @@ export default function IncidentsPage() {
           </Box>
         ) : null}
       </Box>
-
+      {phone && <Box sx={{ mt: 2 }}>{summary}</Box>}
+      {phone && selected && detail}
       <Dialog
         fullScreen
-        open={isMobile && Boolean(selected)}
-        onClose={() => {
-          setSelected(null);
-          setDismissConfirmation(false);
-        }}
+        open={!phone && isMobile && Boolean(selected)}
+        onClose={closeDetail}
         aria-labelledby="mobile-incident-detail-title"
         aria-describedby="incident-detail-description"
         slotProps={{ paper: { sx: { borderRadius: 0 } } }}
@@ -821,10 +1012,7 @@ export default function IncidentsPage() {
           {t("incidents.detail.mobileTitle")}
           <IconButton
             aria-label={t("common.close")}
-            onClick={() => {
-              setSelected(null);
-              setDismissConfirmation(false);
-            }}
+            onClick={closeDetail}
             sx={{
               minHeight: 44,
               minWidth: 44,

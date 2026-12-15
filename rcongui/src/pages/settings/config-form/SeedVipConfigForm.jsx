@@ -1,3 +1,6 @@
+import PhoneTask from "@/components/shared/PhoneTask";
+import MobileSectionPicker from "@/components/shared/MobileSectionPicker";
+import useAuroraPhone from "@/hooks/useAuroraPhone";
 import { useState } from "react";
 import {
   Alert,
@@ -80,7 +83,8 @@ function ValueStepper({ label, value, min = 0, max, disabled, onChange }) {
       <Typography variant="caption" color="text.secondary">
         {label}
       </Typography>
-      <Stack data-theme-surface="control"
+      <Stack
+        data-theme-surface="control"
         direction="row"
         alignItems="stretch"
         sx={{ border: "1px solid", borderColor: "divider", minHeight: 42 }}
@@ -129,12 +133,37 @@ function PresetButtons({
   disabled,
   onChange,
 }) {
+  const phone = useAuroraPhone();
   return (
-    <Stack direction="row" spacing={0.75} useFlexGap flexWrap="wrap">
+    <Stack
+      direction="row"
+      spacing={0.75}
+      useFlexGap
+      flexWrap="wrap"
+      sx={
+        phone
+          ? {
+              display: "grid",
+              gridTemplateColumns:
+                "repeat(auto-fit,minmax(min(88px,100%),1fr))",
+              ...(values.length === 4 && unit === "s" && {
+                gridTemplateColumns: "repeat(4,minmax(0,1fr))",
+                "&& .MuiButton-root": { minWidth: 0, px: 0.25, minHeight: 46, fontSize: 14 },
+              }),
+              "& .MuiButton-contained": {
+                boxShadow: "inset 0 0 0 1px",
+                color: "primary.main",
+                bgcolor: "action.selected",
+              },
+            }
+          : undefined
+      }
+    >
       {values.map((preset) => (
         <Button
           key={preset}
           size="small"
+          aria-pressed={Number(value) === preset}
           variant={Number(value) === preset ? "contained" : "outlined"}
           disabled={disabled}
           onClick={() => onChange(preset)}
@@ -307,6 +336,7 @@ function OutcomeBrief({ data }) {
 
 function OperationSection({ data, disabled, patch }) {
   const { t } = useTranslation();
+  const phone = useAuroraPhone();
   const locales = ["de_DE", "de", "en_US", "en"];
   const currentLocale = data.language || "";
   const options = locales.includes(currentLocale)
@@ -329,32 +359,65 @@ function OperationSection({ data, disabled, patch }) {
 
   return (
     <Stack spacing={2}>
-      <Box data-theme-surface="panel" sx={{ ...surfaceSx, p: { xs: 1.5, md: 2 } }}>
-        <TextField
-          select
-          fullWidth
-          label={t(`${ROOT}.operation.language`)}
-          value={currentLocale}
-          disabled={disabled}
-          onChange={(event) => patch({ language: event.target.value })}
-          helperText={t(`${ROOT}.operation.languageHelp`)}
-        >
-          {options.map((locale) => (
-            <MenuItem key={locale} value={locale}>
-              {locale.startsWith("de")
-                ? t(`${ROOT}.operation.german`)
-                : locale.startsWith("en")
-                ? t(`${ROOT}.operation.english`)
-                : locale.startsWith("fr")
-                ? "Français"
-                : locale}
-              {locale.includes("_") ? ` · ${locale}` : ""}
-            </MenuItem>
-          ))}
-        </TextField>
+      <Box
+        data-theme-surface="panel"
+        sx={{ ...surfaceSx, p: { xs: 1.5, md: 2 } }}
+      >
+        {phone ? (
+          <Stack gap={0.75}>
+            <MobileSectionPicker
+              field
+              label={t(`${ROOT}.operation.language`)}
+              value={currentLocale}
+              disabled={disabled}
+              options={options.map((locale) => ({
+                value: locale,
+                label:
+                  (locale.startsWith("de")
+                    ? t(`${ROOT}.operation.german`)
+                    : locale.startsWith("en")
+                    ? t(`${ROOT}.operation.english`)
+                    : locale.startsWith("fr")
+                    ? "Français"
+                    : locale) + (locale.includes("_") ? " · " + locale : ""),
+              }))}
+              onSelect={(language) => patch({ language })}
+            />
+            <Typography variant="caption" color="text.secondary">
+              {t(`${ROOT}.operation.languageHelp`)}
+            </Typography>
+          </Stack>
+        ) : (
+          <TextField
+            select
+            fullWidth
+            label={t(`${ROOT}.operation.language`)}
+            value={currentLocale}
+            disabled={disabled}
+            onChange={(event) => patch({ language: event.target.value })}
+            helperText={t(`${ROOT}.operation.languageHelp`)}
+          >
+            {options.map((locale) => (
+              <MenuItem key={locale} value={locale}>
+                {locale.startsWith("de")
+                  ? t(`${ROOT}.operation.german`)
+                  : locale.startsWith("en")
+                  ? t(`${ROOT}.operation.english`)
+                  : locale.startsWith("fr")
+                  ? "Français"
+                  : locale}
+                {locale.includes("_") ? ` · ${locale}` : ""}
+              </MenuItem>
+            ))}
+          </TextField>
+        )}
       </Box>
       {pollingFields.map((field) => (
-        <Box data-theme-surface="panel" key={field.name} sx={{ ...surfaceSx, p: { xs: 1.5, md: 2 } }}>
+        <Box
+          data-theme-surface="panel"
+          key={field.name}
+          sx={{ ...surfaceSx, p: { xs: 1.5, md: 2 } }}
+        >
           <Stack spacing={1.25}>
             <Box>
               <Typography variant="subtitle2" fontWeight={850}>
@@ -372,19 +435,28 @@ function OperationSection({ data, disabled, patch }) {
               <PresetButtons
                 values={field.presets}
                 value={data[field.name]}
-                unit="Sek."
+                unit={phone ? "s" : "Sek."}
                 disabled={disabled}
                 onChange={(value) => patch({ [field.name]: value })}
               />
-              <StableNumberField
-                size="small"
-                label={t(`${ROOT}.custom`)}
-                value={data[field.name] ?? 0}
-                disabled={disabled}
-                onChange={(value) => patch({ [field.name]: value })}
-                inputProps={{ min: 0, step: 5 }}
-                sx={{ width: { xs: "100%", sm: 150 }, ml: { sm: "auto" } }}
-              />
+              <PhoneTask
+                title={t(`${ROOT}.custom`)}
+                detail={
+                  field.presets.includes(data[field.name])
+                    ? undefined
+                    : String(data[field.name] ?? 0) + " s"
+                }
+              >
+                <StableNumberField
+                  size="small"
+                  label={t(`${ROOT}.custom`)}
+                  value={data[field.name] ?? 0}
+                  disabled={disabled}
+                  onChange={(value) => patch({ [field.name]: value })}
+                  inputProps={{ min: 0, step: 5 }}
+                  sx={{ width: { xs: "100%", sm: 150 }, ml: { sm: "auto" } }}
+                />
+              </PhoneTask>
             </Stack>
             {Number(data[field.name]) === 0 && (
               <Alert severity="warning">
@@ -724,7 +796,10 @@ function RewardSection({ data, disabled, patch }) {
 
   return (
     <Stack spacing={2}>
-      <Box data-theme-surface="panel" sx={{ ...surfaceSx, p: { xs: 1.5, md: 2 } }}>
+      <Box
+        data-theme-surface="panel"
+        sx={{ ...surfaceSx, p: { xs: 1.5, md: 2 } }}
+      >
         <Typography variant="overline" color="text.secondary">
           {t(`${ROOT}.reward.duration`)}
         </Typography>
@@ -763,7 +838,10 @@ function RewardSection({ data, disabled, patch }) {
         </Stack>
       </Box>
 
-      <Box data-theme-surface="panel" sx={{ ...surfaceSx, p: { xs: 1.5, md: 2 } }}>
+      <Box
+        data-theme-surface="panel"
+        sx={{ ...surfaceSx, p: { xs: 1.5, md: 2 } }}
+      >
         <Typography variant="subtitle2" fontWeight={850} sx={{ mb: 1 }}>
           {t(`${ROOT}.reward.existingVip`)}
         </Typography>
@@ -893,6 +971,7 @@ function MessagesSection({ data, disabled, patch }) {
             <Button
               fullWidth
               color="inherit"
+              aria-expanded={open}
               onClick={() => setOpenKey(open ? null : key)}
               endIcon={
                 <ExpandMoreIcon
@@ -905,11 +984,11 @@ function MessagesSection({ data, disabled, patch }) {
               }
               sx={{ justifyContent: "flex-start", px: 1.75, py: 1.25 }}
             >
-              <Box sx={{ textAlign: "left", minWidth: 0 }}>
+              <Box sx={{ textAlign: "left", flex: 1, minWidth: 0, overflow: "hidden" }}>
                 <Typography variant="subtitle2" fontWeight={850}>
                   {t(`settings.configForms.seedVip.fields.${key}.label`)}
                 </Typography>
-                <Typography variant="caption" color="text.secondary" noWrap>
+                <Typography variant="caption" color="text.secondary" component="div" noWrap>
                   {value || t(`${ROOT}.messages.empty`)}
                 </Typography>
               </Box>
@@ -921,6 +1000,7 @@ function MessagesSection({ data, disabled, patch }) {
                   multiline
                   minRows={3}
                   value={value}
+                  inputProps={{ "aria-label": t(`settings.configForms.seedVip.fields.${key}.label`) }}
                   disabled={disabled}
                   onChange={(event) =>
                     updateMessages({ [key]: event.target.value })
@@ -975,7 +1055,10 @@ function WebhooksSection({ data, disabled, patch }) {
   return (
     <Stack spacing={1.5}>
       {hooks.length === 0 && (
-        <Box data-theme-surface="panel" sx={{ ...surfaceSx, p: 3, textAlign: "center" }}>
+        <Box
+          data-theme-surface="panel"
+          sx={{ ...surfaceSx, p: 3, textAlign: "center" }}
+        >
           <NotificationsNoneOutlinedIcon
             color="primary"
             sx={{ fontSize: 34 }}
@@ -989,7 +1072,8 @@ function WebhooksSection({ data, disabled, patch }) {
         </Box>
       )}
       {hooks.map((hook, index) => (
-        <Stack data-theme-surface="panel"
+        <Stack
+          data-theme-surface="panel"
           key={index}
           direction={{ xs: "column", sm: "row" }}
           spacing={1}

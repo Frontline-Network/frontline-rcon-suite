@@ -1,7 +1,7 @@
 {
   "noLeader": {"title":"Tester la règle de chef d’escouade", "description":"Testez une escouade fictive avec le brouillon actuel de la règle à quatre étapes.", "condition":"État de l’escouade fictive", "conditions":{"leaderless":"Escouade sans chef", "led":"Chef d’escouade présent", "unassigned":"Joueur non affecté", "commander":"Poste de commandant"}},
   "noSoloTank": {"title":"Tester la règle des chars en solo", "description":"Testez un équipage fictif avec le brouillon actuel de la règle à quatre étapes.", "condition":"Type d’escouade du joueur fictif", "conditions":{"armor":"Escouade blindée", "infantry":"Escouade d’infanterie", "recon":"Escouade de reconnaissance"}},
-  "notice":"La simulation suit la logique d’escalade enregistrée de CRCON avec les valeurs visibles. Elle ne modifie aucun état, n’enregistre rien et n’envoie aucune action au serveur de jeu.",
+  "notice":"La simulation suit la logique d’escalade enregistrée de RCON avec les valeurs visibles. Elle ne modifie aucun état, n’enregistre rien et n’envoie aucune action au serveur de jeu.",
   "serverPlayers":"Joueurs sur le serveur", "squadPlayers":"Joueurs dans l’escouade", "playerLevel":"Niveau du joueur fictif", "role":"Rôle du joueur fictif", "noRole":"Aucun rôle particulier", "flag":"Marqueur du joueur (facultatif)", "run":"Lancer la simulation", "close":"Fermer la simulation", "result":"Effet attendu",
   "resultCopy": {
     "off":["Règle désactivée", "L’état fictif n’est pas vérifié."],

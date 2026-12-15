@@ -1,3 +1,7 @@
+import { PhoneMetrics } from "@/components/shared/PhoneControls";
+import useAuroraPhone from "@/hooks/useAuroraPhone";
+import MobileSectionPicker from "@/components/shared/MobileSectionPicker";
+import MobileHeading from "@/components/shared/MobileHeading";
 import i18n from "@/i18n";
 import { translateOperatorMessage } from "@/i18n/operator-messages";
 import { useTranslation } from "react-i18next";
@@ -1195,6 +1199,7 @@ const AutobalancerModeratorDashboard = ({
   onOpenSettings,
 }) => {
   useTranslation();
+  const phone = useAuroraPhone();
   const [section, setSection] = useState("live");
   const [selectedDecisionId, setSelectedDecisionId] = useState(null);
   const summary = data.summary || {};
@@ -1258,12 +1263,12 @@ const AutobalancerModeratorDashboard = ({
         difference == null
           ? i18n.t("settingsPanels.autobalancer.notMeasurable")
           : i18n.t("settingsPanels.autobalancer.playerCount", {
-              v0: difference,
+              count: difference,
             }),
       caption:
         status.required_switches > 0
           ? i18n.t("settingsPanels.autobalancer.switchesNeeded", {
-              v0: status.required_switches,
+              count: status.required_switches,
             })
           : hasCounts
           ? i18n.t("settingsPanels.autobalancer.withinRange")
@@ -1358,21 +1363,40 @@ const AutobalancerModeratorDashboard = ({
         direction={{ xs: "column", md: "row" }}
         justifyContent="space-between"
         alignItems={{ md: "flex-start" }}
-        gap={2}
+        gap={phone ? 0 : 2}
       >
-        <Box>
-          <Typography component="h1" variant="h3" sx={{ fontWeight: 700 }}>
-            Autobalancer
-          </Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-            {i18n.t(
-              `settingsPanels.autobalancer.${
-                isPilot ? "moderatorIntro" : "operatorIntro"
-              }`
+        {phone ? (
+          <MobileHeading
+            title="Autobalancer"
+            subtitle={i18n.t(
+              "settingsPanels.autobalancer." +
+                (isPilot ? "moderatorIntro" : "operatorIntro")
             )}
-          </Typography>
-        </Box>
-        <Stack direction="row" gap={1} flexWrap="wrap">
+          />
+        ) : (
+          <Box>
+            <Typography component="h1" variant="h3" sx={{ fontWeight: 700 }}>
+              Autobalancer
+            </Typography>
+            <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+              {i18n.t(
+                `settingsPanels.autobalancer.${
+                  isPilot ? "moderatorIntro" : "operatorIntro"
+                }`
+              )}
+            </Typography>
+          </Box>
+        )}
+        <Stack
+          direction="row"
+          gap={1}
+          flexWrap="wrap"
+          sx={
+            phone
+              ? { alignItems: "center", justifyContent: "space-between" }
+              : undefined
+          }
+        >
           <Chip
             icon={config?.mode === "shadow" ? <ScienceIcon /> : <BalanceIcon />}
             color={modeStatus.color}
@@ -1393,42 +1417,105 @@ const AutobalancerModeratorDashboard = ({
         </Stack>
       </Stack>
 
-      <FormControl
-        fullWidth
-        size="small"
-        sx={{ mt: 2, display: { xs: "flex", md: "none" } }}
-      >
-        <InputLabel id="autobalancer-section-label">
-          {i18n.t("settingsPanels.autobalancer.section")}
-        </InputLabel>
-        <Select
-          labelId="autobalancer-section-label"
+      {phone && hasCounts && (
+        <Box sx={{ mt: 1.5 }}>
+          <PhoneMetrics
+            items={[
+              [i18n.t("mobileLive.allies"), counts.allies],
+              [i18n.t("settingsPanels.autobalancer.balanceDelta"), difference],
+              [i18n.t("mobileLive.axis"), counts.axis],
+            ]}
+          />
+          <Box
+            sx={{
+              mt: 1,
+              height: 8,
+              display: counts.allies || counts.axis ? "flex" : "none",
+              overflow: "hidden",
+              borderRadius: 8,
+            }}
+          >
+            <Box sx={{ flex: counts.allies, bgcolor: "info.light" }} />
+            <Box sx={{ flex: counts.axis, bgcolor: "error.light" }} />
+          </Box>
+        </Box>
+      )}
+      {phone ? (
+        <MobileSectionPicker
           value={section}
           label={i18n.t("settingsPanels.autobalancer.section")}
-          onChange={(event) => selectSection(event.target.value)}
+          onSelect={selectSection}
+          options={[
+            {
+              value: "live",
+              label: i18n.t("settingsPanels.autobalancer.liveOverview"),
+            },
+            ...(isPilot
+              ? [
+                  {
+                    value: "proposals",
+                    label:
+                      i18n.t(
+                        "settingsPanels.autobalancer.reviewProposalsPrefix"
+                      ) +
+                      pending.length +
+                      ")",
+                  },
+                  {
+                    value: "pilot",
+                    label: i18n.t("settingsPanels.autobalancer.pilotApproval"),
+                  },
+                ]
+              : []),
+            {
+              value: "history",
+              label: i18n.t("settingsPanels.autobalancer.history"),
+            },
+            {
+              value: "settings",
+              label: i18n.t("settingsPanels.autobalancer.settings"),
+            },
+          ]}
+          sx={{ mt: 1.5 }}
+        />
+      ) : (
+        <FormControl
+          fullWidth
+          size="small"
+          sx={{ mt: 2, display: { xs: "flex", md: "none" } }}
         >
-          <MenuItem value="live">
-            {i18n.t("settingsPanels.autobalancer.liveOverview")}
-          </MenuItem>
-          {isPilot && (
-            <MenuItem value="proposals">
-              {i18n.t("settingsPanels.autobalancer.reviewProposalsPrefix")}
-              {pending.length})
+          <InputLabel id="autobalancer-section-label">
+            {i18n.t("settingsPanels.autobalancer.section")}
+          </InputLabel>
+          <Select
+            labelId="autobalancer-section-label"
+            value={section}
+            label={i18n.t("settingsPanels.autobalancer.section")}
+            onChange={(event) => selectSection(event.target.value)}
+          >
+            <MenuItem value="live">
+              {i18n.t("settingsPanels.autobalancer.liveOverview")}
             </MenuItem>
-          )}
-          {isPilot && (
-            <MenuItem value="pilot">
-              {i18n.t("settingsPanels.autobalancer.pilotApproval")}
+            {isPilot && (
+              <MenuItem value="proposals">
+                {i18n.t("settingsPanels.autobalancer.reviewProposalsPrefix")}
+                {pending.length})
+              </MenuItem>
+            )}
+            {isPilot && (
+              <MenuItem value="pilot">
+                {i18n.t("settingsPanels.autobalancer.pilotApproval")}
+              </MenuItem>
+            )}
+            <MenuItem value="history">
+              {i18n.t("settingsPanels.autobalancer.history")}
             </MenuItem>
-          )}
-          <MenuItem value="history">
-            {i18n.t("settingsPanels.autobalancer.history")}
-          </MenuItem>
-          <MenuItem value="settings">
-            {i18n.t("settingsPanels.autobalancer.settings")}
-          </MenuItem>
-        </Select>
-      </FormControl>
+            <MenuItem value="settings">
+              {i18n.t("settingsPanels.autobalancer.settings")}
+            </MenuItem>
+          </Select>
+        </FormControl>
+      )}
 
       <Tabs
         value={section}
@@ -1480,7 +1567,7 @@ const AutobalancerModeratorDashboard = ({
         />
       </Tabs>
 
-      {section === "settings" && (
+      {!phone && section === "settings" && (
         <Alert severity="info" sx={{ mt: 2 }}>
           {i18n.t("settingsPanels.autobalancer.settingsOpened")}
         </Alert>
@@ -1548,7 +1635,9 @@ const AutobalancerModeratorDashboard = ({
             </CardContent>
           </Card>
 
-          <OperationsTimeline steps={timelineSteps} />
+          <OperationsTimeline
+            steps={phone ? timelineSteps.slice(1) : timelineSteps}
+          />
 
           <Box
             sx={{

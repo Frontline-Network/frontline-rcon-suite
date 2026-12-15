@@ -1,3 +1,6 @@
+import useAuroraPhone from "@/hooks/useAuroraPhone";
+import PhoneSearch from "@/components/shared/PhoneSearch";
+import MobileDisclosure from "@/components/shared/MobileDisclosure";
 import {
   Box,
   Button,
@@ -25,6 +28,7 @@ import { unifiedGamemodeName } from "./objectives/helpers";
  */
 export const MapFilter = ({ maps = [], onFilterChange, compact = false }) => {
   const { t } = useTranslation();
+  const phone = useAuroraPhone();
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedMode, setSelectedMode] = useState("all");
   const [selectedEnvironment, setSelectedEnvironment] = useState("all");
@@ -44,7 +48,8 @@ export const MapFilter = ({ maps = [], onFilterChange, compact = false }) => {
   const filteredMaps = useMemo(() => {
     const query = searchTerm.trim().toLocaleLowerCase();
     return maps.filter((mapLayer) => {
-      const haystack = `${mapLayer.map.pretty_name} ${mapLayer.id}`.toLocaleLowerCase();
+      const haystack =
+        `${mapLayer.map.pretty_name} ${mapLayer.id}`.toLocaleLowerCase();
       const matchesSearch = !query || haystack.includes(query);
       const matchesMode =
         selectedMode === "all" ||
@@ -84,7 +89,7 @@ export const MapFilter = ({ maps = [], onFilterChange, compact = false }) => {
         bgcolor: "background.default",
       }}
     >
-      {!compact && (
+      {!compact && !phone && (
         <Stack
           direction="row"
           justifyContent="space-between"
@@ -118,79 +123,100 @@ export const MapFilter = ({ maps = [], onFilterChange, compact = false }) => {
           alignItems: "start",
         }}
       >
-        <TextField
-          value={searchTerm}
-          onChange={(event) => setSearchTerm(event.target.value)}
-          label={t("maps.rotationWorkbench.searchLabel")}
-          placeholder={t("maps.filter")}
-          size="small"
-          fullWidth
-          sx={{
-            gridColumn: {
-              sm: compact ? "1 / -1" : "auto",
-            },
-          }}
-          slotProps={{
-            input: {
-              startAdornment: (
-                <InputAdornment position="start">
-                  <SearchOutlinedIcon fontSize="small" />
-                </InputAdornment>
-              ),
-            },
-          }}
-        />
+        {!phone && (
+          <TextField
+            value={searchTerm}
+            onChange={(event) => setSearchTerm(event.target.value)}
+            label={t("maps.rotationWorkbench.searchLabel")}
+            placeholder={t("maps.filter")}
+            size="small"
+            fullWidth
+            sx={{
+              gridColumn: {
+                sm: compact ? "1 / -1" : "auto",
+              },
+            }}
+            slotProps={{
+              input: {
+                startAdornment: (
+                  <InputAdornment position="start">
+                    <SearchOutlinedIcon fontSize="small" />
+                  </InputAdornment>
+                ),
+              },
+            }}
+          />
+        )}
 
-        <FormControl size="small" fullWidth>
-          <InputLabel id="map-filter-mode-label">{t("maps.gameMode")}</InputLabel>
-          <Select
-            labelId="map-filter-mode-label"
-            value={selectedMode}
-            label={t("maps.gameMode")}
-            onChange={(event) => setSelectedMode(event.target.value)}
-          >
-            <MenuItem value="all">
-              {t("maps.votemapWorkbench.allModes")}
-            </MenuItem>
-            {modes.map((mode) => (
-              <MenuItem key={mode} value={mode}>
-                {getMapModeLabel(t, mode)}
-              </MenuItem>
-            ))}
-          </Select>
-        </FormControl>
-
-        <FormControl size="small" fullWidth>
-          <InputLabel id="map-filter-environment-label">
-            {t("maps.weather")}
-          </InputLabel>
-          <Select
-            labelId="map-filter-environment-label"
-            value={selectedEnvironment}
-            label={t("maps.weather")}
-            onChange={(event) => setSelectedEnvironment(event.target.value)}
-          >
-            <MenuItem value="all">
-              {t("maps.votemapWorkbench.allEnvironments")}
-            </MenuItem>
-            {environments.map((environment) => (
-              <MenuItem key={environment} value={environment}>
-                {getMapEnvironmentLabel(t, environment)}
-              </MenuItem>
-            ))}
-          </Select>
-        </FormControl>
-
-        <Button
-          variant="outlined"
-          color="inherit"
-          disabled={!hasFilters}
-          onClick={resetFilters}
-          startIcon={<RestartAltOutlinedIcon />}
-          sx={{ minHeight: 40, whiteSpace: "nowrap" }}
+        <MobileDisclosure
+          sheet
+          leading={
+            phone && (
+              <PhoneSearch
+                label={t("maps.rotationWorkbench.searchLabel")}
+                value={searchTerm}
+                onChange={setSearchTerm}
+              />
+            )
+          }
+          active={
+            Number(selectedMode !== "all") +
+            Number(selectedEnvironment !== "all")
+          }
         >
-          {t("maps.rotationWorkbench.resetFilters")}
-        </Button>
+          <FormControl size="small" fullWidth>
+            <InputLabel id="map-filter-mode-label">
+              {t("maps.gameMode")}
+            </InputLabel>
+            <Select
+              labelId="map-filter-mode-label"
+              value={selectedMode}
+              label={t("maps.gameMode")}
+              onChange={(event) => setSelectedMode(event.target.value)}
+            >
+              <MenuItem value="all">
+                {t("maps.votemapWorkbench.allModes")}
+              </MenuItem>
+              {modes.map((mode) => (
+                <MenuItem key={mode} value={mode}>
+                  {getMapModeLabel(t, mode)}
+                </MenuItem>
+              ))}
+            </Select>
+          </FormControl>
+
+          <FormControl size="small" fullWidth>
+            <InputLabel id="map-filter-environment-label">
+              {t("maps.weather")}
+            </InputLabel>
+            <Select
+              labelId="map-filter-environment-label"
+              value={selectedEnvironment}
+              label={t("maps.weather")}
+              onChange={(event) => setSelectedEnvironment(event.target.value)}
+            >
+              <MenuItem value="all">
+                {t("maps.votemapWorkbench.allEnvironments")}
+              </MenuItem>
+              {environments.map((environment) => (
+                <MenuItem key={environment} value={environment}>
+                  {getMapEnvironmentLabel(t, environment)}
+                </MenuItem>
+              ))}
+            </Select>
+          </FormControl>
+
+          <Button
+            variant="outlined"
+            color="inherit"
+            disabled={!hasFilters}
+            onClick={resetFilters}
+            startIcon={<RestartAltOutlinedIcon />}
+            sx={{ minHeight: 40, whiteSpace: "nowrap" }}
+          >
+            {t("maps.rotationWorkbench.resetFilters")}
+          </Button>
+        </MobileDisclosure>
       </Box>
     </Box>
   );

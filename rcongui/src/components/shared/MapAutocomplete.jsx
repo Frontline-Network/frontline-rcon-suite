@@ -1,3 +1,6 @@
+import MobileSectionPicker from "@/components/shared/MobileSectionPicker";
+import useAuroraPhone from "@/hooks/useAuroraPhone";
+import { useTranslation } from "react-i18next";
 import { getMapLayerImageSrc } from "@/pages/settings/maps/objectives/helpers";
 import { Autocomplete, Box, TextField } from "@mui/material";
 
@@ -6,7 +9,38 @@ export default function MapAutocomplete({
   selected,
   onSelect,
   label = "Select a map",
+  showLabel = true,
 }) {
+  const { t } = useTranslation();
+  const phone = useAuroraPhone();
+  if (phone)
+    return (
+      <MobileSectionPicker
+        field={showLabel && !!selected}
+        searchable
+        label={label}
+        value={selected}
+        onSelect={onSelect}
+        options={[
+          ...(selected ? [{ value: "", label: t("common.reset") }] : []),
+          ...options.map((map) => ({
+            value: map.id,
+            label: map.pretty_name || map.name,
+            search: map.id,
+            icon: (
+              <img
+                loading="lazy"
+                src={getMapLayerImageSrc(map)}
+                alt=""
+                width="50"
+                height="36"
+                style={{ objectFit: "cover", borderRadius: 7 }}
+              />
+            ),
+          })),
+        ]}
+      />
+    );
   return (
     <Autocomplete
       fullWidth

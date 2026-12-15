@@ -1,3 +1,7 @@
+import useAuroraPhone from "@/hooks/useAuroraPhone";
+import MobileSectionPicker from "@/components/shared/MobileSectionPicker";
+import LiveSettingChoice from "./live-setting-choice";
+import { phoneLiveDialog } from "./phone-live-dialog";
 import { useState } from "react";
 import {
   Autocomplete,
@@ -7,11 +11,7 @@ import {
   DialogActions,
   DialogContent,
   DialogTitle,
-  FormControl,
   FormControlLabel,
-  InputLabel,
-  MenuItem,
-  Select,
   Stack,
   Switch,
   Tab,
@@ -33,6 +33,7 @@ export function LogFiltersDialog({
   onClose,
 }) {
   const { t } = useTranslation();
+  const phone = useAuroraPhone();
   const [section, setSection] = useState("view");
   const [draft, setDraft] = useState(() => ({
     enabled: tableConfig.filters.actions.enabled,
@@ -63,25 +64,41 @@ export function LogFiltersDialog({
     options,
     onChange,
     getOptionLabel = (value) => value
-  ) => (
-    <Autocomplete
-      id={`live-log-filter-${id}`}
-      multiple
-      disableCloseOnSelect
-      options={[...new Set([...options, ...values])]}
-      value={values}
-      onChange={(_, values) => onChange(values)}
-      size="small"
-      limitTags={3}
-      getOptionLabel={getOptionLabel}
-      noOptionsText={t("common.noData")}
-      renderInput={(params) => <TextField {...params} label={label} />}
-      sx={{ "& .MuiAutocomplete-tag": { maxWidth: "100%" } }}
-    />
-  );
+  ) =>
+    phone ? (
+      <MobileSectionPicker
+        multiple
+        field
+        label={label}
+        value={values}
+        onSelect={onChange}
+        options={[...new Set([...options, ...values])].map((value) => ({
+          value,
+          label: getOptionLabel(value),
+          search: value,
+        }))}
+      />
+    ) : (
+      <Autocomplete
+        id={`live-log-filter-${id}`}
+        multiple
+        disableCloseOnSelect
+        options={[...new Set([...options, ...values])]}
+        value={values}
+        onChange={(_, values) => onChange(values)}
+        size="small"
+        limitTags={3}
+        getOptionLabel={getOptionLabel}
+        noOptionsText={t("common.noData")}
+        renderInput={(params) => <TextField {...params} label={label} />}
+        sx={{ "& .MuiAutocomplete-tag": { maxWidth: "100%" } }}
+      />
+    );
   const actionPicker = (id, label, values, onChange) =>
     picker(id, label, values, Object.keys(logActions), onChange, (action) =>
-      `${logActions[action] ?? ""} ${action}`.trim()
+      phone
+        ? t(`logEvents.${action}`, { defaultValue: action })
+        : `${logActions[action] ?? ""} ${action}`.trim()
     );
   const toggle = (label, checked, onChange) => (
     <FormControlLabel
@@ -102,6 +119,7 @@ export function LogFiltersDialog({
       fullWidth
       maxWidth="sm"
       aria-labelledby="live-log-filter-title"
+      sx={phone ? phoneLiveDialog : undefined}
     >
       <DialogTitle id="live-log-filter-title">
         {t("views.live.advancedFilters")}
@@ -134,7 +152,11 @@ export function LogFiltersDialog({
         >
           <Stack spacing={2}>
             <Typography variant="body2" color="text.secondary">
-              {t("views.live.logViewFilterHelp")}
+              {t(
+                phone
+                  ? "mobileLive.viewFilterHelp"
+                  : "views.live.logViewFilterHelp"
+              )}
             </Typography>
             {toggle(
               t("views.live.logActionFilterEnabled"),
@@ -203,35 +225,43 @@ export function LogFiltersDialog({
         >
           <Stack spacing={2}>
             <Typography variant="body2" color="text.secondary">
-              {t("views.live.logQueryFilterHelp")}
+              {t(
+                phone
+                  ? "mobileLive.queryFilterHelp"
+                  : "views.live.logQueryFilterHelp"
+              )}
             </Typography>
             {toggle(
               t("views.live.logQueryFilterEnabled"),
               draft.query.enabled,
               (enabled) => updateQuery({ enabled })
             )}
-            <FormControl size="small" fullWidth>
-              <InputLabel id="log-query-mode-label">
-                {t("views.live.filterMode")}
-              </InputLabel>
-              <Select
-                labelId="log-query-mode-label"
-                label={t("views.live.filterMode")}
-                value={draft.query.inclusive_filter ? "inclusive" : "exclusive"}
-                onChange={(event) =>
-                  updateQuery({
-                    inclusive_filter: event.target.value === "inclusive",
-                  })
-                }
-              >
-                <MenuItem value="inclusive">
-                  {t("views.live.logIncludeSelected")}
-                </MenuItem>
-                <MenuItem value="exclusive">
-                  {t("views.live.logExcludeSelected")}
-                </MenuItem>
-              </Select>
-            </FormControl>
+            <LiveSettingChoice
+              id="log-query-mode-label"
+              label={t("views.live.filterMode")}
+              value={draft.query.inclusive_filter ? "inclusive" : "exclusive"}
+              options={[
+                [
+                  "inclusive",
+                  t(
+                    phone
+                      ? "mobileLive.include"
+                      : "views.live.logIncludeSelected"
+                  ),
+                ],
+                [
+                  "exclusive",
+                  t(
+                    phone
+                      ? "mobileLive.exclude"
+                      : "views.live.logExcludeSelected"
+                  ),
+                ],
+              ]}
+              onChange={(choice) =>
+                updateQuery({ inclusive_filter: choice === "inclusive" })
+              }
+            />
             {actionPicker(
               "query-actions",
               t("views.live.filterActions"),
@@ -258,7 +288,12 @@ export function LogFiltersDialog({
                   ? "views.live.logQueryLimitHelp"
                   : "views.live.logQueryLimitError"
               )}
-              inputProps={{ min: 10, max: 100000, step: 1 }}
+              inputProps={{
+                min: 10,
+                max: 100000,
+                step: 1,
+                inputMode: "numeric",
+              }}
             />
             <Button
               sx={{ alignSelf: "flex-start" }}

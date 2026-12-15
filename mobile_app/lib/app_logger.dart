@@ -142,7 +142,7 @@ class AppLogger {
 
   String exportText() {
     final buffer = StringBuffer()
-      ..writeln('Frontline CRCON Admin diagnostics')
+      ..writeln('Frontline RCON Admin diagnostics')
       ..writeln('App: 0.1.24+25')
       ..writeln('Platform: $appLogPlatform')
       ..writeln('Exported: ${DateTime.now().toUtc().toIso8601String()}')

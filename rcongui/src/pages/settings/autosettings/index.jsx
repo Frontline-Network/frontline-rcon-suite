@@ -1,3 +1,10 @@
+import PhoneTask from "@/components/shared/PhoneTask";
+import DnsOutlined from "@mui/icons-material/DnsOutlined";
+import PhoneTemplatePicker from "@/components/shared/PhoneTemplatePicker";
+import MobileDisclosure from "@/components/shared/MobileDisclosure";
+import PhoneRules from "./PhoneRules";
+import { HelpOutline } from "@mui/icons-material";
+import { IconButton } from "@mui/material";
 import Padlock from "@/components/shared/Padlock";
 import SplitButton from "@/components/shared/SplitButton";
 import ConfirmButton from "@/components/shared/ConfirmButton";
@@ -42,7 +49,20 @@ export const loader = async () => {
   if (isFakeMode()) {
     return defer({
       service: { name: "auto_settings", statename: "RUNNING" },
-      autosettings: { version: 1, enabled: true, rules: [] },
+      autosettings: {
+        always_apply_defaults: false,
+        can_invoke_multiple_rules: false,
+        defaults: {},
+        rules: [
+          {
+            conditions: { player_count: { min: 40, max: 100 } },
+            commands: {
+              set_team_switch_cooldown: { minutes: 15 },
+              set_welcome_message: { message: "Welcome!" },
+            },
+          },
+        ],
+      },
       templates: Promise.resolve([]),
     });
   }
@@ -120,6 +140,7 @@ const Autosettings = () => {
   const submit = useSubmit();
   const theme = useTheme();
   const compact = useMediaQuery(theme.breakpoints.down("md"));
+  const phone = compact && theme.frontline?.appearance?.preset === "wardogs";
 
   const handleApplyClick = (intent) => () => {
     setSubmitting(true);
@@ -169,35 +190,44 @@ const Autosettings = () => {
           <AsyncClientError title={t("settings.autosettings.templates")} />
         }
       >
-        {(templates) => (
-          <Autocomplete
-            id="template-select"
-            fullWidth
-            options={templates}
-            onChange={handleTemplateChange}
-            autoHighlight
-            getOptionLabel={(option) => option.title}
-            renderOption={(props, option) => {
-              const { key, ...optionProps } = props;
-              return (
-                <Box key={key} component="li" {...optionProps}>
-                  #{option.id} {option.title}
-                </Box>
-              );
-            }}
-            renderInput={(params) => (
-              <TextField
-                {...params}
-                label={t("settings.templates.select")}
-                slotProps={{
-                  htmlInput: {
-                    ...params.inputProps,
-                  },
-                }}
-              />
-            )}
-          />
-        )}
+        {(templates) =>
+          phone ? (
+            <PhoneTemplatePicker
+              templates={templates}
+              label={t("mobileLive.ruleTemplates")}
+              onSelect={(item) => handleTemplateChange(null, item)}
+              onReset={() => handleTemplateChange(null, null)}
+            />
+          ) : (
+            <Autocomplete
+              id="template-select"
+              fullWidth
+              options={templates}
+              onChange={handleTemplateChange}
+              autoHighlight
+              getOptionLabel={(option) => option.title}
+              renderOption={(props, option) => {
+                const { key, ...optionProps } = props;
+                return (
+                  <Box key={key} component="li" {...optionProps}>
+                    #{option.id} {option.title}
+                  </Box>
+                );
+              }}
+              renderInput={(params) => (
+                <TextField
+                  {...params}
+                  label={t("settings.templates.select")}
+                  slotProps={{
+                    htmlInput: {
+                      ...params.inputProps,
+                    },
+                  }}
+                />
+              )}
+            />
+          )
+        }
       </Await>
     </Suspense>
   );
@@ -212,11 +242,23 @@ const Autosettings = () => {
         eyebrow={t("settings.autosettings.eyebrow")}
         title={t("settings.autosettings.title")}
         subtitle={t("settings.autosettings.subtitle")}
+        mobileAction={
+          <IconButton
+            href="https://github.com/MarechJ/hll_rcon_tool/wiki/User-Guide-%E2%80%90-Main-interface-%E2%80%90-Settings-%E2%80%90-Autosettings"
+            aria-label={t("settings.autosettings.readDocs")}
+          >
+            <HelpOutline />
+          </IconButton>
+        }
       />
       <Stack
         component={Paper}
-        sx={{ p: { xs: 1.25, md: 1 }, mb: { xs: 0, md: 1 } }}
-        direction={{ xs: "column", md: "row" }}
+        sx={phone ? { p: 0.5, mb: 0 } : { p: { xs: 1.25, md: 1 }, mb: { xs: 0, md: 1 } }}
+        direction={{
+          xs: phone ? "row" : "column",
+          sm: phone ? "row" : "column",
+          md: "row",
+        }}
         justifyContent={"space-between"}
         gap={1}
       >
@@ -228,15 +270,17 @@ const Autosettings = () => {
           handleChange={handleToggleService}
         />
         <Stack direction={{ xs: "column", md: "row" }} gap={1}>
-          <Button
-            variant={compact ? "outlined" : "contained"}
-            color="secondary"
-            href="https://github.com/MarechJ/hll_rcon_tool/wiki/User-Guide-%E2%80%90-Main-interface-%E2%80%90-Settings-%E2%80%90-Autosettings"
-            component={"a"}
-            sx={{ minHeight: 44 }}
-          >
-            {t("settings.autosettings.readDocs")}
-          </Button>
+          {!phone && (
+            <Button
+              variant={compact ? "outlined" : "contained"}
+              color="secondary"
+              href="https://github.com/MarechJ/hll_rcon_tool/wiki/User-Guide-%E2%80%90-Main-interface-%E2%80%90-Settings-%E2%80%90-Autosettings"
+              component={"a"}
+              sx={{ minHeight: 44 }}
+            >
+              {t("settings.autosettings.readDocs")}
+            </Button>
+          )}
           {!compact ? (
             <SplitButton
               disabled={submitting}
@@ -268,10 +312,11 @@ const Autosettings = () => {
       {compact ? templatePicker : null}
       <Box
         component="section"
-        aria-labelledby="autosettings-editor-title"
+        aria-label={phone ? t("settings.autosettings.title") : undefined}
+        aria-labelledby={phone ? undefined : "autosettings-editor-title"}
         sx={{ minWidth: 0 }}
       >
-        {compact ? (
+        {compact && !phone ? (
           <Stack spacing={0.25} sx={{ mb: 0.75 }}>
             <Typography
               id="autosettings-editor-title"
@@ -285,40 +330,74 @@ const Autosettings = () => {
             </Typography>
           </Stack>
         ) : null}
-        <Box data-theme-surface="panel"
+        <Box
+          data-theme-surface="panel"
           sx={{
-            border: (themeValue) => `1px solid ${themeValue.palette.divider}`,
+            border: (themeValue) => phone ? 0 : `1px solid ${themeValue.palette.divider}`,
             minWidth: 0,
             overflow: "hidden",
             width: "100%",
           }}
         >
-          <Suspense>
-            <Editor
-              height={compact ? "clamp(320px, 50dvh, 520px)" : "70vh"}
-              defaultLanguage="json"
-              value={editorContent}
-              defaultValue=""
-              theme={theme.palette.mode === "dark" ? "vs-dark" : "vs-light"}
-              onChange={(value) => setEditorContent(value)}
-              options={{
-                minimap: { enabled: !compact },
-                wordWrap: compact ? "on" : "off",
-                lineNumbersMinChars: compact ? 2 : 5,
-                padding: { top: 8, bottom: 8 },
-              }}
-            />
-          </Suspense>
+          {phone ? (
+            <>
+              <PhoneRules draft={editorContent} />
+              <MobileDisclosure label={t("settings.autosettings.editorTitle")}>
+                <Typography color="text.secondary" variant="caption">
+                  {t("settings.autosettings.editorHint")}
+                </Typography>
+                <TextField
+                  id="auto-rule-editor"
+                  multiline
+                  fullWidth
+                  minRows={9}
+                  maxRows={20}
+                  value={editorContent ?? ""}
+                  onChange={(event) => setEditorContent(event.target.value)}
+                  inputProps={{
+                    "aria-label": t("settings.autosettings.editorTitle"),
+                    spellCheck: false,
+                    autoCorrect: "off",
+                    autoCapitalize: "off",
+                    style: { fontFamily: "monospace", lineHeight: 1.5 },
+                  }}
+                />
+              </MobileDisclosure>
+            </>
+          ) : (
+            <Suspense>
+              <Editor
+                height={compact ? "clamp(320px, 50dvh, 520px)" : "70vh"}
+                defaultLanguage="json"
+                value={editorContent}
+                defaultValue=""
+                theme={theme.palette.mode === "dark" ? "vs-dark" : "vs-light"}
+                onChange={(value) => setEditorContent(value)}
+                options={{
+                  minimap: { enabled: !compact },
+                  wordWrap: compact ? "on" : "off",
+                  lineNumbersMinChars: compact ? 2 : 5,
+                  padding: { top: 8, bottom: 8 },
+                }}
+              />
+            </Suspense>
+          )}
         </Box>
       </Box>
       {!compact ? templatePicker : null}
       {compact ? (
-        <Stack data-theme-surface="panel"
+        <Stack
+          data-theme-surface="panel"
           component={Paper}
           elevation={6}
           spacing={1}
+          direction={phone ? "row" : "column"}
           sx={{
-            bottom: "calc(64px + env(safe-area-inset-bottom, 0px))",
+            ...(phone && {
+              "& > .MuiButton-root": { flex: 1, minWidth: 0 },
+              "& .MuiButton-root": { px: 1 },
+            }),
+            bottom: "var(--mobile-action-offset, 0px)",
             border: (themeValue) => `1px solid ${themeValue.palette.divider}`,
             p: 1,
             position: "sticky",
@@ -335,19 +414,29 @@ const Autosettings = () => {
               ? t("common.processing")
               : t("settings.autosettings.apply")}
           </Button>
-          <ConfirmButton
+          <PhoneTask
+            compact
+            title={t("settings.autosettings.applyAllServers")}
+            icon={<DnsOutlined />}
             disabled={submitting}
-            onConfirm={handleApplyClick(INTENT.APPLY_ALL)}
-            title={t("settings.autosettings.applyAllTitle")}
-            description={t("settings.autosettings.applyAllDescription")}
-            buttonText={t("settings.autosettings.applyAllServers")}
-            buttonProps={{
-              color: "secondary",
-              variant: "outlined",
-              fullWidth: true,
-              sx: { minHeight: 44 },
-            }}
-          />
+          >
+            <Typography>
+              {t("settings.autosettings.applyAllDescription")}
+            </Typography>{" "}
+            <ConfirmButton
+              disabled={submitting}
+              onConfirm={handleApplyClick(INTENT.APPLY_ALL)}
+              title={t("settings.autosettings.applyAllTitle")}
+              description={t("settings.autosettings.applyAllDescription")}
+              buttonText={t("settings.autosettings.applyAllServers")}
+              buttonProps={{
+                color: "secondary",
+                variant: "outlined",
+                fullWidth: true,
+                sx: { minHeight: 44 },
+              }}
+            />
+          </PhoneTask>
         </Stack>
       ) : null}
     </Stack>

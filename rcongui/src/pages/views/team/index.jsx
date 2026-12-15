@@ -1,3 +1,7 @@
+import PhoneTask from "@/components/shared/PhoneTask";
+import useAuroraPhone from "@/hooks/useAuroraPhone";
+import { PhoneSegments } from "@/components/shared/PhoneControls";
+import MobileDisclosure from "@/components/shared/MobileDisclosure";
 import { useCallback, useMemo, useState } from "react";
 import {
   Box,
@@ -117,6 +121,7 @@ const TeamViewPage = () => {
   const [filterMode, setFilterMode] = useState("all");
   const [roleFilter, setRoleFilter] = useState("all");
   const [squadFilter, setSquadFilter] = useState("all");
+  const phone = useAuroraPhone();
   const [activeTeam, setActiveTeam] = useState("allies");
   const [autobalancerHighlights, setAutobalancerHighlights] = useState({});
   const [playerActionMenu, setPlayerActionMenu] = useState({
@@ -208,12 +213,16 @@ const TeamViewPage = () => {
       )
   );
 
+  const initiallyExpanded = (team, name) =>
+    phone && summaryTeams[team].squads[0]?.name === name;
   const handleToggleExpand = (team, squadName) => {
     setCollapsedSquads((current) => ({
       ...current,
       [team]: {
         ...current[team],
-        [squadName]: !(current[team]?.[squadName] ?? true),
+        [squadName]: !(
+          current[team]?.[squadName] ?? !initiallyExpanded(team, squadName)
+        ),
       },
     }));
   };
@@ -288,7 +297,14 @@ const TeamViewPage = () => {
         onTogglePlayer={handleTogglePlayer}
         onToggleSquad={handleToggleSquadSelection}
         onToggleAll={handleTogglePlayers}
-        collapsedSquads={collapsedSquads[teamName]}
+        collapsedSquads={
+          phone
+            ? {
+                [summaryTeams[teamName].squads[0]?.name]: false,
+                ...collapsedSquads[teamName],
+              }
+            : collapsedSquads[teamName]
+        }
         onToggleExpand={(squadName) => handleToggleExpand(teamName, squadName)}
         onTeamExpand={() => setAllCollapsed(false, teamName)}
         onTeamCollapse={() => setAllCollapsed(true, teamName)}
@@ -319,144 +335,212 @@ const TeamViewPage = () => {
     >
       <PageHeader
         eyebrow={t("views.team.eyebrow")}
-        title={t("views.team.title")}
+        title={t(phone ? "navigation.links.team" : "views.team.title")}
         subtitle={t("views.team.subtitle")}
       />
 
-      <BattleSummary gameData={gameData} teams={summaryTeams} />
-      <AutobalancerCard
-        teams={teams}
-        gameState={gameState}
-        onHighlightPlayers={setAutobalancerHighlights}
-      />
-
-      <StickyContainer
-        sx={{
-          mb: 1.5,
-          p: 1,
-          border: "1px solid",
-          borderColor: "divider",
-          borderRadius: 1,
-          backgroundColor: "background.paper",
-          "& .MuiIconButton-root": { minWidth: 44, minHeight: 44 },
-        }}
-      >
-        <Stack
-          direction={{ xs: "column", md: "row" }}
-          spacing={1}
-          alignItems={{ md: "center" }}
-        >
-          <Box sx={{ minWidth: { md: 260 }, flex: 1 }}>
-            <DebouncedSearchInput
-              placeholder={t("views.team.searchPlayer")}
-              initialValue={searchTerm}
-              onChange={setSearchTerm}
-            />
-          </Box>
-          <FormControl size="small" sx={{ minWidth: { md: 170 } }}>
-            <InputLabel id="team-role-filter-label">
-              {t("views.team.roleFilter")}
-            </InputLabel>
-            <Select
-              labelId="team-role-filter-label"
-              value={roleFilter}
-              label={t("views.team.roleFilter")}
-              onChange={(event) => setRoleFilter(event.target.value)}
-            >
-              <MenuItem value="all">{t("views.team.allRoles")}</MenuItem>
-              {availableRoles.map((role) => (
-                <MenuItem key={role} value={role}>
-                  {t(`settings.configForms.roles.${role}`, {
-                    defaultValue: role,
-                  })}
-                </MenuItem>
-              ))}
-            </Select>
-          </FormControl>
-          <FormControl size="small" sx={{ minWidth: { md: 170 } }}>
-            <InputLabel id="team-squad-filter-label">
-              {t("views.team.squadFilter")}
-            </InputLabel>
-            <Select
-              labelId="team-squad-filter-label"
-              value={squadFilter}
-              label={t("views.team.squadFilter")}
-              onChange={(event) => setSquadFilter(event.target.value)}
-            >
-              <MenuItem value="all">{t("views.team.allSquads")}</MenuItem>
-              {availableSquads.map((squad) => (
-                <MenuItem key={squad} value={squad}>
-                  {squad === UNASSIGNED ? t("views.team.noPlatoon") : squad}
-                </MenuItem>
-              ))}
-            </Select>
-          </FormControl>
-          <FormControl size="small" sx={{ minWidth: { md: 170 } }}>
-            <InputLabel id="team-status-filter-label">
-              {t("views.team.statusFilter")}
-            </InputLabel>
-            <Select
-              labelId="team-status-filter-label"
-              value={filterMode}
-              label={t("views.team.statusFilter")}
-              onChange={(event) => setFilterMode(event.target.value)}
-            >
-              {FILTERS.map((filter) => (
-                <MenuItem key={filter} value={filter}>
-                  {t(`views.team.filters.${filter}`)}
-                </MenuItem>
-              ))}
-            </Select>
-          </FormControl>
-          <Divider
-            flexItem
-            orientation="vertical"
-            sx={{ display: { xs: "none", md: "block" } }}
-          />
-          <Stack direction="row" spacing={0.5} alignItems="center">
-            <MessageAllDialog />
-            <DisbandSquadDialog />
-            <Tooltip disableInteractive title={t("common.selectAll")}>
-              <IconButton
-                aria-label={t("common.selectAll")}
-                onClick={selectAllVisible}
-                sx={{ minWidth: 44, minHeight: 44 }}
-              >
-                <PlaylistAddCheckIcon />
-              </IconButton>
-            </Tooltip>
-            <Tooltip
-              disableInteractive
-              title={
-                anySquadCollapsed
-                  ? t("views.team.expandAll")
-                  : t("views.team.collapseAll")
+      {phone && singlePanel && (
+        <PhoneSegments
+          label={t("views.team.title")}
+          value={effectiveActiveTeam}
+          onChange={setActiveTeam}
+          options={["allies", "axis", ...(showLobby ? ["lobby"] : [])].map(
+            (value) => ({
+              value,
+              label:
+                t(
+                  value === "lobby" ? "views.team.lobby" : "mobileLive." + value
+                ) +
+                " " +
+                summaryTeams[value].count,
+            })
+          )}
+        />
+      )}
+      <Box
+        sx={
+          phone
+            ? {
+                display: "grid",
+                gridTemplateColumns: "minmax(0,1.5fr) minmax(0,1fr)",
+                gap: 1,
+                my: 1.5,
+                "& > button": { fontSize: 14, px: 1, mb: 0 },
+                "& > div": { gridColumn: "1/-1", order: 1 },
               }
-            >
-              <IconButton
-                aria-label={
-                  anySquadCollapsed
-                    ? t("views.team.expandAll")
-                    : t("views.team.collapseAll")
-                }
-                onClick={() => setAllCollapsed(!anySquadCollapsed)}
-                sx={{ minWidth: 44, minHeight: 44 }}
-              >
-                {anySquadCollapsed ? (
-                  <UnfoldMoreDoubleIcon />
-                ) : (
-                  <UnfoldLessDoubleIcon />
-                )}
-              </IconButton>
-            </Tooltip>
-          </Stack>
-        </Stack>
-        <Box sx={{ height: 2, mx: -1, mb: -1, mt: 0.75 }}>
-          {isFetching && <LinearProgress sx={{ height: 2 }} />}
-        </Box>
-      </StickyContainer>
+            : { display: "contents" }
+        }
+      >
+        <PhoneTask button title={t("mobileLive.matchDetails")}>
+          <BattleSummary gameData={gameData} teams={summaryTeams} />
+          <AutobalancerCard
+            teams={teams}
+            gameState={gameState}
+            onHighlightPlayers={setAutobalancerHighlights}
+          />
+        </PhoneTask>
 
-      {singlePanel && (
+        <PhoneTask
+          button
+          title={t("mobileLive.filters")}
+          active={
+            [
+              !!searchTerm,
+              roleFilter !== "all",
+              squadFilter !== "all",
+              filterMode !== "all",
+            ].filter(Boolean).length
+          }
+        >
+          <StickyContainer
+            sx={{
+              position: { xs: "static", md: "sticky" },
+              mx: { xs: 0, md: -2, lg: 0 },
+              mb: 1.5,
+              p: 1,
+              border: "1px solid",
+              borderColor: "divider",
+              borderRadius: 1,
+              backgroundColor: "background.paper",
+              "& .MuiIconButton-root": { minWidth: 44, minHeight: 44 },
+            }}
+          >
+            <Stack
+              direction={{ xs: "column", md: "row" }}
+              spacing={1}
+              alignItems={{ md: "center" }}
+            >
+              <Box sx={{ minWidth: { md: 260 }, flex: 1 }}>
+                <DebouncedSearchInput
+                  placeholder={t("views.team.searchPlayer")}
+                  initialValue={searchTerm}
+                  onChange={setSearchTerm}
+                />
+              </Box>
+              <MobileDisclosure
+                label={t("views.team.roleFilter")}
+                active={
+                  [roleFilter, squadFilter, filterMode].filter(
+                    (value) => value !== "all"
+                  ).length
+                }
+              >
+                <FormControl size="small" sx={{ minWidth: { md: 170 } }}>
+                  <InputLabel id="team-role-filter-label">
+                    {t("views.team.roleFilter")}
+                  </InputLabel>
+                  <Select
+                    labelId="team-role-filter-label"
+                    value={roleFilter}
+                    label={t("views.team.roleFilter")}
+                    onChange={(event) => setRoleFilter(event.target.value)}
+                  >
+                    <MenuItem value="all">{t("views.team.allRoles")}</MenuItem>
+                    {availableRoles.map((role) => (
+                      <MenuItem key={role} value={role}>
+                        {t(`settings.configForms.roles.${role}`, {
+                          defaultValue: role,
+                        })}
+                      </MenuItem>
+                    ))}
+                  </Select>
+                </FormControl>
+                <FormControl size="small" sx={{ minWidth: { md: 170 } }}>
+                  <InputLabel id="team-squad-filter-label">
+                    {t("views.team.squadFilter")}
+                  </InputLabel>
+                  <Select
+                    labelId="team-squad-filter-label"
+                    value={squadFilter}
+                    label={t("views.team.squadFilter")}
+                    onChange={(event) => setSquadFilter(event.target.value)}
+                  >
+                    <MenuItem value="all">{t("views.team.allSquads")}</MenuItem>
+                    {availableSquads.map((squad) => (
+                      <MenuItem key={squad} value={squad}>
+                        {squad === UNASSIGNED
+                          ? t("views.team.noPlatoon")
+                          : squad}
+                      </MenuItem>
+                    ))}
+                  </Select>
+                </FormControl>
+                <FormControl size="small" sx={{ minWidth: { md: 170 } }}>
+                  <InputLabel id="team-status-filter-label">
+                    {t("views.team.statusFilter")}
+                  </InputLabel>
+                  <Select
+                    labelId="team-status-filter-label"
+                    value={filterMode}
+                    label={t("views.team.statusFilter")}
+                    onChange={(event) => setFilterMode(event.target.value)}
+                  >
+                    {FILTERS.map((filter) => (
+                      <MenuItem key={filter} value={filter}>
+                        {t(`views.team.filters.${filter}`)}
+                      </MenuItem>
+                    ))}
+                  </Select>
+                </FormControl>
+              </MobileDisclosure>
+              <Divider
+                flexItem
+                orientation="vertical"
+                sx={{ display: { xs: "none", md: "block" } }}
+              />
+              <Stack
+                direction="row"
+                spacing={0.5}
+                alignItems="center"
+                sx={{
+                  justifyContent: { xs: "space-around", md: "flex-start" },
+                }}
+              >
+                <MessageAllDialog />
+                <DisbandSquadDialog />
+                <Tooltip disableInteractive title={t("common.selectAll")}>
+                  <IconButton
+                    aria-label={t("common.selectAll")}
+                    onClick={selectAllVisible}
+                    sx={{ minWidth: 44, minHeight: 44 }}
+                  >
+                    <PlaylistAddCheckIcon />
+                  </IconButton>
+                </Tooltip>
+                <Tooltip
+                  disableInteractive
+                  title={
+                    anySquadCollapsed
+                      ? t("views.team.expandAll")
+                      : t("views.team.collapseAll")
+                  }
+                >
+                  <IconButton
+                    aria-label={
+                      anySquadCollapsed
+                        ? t("views.team.expandAll")
+                        : t("views.team.collapseAll")
+                    }
+                    onClick={() => setAllCollapsed(!anySquadCollapsed)}
+                    sx={{ minWidth: 44, minHeight: 44 }}
+                  >
+                    {anySquadCollapsed ? (
+                      <UnfoldMoreDoubleIcon />
+                    ) : (
+                      <UnfoldLessDoubleIcon />
+                    )}
+                  </IconButton>
+                </Tooltip>
+              </Stack>
+            </Stack>
+            <Box sx={{ height: 2, mx: -1, mb: -1, mt: 0.75 }}>
+              {isFetching && <LinearProgress sx={{ height: 2 }} />}
+            </Box>
+          </StickyContainer>
+        </PhoneTask>
+      </Box>
+
+      {singlePanel && !phone && (
         <Tabs
           value={effectiveActiveTeam}
           onChange={(_, value) => setActiveTeam(value)}
@@ -517,7 +601,9 @@ const TeamViewPage = () => {
             position: "fixed",
             left: { xs: 8, lg: openDrawer ? 268 : 16 },
             right: { xs: 8, sm: 16 },
-            bottom: { xs: 8, sm: 12 },
+            bottom: { xs: "calc(var(--mobile-action-offset) + 8px)", md: 12 },
+            maxHeight: { xs: "40dvh", md: "none" },
+            overflowY: "auto",
             zIndex: (theme) => theme.zIndex.drawer + 1,
             mx: "auto",
             width: "auto",

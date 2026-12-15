@@ -5,7 +5,7 @@ export function applyProfileParityFixture(players, comments, logs = []) {
   if (!player) return;
   Object.assign(player, {
     names: [{ name: 'FLN_Raven', last_seen: '2026-01-05 13:15:00' }, { name: 'Former_Raven', last_seen: '2026-01-02T10:00:00Z' }],
-    account: { name: 'FLN_Raven', discord_id: '123456789012345678', country: 'DE', is_member: false, lang: 'fr' },
+    account: { name: new URLSearchParams(window.location.search).has('demo_long_record_name') ? 'FrontlineSpielleiter' : 'FLN_Raven', discord_id: '123456789012345678', country: 'DE', is_member: false, lang: 'fr' },
     soldier: { ...player.soldier, name: 'FLN_Raven', level: 80, clan_tag: 'FLN', platform: 'steam', eos_id: null },
     received_actions: [
       { id: 501, action_type: 'PUNISH', reason: 'Synthetic discipline alpha', by: 'Admin Alpha', time: '2026-01-04T10:00:00Z' },

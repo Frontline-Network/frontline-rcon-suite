@@ -29,7 +29,7 @@ const VacBansNotes = `
             This is either an empty list [] or a list of flags to exempt a player
             from the VAC/Game Ban feature.
             To use, add a flag or multiple flags to the list, and then flag
-            the players you want to exempt in the CRCON UI with one of those flags
+            the players you want to exempt in the RCON UI with one of those flags
             If they have already been banned you will need to clear the bans for them to be able to connect
         */
         "whitelist_flags": [

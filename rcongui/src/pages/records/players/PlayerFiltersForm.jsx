@@ -1,3 +1,6 @@
+import RecordFilterSheet from "../RecordFilterSheet";
+import { mobileSearch } from "@/components/shared/AuroraMapHeader";
+import useAuroraPhone from "@/hooks/useAuroraPhone";
 import {
   Badge,
   Box,
@@ -19,7 +22,7 @@ import RestartAltIcon from "@mui/icons-material/RestartAlt";
 import SearchIcon from "@mui/icons-material/Search";
 import TuneIcon from "@mui/icons-material/Tune";
 import { Form, useNavigation, useSubmit } from "react-router-dom";
-import { lazy, Suspense, useMemo, useState } from "react";
+import { lazy, Suspense, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 const PlayerAdvancedFilters = lazy(() => import("./PlayerAdvancedFilters"));
@@ -27,7 +30,9 @@ const PlayerAdvancedFilters = lazy(() => import("./PlayerAdvancedFilters"));
 export default function PlayerFiltersForm({ fields }) {
   const { t } = useTranslation();
   const submit = useSubmit();
+  const form = useRef(null);
   const navigation = useNavigation();
+  const phone = useAuroraPhone();
   const compact = useMediaQuery((theme) => theme.breakpoints.down("md"));
   const hasAdvancedFilters = Boolean(
     fields.flags?.length ||
@@ -38,8 +43,12 @@ export default function PlayerFiltersForm({ fields }) {
       fields.ignore_accent ||
       fields.is_watched
   );
-  const [advancedOpen, setAdvancedOpen] = useState(hasAdvancedFilters);
-  const [advancedLoaded, setAdvancedLoaded] = useState(hasAdvancedFilters);
+  const [advancedOpen, setAdvancedOpen] = useState(
+    !phone && hasAdvancedFilters
+  );
+  const [advancedLoaded, setAdvancedLoaded] = useState(
+    hasAdvancedFilters || Boolean(fields.player_id || fields.country)
+  );
   const [formFields, setFormFields] = useState({
     player_name: fields.player_name || "",
     player_id: fields.player_id || "",
@@ -57,6 +66,8 @@ export default function PlayerFiltersForm({ fields }) {
     () =>
       [
         selectedEmoji.length > 0,
+        Boolean(selectedCountry),
+        phone && Boolean(formFields.player_id),
         Boolean(formFields.last_seen_from),
         Boolean(formFields.last_seen_till),
         formFields.blacklisted,
@@ -64,7 +75,7 @@ export default function PlayerFiltersForm({ fields }) {
         formFields.ignore_accent,
         formFields.is_watched,
       ].filter(Boolean).length,
-    [formFields, selectedEmoji.length]
+    [formFields, selectedEmoji.length, selectedCountry, phone]
   );
 
   const handleReset = () => {
@@ -93,8 +104,9 @@ export default function PlayerFiltersForm({ fields }) {
   };
 
   return (
-    <Form id="player-records-filter-form" method="GET">
-      <Stack data-theme-surface="panel"
+    <Form ref={form} id="player-records-filter-form" method="GET">
+      <Stack
+        data-theme-surface="panel"
         className="wardogs-player-filters"
         spacing={1}
         sx={{
@@ -106,22 +118,40 @@ export default function PlayerFiltersForm({ fields }) {
         }}
       >
         <Stack
-          direction={{ xs: "column", md: "row" }}
-          spacing={1}
+          direction={phone ? "row" : { xs: "column", md: "row" }}
+          spacing={phone ? 0 : 1}
           alignItems={{ xs: "stretch", md: "center" }}
+          sx={
+            phone
+              ? {
+                  ...mobileSearch,
+                  "&:focus-within": { borderColor: "primary.main" },
+                  "& .MuiOutlinedInput-root": {
+                    backgroundColor: "transparent !important",
+                  },
+                  "& fieldset": { border: "none" },
+                }
+              : undefined
+          }
         >
           <TextField
             value={formFields.player_name}
             onChange={handleInputChange}
-            label={t("records.players.playerName")}
+            label={phone ? undefined : t("records.players.playerName")}
+            placeholder={phone ? t("records.players.playerName") : undefined}
             name="player_name"
             size="small"
             sx={{
               width: "100%",
-              flex: { xs: "0 0 auto", md: "1 1 280px" },
+              flex: phone ? "1 1 0" : { xs: "0 0 auto", md: "1 1 280px" },
+              minWidth: 0,
+            }}
+            inputProps={{
+              enterKeyHint: "search",
+              ...(phone && { "aria-label": t("records.players.playerName") }),
             }}
             InputProps={{
-              startAdornment: (
+              startAdornment: phone ? null : (
                 <InputAdornment position="start">
                   <SearchIcon fontSize="small" />
                 </InputAdornment>
@@ -143,62 +173,89 @@ export default function PlayerFiltersForm({ fields }) {
             />
           ) : null}
 
-          <Stack
-            direction="row"
-            spacing={1}
-            sx={{ width: { xs: "100%", md: "auto" } }}
-          >
-            <Button
-              type="submit"
-              variant="contained"
-              color="primary"
-              startIcon={<SearchIcon />}
-              disabled={navigation.state === "loading"}
-              sx={{
-                minHeight: 44,
-                minWidth: 118,
-                flex: { xs: 1, md: "0 0 auto" },
-              }}
-            >
-              {t("common.search")}
-            </Button>
-
-            <Button
-              variant="outlined"
-              color="inherit"
-              startIcon={
-                <Badge badgeContent={advancedFilterCount} color="primary">
+          {phone ? (
+            <>
+              <IconButton
+                type="submit"
+                disabled={navigation.state === "loading"}
+                aria-label={t("common.search")}
+                sx={{ order: -1, color: "text.secondary" }}
+              >
+                <SearchIcon />
+              </IconButton>
+              <IconButton
+                type="button"
+                aria-label={t("records.players.filters")}
+                aria-expanded={advancedOpen}
+                aria-controls="player-advanced-filters"
+                onClick={() => {
+                  setAdvancedLoaded(true);
+                  setAdvancedOpen(true);
+                }}
+              >
+                <Badge color="primary" badgeContent={advancedFilterCount}>
                   <TuneIcon />
                 </Badge>
-              }
-              endIcon={
-                !compact ? (
-                  <ExpandMoreIcon
-                    sx={{
-                      transform: advancedOpen ? "rotate(180deg)" : "none",
-                      transition: (theme) =>
-                        theme.transitions.create("transform"),
-                    }}
-                  />
-                ) : null
-              }
-              aria-expanded={advancedOpen}
-              aria-controls="player-advanced-filters"
-              onClick={() => {
-                setAdvancedLoaded(true);
-                setAdvancedOpen((value) => !value);
-              }}
-              sx={{
-                minHeight: 44,
-                whiteSpace: "nowrap",
-                flex: { xs: 1, md: "0 0 auto" },
-              }}
+              </IconButton>
+            </>
+          ) : (
+            <Stack
+              direction="row"
+              spacing={1}
+              sx={{ width: { xs: "100%", md: "auto" } }}
             >
-              {compact
-                ? t("records.players.filters")
-                : t("records.players.moreFilters")}
-            </Button>
-          </Stack>
+              <Button
+                type="submit"
+                variant="contained"
+                color="primary"
+                startIcon={<SearchIcon />}
+                disabled={navigation.state === "loading"}
+                sx={{
+                  minHeight: 44,
+                  minWidth: 118,
+                  flex: { xs: 1, md: "0 0 auto" },
+                }}
+              >
+                {t("common.search")}
+              </Button>
+
+              <Button
+                variant="outlined"
+                color="inherit"
+                startIcon={
+                  <Badge badgeContent={advancedFilterCount} color="primary">
+                    <TuneIcon />
+                  </Badge>
+                }
+                endIcon={
+                  !compact ? (
+                    <ExpandMoreIcon
+                      sx={{
+                        transform: advancedOpen ? "rotate(180deg)" : "none",
+                        transition: (theme) =>
+                          theme.transitions.create("transform"),
+                      }}
+                    />
+                  ) : null
+                }
+                aria-expanded={advancedOpen}
+                aria-controls="player-advanced-filters"
+                onClick={() => {
+                  setAdvancedLoaded(true);
+                  setAdvancedOpen((value) => !value);
+                }}
+                sx={{
+                  minHeight: 44,
+                  whiteSpace: "nowrap",
+                  flex: { xs: 1, md: "0 0 auto" },
+                }}
+              >
+                {compact
+                  ? t("records.players.filters")
+                  : t("records.players.moreFilters")}
+              </Button>
+            </Stack>
+          )}
 
           <Button
             variant="outlined"
@@ -231,16 +288,58 @@ export default function PlayerFiltersForm({ fields }) {
               </Suspense>
             ) : null}
           </Collapse>
+        ) : phone ? (
+          <RecordFilterSheet
+            open={advancedOpen}
+            onClose={() => setAdvancedOpen(false)}
+            title={t("records.players.filterTitle")}
+            clearLabel={t("records.players.reset")}
+            onClear={handleReset}
+            applyLabel={t("records.players.showResults")}
+            busy={navigation.state === "loading"}
+            container={() => form.current}
+            formId="player-records-filter-form"
+          >
+            <Typography variant="body2" color="text.secondary">
+              {t("records.players.filterDescription")}
+            </Typography>
+            {advancedLoaded ? (
+              <Suspense
+                fallback={
+                  <Skeleton
+                    variant="rectangular"
+                    height={360}
+                    sx={{ mt: 1.5 }}
+                  />
+                }
+              >
+                <PlayerAdvancedFilters
+                  compact={compact}
+                  formFields={formFields}
+                  handleInputChange={handleInputChange}
+                  selectedCountry={selectedCountry}
+                  selectedEmoji={selectedEmoji}
+                  setFormFields={setFormFields}
+                  setSelectedCountry={setSelectedCountry}
+                  setSelectedEmoji={setSelectedEmoji}
+                />
+              </Suspense>
+            ) : null}
+          </RecordFilterSheet>
         ) : (
           <Drawer
             anchor="bottom"
             open={advancedOpen}
             onClose={() => setAdvancedOpen(false)}
-            ModalProps={{ keepMounted: true, disablePortal: true }}
+            // Keep native form submission, but don't let Modal mark the
+            // entire application (including the drawer) aria-hidden.
+            container={() => form.current}
+            ModalProps={{ keepMounted: true }}
             PaperProps={{
               sx: {
-                maxHeight: "calc(100dvh - 72px)",
-                borderRadius: 0,
+                maxHeight: "calc(100dvh - env(safe-area-inset-top) - 16px)",
+                pb: "env(safe-area-inset-bottom)",
+                borderRadius: phone ? "20px 20px 0 0 !important" : 0,
                 borderTop: "1px solid",
                 borderColor: "divider",
               },

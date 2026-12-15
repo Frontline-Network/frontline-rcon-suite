@@ -1,3 +1,9 @@
+import { MobileDateTimePicker } from "@mui/x-date-pickers/MobileDateTimePicker";
+import RecordFilterSheet from "../RecordFilterSheet";
+import PhoneSearch from "@/components/shared/PhoneSearch";
+import { PhoneSegments } from "@/components/shared/PhoneControls";
+import useAuroraPhone from "@/hooks/useAuroraPhone";
+import MobileSectionPicker from "@/components/shared/MobileSectionPicker";
 import { useMemo, useState } from "react";
 import {
   Autocomplete,
@@ -83,7 +89,10 @@ export default function GameLogsFilters({
 }) {
   const { t } = useTranslation();
   const navigation = useNavigation();
-  const isMobile = useMediaQuery("(max-width: 599px)");
+  const phone = useAuroraPhone();
+  const TimePicker = phone ? MobileDateTimePicker : DesktopDateTimePicker;
+  const narrow = useMediaQuery("(max-width: 599px)");
+  const isMobile = narrow || phone;
   const server = useGlobalStore((state) => state.serverState);
   const otherServers = useGlobalStore((state) => state.servers);
   const [advancedOpen, setAdvancedOpen] = useState(false);
@@ -297,7 +306,7 @@ export default function GameLogsFilters({
           />
         </Stack>
 
-        <DesktopDateTimePicker
+        <TimePicker
           value={formFields.from}
           label={t("records.gameLogs.from")}
           onChange={(value) => {
@@ -308,7 +317,7 @@ export default function GameLogsFilters({
           ampm={false}
           slotProps={{ textField: { size: "small", fullWidth: true } }}
         />
-        <DesktopDateTimePicker
+        <TimePicker
           value={formFields.till}
           label={t("records.gameLogs.until")}
           onChange={(value) => {
@@ -339,39 +348,73 @@ export default function GameLogsFilters({
 
   return (
     <Form id={formId} onSubmit={onSubmit}>
-      <Box data-theme-surface="panel" className="wardogs-filter-panel" sx={filterShellSx}>
+      <Box
+        data-theme-surface="panel"
+        className="wardogs-filter-panel"
+        sx={filterShellSx}
+      >
         <Box
           sx={{
             display: "grid",
-            gridTemplateColumns: {
-              xs: "minmax(0, 1fr) auto",
-              sm: "minmax(220px, 1.5fr) minmax(170px, .8fr)",
-              lg: "minmax(260px, 1.4fr) minmax(180px, .8fr) minmax(190px, 1fr) auto auto",
-            },
+            gridTemplateColumns: phone
+              ? "minmax(0,1fr) 46px"
+              : {
+                  xs: "minmax(0, 1fr) auto",
+                  sm: "minmax(220px, 1.5fr) minmax(170px, .8fr)",
+                  lg: "minmax(260px, 1.4fr) minmax(180px, .8fr) minmax(190px, 1fr) auto auto",
+                },
             gap: 1,
-            p: 1,
+            p: phone ? 0 : 1,
             alignItems: "stretch",
           }}
         >
-          <TextField
-            name="player_query"
-            value={formFields.player_query}
-            onChange={(event) =>
-              updateField("player_query", event.target.value)
-            }
-            label={t("records.gameLogs.timeline.playerSearch")}
-            placeholder={t("records.gameLogs.timeline.playerSearch")}
-            size="small"
-            InputProps={{
-              startAdornment: (
-                <InputAdornment position="start">
-                  <SearchIcon fontSize="small" />
-                </InputAdornment>
-              ),
-            }}
-          />
+          {phone ? (
+            <PhoneSearch
+              name="player_query"
+              label={t("records.gameLogs.timeline.playerSearch")}
+              value={formFields.player_query}
+              onChange={(value) => updateField("player_query", value)}
+            />
+          ) : (
+            <TextField
+              size="small"
+              name="player_query"
+              value={formFields.player_query}
+              onChange={(event) =>
+                updateField("player_query", event.target.value)
+              }
+              label={t("records.gameLogs.timeline.playerSearch")}
+              placeholder={t("records.gameLogs.timeline.playerSearch")}
+              InputProps={{
+                startAdornment: (
+                  <InputAdornment position="start">
+                    <SearchIcon fontSize="small" />
+                  </InputAdornment>
+                ),
+              }}
+            />
+          )}
 
-          {isMobile ? (
+          {phone ? (
+            <IconButton
+              type="button"
+              aria-haspopup="dialog"
+              aria-label={
+                t("records.gameLogs.timeline.filter") +
+                (activeFilterCount ? " · " + activeFilterCount : "")
+              }
+              onClick={() => setMobileFiltersOpen(true)}
+              color={activeFilterCount ? "primary" : "default"}
+              sx={{
+                border: "1px solid",
+                borderColor: "divider",
+                borderRadius: "12px !important",
+                minWidth: 46,
+              }}
+            >
+              <TuneIcon />
+            </IconButton>
+          ) : isMobile ? (
             <Button
               type="button"
               variant="outlined"
@@ -412,25 +455,78 @@ export default function GameLogsFilters({
         </Box>
 
         {isMobile ? (
-          <Box sx={{ p: 1, pt: 0, display: "grid", gap: 0.75 }}>
-            <FormControl size="small" fullWidth>
-              <InputLabel id="game-log-mobile-category-label">
-                {t("records.gameLogs.timeline.eventCategories")}
-              </InputLabel>
-              <Select
-                labelId="game-log-mobile-category-label"
-                value={category}
-                label={t("records.gameLogs.timeline.eventCategories")}
-                onChange={(event) => onCategoryChange(event.target.value)}
+          <Box
+            sx={{
+              p: phone ? 0 : 1,
+              pt: phone ? 1.5 : 0,
+              display: "grid",
+              gap: 0.75,
+            }}
+          >
+            {phone ? (
+              <Box
+                sx={{
+                  display: "grid",
+                  gridTemplateColumns: "minmax(0,1fr) 46px",
+                  gap: 1,
+                }}
               >
-                {EVENT_CATEGORIES.map((item) => (
-                  <MenuItem key={item.id} value={item.id}>
-                    {t(`records.gameLogs.timeline.categories.${item.labelKey}`)}{" "}
-                    ({categoryCounts[item.id] || 0})
-                  </MenuItem>
-                ))}
-              </Select>
-            </FormControl>
+                <PhoneSegments
+                  label={t("records.gameLogs.timeline.eventCategories")}
+                  value={category}
+                  onChange={onCategoryChange}
+                  options={EVENT_CATEGORIES.filter((item) =>
+                    ["all", "chat", "kills"].includes(item.id)
+                  ).map((item) => ({
+                    value: item.id,
+                    label: t(
+                      "records.gameLogs.timeline.categories." + item.labelKey
+                    ),
+                  }))}
+                />
+                <MobileSectionPicker
+                  compact
+                  sx={{
+                    bgcolor: "background.paper",
+                    border: "1px solid",
+                    borderColor: "divider",
+                  }}
+                  label={t("records.gameLogs.timeline.eventCategories")}
+                  value={category}
+                  onSelect={onCategoryChange}
+                  options={EVENT_CATEGORIES.map((item) => ({
+                    value: item.id,
+                    label:
+                      t(
+                        "records.gameLogs.timeline.categories." + item.labelKey
+                      ) +
+                      " · " +
+                      (categoryCounts[item.id] || 0),
+                  }))}
+                />
+              </Box>
+            ) : (
+              <FormControl size="small" fullWidth>
+                <InputLabel id="game-log-mobile-category-label">
+                  {t("records.gameLogs.timeline.eventCategories")}
+                </InputLabel>
+                <Select
+                  labelId="game-log-mobile-category-label"
+                  value={category}
+                  label={t("records.gameLogs.timeline.eventCategories")}
+                  onChange={(event) => onCategoryChange(event.target.value)}
+                >
+                  {EVENT_CATEGORIES.map((item) => (
+                    <MenuItem key={item.id} value={item.id}>
+                      {t(
+                        `records.gameLogs.timeline.categories.${item.labelKey}`
+                      )}{" "}
+                      ({categoryCounts[item.id] || 0})
+                    </MenuItem>
+                  ))}
+                </Select>
+              </FormControl>
+            )}
           </Box>
         ) : (
           <Box
@@ -486,6 +582,7 @@ export default function GameLogsFilters({
           useFlexGap
           flexWrap={isMobile ? "nowrap" : "wrap"}
           sx={{
+            display: phone && !activeFilterCount ? "none" : "flex",
             minHeight: 42,
             px: 1,
             py: 0.75,
@@ -508,6 +605,17 @@ export default function GameLogsFilters({
               `records.gameLogs.timeline.presets.${formFields.time_preset}`
             )}`}
           />
+          {phone && !["all", "chat", "kills"].includes(category) && (
+            <Chip
+              color="primary"
+              label={t(
+                "records.gameLogs.timeline.categories." +
+                  EVENT_CATEGORIES.find((item) => item.id === category)
+                    ?.labelKey
+              )}
+              onDelete={() => onCategoryChange("all")}
+            />
+          )}
           {formFields.action && (
             <Chip
               variant="outlined"
@@ -557,77 +665,99 @@ export default function GameLogsFilters({
         )}
       </Box>
 
-      <Drawer
-        anchor="bottom"
-        open={isMobile && mobileFiltersOpen}
-        onClose={() => setMobileFiltersOpen(false)}
-        PaperProps={{
-          role: "dialog",
-          "aria-label": t("records.gameLogs.timeline.filter"),
-          sx: {
-            maxHeight: "92dvh",
-            bgcolor: "background.default",
-            borderTop: "1px solid",
-            borderColor: "divider",
-            borderRadius: 0,
-          },
-        }}
-      >
-        <Stack
-          direction="row"
-          alignItems="center"
-          sx={{
-            px: 1.5,
-            minHeight: 52,
-            borderBottom: "1px solid",
-            borderColor: "divider",
-          }}
+      {phone ? (
+        <RecordFilterSheet
+          open={mobileFiltersOpen}
+          onClose={() => setMobileFiltersOpen(false)}
+          title={t("records.gameLogs.timeline.filter")}
+          clearLabel={t("records.gameLogs.timeline.clearAll")}
+          onClear={handleClear}
+          applyLabel={
+            navigation.state === "loading"
+              ? t("records.gameLogs.timeline.filtering")
+              : t("records.gameLogs.timeline.filter")
+          }
+          busy={navigation.state === "loading"}
+          formId={formId}
         >
-          <Box>
-            <Typography variant="overline" color="primary.main">
-              {t("records.gameLogs.timeline.eventCategories")}
-            </Typography>
-            <Typography variant="h6">
-              {t("records.gameLogs.timeline.filter")}
-            </Typography>
-          </Box>
-          <Box sx={{ flexGrow: 1 }} />
-          <IconButton
-            onClick={() => setMobileFiltersOpen(false)}
-            aria-label={t("common.close")}
-            sx={{ borderRadius: 0 }}
-          >
-            <CloseIcon />
-          </IconButton>
-        </Stack>
-        <Stack spacing={1.25} sx={{ p: 1.5, overflowY: "auto" }}>
           {timeRangeControl}
           {serverControl}
           <Divider />
           {advancedControls}
-        </Stack>
-        <Stack
-          direction="row"
-          spacing={1}
-          sx={{ p: 1.5, borderTop: "1px solid", borderColor: "divider" }}
+        </RecordFilterSheet>
+      ) : (
+        <Drawer
+          anchor="bottom"
+          open={isMobile && mobileFiltersOpen}
+          onClose={() => setMobileFiltersOpen(false)}
+          PaperProps={{
+            role: "dialog",
+            "aria-label": t("records.gameLogs.timeline.filter"),
+            sx: {
+              maxHeight: "92dvh",
+              bgcolor: "background.default",
+              borderTop: "1px solid",
+              borderColor: "divider",
+              borderRadius: 0,
+            },
+          }}
         >
-          <Button variant="outlined" onClick={handleClear} fullWidth>
-            {t("records.gameLogs.timeline.clearAll")}
-          </Button>
-          <Button
-            type="submit"
-            form={formId}
-            variant="contained"
-            disabled={navigation.state === "loading"}
-            onClick={() => setMobileFiltersOpen(false)}
-            fullWidth
+          <Stack
+            direction="row"
+            alignItems="center"
+            sx={{
+              px: 1.5,
+              minHeight: 52,
+              borderBottom: "1px solid",
+              borderColor: "divider",
+            }}
           >
-            {navigation.state === "loading"
-              ? t("records.gameLogs.timeline.filtering")
-              : t("records.gameLogs.timeline.filter")}
-          </Button>
-        </Stack>
-      </Drawer>
+            <Box>
+              <Typography variant="overline" color="primary.main">
+                {t("records.gameLogs.timeline.eventCategories")}
+              </Typography>
+              <Typography variant="h6">
+                {t("records.gameLogs.timeline.filter")}
+              </Typography>
+            </Box>
+            <Box sx={{ flexGrow: 1 }} />
+            <IconButton
+              onClick={() => setMobileFiltersOpen(false)}
+              aria-label={t("common.close")}
+              sx={{ borderRadius: 0 }}
+            >
+              <CloseIcon />
+            </IconButton>
+          </Stack>
+          <Stack spacing={1.25} sx={{ p: 1.5, overflowY: "auto" }}>
+            {timeRangeControl}
+            {serverControl}
+            <Divider />
+            {advancedControls}
+          </Stack>
+          <Stack
+            direction="row"
+            spacing={1}
+            sx={{ p: 1.5, borderTop: "1px solid", borderColor: "divider" }}
+          >
+            <Button variant="outlined" onClick={handleClear} fullWidth>
+              {t("records.gameLogs.timeline.clearAll")}
+            </Button>
+            <Button
+              type="submit"
+              form={formId}
+              variant="contained"
+              disabled={navigation.state === "loading"}
+              onClick={() => setMobileFiltersOpen(false)}
+              fullWidth
+            >
+              {navigation.state === "loading"
+                ? t("records.gameLogs.timeline.filtering")
+                : t("records.gameLogs.timeline.filter")}
+            </Button>
+          </Stack>
+        </Drawer>
+      )}
 
       <input
         type="hidden"

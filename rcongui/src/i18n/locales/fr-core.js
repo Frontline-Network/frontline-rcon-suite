@@ -1,6 +1,9 @@
 // Human-reviewed core navigation, authentication and connection messages.
 export const frenchCore = {
   login: {
+    mobileIntro: "Utilisez votre compte Frontline.",
+    userHint: "Saisissez votre identifiant",
+    passwordHint: "Saisissez votre mot de passe",
     title: "Connexion",
     documentTitle: "Frontline Network · Connexion",
     eyebrow: "Gestion Frontline",
@@ -13,7 +16,7 @@ export const frenchCore = {
     submitting: "Connexion en cours…",
     invalid: "Identifiants incorrects. Veuillez réessayer.",
     sessionExpired: "Votre session a expiré. Veuillez vous reconnecter.",
-    unavailable: "L’application serveur CRCON ne répond pas.",
+    unavailable: "L’application serveur RCON ne répond pas.",
     unknownError: "Une erreur inconnue s’est produite. Vérifiez le journal réseau du navigateur et contactez l’assistance.",
   },
   errors: {
@@ -63,7 +66,7 @@ export const frenchCore = {
       maps: { title: "Cartes", description: "Gérez la carte actuelle et la suivante, ou changez immédiatement de carte." },
       balance: { title: "Équilibrage automatique", description: "Consultez l’état de l’équilibrage et les interventions récentes." },
       automation: { title: "Automatisation", description: "Gérez les règles, leurs effets et les horaires actifs." },
-      services: { title: "Services", description: "Vérifiez CRCON, le serveur de jeu et les services en arrière-plan." },
+      services: { title: "Services", description: "Vérifiez RCON, le serveur de jeu et les services en arrière-plan." },
       settings: { title: "Paramètres du serveur", description: "Accédez aux règles de jeu et à la configuration générale." },
     },
   },

@@ -1,3 +1,4 @@
+import useAuroraPhone from "@/hooks/useAuroraPhone";
 import { useEffect, useMemo, useState } from "react";
 import {
   alpha,
@@ -83,7 +84,8 @@ const formatMode = (mode, t) => {
   return translated || mode.charAt(0).toUpperCase() + mode.slice(1);
 };
 
-function TimelineRow({ log, selected, onSelect }) {
+function TimelineRow({ log, selected, onSelect, showDate }) {
+  const phone = useAuroraPhone();
   const { t } = useTranslation();
   const category = getEventCategory(log.type);
 
@@ -96,6 +98,7 @@ function TimelineRow({ log, selected, onSelect }) {
       sx={(theme) => ({
         appearance: "none",
         width: "100%",
+        ...(phone && { borderRadius: "12px", my: 0.3 }),
         display: "grid",
         gridTemplateColumns: {
           xs: "34px minmax(0, 1fr)",
@@ -106,7 +109,7 @@ function TimelineRow({ log, selected, onSelect }) {
           sm: '"marker time type summary"',
         },
         alignItems: "center",
-        minHeight: { xs: 54, sm: 42 },
+        minHeight: phone ? 62 : { xs: 54, sm: 42 },
         p: 0,
         border: 0,
         borderBottom: "1px solid",
@@ -132,7 +135,7 @@ function TimelineRow({ log, selected, onSelect }) {
           alignSelf: "stretch",
           display: "grid",
           placeItems: "center",
-          borderRight: "1px solid",
+          borderRight: phone ? 0 : "1px solid",
           borderColor: "divider",
           color: eventColor(category),
         }}
@@ -182,6 +185,7 @@ function TimelineRow({ log, selected, onSelect }) {
           minWidth: 0,
           px: 1,
           py: { xs: 0.75, sm: 0.5 },
+          ...(phone && { fontWeight: 600, pt: 1, pb: 0.25 }),
           overflow: "hidden",
           textOverflow: "ellipsis",
           whiteSpace: { xs: "normal", sm: "nowrap" },
@@ -201,7 +205,10 @@ function TimelineRow({ log, selected, onSelect }) {
         }}
       >
         {getEventLabel(log.type, t)} ·{" "}
-        {formatEventTime(log.event_time, t("common.logDateTimeFormat"))}
+        {formatEventTime(
+          log.event_time,
+          phone && !showDate ? "HH:mm:ss" : t("common.logDateTimeFormat")
+        )}
       </Typography>
     </Box>
   );
@@ -613,8 +620,11 @@ function TimelinePagination({
       <Stack
         direction="row"
         alignItems="center"
-        justifyContent="flex-end"
-        spacing={0.25}
+        justifyContent={{ xs: "center", sm: "flex-end" }}
+        flexWrap="wrap"
+        useFlexGap
+        gap={0.25}
+        rowGap={1}
       >
         <IconButton
           size="small"
@@ -658,7 +668,7 @@ function TimelinePagination({
         >
           <KeyboardDoubleArrowRightIcon />
         </IconButton>
-        <FormControl size="small" sx={{ minWidth: 112, ml: 0.5 }}>
+        <FormControl size="small" sx={{ minWidth: 112, ml: { sm: 0.5 }, width: { xs: "100%", sm: "auto" } }}>
           <InputLabel id="game-log-page-size-label">
             {t("records.gameLogs.timeline.perPage")}
           </InputLabel>
@@ -772,10 +782,18 @@ export default function GameLogsTimeline({
 
         {visibleLogs.length ? (
           <Box>
-            {visibleLogs.map((log) => (
+            {visibleLogs.map((log, index) => (
               <TimelineRow
                 key={log.id || `${log.event_time}-${log.raw}`}
                 log={log}
+                showDate={
+                  !index ||
+                  formatEventTime(log.event_time, "YYYY-MM-DD") !==
+                    formatEventTime(
+                      visibleLogs[index - 1].event_time,
+                      "YYYY-MM-DD"
+                    )
+                }
                 selected={
                   (selectedLog?.id || selectedLog?.raw) === (log.id || log.raw)
                 }

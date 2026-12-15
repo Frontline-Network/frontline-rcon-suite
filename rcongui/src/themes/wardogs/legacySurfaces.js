@@ -1,6 +1,7 @@
 import { alpha } from "@mui/material/styles";
 import { fontFamily, geometry } from "./tokens";
 import { pageLayouts } from "./pageLayouts";
+import { mobileSurfaces } from "./mobileSurfaces";
 import { surfaceHierarchy } from "./surfaceHierarchy";
 
 // Older pages define their presentation with sx/styled instead of theme
@@ -96,7 +97,7 @@ export function legacySurfaces(theme) {
           backgroundColor: alpha(p.primary.main, 0.12),
         },
       },
-      "& [data-testid='global-match-status']": {
+      "& [data-testid='global-match-status']:not([data-banner])": {
         border: `1px solid ${p.divider}`,
         borderRadius: 8,
         backgroundColor: p.background.paper,
@@ -138,7 +139,7 @@ export function legacySurfaces(theme) {
           backgroundColor: raised,
           borderRadius: "10px 10px 0 0",
         },
-      "& [data-testid='live-players-panel'], & [data-testid='live-logs-panel'], & [data-testid='live-player-detail-panel']":
+      "& [data-testid='live-players-panel']:not([data-roster]), & [data-testid='live-logs-panel']:not([data-phone-log]), & [data-testid='live-player-detail-panel']":
         {
           borderRadius: 10,
           overflow: "hidden",
@@ -209,6 +210,7 @@ export function legacySurfaces(theme) {
         },
       "& .MuiDialog-paperFullScreen": { borderRadius: "0 !important" },
       ...surfaceHierarchy(theme),
+      ...mobileSurfaces(theme),
     },
   };
 }

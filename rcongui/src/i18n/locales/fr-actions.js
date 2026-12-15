@@ -28,7 +28,7 @@ export const actionsFr = {
     title: "Contexte d’exécution",
     noLiveData: "Aucune donnée en direct confirmée",
     lastUpdated: "Dernière mise à jour réussie des données du serveur de jeu : {{time}}",
-    connectionBlocked: "Cette action est bloquée tant que CRCON et le serveur de jeu ne fournissent pas tous deux des données en ligne à jour.",
+    connectionBlocked: "Cette action est bloquée tant que RCON et le serveur de jeu ne fournissent pas tous deux des données en ligne à jour.",
   },
   disband: {
     title: "Dissoudre les escouades en toute sécurité",

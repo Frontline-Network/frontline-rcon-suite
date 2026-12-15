@@ -1,4 +1,9 @@
+import { MobileDateTimePicker } from "@mui/x-date-pickers/MobileDateTimePicker";
+import useAuroraPhone from "@/hooks/useAuroraPhone";
+import RecordFilterSheet from "@/pages/records/RecordFilterSheet";
+import { Tune } from "@mui/icons-material";
 import { createFilterOptions } from '@mui/material/Autocomplete';
+import { removePlayerIds } from "@/pages/records/game-logs/event-utils";
 import { logEventLabel } from '@/utils/log-event-label';
 import { selectDemoPlayerLogs } from '@/mirage/profile-parity-fixture';
 import { useState, useEffect, useMemo } from "react";
@@ -27,6 +32,7 @@ import { TablePagination } from "@/components/table/TablePagination";
 import { DebouncedSearchInput } from "@/components/shared/DebouncedSearchInput";
 import LiveLogsTable from "@/components/live-logs/LiveLogsTable";
 import {
+  flexRender,
   getCoreRowModel,
   getPaginationRowModel,
   getSortedRowModel,
@@ -71,7 +77,130 @@ export const loader = async ({ request, params }) => {
   return { logs: response.result };
 };
 
+function PhoneLogContent({ log, children }) {
+  const { t } = useTranslation();
+  const cleaned = removePlayerIds(log.content);
+  const names = [log.player1_name, log.player2_name].filter(Boolean).join(" -> ");
+  const summary = log.weapon && log.player2_name
+    ? log.weapon
+    : names && cleaned.startsWith(names)
+    ? cleaned.slice(names.length).replace(/^\s*[:·-]?\s*/, "")
+    : cleaned;
+  if (summary === log.content) return <Box sx={{ fontSize: 15 }}>{children}</Box>;
+  return (
+    <Box component="details" sx={{ fontSize: 15 }}>
+      <Box component="summary" sx={{
+        minHeight: 44, py: 1.25, cursor: "pointer", color: "text.secondary",
+        "&::marker": { color: "primary.main" },
+      }}>
+        {summary || t("mobileLive.logOriginal")}
+      </Box>
+      <Box sx={{ p: 1.25, bgcolor: "action.hover", borderRadius: "10px", userSelect: "text" }}>
+        {children}
+      </Box>
+    </Box>
+  );
+}
+
+function PhoneLogList({ table }) {
+  const { t } = useTranslation();
+  const time = table.getColumn("event_time");
+  const rows = table.getRowModel().rows;
+  return (
+    <Box>
+      <Button
+        onClick={time.getToggleSortingHandler()}
+        sx={{ minHeight: 44, float: "right" }}
+      >
+        {t("views.table.time")}{" "}
+        {time.getIsSorted() === "asc" ? "↑" : time.getIsSorted() ? "↓" : "↕"}
+      </Button>
+      {!rows.length && <Box sx={{ p: 2 }}>{t("common.noResults")}</Box>}
+      {rows.map((row, index) => {
+        const dateFor = (r) => dayjs.utc(r.original.event_time).local();
+        const date = dateFor(row);
+        const first = !index || !date.isSame(dateFor(rows[index - 1]), "day");
+        const cells = Object.fromEntries(
+          row.getVisibleCells().map((cell) => [cell.column.id, cell])
+        );
+        const render = (key) => {
+          const cell = cells[key];
+          return cell && flexRender(cell.column.columnDef.cell, cell.getContext());
+        };
+        return (
+          <Box key={row.id}>
+            {first && (
+              <Box
+                component="h3"
+                sx={{
+                  fontSize: 14,
+                  display: "flex",
+                  alignItems: "center",
+                  minHeight: 44,
+                  m: 0,
+                  color: "text.secondary",
+                }}
+              >
+                {date.format("DD.MM.YYYY")}
+              </Box>
+            )}{" "}
+            <Box
+              component="article"
+              key={row.id}
+              sx={{
+                py: 1.5,
+                borderTop: "1px solid",
+                borderColor: "divider",
+                overflowWrap: "anywhere",
+              }}
+            >
+              <Stack
+                direction="row"
+                useFlexGap
+                flexWrap="wrap"
+                alignItems="center"
+                justifyContent="space-between"
+                gap={1}
+              >
+                {render("type")}
+                <Box color="text.secondary" sx={{ fontSize: 13 }}>
+                  {date.format("HH:mm:ss")}
+                </Box>
+              </Stack>
+              <Stack
+                direction="row"
+                useFlexGap
+                gap={1}
+                alignItems="center"
+                flexWrap="wrap"
+                sx={{
+                  "& button": {
+                    minHeight: 44,
+                    whiteSpace: "normal",
+                    fontSize: 16,
+                    maxWidth: "100%",
+                  },
+                }}
+              >
+                {render("player1_name")}
+                {row.original.player2_name && <span aria-hidden>→</span>}
+                {render("player2_name")}
+              </Stack>
+              {row.original.content && (
+                <PhoneLogContent log={row.original}>{render("content")}</PhoneLogContent>
+              )}
+            </Box>
+          </Box>
+        );
+      })}
+    </Box>
+  );
+}
+
 export default function PlayerLogs() {
+  const phone = useAuroraPhone();
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const TimePicker = phone ? MobileDateTimePicker : DesktopDateTimePicker;
   const { t } = useTranslation();
   const { logs: initialLogs } = useLoaderData();
   const { profile } = useOutletContext();
@@ -186,20 +315,19 @@ export default function PlayerLogs() {
       formData.set("server_filter", "");
     }
 
+    setFiltersOpen(false);
     submit(formData, {
       method: "GET",
       replace: true,
     });
   };
 
-  return (
-    <Stack spacing={1}>
-      <Stack spacing={1} sx={{ mt: 2 }}>
-        <Form onSubmit={handleSubmit}>
-          <Grid container spacing={2} sx={{ p: 2 }}>
+  const filters = (
+    <Form id="player-logs-filter-form" onSubmit={handleSubmit}>
+          <Grid container spacing={2} sx={{ p: phone ? 0 : 2 }}>
             {/* Action and Exact Switch */}
             <Grid size={{ xs: 12, sm: 6 }}>
-              <Stack direction="row" alignItems="center" spacing={1}>
+              <Stack direction={{ xs: "column", md: "row" }} alignItems={{ xs: "stretch", md: "center" }} spacing={1}>
                 <Autocomplete
                   openText={t("common.openOptions")}
                   closeText={t("common.closeOptions")}
@@ -299,7 +427,7 @@ export default function PlayerLogs() {
             {/* Date Time Pickers */}
             <Grid size={{ xs: 12, sm: 6 }}>
               <LocalizationProvider dateAdapter={AdapterDayjs}>
-                <DesktopDateTimePicker
+                <TimePicker
                   localeText={{ openDatePickerDialogue: () => t("common.chooseDate") }}
                   value={formFields.from}
                   label={t("records.gameLogs.from")}
@@ -313,7 +441,7 @@ export default function PlayerLogs() {
 
             <Grid size={{ xs: 12, sm: 6 }}>
               <LocalizationProvider dateAdapter={AdapterDayjs}>
-                <DesktopDateTimePicker
+                <TimePicker
                   localeText={{ openDatePickerDialogue: () => t("common.chooseDate") }}
                   label={t("records.gameLogs.until")}
                   name="till"
@@ -325,7 +453,7 @@ export default function PlayerLogs() {
               </LocalizationProvider>
             </Grid>
 
-            {/* Buttons */}
+            {!phone && <>
             <Grid size={{ xs: 12, sm: 6 }}>
               <Button
                 fullWidth
@@ -349,39 +477,93 @@ export default function PlayerLogs() {
                 {t("common.search")}
               </Button>
             </Grid>
+            </>}
           </Grid>
         </Form>
+  );
+  return (
+    <Stack spacing={1}>
+      <Stack spacing={1} sx={{ mt: 2 }}>
+        {phone ? (
+          <>
+            <Stack direction="row" gap={1} alignItems="center">
+              <Box sx={{ minWidth: 0, flex: 1 }}>
+                {" "}
+                <DebouncedSearchInput
+                  placeholder={t("records.gameLogs.searchLogs")}
+                  onChange={(value) => {
+                    table.getColumn("content")?.setFilterValue(value);
+                  }}
+                  sx={{ maxWidth: (theme) => theme.breakpoints.values.sm }}
+                />
+              </Box>
+              <Button
+                variant="outlined"
+                sx={{ minWidth: 46, minHeight: 46 }}
+                aria-label={t("mobileLive.filters")}
+                aria-expanded={filtersOpen}
+                onClick={() => setFiltersOpen(true)}
+              >
+                <Tune />
+              </Button>
+              <Button
+                sx={{ minWidth: 44, minHeight: 44 }}
+                aria-label={t("records.gameLogs.download")}
+                onClick={handleDownload}
+              >
+                <DownloadIcon />
+              </Button>
+            </Stack>
+            <RecordFilterSheet
+              title={t("mobileLive.filters")}
+              open={filtersOpen}
+              onClose={() => setFiltersOpen(false)}
+              clearLabel={t("records.gameLogs.clear")}
+              onClear={handleClear}
+              applyLabel={t("common.search")}
+              formId="player-logs-filter-form"
+            >
+              {filters}
+            </RecordFilterSheet>
+          </>
+        ) : filters}
 
         <DetailCard elevation={0} variant="outlined" sx={{ flexGrow: 1 }}>
-          <TableToolbar position="top">
-            <DebouncedSearchInput
-              placeholder={t("records.gameLogs.searchLogs")}
-              onChange={(value) => {
-                table.getColumn("content")?.setFilterValue(value);
+          {!phone && (
+            <TableToolbar position="top">
+              <DebouncedSearchInput
+                placeholder={t("records.gameLogs.searchLogs")}
+                onChange={(value) => {
+                  table.getColumn("content")?.setFilterValue(value);
+                }}
+                sx={{ maxWidth: (theme) => theme.breakpoints.values.sm }}
+              />
+              <Box sx={{ flexGrow: 1 }} />
+              {!phone && <TablePagination table={table} />}
+              {!phone && <Divider flexItem orientation="vertical" />}
+              <Button
+                size="small"
+                variant="contained"
+                color="primary"
+                onClick={handleDownload}
+                startIcon={<DownloadIcon />}
+              >
+                {t("records.gameLogs.download")}
+              </Button>
+            </TableToolbar>
+          )}
+          {phone ? (
+            <PhoneLogList table={table} />
+          ) : (
+            <LiveLogsTable
+              table={table}
+              config={{
+                actions: [],
+                fontSize: "small",
+                density: "dense",
               }}
-              sx={{ maxWidth: (theme) => theme.breakpoints.values.sm }}
             />
-            <Box sx={{ flexGrow: 1 }} />
-            <TablePagination table={table} />
-            <Divider flexItem orientation="vertical" />
-            <Button
-              size="small"
-              variant="contained"
-              color="primary"
-              onClick={handleDownload}
-              startIcon={<DownloadIcon />}
-            >
-              {t("records.gameLogs.download")}
-            </Button>
-          </TableToolbar>
-          <LiveLogsTable
-            table={table}
-            config={{
-              actions: [],
-              fontSize: "small",
-              density: "dense",
-            }}
-          />
+          )}
           <TableToolbar position="bottom">
             <Box sx={{ flexGrow: 1 }} />
             <TablePagination table={table} />

@@ -1,3 +1,7 @@
+import PhoneTask from "@/components/shared/PhoneTask";
+import { useLocation } from "react-router-dom";
+import useDraftNavigationGuard from "@/hooks/useDraftNavigationGuard";
+import useAuroraPhone from "@/hooks/useAuroraPhone";
 import {
   Form,
   json,
@@ -131,7 +135,8 @@ const diagnosticColor = {
   unverified: "default",
 };
 
-const ChatWebhookDiagnostics = ({ canChange }) => {
+const ChatWebhookDiagnostics = ({ canChange, configured = false }) => {
+  const phone = useAuroraPhone();
   const { t } = useTranslation();
   const [diagnostics, setDiagnostics] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -166,80 +171,100 @@ const ChatWebhookDiagnostics = ({ canChange }) => {
   };
 
   return (
-    <Card variant="outlined">
-      <CardContent>
-        <Stack spacing={1.5}>
-          <Box>
-            <Typography variant="h6">
-              {t("settings.config.webhookDiagnostics.title")}
-            </Typography>
-            <Typography variant="body2" color="text.secondary">
-              {t("settings.config.webhookDiagnostics.help")}
-            </Typography>
-          </Box>
-          {diagnostics.length === 0 ? (
-            <Typography variant="body2" color="text.secondary">
-              {t("settings.config.webhookDiagnostics.empty")}
-            </Typography>
-          ) : (
-            diagnostics.map((diagnostic) => (
-              <Stack
-                direction="row"
-                spacing={1}
-                alignItems="center"
-                key={diagnostic.index}
-              >
-                <Typography variant="body2" sx={{ minWidth: 100 }}>
-                  {t("settings.config.webhookDiagnostics.webhook", {
-                    number: diagnostic.index + 1,
-                  })}
+    <PhoneTask
+      title={t("settings.config.webhookDiagnostics.title")}
+      detail={
+        phone && configured && !diagnostics.length
+          ? t("mobileLive.webhookUnchecked")
+          : undefined
+      }
+    >
+      {" "}
+      <Card variant="outlined">
+        <CardContent>
+          <Stack spacing={1.5}>
+            <Box>
+              {!phone && (
+                <Typography variant="h6">
+                  {t("settings.config.webhookDiagnostics.title")}
                 </Typography>
-                <Chip
-                  size="small"
-                  color={diagnosticColor[diagnostic.status] || "default"}
-                  label={t(
-                    `settings.config.webhookDiagnostics.status_${
-                      diagnostic.status || "unverified"
-                    }`
-                  )}
-                />
-                {diagnostic.last_error && (
-                  <Typography variant="body2" color="text.secondary">
-                    {diagnostic.last_error}
-                  </Typography>
+              )}
+              <Typography variant="body2" color="text.secondary">
+                {t("settings.config.webhookDiagnostics.help")}
+              </Typography>
+            </Box>
+            {diagnostics.length === 0 ? (
+              <Typography variant="body2" color="text.secondary">
+                {t(
+                  phone && configured
+                    ? "mobileLive.webhookUnchecked"
+                    : "settings.config.webhookDiagnostics.empty"
                 )}
-              </Stack>
-            ))
-          )}
-          <Stack direction="row" spacing={1} flexWrap="wrap">
-            <Button
-              variant="outlined"
-              disabled={loading || !canChange}
-              onClick={() =>
-                run(
-                  "diagnose_chat_webhooks",
-                  "settings.config.webhookDiagnostics.checked"
-                )
-              }
+              </Typography>
+            ) : (
+              diagnostics.map((diagnostic) => (
+                <Stack
+                  direction="row"
+                  spacing={1}
+                  alignItems="center"
+                  key={diagnostic.index}
+                >
+                  <Typography variant="body2" sx={{ minWidth: 100 }}>
+                    {t("settings.config.webhookDiagnostics.webhook", {
+                      number: diagnostic.index + 1,
+                    })}
+                  </Typography>
+                  <Chip
+                    size="small"
+                    color={diagnosticColor[diagnostic.status] || "default"}
+                    label={t(
+                      `settings.config.webhookDiagnostics.status_${
+                        diagnostic.status || "unverified"
+                      }`
+                    )}
+                  />
+                  {diagnostic.last_error && (
+                    <Typography variant="body2" color="text.secondary">
+                      {diagnostic.last_error}
+                    </Typography>
+                  )}
+                </Stack>
+              ))
+            )}
+            <Stack
+              direction={phone ? "column" : "row"}
+              spacing={1}
+              flexWrap="wrap"
             >
-              {t("settings.config.webhookDiagnostics.check")}
-            </Button>
-            <Button
-              variant="contained"
-              disabled={loading || !canChange || diagnostics.length === 0}
-              onClick={() =>
-                run(
-                  "test_chat_webhooks",
-                  "settings.config.webhookDiagnostics.testSent"
-                )
-              }
-            >
-              {t("settings.config.webhookDiagnostics.test")}
-            </Button>
+              <Button
+                variant="outlined"
+                disabled={loading || !canChange}
+                onClick={() =>
+                  run(
+                    "diagnose_chat_webhooks",
+                    "settings.config.webhookDiagnostics.checked"
+                  )
+                }
+              >
+                {t("settings.config.webhookDiagnostics.check")}
+              </Button>
+              <Button
+                variant="contained"
+                disabled={loading || !canChange || diagnostics.length === 0}
+                onClick={() =>
+                  run(
+                    "test_chat_webhooks",
+                    "settings.config.webhookDiagnostics.testSent"
+                  )
+                }
+              >
+                {t("settings.config.webhookDiagnostics.test")}
+              </Button>
+            </Stack>
           </Stack>
-        </Stack>
-      </CardContent>
-    </Card>
+        </CardContent>
+      </Card>
+    </PhoneTask>
   );
 };
 
@@ -546,9 +571,11 @@ const ConfigPage = () => {
   const displayName = nameKey ? t(nameKey) : name;
   const [validationErrors, setValidationErrors] = useState(null);
   const [jsonData, setJsonData] = useState(data);
-  const [editorContent, setEditorContent] = useState("");
-  const [activeSection, setActiveSection] = useState("operation");
+  const { pathname } = useLocation();
+  const phone = useAuroraPhone();
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [activeSection, setActiveSection] = useState("operation");
+  const [editorContent, setEditorContent] = useState("");
   const [testOpen, setTestOpen] = useState(false);
   const revalidator = useRevalidator();
   const actionData = useActionData();
@@ -558,6 +585,9 @@ const ConfigPage = () => {
   const isAutobalancer = command === "autobalancer_config";
   const isChatWebhookConfig = command === "chat_discord_webhooks_config";
   const isSystemDiagnostics = systemDiagnosticsCommands.has(command);
+
+  const directBalancer =
+    phone && isAutobalancer && pathname === "/settings/others/autobalancer";
   const isIntegrationHub = Boolean(integrationSlug);
   const formProfile = useMemo(
     () => getConfigFormProfile(command, schema),
@@ -602,6 +632,7 @@ const ConfigPage = () => {
   );
   const hasCompatibilityIssues = compatibilityIssues.length > 0;
   const isDirty = editorContent !== savedEditorContent;
+  useDraftNavigationGuard(phone && isDirty);
   const isSubmitting = navigation.state === "submitting";
   const clientValidationErrors = useMemo(
     () =>
@@ -752,6 +783,18 @@ const ConfigPage = () => {
         valid: "Ready to save",
         errors: `${allValidationErrors.length} entries need attention`,
       };
+  const impactAction = (
+    <Button
+      data-testid={phone ? "config-test-impact-button" : undefined}
+      variant="outlined"
+      startIcon={!phone && <ScienceOutlinedIcon />}
+      onClick={() => setTestOpen(true)}
+      disabled={hasCompatibilityIssues}
+      sx={{ minHeight: 44, minWidth: { lg: 196 } }}
+    >
+      {localWorkbenchCopy.test}
+    </Button>
+  );
   const changeMetaItems = [
     {
       id: "scope",
@@ -791,7 +834,7 @@ const ConfigPage = () => {
     const integrationForm = (
       <Form id="config-settings-form" method="post" onSubmit={handleSubmit}>
         <Stack spacing={1.5}>
-          <Box data-theme-surface="panel"
+          {!phone && <Box data-theme-surface="panel"
             sx={{
               border: "1px solid",
               borderColor: "divider",
@@ -822,7 +865,7 @@ const ConfigPage = () => {
                 </Typography>
               </Stack>
             </Box>
-          </Box>
+          </Box>}
 
           {!canChange && (
             <Alert severity="warning">
@@ -859,11 +902,14 @@ const ConfigPage = () => {
           )}
 
           {isChatWebhookConfig && (
-            <ChatWebhookDiagnostics canChange={canChange} />
+            <ChatWebhookDiagnostics
+              configured={jsonData?.hooks?.some?.((hook) => !!hook?.url)}
+              canChange={canChange}
+            />
           )}
 
           <ConfigActionBar
-            sticky={false}
+            sticky={phone}
             dirty={isDirty}
             dirtyLabel={t("settings.configForms.workbench.dirty")}
             stateLabel={
@@ -885,8 +931,8 @@ const ConfigPage = () => {
             secondaryActions={[
               {
                 id: "reset",
-                label: t("settings.configForms.workbench.reset"),
-                startIcon: <RestartAltIcon />,
+                label: t(phone ? "common.reset" : "settings.configForms.workbench.reset"),
+                startIcon: phone ? null : <RestartAltIcon />,
                 variant: "text",
                 onClick: handleDiscard,
                 disabled: !isDirty || isSubmitting,
@@ -897,10 +943,10 @@ const ConfigPage = () => {
               id: "save",
               type: "submit",
               form: "config-settings-form",
-              label: t("settings.configForms.workbench.save"),
+              label: t(phone ? "common.save" : "settings.configForms.workbench.save"),
               loadingLabel: t("settings.configForms.workbench.saving"),
               loading: isSubmitting,
-              startIcon: <SaveOutlinedIcon />,
+              startIcon: phone ? null : <SaveOutlinedIcon />,
               sx: { width: 200, height: 40 },
               disabled:
                 !canChange ||
@@ -918,6 +964,7 @@ const ConfigPage = () => {
       <IntegrationsHub
         activeCommand={command}
         activeData={jsonData}
+        status={ruleStatus}
         isDirty={isDirty}
       >
         {integrationForm}
@@ -941,14 +988,14 @@ const ConfigPage = () => {
           : undefined
       }
     >
-      {isAutobalancer && (
+      {isAutobalancer && !directBalancer && (
         <AutobalancerShadowOverview
           config={jsonData}
           onOpenSettings={handleOpenAutobalancerSettings}
         />
       )}
       {isChatWebhookConfig && <ChatWebhookDiagnostics canChange={canChange} />}
-      {isAutobalancer && (
+      {isAutobalancer && !directBalancer && (
         <Button
           id="autobalancer-settings"
           fullWidth
@@ -980,7 +1027,7 @@ const ConfigPage = () => {
         </Button>
       )}
       <Collapse
-        in={!isAutobalancer || settingsOpen}
+        in={!isAutobalancer || directBalancer || settingsOpen}
         timeout="auto"
         unmountOnExit={isAutobalancer}
       >
@@ -1007,8 +1054,17 @@ const ConfigPage = () => {
             mobileNavigationLabel={t(
               "settings.configForms.workbench.mobileNavigation"
             )}
-            headerActions={
+            headerActions={(usesSeedingRenderer || usesGuidedRenderer ||
+              (usesSchemaWorkbench && formProfile.operationMode) || (!phone && supportsImpactTest)) && (
               <Stack
+                sx={
+                  phone
+                    ? {
+                        width: "100%",
+                        "& .MuiToggleButtonGroup-root": { width: "100%" },
+                      }
+                    : undefined
+                }
                 direction={{ xs: "column", lg: "row" }}
                 spacing={1}
                 alignItems={{ xs: "stretch", lg: "center" }}
@@ -1037,19 +1093,10 @@ const ConfigPage = () => {
                     supportsDryRun={formProfile.operationMode === "threeState"}
                   />
                 )}
-                {supportsImpactTest && (
-                  <Button
-                    variant="outlined"
-                    startIcon={<ScienceOutlinedIcon />}
-                    onClick={() => setTestOpen(true)}
-                    disabled={hasCompatibilityIssues}
-                    sx={{ minHeight: 44, minWidth: { lg: 196 } }}
-                  >
-                    {localWorkbenchCopy.test}
-                  </Button>
-                )}
+                {!phone && supportsImpactTest && impactAction}
               </Stack>
-            }
+            )}
+            impactAction={phone && supportsImpactTest && impactAction}
             summary={
               hasGuidedProfile && !hasCompatibilityIssues ? (
                 usesNameKickRenderer ? (
@@ -1093,7 +1140,7 @@ const ConfigPage = () => {
                 }
                 metaItems={changeMetaItems}
                 secondaryActions={[
-                  ...(supportsImpactTest
+                  ...(!phone && supportsImpactTest
                     ? [
                         {
                           id: "test-impact",
@@ -1108,8 +1155,8 @@ const ConfigPage = () => {
                     : []),
                   {
                     id: "reset",
-                    label: t("settings.configForms.workbench.reset"),
-                    startIcon: <RestartAltIcon />,
+                    label: t(phone ? "common.reset" : "settings.configForms.workbench.reset"),
+                    startIcon: phone ? null : <RestartAltIcon />,
                     variant: "text",
                     onClick: handleDiscard,
                     disabled: !isDirty || isSubmitting,
@@ -1120,12 +1167,14 @@ const ConfigPage = () => {
                   id: "save",
                   type: "submit",
                   form: "config-settings-form",
-                  label: isAutobalancer
+                  label: phone
+                    ? t("common.save")
+                    : isAutobalancer
                     ? t("settings.config.saveSettings")
                     : t("settings.configForms.workbench.save"),
                   loadingLabel: t("settings.configForms.workbench.saving"),
                   loading: isSubmitting,
-                  startIcon: <SaveOutlinedIcon />,
+                  startIcon: phone ? null : <SaveOutlinedIcon />,
                   sx: { width: 200, height: 40 },
                   disabled:
                     !canChange ||

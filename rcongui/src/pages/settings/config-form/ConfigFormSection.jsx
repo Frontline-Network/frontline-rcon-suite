@@ -21,6 +21,7 @@ export default function ConfigFormSection({
   footer,
   disabled = false,
   plain = false,
+  compactHeading = false,
   testId,
   sx,
 }) {
@@ -33,7 +34,8 @@ export default function ConfigFormSection({
       data-plain={plain || undefined}
       id={id}
       data-testid={testId}
-      aria-labelledby={headingId}
+      aria-label={compactHeading ? title : undefined}
+      aria-labelledby={compactHeading ? undefined : headingId}
       variant="outlined"
       sx={{
         scrollMarginTop: 96,
@@ -47,77 +49,80 @@ export default function ConfigFormSection({
         ...sx,
       }}
     >
-      <Stack
-        direction={{ xs: "column", sm: "row" }}
-        justifyContent="space-between"
-        alignItems={{ xs: "stretch", sm: "flex-start" }}
-        spacing={1.5}
-      >
-        <Stack direction="row" spacing={1.25} sx={{ minWidth: 0 }}>
-          {icon && !plain && (
-            <Box data-theme-surface="control"
-              sx={{
-                display: "grid",
-                placeItems: "center",
-                flex: "0 0 auto",
-                width: 40,
-                height: 40,
-                color: "primary.light",
-                bgcolor: "action.selected",
-                border: "1px solid",
-                borderColor: "divider",
-              }}
-            >
-              {icon}
-            </Box>
-          )}
-          <Box sx={{ minWidth: 0 }}>
-            {eyebrow && (
-              <Typography
-                variant="overline"
-                color="primary.main"
-                sx={{ display: "block", lineHeight: 1.25 }}
+      {!compactHeading && (
+        <Stack
+          direction={{ xs: "column", sm: "row" }}
+          justifyContent="space-between"
+          alignItems={{ xs: "stretch", sm: "flex-start" }}
+          spacing={1.5}
+        >
+          <Stack direction="row" spacing={1.25} sx={{ minWidth: 0 }}>
+            {icon && !plain && (
+              <Box
+                data-theme-surface="control"
+                sx={{
+                  display: "grid",
+                  placeItems: "center",
+                  flex: "0 0 auto",
+                  width: 40,
+                  height: 40,
+                  color: "primary.light",
+                  bgcolor: "action.selected",
+                  border: "1px solid",
+                  borderColor: "divider",
+                }}
               >
-                {eyebrow}
-              </Typography>
+                {icon}
+              </Box>
             )}
-            <Stack
-              direction="row"
-              alignItems="center"
-              spacing={1}
-              useFlexGap
-              flexWrap="wrap"
-            >
-              <Typography
-                id={headingId}
-                component="h2"
-                variant="h6"
-                fontWeight={800}
-                sx={
-                  plain
-                    ? { textTransform: "uppercase", letterSpacing: 0.4 }
-                    : undefined
-                }
-              >
-                {title}
-              </Typography>
-              {status && (
-                <Chip label={status} color={statusColor} size="small" />
+            <Box sx={{ minWidth: 0 }}>
+              {eyebrow && (
+                <Typography
+                  variant="overline"
+                  color="primary.main"
+                  sx={{ display: "block", lineHeight: 1.25 }}
+                >
+                  {eyebrow}
+                </Typography>
               )}
-            </Stack>
-            {description && (
-              <Typography
-                variant="body2"
-                color="text.secondary"
-                sx={{ mt: 0.5, maxWidth: 760 }}
+              <Stack
+                direction="row"
+                alignItems="center"
+                spacing={1}
+                useFlexGap
+                flexWrap="wrap"
               >
-                {description}
-              </Typography>
-            )}
-          </Box>
+                <Typography
+                  id={headingId}
+                  component="h2"
+                  variant="h6"
+                  fontWeight={800}
+                  sx={
+                    plain
+                      ? { textTransform: "uppercase", letterSpacing: 0.4 }
+                      : undefined
+                  }
+                >
+                  {title}
+                </Typography>
+                {status && (
+                  <Chip label={status} color={statusColor} size="small" />
+                )}
+              </Stack>
+              {description && (
+                <Typography
+                  variant="body2"
+                  color="text.secondary"
+                  sx={{ mt: 0.5, maxWidth: 760 }}
+                >
+                  {description}
+                </Typography>
+              )}
+            </Box>
+          </Stack>
+          {action && <Box sx={{ flexShrink: 0 }}>{action}</Box>}
         </Stack>
-        {action && <Box sx={{ flexShrink: 0 }}>{action}</Box>}
-      </Stack>
+      )}
 
       {!plain && <Divider sx={{ my: 2 }} />}
       <CardContent

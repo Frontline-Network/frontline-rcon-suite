@@ -1,3 +1,9 @@
+import PhoneTask from "@/components/shared/PhoneTask";
+import ButtonBase from "@mui/material/ButtonBase";
+import MoreVertIcon from "@mui/icons-material/MoreVert";
+import { getMapImageSrc } from "@/utils/map-images.mjs";
+import useAuroraPhone from "@/hooks/useAuroraPhone";
+import MobileDisclosure from "@/components/shared/MobileDisclosure";
 import { useEffect, useMemo, useState } from "react";
 import { useLoaderData } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -92,7 +98,7 @@ function SummaryCell({ icon, label, value, detail, color = "text.primary" }) {
   );
 }
 
-function VotersButton({ mapId, voters = [] }) {
+function VotersButton({ mapId, children, voters = [] }) {
   const { t } = useTranslation();
   const [anchorEl, setAnchorEl] = useState(null);
   const open = Boolean(anchorEl);
@@ -100,14 +106,31 @@ function VotersButton({ mapId, voters = [] }) {
 
   return (
     <>
-      <IconButton
-        aria-label={t("maps.votemapWorkbench.showVoters")}
-        aria-describedby={popoverId}
-        onClick={(event) => setAnchorEl(event.currentTarget)}
-        sx={{ width: 44, height: 44 }}
-      >
-        <VisibilityOutlinedIcon fontSize="small" />
-      </IconButton>
+      {children ? (
+        <ButtonBase
+          aria-label={t("maps.votemapWorkbench.showVoters")}
+          aria-describedby={popoverId}
+          onClick={(event) => setAnchorEl(event.currentTarget)}
+          sx={{
+            textAlign: "left",
+            justifyContent: "flex-start",
+            minHeight: 56,
+            minWidth: 0,
+            width: "100%",
+          }}
+        >
+          {children}
+        </ButtonBase>
+      ) : (
+        <IconButton
+          aria-label={t("maps.votemapWorkbench.showVoters")}
+          aria-describedby={popoverId}
+          onClick={(event) => setAnchorEl(event.currentTarget)}
+          sx={{ width: 44, height: 44 }}
+        >
+          <VisibilityOutlinedIcon fontSize="small" />
+        </IconButton>
+      )}
       <Popover
         id={popoverId}
         open={open}
@@ -163,11 +186,64 @@ function VoteRow({
   canRemove,
 }) {
   const { t } = useTranslation();
+  const phone = useAuroraPhone();
+
   const mapLayer = result.map;
   const votes = Number(result.votes_count) || 0;
   const share = totalVotes ? Math.round((votes / totalVotes) * 100) : 0;
   const mode = unifiedGamemodeName(mapLayer.game_mode);
   const isPlayerChoice = Boolean(playerChoice && index === 0);
+  const row = (
+    <Stack
+      direction="row"
+      spacing={1.25}
+      alignItems="center"
+      sx={{ minWidth: 0, width: phone ? "100%" : undefined }}
+    >
+      <Box
+        component="img"
+        src={
+          (phone && getMapImageSrc(mapLayer)) || getMapLayerImageSrc(mapLayer)
+        }
+        loading={phone ? "lazy" : undefined}
+        alt=""
+        sx={{
+          width: 88,
+          height: 50,
+          objectFit: "cover",
+          display: { xs: "none", sm: "block" },
+        }}
+      />
+      <Box sx={{ minWidth: 0, flex: 1 }}>
+        <Typography variant="body2" fontWeight={850} noWrap={!phone}>
+          {mapLayer.map.pretty_name}
+        </Typography>
+        <Typography variant="caption" color="text.secondary" noWrap>
+          {getMapModeLabel(t, mode)} ·{" "}
+          {getMapEnvironmentLabel(t, mapLayer.environment)}
+        </Typography>
+        {phone && (
+          <LinearProgress
+            variant="determinate"
+            value={share}
+            color={isLeading ? "primary" : "info"}
+            sx={{ mt: 0.75, borderRadius: 6, height: 7 }}
+          />
+        )}
+        {isPlayerChoice && (
+          <Typography
+            variant="caption"
+            color="warning.main"
+            sx={{ display: "block" }}
+          >
+            {t("maps.votemapStatus.playerChoice", {
+              player: playerChoice.player_name,
+            })}
+          </Typography>
+        )}
+      </Box>
+    </Stack>
+  );
 
   return (
     <Box
@@ -183,10 +259,25 @@ function VoteRow({
         borderBottom: "1px solid",
         borderColor: "divider",
         bgcolor: isLeading ? "action.selected" : "transparent",
+        ...(phone && {
+          gridTemplateColumns: canRemove
+            ? "minmax(0,1fr) 32px 48px"
+            : "minmax(0,1fr) 32px",
+          py: 1.5,
+          gap: 0.5,
+          "& > div:first-child": { display: "none" },
+          "& img": {
+            display: "block",
+            width: "clamp(50px,16vw,76px)",
+            height: 56,
+            borderRadius: "10px",
+          },
+        }),
       }}
     >
       <Box sx={{ px: 1.25 }}>
-        <Box data-theme-surface="control"
+        <Box
+          data-theme-surface="control"
           sx={{
             display: "grid",
             placeItems: "center",
@@ -202,58 +293,29 @@ function VoteRow({
         </Box>
       </Box>
 
-      <Stack
-        direction="row"
-        spacing={1.25}
-        alignItems="center"
-        sx={{ minWidth: 0 }}
-      >
-        <Box
-          component="img"
-          src={getMapLayerImageSrc(mapLayer)}
-          alt=""
-          sx={{
-            width: 88,
-            height: 50,
-            objectFit: "cover",
-            display: { xs: "none", sm: "block" },
-          }}
-        />
-        <Box sx={{ minWidth: 0 }}>
-          <Typography variant="body2" fontWeight={850} noWrap>
-            {mapLayer.map.pretty_name}
-          </Typography>
-          <Typography variant="caption" color="text.secondary" noWrap>
-            {getMapModeLabel(t, mode)} ·{" "}
-            {getMapEnvironmentLabel(t, mapLayer.environment)}
-          </Typography>
-          {isPlayerChoice && (
-            <Typography
-              variant="caption"
-              color="warning.main"
-              sx={{ display: "block" }}
-            >
-              {t("maps.votemapStatus.playerChoice", {
-                player: playerChoice.player_name,
-              })}
-            </Typography>
-          )}
-        </Box>
-      </Stack>
+      {phone ? (
+        <VotersButton mapId={mapLayer.id} voters={result.voters ?? []}>
+          {row}
+        </VotersButton>
+      ) : (
+        row
+      )}
 
-      <Stack
-        spacing={0.5}
-        sx={{ px: 1.5, display: { xs: "none", sm: "flex" } }}
-      >
-        <LinearProgress
-          variant="determinate"
-          value={share}
-          color={isLeading ? "success" : "primary"}
-        />
-        <Typography variant="caption" color="text.secondary">
-          {t("maps.votemapWorkbench.voteShare", { share })}
-        </Typography>
-      </Stack>
+      {!phone && (
+        <Stack
+          spacing={0.5}
+          sx={{ px: 1.5, display: { xs: "none", sm: "flex" } }}
+        >
+          <LinearProgress
+            variant="determinate"
+            value={share}
+            color={isLeading ? "success" : "primary"}
+          />
+          <Typography variant="caption" color="text.secondary">
+            {t("maps.votemapWorkbench.voteShare", { share })}
+          </Typography>
+        </Stack>
+      )}
 
       <Typography
         variant="body2"
@@ -265,27 +327,49 @@ function VoteRow({
         {votes}
       </Typography>
 
-      <Stack direction="row" justifyContent="flex-end" sx={{ pr: 0.5 }}>
-        <VotersButton mapId={mapLayer.id} voters={result.voters ?? []} />
-        {canRemove && (
-          <ConfirmButton
-            onConfirm={() => onRemove(mapLayer)}
-            title={t("maps.votemapWorkbench.removeTitle", {
-              map: mapLayer.map.pretty_name,
-            })}
-            description={t("maps.votemapWorkbench.removeDescription")}
-            buttonText={<CloseIcon fontSize="small" />}
-            buttonProps={{
-              variant: "text",
-              color: "error",
-              "aria-label": t("maps.votemapWorkbench.removeMap", {
+      {(!phone || canRemove) && (
+        <Stack direction="row" justifyContent="flex-end" sx={{ pr: 0.5 }}>
+          {!phone && (
+            <VotersButton mapId={mapLayer.id} voters={result.voters ?? []} />
+          )}
+          {canRemove && (
+            <PhoneTask
+              compact
+              title={t("maps.votemapWorkbench.removeMap", {
                 map: mapLayer.map.pretty_name,
-              }),
-              sx: { minWidth: 44, width: 44, height: 44, p: 0 },
-            }}
-          />
-        )}
-      </Stack>
+              })}
+              icon={<MoreVertIcon />}
+            >
+              <ConfirmButton
+                onConfirm={() => onRemove(mapLayer)}
+                title={t("maps.votemapWorkbench.removeTitle", {
+                  map: mapLayer.map.pretty_name,
+                })}
+                description={t("maps.votemapWorkbench.removeDescription")}
+                buttonText={
+                  phone ? (
+                    t("maps.votemapWorkbench.removeMap", {
+                      map: mapLayer.map.pretty_name,
+                    })
+                  ) : (
+                    <CloseIcon fontSize="small" />
+                  )
+                }
+                buttonProps={{
+                  variant: "text",
+                  color: "error",
+                  "aria-label": t("maps.votemapWorkbench.removeMap", {
+                    map: mapLayer.map.pretty_name,
+                  }),
+                  sx: phone
+                    ? { minHeight: 48 }
+                    : { minWidth: 44, width: 44, height: 44, p: 0 },
+                }}
+              />
+            </PhoneTask>
+          )}
+        </Stack>
+      )}
     </Box>
   );
 }
@@ -327,7 +411,10 @@ function CurrentVote({ status, onRemove, canRemove }) {
         </Typography>
       </Stack>
 
-      <Box data-theme-surface="table-body" sx={{ border: "1px solid", borderColor: "divider" }}>
+      <Box
+        data-theme-surface="table-body"
+        sx={{ border: "1px solid", borderColor: "divider" }}
+      >
         <Box
           sx={{
             display: { xs: "none", sm: "grid" },
@@ -434,7 +521,10 @@ function History({ results, page, onPageChange }) {
         )}
       </Stack>
 
-      <Box data-theme-surface="table-body" sx={{ border: "1px solid", borderColor: "divider" }}>
+      <Box
+        data-theme-surface="table-body"
+        sx={{ border: "1px solid", borderColor: "divider" }}
+      >
         {current ? (
           <>
             <Stack
@@ -738,72 +828,84 @@ export default function VotemapStatusPage() {
       >
         {statusLabel}
       </Box>
-      <Box data-theme-surface="panel"
-        component="aside"
-        aria-label={t("maps.votemapWorkbench.summary")}
-        sx={{
-          display: "grid",
-          gridTemplateColumns: {
-            xs: "repeat(2, minmax(0, 1fr))",
-            sm: "repeat(2, minmax(0, 1fr))",
-            lg: "repeat(4, minmax(0, 1fr))",
-          },
-          gap: "1px",
-          bgcolor: "divider",
-          border: "1px solid",
-          borderColor: "divider",
-          mb: 2.5,
-          "& > *": {
-            bgcolor: "background.paper",
-          },
-        }}
+      <MobileDisclosure
+        label={
+          statusLabel +
+          " · " +
+          t("maps.votemapWorkbench.totalVotes") +
+          " " +
+          totalVotes
+        }
+        icon={<HowToVoteOutlinedIcon color="primary" />}
       >
-        <SummaryCell
-          icon={
-            active ? (
-              <CheckCircleOutlineIcon fontSize="small" />
-            ) : (
-              <PowerOffIcon fontSize="small" />
-            )
-          }
-          label={t("maps.status")}
-          value={statusLabel}
-          detail={
-            statusRefreshing
-              ? t("maps.votemapWorkbench.updating")
-              : t("maps.votemapWorkbench.liveStatus")
-          }
-          color={active ? "success.main" : "text.secondary"}
-        />
-        <SummaryCell
-          icon={<EmojiEventsOutlinedIcon fontSize="small" />}
-          label={t("maps.next")}
-          value={
-            active
-              ? votemapStatus.next_map ?? t("maps.votemapWorkbench.open")
-              : "–"
-          }
-          detail={t("maps.votemapWorkbench.decidedAfterVote")}
-        />
-        <SummaryCell
-          icon={<HowToVoteOutlinedIcon fontSize="small" />}
-          label={t("maps.votemapWorkbench.totalVotes")}
-          value={String(totalVotes)}
-          detail={t("maps.votemapWorkbench.optionCount", {
-            count: results.length,
-          })}
-        />
-        <SummaryCell
-          icon={<ScheduleOutlinedIcon fontSize="small" />}
-          label={t("maps.votemapStatus.lastReminder")}
-          value={
-            votemapStatus.last_reminder
-              ? dayjs(votemapStatus.last_reminder).fromNow()
-              : "–"
-          }
-          detail={t("maps.votemapWorkbench.automaticRefresh")}
-        />
-      </Box>
+        <Box
+          data-theme-surface="panel"
+          component="aside"
+          aria-label={t("maps.votemapWorkbench.summary")}
+          sx={{
+            display: "grid",
+            gridTemplateColumns: {
+              xs: "repeat(2, minmax(0, 1fr))",
+              sm: "repeat(2, minmax(0, 1fr))",
+              lg: "repeat(4, minmax(0, 1fr))",
+            },
+            gap: "1px",
+            bgcolor: "divider",
+            border: "1px solid",
+            borderColor: "divider",
+            mb: 2.5,
+            "& > *": {
+              bgcolor: "background.paper",
+            },
+          }}
+        >
+          <SummaryCell
+            icon={
+              active ? (
+                <CheckCircleOutlineIcon fontSize="small" />
+              ) : (
+                <PowerOffIcon fontSize="small" />
+              )
+            }
+            label={t("maps.status")}
+            value={statusLabel}
+            detail={
+              statusRefreshing
+                ? t("maps.votemapWorkbench.updating")
+                : t("maps.votemapWorkbench.liveStatus")
+            }
+            color={active ? "success.main" : "text.secondary"}
+          />
+          <SummaryCell
+            icon={<EmojiEventsOutlinedIcon fontSize="small" />}
+            label={t("maps.next")}
+            value={
+              active
+                ? votemapStatus.next_map ?? t("maps.votemapWorkbench.open")
+                : "–"
+            }
+            detail={t("maps.votemapWorkbench.decidedAfterVote")}
+          />
+          <SummaryCell
+            icon={<HowToVoteOutlinedIcon fontSize="small" />}
+            label={t("maps.votemapWorkbench.totalVotes")}
+            value={String(totalVotes)}
+            detail={t("maps.votemapWorkbench.optionCount", {
+              count: results.length,
+            })}
+          />
+          <SummaryCell
+            icon={<ScheduleOutlinedIcon fontSize="small" />}
+            label={t("maps.votemapStatus.lastReminder")}
+            value={
+              votemapStatus.last_reminder
+                ? dayjs(votemapStatus.last_reminder).fromNow()
+                : "–"
+            }
+            detail={t("maps.votemapWorkbench.automaticRefresh")}
+          />
+        </Box>
+      </MobileDisclosure>
 
       <Box
         sx={{

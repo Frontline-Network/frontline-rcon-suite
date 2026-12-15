@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import test from "node:test";
+import { createInstance } from "i18next";
 
 async function importSource(relative) {
   const content = readFileSync(new URL(relative, import.meta.url), "utf8");
@@ -38,6 +39,24 @@ test("settings catalogs cover every key and preserve interpolation arguments", (
   }
 });
 
+test("autobalancer counts distinguish one player or switch from several", async () => {
+  const fr = JSON.parse(
+    readFileSync(new URL("../../i18n/locales/fr-settings-panels-draft.json", import.meta.url), "utf8")
+  );
+  for (const [lng, catalog, players, switches] of [
+    ["de", de, ["1 Spieler", "2 Spieler"], ["1 Wechsel nötig", "2 Wechsel nötig"]],
+    ["en", en, ["1 player", "2 players"], ["1 switch needed", "2 switches needed"]],
+    ["fr", fr, ["1 joueur", "2 joueurs"], ["1 changement nécessaire", "2 changements nécessaires"]],
+  ]) {
+    const i18n = createInstance();
+    await i18n.init({ lng, fallbackLng: false, resources: { [lng]: { translation: catalog } } });
+    for (const count of [1, 2]) {
+      assert.equal(i18n.t("autobalancer.playerCount", { count }), players[count - 1]);
+      assert.equal(i18n.t("autobalancer.switchesNeeded", { count }), switches[count - 1]);
+    }
+  }
+});
+
 test("all extracted autobalancer references have English translations", () => {
   const folder = new URL("./[configs]/", import.meta.url);
   for (const name of readdirSync(folder).filter((name) =>
@@ -47,11 +66,15 @@ test("all extracted autobalancer references have English translations", () => {
     for (const match of source.matchAll(
       /settingsPanels\.autobalancer\.([a-zA-Z]+)["']/g
     )) {
-      assert.equal(
-        typeof en.autobalancer[match[1]],
-        "string",
-        `${name}: ${match[1]}`
-      );
+      const key = match[1];
+      if (typeof en.autobalancer[key] === "string") continue;
+      for (const suffix of ["one", "other"]) {
+        assert.equal(
+          typeof en.autobalancer[`${key}_${suffix}`],
+          "string",
+          `${name}: ${key}_${suffix}`
+        );
+      }
     }
     assert.match(
       source,

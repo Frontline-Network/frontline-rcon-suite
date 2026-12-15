@@ -4,7 +4,7 @@ type NavigationKeys = keyof (typeof resources)['navigation']
 
 const siteConfig = {
   crconGitUrl: 'https://github.com/MarechJ/hll_rcon_tool',
-  teamName: 'CRCON Team',
+  teamName: 'RCON Team',
   navLinks: [
     {
       href: '/',

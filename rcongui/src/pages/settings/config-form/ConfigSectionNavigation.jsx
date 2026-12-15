@@ -1,3 +1,5 @@
+import useAuroraPhone from "@/hooks/useAuroraPhone";
+import MobileSectionPicker from "@/components/shared/MobileSectionPicker";
 import {
   Box,
   List,
@@ -29,6 +31,7 @@ export default function ConfigSectionNavigation({
   label,
   mobileLabel,
 }) {
+  const phone = useAuroraPhone();
   const isWardogs = useTheme().frontline?.appearance?.preset === "wardogs";
   const selectedSection = sections.some(
     (section) => section.id === activeSection && !section.disabled
@@ -42,6 +45,20 @@ export default function ConfigSectionNavigation({
 
   if (!sections.length) return null;
 
+  if (phone)
+    return (
+      <MobileSectionPicker
+        label={mobileLabel || label}
+        value={selectedSection}
+        options={sections.map((section) => ({
+          value: section.id,
+          label: getSectionLabel(section),
+          disabled: section.disabled,
+          description: section.description,
+        }))}
+        onSelect={handleChange}
+      />
+    );
   if (isWardogs)
     return (
       <Tabs

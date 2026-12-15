@@ -16,6 +16,7 @@ import {
   Box,
 } from "@mui/material";
 import TuneOutlined from "@mui/icons-material/TuneOutlined";
+import { phoneLiveDialog } from "./phone-live-dialog";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "@/hooks/useAuth";
 import { cmd } from "@/utils/fetchUtils";
@@ -78,6 +79,7 @@ const labels = {
 };
 
 export function LiveViewSettings({
+  mobileLive,
   settings,
   open,
   onOpen,
@@ -119,6 +121,7 @@ export function LiveViewSettings({
         fullWidth
         maxWidth="sm"
         aria-labelledby="live-view-settings-title"
+        sx={mobileLive ? phoneLiveDialog : undefined}
       >
         <DialogTitle id="live-view-settings-title">
           {t("views.live.customizeView")}
@@ -143,19 +146,27 @@ export function LiveViewSettings({
             id="live-display-tab-status"
             aria-controls="live-display-panel-status"
             value="status"
-            label={t("views.live.statusCardsTab")}
+            label={t(
+              mobileLive ? "views.live.status" : "views.live.statusCardsTab"
+            )}
           />
           <Tab
             id="live-display-tab-players"
             aria-controls="live-display-panel-players"
             value="players"
-            label={t("views.live.playerTableTab")}
+            label={t(
+              mobileLive
+                ? "views.live.logFilterPlayers"
+                : "views.live.playerTableTab"
+            )}
           />
           <Tab
             id="live-display-tab-logs"
             aria-controls="live-display-panel-logs"
             value="logs"
-            label={t("views.live.logs")}
+            label={t(
+              mobileLive ? "views.live.mobileLogTab" : "views.live.logs"
+            )}
           />
         </Tabs>
         {mutation.isError ? (
@@ -165,7 +176,11 @@ export function LiveViewSettings({
         ) : null}
         <DialogContent sx={{ pt: 2, minHeight: 0 }}>
           <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-            {t("views.live.personalStatusHelp")}
+            {t(
+              mobileLive
+                ? "mobileLive.accountOnly"
+                : "views.live.personalStatusHelp"
+            )}
           </Typography>
           {query.isError ? (
             <Alert

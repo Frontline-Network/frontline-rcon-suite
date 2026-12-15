@@ -1,3 +1,5 @@
+import PlayerInitials from "@/components/shared/PlayerInitials";
+import useAuroraPhone from "@/hooks/useAuroraPhone";
 import { memo, useMemo } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -193,6 +195,7 @@ const PlayerRecordsListRow = memo(function PlayerRecordsListRow({
 });
 
 const MobilePlayerRecordsListRow = memo(function MobilePlayerRecordsListRow({
+  picking,
   player,
   selected,
   onSelect,
@@ -211,7 +214,7 @@ const MobilePlayerRecordsListRow = memo(function MobilePlayerRecordsListRow({
     player.names?.[0]?.name ??
     player?.soldier?.name ??
     "???";
-  const avatar = player?.steaminfo?.profile?.avatar ?? name;
+  const avatar = player?.steaminfo?.profile?.avatar;
   const level = player?.level ?? player?.soldier?.level;
   const platform = player?.platform ?? player?.soldier?.platform;
   const lastSeenRelative = dayjs(player.last_seen_timestamp_ms)
@@ -220,6 +223,7 @@ const MobilePlayerRecordsListRow = memo(function MobilePlayerRecordsListRow({
   const lastSeen = player.last_seen_observation_window_ms
     ? t("records.players.observedApproximately", { time: lastSeenRelative })
     : lastSeenRelative;
+  const aurora = useAuroraPhone();
   const hasLinkedAccounts = Boolean(player?.identity?.linked_accounts?.length);
 
   return (
@@ -230,30 +234,53 @@ const MobilePlayerRecordsListRow = memo(function MobilePlayerRecordsListRow({
         bgcolor: selected ? "action.selected" : "transparent",
         borderBottom: (theme) => `1px solid ${theme.palette.divider}`,
         display: "grid",
-        gridTemplateColumns: "44px 36px minmax(0, 1fr) 44px",
+        gridTemplateColumns: picking
+          ? "44px 36px minmax(0, 1fr) 44px"
+          : "36px minmax(0, 1fr) 44px",
         minHeight: 72,
-        px: 0.5,
+        py: 1,
+        pr: 0.5,
+        pl: picking || aurora ? 0.5 : 1.5,
+        ...(aurora && {
+          gridTemplateColumns: picking
+            ? "44px 44px minmax(0,1fr) 44px"
+            : "46px minmax(0,1fr) 44px",
+          minHeight: 68,
+        }),
         "&:last-child": { borderBottom: 0 },
       }}
     >
-      <Checkbox
-        size="small"
-        checked={selected}
-        onChange={() => onSelect(player)}
-        inputProps={{
-          "aria-label": t("records.players.selectPlayer", { name }),
-        }}
-        sx={{ minHeight: 44, minWidth: 44 }}
-      />
+      {picking && (
+        <Checkbox
+          size="small"
+          checked={selected}
+          onChange={() => onSelect(player)}
+          inputProps={{
+            "aria-label": t("records.players.selectPlayer", { name }),
+          }}
+          sx={{ minHeight: 44, minWidth: 44 }}
+        />
+      )}
       <OnlineStatusBadge
         overlap="circular"
         anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
         variant="dot"
         isOnline={player.is_online}
       >
-        <Avatar src={avatar} sx={{ width: 34, height: 34, fontSize: 14 }}>
-          {name[0]}
-        </Avatar>
+        {aurora && !avatar ? (
+          <PlayerInitials player={{ name, player_id: player.player_id }} />
+        ) : (
+          <Avatar
+            src={avatar}
+            sx={{
+              width: aurora ? 42 : 34,
+              height: aurora ? 42 : 34,
+              fontSize: 14,
+            }}
+          >
+            {name[0]}
+          </Avatar>
+        )}
       </OnlineStatusBadge>
       <Box
         component={Link}
@@ -277,37 +304,36 @@ const MobilePlayerRecordsListRow = memo(function MobilePlayerRecordsListRow({
           <Typography
             fontWeight={700}
             noWrap
-            sx={{ color: "text.primary", minWidth: 0 }}
+            sx={{
+              color: "text.primary",
+              minWidth: 0,
+              ...(aurora && { fontSize: 16, lineHeight: 1.35 }),
+            }}
           >
             {name}
           </Typography>
         </Stack>
         <Stack
           direction="row"
-          spacing={0.75}
+          gap={0.75}
           alignItems="center"
-          divider={
-            <Box component="span" sx={{ color: "text.disabled" }}>
-              ·
-            </Box>
-          }
           sx={{ minWidth: 0, mt: 0.25 }}
         >
           <Typography variant="caption" color="text.secondary" noWrap>
             {t("views.table.level")} {level ?? "–"}
           </Typography>
           <Typography variant="caption" color="text.secondary" noWrap>
-            {getPlatformLabel(platform) || t("common.unknown")}
-          </Typography>
-          <Typography
-            variant="caption"
-            color={player.is_online ? "success.main" : "text.secondary"}
-            noWrap
-            sx={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }}
-          >
-            {lastSeen}
+            · {getPlatformLabel(platform) || t("common.unknown")}
           </Typography>
         </Stack>
+        <Typography
+          variant="caption"
+          color={player.is_online ? "success.main" : "text.secondary"}
+          noWrap
+          sx={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }}
+        >
+          {lastSeen}
+        </Typography>
         {hasLinkedAccounts ? (
           <LinkedAccounts
             player={player}
@@ -328,13 +354,19 @@ const MobilePlayerRecordsListRow = memo(function MobilePlayerRecordsListRow({
   );
 });
 
-export default function PlayerRecordsList({ players, selectedIds, onSelect }) {
+export default function PlayerRecordsList({
+  picking = true,
+  players,
+  selectedIds,
+  onSelect,
+}) {
   const { t } = useTranslation();
   const compact = useMediaQuery((theme) => theme.breakpoints.down("md"));
 
   if (compact) {
     return (
-      <Box data-theme-surface="table-body"
+      <Box
+        data-theme-surface="table-body"
         component="ul"
         aria-label={t("records.players.listLabel")}
         sx={{
@@ -347,6 +379,7 @@ export default function PlayerRecordsList({ players, selectedIds, onSelect }) {
       >
         {players.map((player) => (
           <MobilePlayerRecordsListRow
+            picking={picking}
             key={player.player_id}
             player={player}
             selected={selectedIds.has(player.player_id)}

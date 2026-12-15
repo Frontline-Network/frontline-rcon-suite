@@ -1,3 +1,5 @@
+import useAuroraPhone from "@/hooks/useAuroraPhone";
+import { PhoneSegments } from "@/components/shared/PhoneControls";
 import {
   Box,
   Button,
@@ -35,19 +37,32 @@ export default function ReplayControls({
   markerCounts,
   onLive,
 }) {
+  const phone = useAuroraPhone();
   const available =
     mode === "archive" ? rounds.filter((r) => r.archive) : rounds;
   return (
     <Box>
-      <Tabs
-        value={mode}
-        onChange={(_, value) => onMode(value)}
-        variant="scrollable"
-      >
-        <Tab value="live" label={t("live")} />
-        <Tab value="replay" label={t("replay")} />
-        <Tab value="archive" label={t("archives")} />
-      </Tabs>
+      {phone ? (
+        <PhoneSegments
+          label={t("title")}
+          value={mode}
+          onChange={onMode}
+          options={["live", "replay", "archive"].map((value) => ({
+            value,
+            label: t(value === "archive" ? "archives" : value),
+          }))}
+        />
+      ) : (
+        <Tabs
+          value={mode}
+          onChange={(_, value) => onMode(value)}
+          variant="scrollable"
+        >
+          <Tab value="live" label={t("live")} />
+          <Tab value="replay" label={t("replay")} />
+          <Tab value="archive" label={t("archives")} />
+        </Tabs>
+      )}
       {mode !== "live" && (
         <Stack gap={1} sx={{ p: 1.5 }}>
           <Stack
@@ -63,7 +78,7 @@ export default function ReplayControls({
               label={t("round")}
               value={roundId}
               onChange={(event) => onRound(event.target.value)}
-              sx={{ minWidth: 240, flex: "1 1 240px" }}
+              sx={{ minWidth: phone ? 0 : 240, flex: "1 1 240px" }}
             >
               {available.map((round) => (
                 <MenuItem key={round.round_id} value={round.round_id}>
@@ -75,6 +90,10 @@ export default function ReplayControls({
             <TextField
               size="small"
               type="datetime-local"
+              fullWidth={phone}
+              sx={
+                phone ? { minWidth: 0, "& input": { minWidth: 0 } } : undefined
+              }
               label={t("time")}
               value={historyEnd}
               onChange={(event) => onHistoryEnd(event.target.value)}

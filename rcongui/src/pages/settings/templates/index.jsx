@@ -1,4 +1,11 @@
-import { Link, Navigate, Outlet, useLocation } from "react-router-dom";
+import MobileSectionPicker from "@/components/shared/MobileSectionPicker";
+import {
+  Link,
+  Navigate,
+  Outlet,
+  useLocation,
+  useNavigate,
+} from "react-router-dom";
 import {
   Box,
   ButtonBase,
@@ -7,11 +14,11 @@ import {
   useMediaQuery,
   useTheme,
 } from "@mui/material";
-import ChatIcon from '@mui/icons-material/Chat';
-import WavingHandIcon from '@mui/icons-material/WavingHand';
-import AnnouncementIcon from '@mui/icons-material/Announcement';
-import PodcastsIcon from '@mui/icons-material/Podcasts';
-import SettingsSuggestIcon from '@mui/icons-material/SettingsSuggest';
+import ChatIcon from "@mui/icons-material/Chat";
+import WavingHandIcon from "@mui/icons-material/WavingHand";
+import AnnouncementIcon from "@mui/icons-material/Announcement";
+import PodcastsIcon from "@mui/icons-material/Podcasts";
+import SettingsSuggestIcon from "@mui/icons-material/SettingsSuggest";
 import { useTranslation } from "react-i18next";
 import PageHeader from "@/components/shared/PageHeader";
 
@@ -50,6 +57,7 @@ const categories = [
 
 const MessagesRoot = () => {
   const location = useLocation();
+  const navigate = useNavigate();
   const { t } = useTranslation();
   const theme = useTheme();
   const compact = useMediaQuery(theme.breakpoints.down("md"));
@@ -62,15 +70,38 @@ const MessagesRoot = () => {
     categories.find((category) => category.href === location.pathname) ??
     categories[0];
 
+  const phone = compact && theme.frontline?.appearance?.preset === "wardogs";
+  const phoneTitle =
+    {
+      "settings.templates.reason": "mobileLive.reasonLibrary",
+      "settings.templates.welcome": "mobileLive.welcomeLibrary",
+      "settings.templates.broadcast": "mobileLive.broadcastLibrary",
+      "settings.templates.autosettings": "mobileLive.ruleLibrary",
+      "playerLanguages.title": "playerLanguages.title",
+    }[activeCategory.label] || "settings.templates.title";
   return (
     <Box sx={{ minWidth: 0, pb: { xs: 10, md: 0 } }}>
       <PageHeader
         eyebrow={t("settings.templates.eyebrow")}
-        title={t("settings.templates.title")}
+        title={phone ? t(phoneTitle) : t("settings.templates.title")}
         subtitle={t("settings.templates.subtitle")}
+        mobileAction={
+          phone && (
+            <MobileSectionPicker
+              compact
+              label={t("settings.templates.categories")}
+              options={categories.map(({ label, href, icon }) => ({
+                value: href,
+                label: t(label),
+                icon,
+              }))}
+              value={activeCategory.href}
+              onSelect={navigate}
+            />
+          )
+        }
       />
-
-      {compact ? (
+      {phone ? null : compact ? (
         <Stack
           component="nav"
           className="wardogs-page-tabs"
@@ -89,7 +120,8 @@ const MessagesRoot = () => {
           {categories.map((category) => {
             const selected = category.href === activeCategory.href;
             return (
-              <ButtonBase data-theme-surface="control"
+              <ButtonBase
+                data-theme-surface="control"
                 key={category.href}
                 component={Link}
                 to={category.href}
@@ -115,7 +147,8 @@ const MessagesRoot = () => {
           })}
         </Stack>
       ) : (
-        <Box data-theme-surface="panel"
+        <Box
+          data-theme-surface="panel"
           component="nav"
           className="wardogs-page-tabs"
           aria-label={t("settings.templates.categories")}
@@ -162,7 +195,13 @@ const MessagesRoot = () => {
                   },
                 }}
               >
-                <Box sx={{ display: "grid", placeItems: "center", flex: "0 0 auto" }}>
+                <Box
+                  sx={{
+                    display: "grid",
+                    placeItems: "center",
+                    flex: "0 0 auto",
+                  }}
+                >
                   {category.icon}
                 </Box>
                 <Typography

@@ -1,3 +1,4 @@
+import useAuroraPhone from "@/hooks/useAuroraPhone";
 import {
   Button,
   Dialog,
@@ -24,6 +25,7 @@ const ConfirmButton = ({
   const [open, setOpen] = useState(false);
   const { t } = useTranslation();
   const theme = useTheme();
+  const phone = useAuroraPhone();
   const fullScreen = useMediaQuery(theme.breakpoints.down("sm"));
 
   const handleConfirm = () => {
@@ -41,7 +43,7 @@ const ConfirmButton = ({
         {buttonText}
       </Button>
       <Dialog
-        fullScreen={fullScreen}
+        fullScreen={!phone && fullScreen}
         open={open}
         onClose={() => setOpen(false)}
         aria-labelledby="confirm-dialog-title"

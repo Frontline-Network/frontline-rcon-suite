@@ -22,7 +22,7 @@ const TkBansNotes =`
         
         /* If any of the conditions below are true the player won't be inspected upon TK */
         "whitelist_players": {
-            /* To use, add a flag or multiple flags to the list, and then flag the players you want to exempt in the CRCON UI with one of those flags */
+            /* To use, add a flag or multiple flags to the list, and then flag the players you want to exempt in the RCON UI with one of those flags */
             "has_flag": [],
             "is_vip": true,
             /* Set to 0 for infinite */

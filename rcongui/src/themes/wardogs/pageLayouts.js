@@ -196,7 +196,10 @@ export function pageLayouts(theme) {
     },
     "& #main-content > .MuiStack-root > .MuiContainer-root": {
       padding: "18px var(--wardogs-gutter) 0",
-      "@media (max-width: 899px)": { padding: "20px 16px 0" },
+      "@media (max-width: 899px)": {
+        padding: "20px calc(16px + env(safe-area-inset-right)) 0 calc(16px + env(safe-area-inset-left))",
+        "&[data-mobile-live]": { padding: 0 },
+      },
     },
     "& .wardogs-page-context .MuiBreadcrumbs-root": {
       margin: "0 0 7px",
@@ -382,7 +385,7 @@ export function pageLayouts(theme) {
     "& .wardogs-page-content [data-testid='live-status-cards']": {
       marginBottom: 24,
     },
-    "& .wardogs-page-content [data-testid='live-players-panel'], & .wardogs-page-content [data-testid='live-logs-panel']":
+    "& .wardogs-page-content [data-testid='live-players-panel'], & .wardogs-page-content [data-testid='live-logs-panel']:not([data-phone-log])":
       { ...panel, "& table td": { paddingTop: 10, paddingBottom: 10 } },
     "& .wardogs-page-content [data-testid='live-balance-card']": {
       ...panel,

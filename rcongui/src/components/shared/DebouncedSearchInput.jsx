@@ -24,7 +24,7 @@ export const DebouncedSearchInput = ({
   return (
     <SearchInput
       value={search}
-      onClear={(e) => setSearch("")}
+      onClear={search ? () => setSearch("") : undefined}
       onChange={(e) => setSearch(e.target.value)}
       {...props}
     />

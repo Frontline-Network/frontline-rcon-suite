@@ -1,14 +1,13 @@
+import PhoneSearch from "@/components/shared/PhoneSearch";
+import LiveSettingChoice from "./live-setting-choice";
+import useAuroraPhone from "@/hooks/useAuroraPhone";
 import { useState } from "react";
 import {
   Box,
   Button,
   Checkbox,
   Chip,
-  FormControl,
   FormControlLabel,
-  InputLabel,
-  MenuItem,
-  Select,
   Stack,
   TextField,
   Typography,
@@ -26,6 +25,7 @@ import {
 
 export function PlayerTableSettings({ value, onChange, disabled }) {
   const { t } = useTranslation();
+  const phone = useAuroraPhone();
   const [search, setSearch] = useState("");
   const visibility = getPlayerColumnVisibility(value);
   const presentation = getPlayerTablePresentation(value);
@@ -42,21 +42,14 @@ export function PlayerTableSettings({ value, onChange, disabled }) {
     ])
     .filter(([, columns]) => columns.length > 0);
   const select = (key, label, options) => (
-    <FormControl size="small" fullWidth disabled={disabled}>
-      <InputLabel id={`players-display-${key}`}>{label}</InputLabel>
-      <Select
-        labelId={`players-display-${key}`}
-        label={label}
-        value={value[key]}
-        onChange={(event) => onChange({ ...value, [key]: event.target.value })}
-      >
-        {options.map(([id, text]) => (
-          <MenuItem key={id} value={id}>
-            {text}
-          </MenuItem>
-        ))}
-      </Select>
-    </FormControl>
+    <LiveSettingChoice
+      id={`players-display-${key}`}
+      label={label}
+      options={options}
+      disabled={disabled}
+      value={value[key]}
+      onChange={(choice) => onChange({ ...value, [key]: choice })}
+    />
   );
   return (
     <Stack spacing={2}>
@@ -71,7 +64,7 @@ export function PlayerTableSettings({ value, onChange, disabled }) {
       <Box
         sx={{
           display: "grid",
-          gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" },
+          gridTemplateColumns: phone ? "1fr" : { xs: "1fr", sm: "1fr 1fr" },
           gap: 2,
         }}
       >
@@ -86,11 +79,13 @@ export function PlayerTableSettings({ value, onChange, disabled }) {
           ["comfortable", t("tableConfig.comfortable")],
         ])}
       </Box>
-      <Box data-theme-surface="panel"
+      <Box
+        data-theme-surface="panel"
         component="figure"
         aria-label={t("views.live.tablePreview")}
         sx={{
           m: 0,
+          ...(phone && { borderRadius: "14px", overflow: "hidden" }),
           border: "1px solid",
           borderColor: "divider",
           bgcolor: "background.default",
@@ -111,7 +106,7 @@ export function PlayerTableSettings({ value, onChange, disabled }) {
             px: 1.5,
             minHeight: presentation.rowHeight,
             fontSize: presentation.fontSize,
-            fontWeight: 300,
+            fontWeight: phone ? 400 : 300,
             borderTop: "1px solid",
             borderColor: "divider",
           }}
@@ -141,17 +136,27 @@ export function PlayerTableSettings({ value, onChange, disabled }) {
       <Typography variant="caption" color="text.secondary">
         {t("views.live.fixedColumnsHelp")}
       </Typography>
-      <TextField
-        size="small"
-        label={t("views.live.searchColumns")}
-        value={search}
-        disabled={disabled}
-        onChange={(event) => setSearch(event.target.value)}
-        type="search"
-        fullWidth
-      />
+      {phone ? (
+        <PhoneSearch
+          label={t("views.live.searchColumns")}
+          value={search}
+          disabled={disabled}
+          onChange={setSearch}
+        />
+      ) : (
+        <TextField
+          size="small"
+          label={t("views.live.searchColumns")}
+          value={search}
+          disabled={disabled}
+          onChange={(event) => setSearch(event.target.value)}
+          type="search"
+          fullWidth
+        />
+      )}
       {groups.map(([group, columns]) => (
-        <Box data-theme-surface="panel"
+        <Box
+          data-theme-surface="panel"
           component="fieldset"
           key={group}
           sx={{

@@ -1,3 +1,4 @@
+import useAuroraPhone from "@/hooks/useAuroraPhone";
 import { Box, Button, Stack, Typography } from "@mui/material";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
 import MapOutlinedIcon from "@mui/icons-material/MapOutlined";
@@ -33,9 +34,12 @@ export function SortableRotationList({
   showNext = true,
 }) {
   const { t } = useTranslation();
+  const phone = useAuroraPhone();
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 10 } }),
-    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+    }),
     useSensor(TouchSensor)
   );
 
@@ -52,7 +56,7 @@ export function SortableRotationList({
   };
 
   return (
-    <Box>
+    <Box data-sortable-rotation="">
       <Stack
         direction={{ xs: "column", sm: "row" }}
         justifyContent="space-between"
@@ -65,10 +69,23 @@ export function SortableRotationList({
           borderColor: "divider",
         }}
       >
-        <Typography variant="caption" color="text.secondary">
-          {t("maps.rotationWorkbench.orderHint")}
-        </Typography>
-        <Stack direction="row" spacing={0.75} justifyContent="flex-end">
+        {(!phone || maps.length > 1) && (
+          <Typography variant="caption" color="text.secondary">
+            {t(
+              phone ? "mobileLive.mapOrder" : "maps.rotationWorkbench.orderHint"
+            )}
+          </Typography>
+        )}
+        <Stack
+          direction="row"
+          spacing={0.75}
+          justifyContent={phone ? "space-between" : "flex-end"}
+          sx={
+            phone
+              ? { flexWrap: "wrap", "& button": { minHeight: 44 } }
+              : undefined
+          }
+        >
           {actions}
           <CopyToClipboardButton
             title={t("maps.copySelectedMapIds")}
@@ -111,8 +128,11 @@ export function SortableRotationList({
               strategy={verticalListSortingStrategy}
             >
               {maps.map((item, index) => {
-                const isNext = showNext && !params.rotationDraftChanged &&
-                  Number.isInteger(params.nextMapIndex) && index === params.nextMapIndex;
+                const isNext =
+                  showNext &&
+                  !params.rotationDraftChanged &&
+                  Number.isInteger(params.nextMapIndex) &&
+                  index === params.nextMapIndex;
 
                 return (
                   <SortableRotationItem

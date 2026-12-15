@@ -186,7 +186,7 @@ export function makeServer({ environment = "development" } = {}) {
   ];
   const update22 = !isVietnamDemo && new URLSearchParams(window.location.search).get('demo_hll_update22') === '1';
   const mapLayers = update22 ? getDemoMapLayers() : isVietnamDemo ? demoVietnamMapLayers : ww2MapLayers;
-  const currentLayer = update22 ? getDemoGameState().current_map : isVietnamDemo ? demoVietnamMapLayers[4] : ww2CurrentLayer;
+  const currentLayer = update22 || isVietnamDemo ? getDemoGameState().current_map : ww2CurrentLayer;
   const nextLayer = isVietnamDemo ? demoVietnamMapLayers[3] : ww2NextLayer;
   const collectPlayers = () => ["axis", "allies"].flatMap((team) => [
     ...(gameState[team].commander ? [gameState[team].commander] : []),
@@ -518,7 +518,7 @@ export function makeServer({ environment = "development" } = {}) {
         if (new URLSearchParams(window.location.search).get("demo_discord_install_error") === "1") {
           return new Response(400, {}, {
             failed: true,
-            error: "CRCON pairing is invalid or expired",
+            error: "RCON pairing is invalid or expired",
           });
         }
         return ok({ install_url: "https://discord.com/oauth2/authorize?client_id=demo" });
@@ -670,7 +670,7 @@ export function makeServer({ environment = "development" } = {}) {
       });
       this.get("/get_services", () => ok([
         { name: "rcon", statename: "RUNNING", start: 1775205000, stop: 0, now: 1775210400, info: "RCON-Verbindung zum Gameserver" },
-        { name: "worker", statename: "RUNNING", start: 1775205000, stop: 0, now: 1775210400, info: "CRCON-Auftragsverarbeitung" },
+        { name: "worker", statename: "RUNNING", start: 1775205000, stop: 0, now: 1775210400, info: "RCON-Auftragsverarbeitung" },
         { name: "scheduler", statename: "RUNNING", start: 1775205000, stop: 0, now: 1775210400, info: "Zeitgesteuerte Automatisierungen" },
         { name: "discord-bot", statename: "STOPPED", start: 1775100000, stop: 1775200000, now: 1775210400, info: "Discord-Benachrichtigungen" },
       ]));
@@ -780,7 +780,9 @@ export function makeServer({ environment = "development" } = {}) {
         return ok({ ...game, recording_state: "complete", player_stats: scorePlayers() });
       });
       this.get("/get_live_game_stats", () => ok({
-        stats: liveScorePlayers(),
+        stats: new URLSearchParams(window.location.search).has("demo_unassigned")
+          ? liveScorePlayers().map((row) => ({ ...row, team: null, faction: null }))
+          : liveScorePlayers(),
         snapshot_timestamp: Math.floor(Date.now() / 1000),
         refresh_interval_sec: 15,
       }));
@@ -854,14 +856,21 @@ export function makeServer({ environment = "development" } = {}) {
       });
       this.get("/get_ban", () => ok([]));
       const languageStore = registerPlayerLanguages(this, ok, demoPlayerRecords);
-      this.get("/get_message_templates", () => ok([
-        {
-          id: 1,
-          title: "Regelhinweis",
-          category: "MESSAGE",
-          content: "Bitte beachte die Serverregeln.",
-        },
-      ]));
+      this.get("/get_message_templates", (_schema, request) => {
+        const category = request.queryParams.category || "MESSAGE";
+        const entries = category === "REASON" ? [
+          ["Teamkill", "Wiederholtes absichtliches Teamkilling."],
+          ["Beleidigung", "Beleidigung anderer Spieler im Chat."],
+          ["Regelverstoß", "Wiederholter Verstoß gegen die Serverregeln."],
+        ] : [
+          ["Regelhinweis", "Bitte beachte die Serverregeln."],
+          ["Mikrofonpflicht", "Bitte aktiviere dein Mikrofon."],
+          ["Teamwork", "Spiele bitte im Team und unterstütze deinen Squad."],
+          ["Squad beitreten", "Bitte tritt einem Squad bei."],
+          ["Willkommen", "Willkommen auf dem Server! Viel Spaß!"],
+        ];
+        return ok(entries.map(([title, content], index) => ({ id: index + 1, title, content, category })));
+      });
       this.post("/post_player_comment", (schema, request) => {
         const payload = JSON.parse(request.requestBody || "{}");
         if (!payload.player_id || !payload.comment?.trim()) {
@@ -909,7 +918,7 @@ export function makeServer({ environment = "development" } = {}) {
       ]));
       this.get("/get_admin_groups", () => ok(["spectator", "junior", "senior"]));
       this.get("/get_vip_ids", () => ok([
-        { player_id: "76561198000000001", name: "FLN_Raven", vip_expiration: null },
+        { player_id: "76561198000000001", name: "", display_name: "FLN_Raven", vip_expiration: null },
         { player_id: "76561198000000002", name: "FLN_Wolf", vip_expiration: new Date(Date.now() + 86400000 * 30).toISOString() },
         { player_id: "76561198000000003", name: "FLN_Valkyrie", vip_expiration: new Date(Date.now() + 86400000 * 7).toISOString() },
         { player_id: "76561198000000004", name: "FLN_OldGuard", vip_expiration: new Date(Date.now() - 86400000 * 2).toISOString() },
@@ -1062,6 +1071,22 @@ export function makeServer({ environment = "development" } = {}) {
       });
       this.get("/get_vip_rewards_config", () => ok(vipRewards));
       this.get("/get_end_match_stats_config", () => ok(endMatchStats));
+      // Only the player-count scenario in the demonstration fixture is simulated.
+      this.post("/preview_auto_settings", (_, request) => {
+        const { settings, scenario } = JSON.parse(request.requestBody);
+        const { rules } = JSON.parse(settings);
+        const limit = rules?.[0]?.conditions?.player_count;
+        const supported = rules?.length === 1 && limit &&
+          Object.keys(rules[0].conditions).length === 1 &&
+          Number.isInteger(limit.min) && Number.isInteger(limit.max) &&
+          limit.min <= limit.max && !limit.not;
+        return ok({
+          valid: Boolean(supported),
+          simulation_complete: Boolean(supported),
+          matched_rule_indexes: supported && scenario.player_count >= limit.min &&
+            scenario.player_count <= limit.max ? [0] : [],
+        });
+      });
       this.post("/validate_end_match_stats_config", () => ok(true));
       this.post("/set_end_match_stats_config", (_schema, request) => {
         endMatchStats = JSON.parse(request.requestBody).config;
@@ -1082,6 +1107,7 @@ export function makeServer({ environment = "development" } = {}) {
         }] : [] });
       });
       this.get("/get_vip_rewards_progress", () => ok({ total: 0, round: 0, days: {} }));
+      this.get("/get_chat_webhook_diagnostics", () => ok([]));
       this.get("/get_chat_commands_config", () => ok(autoMod(true, true)));
       this.get("/get_rcon_chat_commands_config", () => ok(autoMod(true)));
 

@@ -1,3 +1,5 @@
+import { PhoneRow } from "@/components/shared/PhoneControls";
+import useAuroraPhone from "@/hooks/useAuroraPhone";
 import { Fragment, useEffect, useMemo, useState } from "react";
 import {
   Avatar,
@@ -212,6 +214,51 @@ const groupRecords = (records, t, language) => {
 
 const JournalRow = ({ view, expanded, onToggle, onCopyId, onOpenProfile }) => {
   const { t } = useTranslation();
+  if (useAuroraPhone())
+    return (
+      <>
+        <PhoneRow
+          data-blacklist-row=""
+          aria-expanded={expanded}
+          onClick={onToggle}
+          icon={
+            <Avatar
+              src={view.avatar}
+              sx={{ width: 40, height: 40, fontSize: 16 }}
+            >
+              {view.name.slice(0, 1).toUpperCase()}
+            </Avatar>
+          }
+          title={view.name}
+          detail={
+            <>
+              {view.reason || view.blacklistName}
+              <Box component="span" sx={{ display: "block", mt: 0.5, fontSize: 13,
+                  color: view.isExpired ? "text.secondary" : "primary.main" }}>
+                {view.statusLabel}
+              </Box>
+            </>
+          }
+          sx={{
+            px: 1,
+            bgcolor: expanded ? "action.selected" : "transparent",
+            "& > svg:last-child": {
+              transform: expanded ? "rotate(90deg)" : "none",
+            },
+          }}
+        />
+        {expanded && (
+          <Stack direction="row" sx={{ gap: 1, p: 1, flexWrap: "wrap" }}>
+            <Button startIcon={<PersonOutlineIcon />} onClick={onOpenProfile}>
+              {t("records.blacklists.openPlayerProfile")}
+            </Button>
+            <Button startIcon={<ContentCopyIcon />} onClick={onCopyId}>
+              {t("records.blacklists.copyPlayerId")}
+            </Button>
+          </Stack>
+        )}
+      </>
+    );
   const statusIcon = view.isExpired ? (
     <BlockIcon fontSize="inherit" />
   ) : view.isPermanent ? (
@@ -511,6 +558,7 @@ const CaseFile = ({ view, onEdit, onExpire, onDelete }) => {
 
 const BlacklistRecordGrid = ({ blacklists, records, onRefresh }) => {
   const { t, i18n } = useTranslation();
+  const phone=useAuroraPhone();
   const [expandedId, setExpandedId] = useState(null);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
   const [editDialogInitialValues, setEditDialogInitialValues] = useState();
@@ -526,9 +574,9 @@ const BlacklistRecordGrid = ({ blacklists, records, onRefresh }) => {
       return;
     }
     if (!records.some((record) => record.get("id") === expandedId)) {
-      setExpandedId(records.getIn([0, "id"]));
+      setExpandedId(phone?null:records.getIn([0, "id"]));
     }
-  }, [expandedId, records]);
+  }, [expandedId, records,phone]);
 
   const editRecord = (record) => {
     setEditDialogInitialValues({

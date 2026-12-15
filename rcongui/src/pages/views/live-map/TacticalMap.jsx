@@ -1,3 +1,4 @@
+import useAuroraPhone from "@/hooks/useAuroraPhone";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   Box,
@@ -101,6 +102,7 @@ export default function TacticalMap({
     calibrated,
     theme.typography.fontFamily,
   ]);
+  const phone = useAuroraPhone();
   const zoom = (factor) => {
     onManualNavigate();
     setCamera((c) => zoomCamera(c, factor));
@@ -154,9 +156,15 @@ export default function TacticalMap({
       onSelect(gesture.playerId);
   };
   return (
-    <Box data-theme-surface="panel"
+    <Box
+      data-theme-surface="panel"
       sx={{
         position: "relative",
+        ...(phone && {
+          display: "flex",
+          flexDirection: "column",
+          "& > svg": { order: -1 },
+        }),
         border: 1,
         borderColor: "divider",
         bgcolor: "background.default",
@@ -171,7 +179,24 @@ export default function TacticalMap({
       <Stack
         direction="row"
         spacing={1}
-        sx={{ p: 1, borderBottom: 1, borderColor: "divider" }}
+        sx={{
+          p: 1,
+          borderBottom: 1,
+          borderColor: "divider",
+          ...(phone && {
+            borderTop: 1,
+            borderBottom: 0,
+            borderColor: "divider",
+            alignItems: "center",
+            bgcolor: "background.paper",
+            "& > button": { minWidth: 44, minHeight: 46, px: 0.75 },
+            "& > button:nth-of-type(-n+2)": {
+              fontSize: 22,
+              bgcolor: "action.selected",
+              borderRadius: "12px",
+            },
+          }),
+        }}
       >
         <Button size="small" onClick={() => zoom(1.5)} aria-label={t("zoomIn")}>
           +
@@ -193,7 +218,11 @@ export default function TacticalMap({
           {t("resetView")}
         </Button>
         <Typography
-          sx={{ ml: "auto !important", alignSelf: "center" }}
+          sx={{
+            ml: "auto !important",
+            alignSelf: "center",
+            whiteSpace: "nowrap",
+          }}
           variant="caption"
         >
           {Math.round(camera.scale * 100)} %
@@ -226,31 +255,51 @@ export default function TacticalMap({
           })`}
         >
           {image && (
-            <image
-              href={image}
-              {...artworkBounds}
-              preserveAspectRatio="none"
-            />
+            <image href={image} {...artworkBounds} preserveAspectRatio="none" />
           )}
           {grid && (
-            <g pointerEvents="none" aria-hidden="true" data-testid="live-map-grid">
+            <g
+              pointerEvents="none"
+              aria-hidden="true"
+              data-testid="live-map-grid"
+            >
               {Array.from({ length: 10 }, (_, i) => (
                 <g key={i}>
                   {i > 0 && (
-                    <path d={`M ${i * 100} 0 v 1000 M 0 ${i * 100} h 1000`}
-                      stroke="white" strokeOpacity="0.55" strokeWidth="1" />
+                    <path
+                      d={`M ${i * 100} 0 v 1000 M 0 ${i * 100} h 1000`}
+                      stroke="white"
+                      strokeOpacity="0.55"
+                      strokeWidth="1"
+                    />
                   )}
-                  <g fill="white" stroke="#222" strokeWidth="2" paintOrder="stroke" fontSize="15" fontWeight="bold">
-                    <text x={i * 100 + 9} y="23">{String.fromCharCode(65 + i)}</text>
-                    <text x="9" y={i * 100 + 45}>{i + 1}</text>
+                  <g
+                    fill="white"
+                    stroke="#222"
+                    strokeWidth="2"
+                    paintOrder="stroke"
+                    fontSize="15"
+                    fontWeight="bold"
+                  >
+                    <text x={i * 100 + 9} y="23">
+                      {String.fromCharCode(65 + i)}
+                    </text>
+                    <text x="9" y={i * 100 + 45}>
+                      {i + 1}
+                    </text>
                   </g>
                 </g>
               ))}
             </g>
           )}
           {headquarters && (
-            <image href={headquarters} {...artworkBounds}
-              preserveAspectRatio="none" pointerEvents="none" aria-hidden="true" />
+            <image
+              href={headquarters}
+              {...artworkBounds}
+              preserveAspectRatio="none"
+              pointerEvents="none"
+              aria-hidden="true"
+            />
           )}
           {calibrated &&
             trails.map((line, i) => (

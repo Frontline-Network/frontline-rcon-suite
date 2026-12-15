@@ -44,7 +44,7 @@ const TitleManager = () => {
     const stateLabel = (state) => t(`connectionStates.${state}`);
 
     if (crconState !== CONNECTION_STATE.ONLINE) {
-      text = `${serverName} | CRCON · ${stateLabel(crconState)}`;
+      text = `${serverName} | RCON · ${stateLabel(crconState)}`;
       icon =
         crconState === CONNECTION_STATE.OFFLINE ? icons.error : icons.loading;
     } else if (
