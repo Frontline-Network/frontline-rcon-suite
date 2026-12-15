@@ -20,7 +20,7 @@ from django.test import RequestFactory
 from rcon.api_commands import RconAPI
 from rcon.commands import ServerCtl
 from rcon.models import PlayerVIP
-from rcon.rcon import Rcon, _vip_display_names
+from rcon.rcon import VIP_CACHE_VERSION, Rcon, _vip_display_names
 from rcon.types import GameEnum
 
 
@@ -102,6 +102,35 @@ def test_vip_label_is_separate_from_server_comment(vip_reader):
     assert reader.get_vip_ids() == [
         {"player_id": "id", "name": "", "display_name": "Raven", "vip_expiration": None}
     ]
+
+
+def test_vip_names_survive_a_legacy_worker_refresh(vip_reader):
+    import pickle
+
+    from fakeredis import FakeStrictRedis
+
+    from rcon.cache_utils import RedisCached
+
+    reader, read, session = vip_reader
+    raw = [{"player_id": "id", "name": "", "vip_expiration": None}]
+    read.return_value = raw
+    session.query.return_value.outerjoin.return_value.filter.return_value = [("id", "Raven", None)]
+    options = dict(
+        pool=None, red=FakeStrictRedis(), ttl_seconds=300, is_method=True,
+        serializer=pickle.dumps, deserializer=pickle.loads,
+        function=Rcon.get_vip_ids.__wrapped__,
+    )
+    old = RedisCached(**options)
+    current = RedisCached(**options, cache_version=VIP_CACHE_VERSION)
+    stale = pickle.dumps(raw)
+    old.red.set(old.key(reader), stale)
+    old.red.set(old.stale_key(old.key(reader)), stale)
+    with mock.patch.object(current, "_release_lock"):
+        assert current(reader)[0]["display_name"] == "Raven"
+        current.clear_for()
+        assert old(reader) == raw
+        assert current(reader)[0]["display_name"] == "Raven"
+    assert read.call_count == 2
 
 
 def test_vip_name_query_matches_only_unambiguous_profiles():

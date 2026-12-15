@@ -85,6 +85,7 @@ PERMA_BAN = "perma"
 # statistics and automation processes, but must still follow joins, leaves and
 # squad changes closely enough for live moderation.
 DETAILED_PLAYERS_CACHE_SECONDS = 2
+VIP_CACHE_VERSION = "vip-display-names-v2"
 
 USER_CONFIG_NAME_PATTERN = re.compile(r"set_.*_config")
 
@@ -792,7 +793,9 @@ class Rcon(ServerCtl):
         bans = self.get_bans()
         return list(filter(lambda x: x.get(PLAYER_ID) == player_id, bans))
 
-    @ttl_cache(ttl=60 * 5)
+    # During rolling updates older workers still cache comment-only entries.
+    # Isolate both fresh and stale responses until all readers use the new shape.
+    @ttl_cache(ttl=60 * 5, cache_version=VIP_CACHE_VERSION)
     def get_vip_ids(self) -> list[VipIdType]:
         return self.get_live_vip_ids()
 
