@@ -341,6 +341,84 @@ test.describe("touch", () => {
 });
 
 for (const size of ["mobile", "desktop"]) {
+  test(`old Vanguard cache starts with Aurora on ${size}`, async ({ page }) => {
+    await page.setViewportSize(VIEWPORTS[size]);
+    await page.addInitScript(() => {
+      const gold = {
+        preset: "frontline-gold",
+        mode: "dark",
+        wardogsStyle: "rose",
+      };
+      localStorage.setItem(
+        "frontline-crcon.app",
+        JSON.stringify({
+          version: 2,
+          state: {
+            appearance: gold,
+            activeAppearanceUser: "admin",
+            appearanceByUser: {
+              admin: gold,
+              other: { ...gold, mode: "light" },
+            },
+          },
+        })
+      );
+      window.presets = [];
+      new MutationObserver(() => {
+        const preset = document.documentElement?.dataset.themePreset;
+        if (preset) window.presets.push(preset);
+      }).observe(document, {
+        subtree: true,
+        attributeFilter: ["data-theme-preset"],
+      });
+    });
+    await openDemoPage(page, "/views/live");
+    await expect(page.locator("html")).toHaveAttribute(
+      "data-theme-preset",
+      "wardogs"
+    );
+    const result = await page.evaluate(() => ({
+      ...JSON.parse(localStorage.getItem("frontline-crcon.app")),
+      presets: window.presets,
+    }));
+    expect(result.version).toBe(3);
+    expect(result.presets).toContain("wardogs");
+    expect(result.presets).not.toContain("frontline-gold");
+    expect(result.state.appearanceByUser.other.mode).toBe("light");
+  });
+
+  test(`unassigned live scores stay accessible on ${size}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(VIEWPORTS[size]);
+    const main = await openDemoPage(page, "/stats/live-game", {
+      query: { ...vietnam, demo_unassigned: 1 },
+    });
+    await expect(main).toContainText("Khe Sanh");
+    const team = main.getByRole("region", { name: "Team unbekannt" });
+    await expect(team).toBeVisible();
+    await expect(team).toContainText("FLN_Raven");
+    await expectNoHorizontalPageOverflow(page);
+  });
+
+  test(`VIP search uses a profile name with an empty comment on ${size}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(VIEWPORTS[size]);
+    const main = await openDemoPage(page, "/records/vips");
+    const field = main.getByRole("textbox", { name: /VIP suchen/ });
+    const name = main
+      .getByText("FLN_Raven", { exact: true })
+      .filter({ visible: true });
+    await expect(name).toBeVisible();
+    await field.fill("raven");
+    await expect(name).toBeVisible();
+    await expect(main.getByText("FLN_Wolf", { exact: true })).toHaveCount(0);
+    await field.fill("76561198000000001");
+    await expect(name).toBeVisible();
+    await expectNoHorizontalPageOverflow(page);
+  });
+
   test(`server theme supersedes a stale cached default on ${size}`, async ({
     page,
   }) => {

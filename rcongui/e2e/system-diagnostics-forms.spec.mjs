@@ -47,6 +47,40 @@ const pages = [
   },
 ];
 
+for (const preset of ["wardogs", "frontline-gold"]) {
+  for (const size of ["mobile", "desktop"]) {
+    test(`nullable Steam key remains masked on ${size} in ${preset}`, async ({
+      page,
+    }) => {
+      await page.addInitScript((preset) => {
+        localStorage.setItem(
+          "crcon.demo.appearance.admin",
+          JSON.stringify({ preset, mode: "dark" })
+        );
+      }, preset);
+      await page.setViewportSize(VIEWPORTS[size]);
+      const main = await openDemoPage(page, "/settings/others/steam");
+      await expect(page.locator("html")).toHaveAttribute(
+        "data-theme-preset",
+        preset
+      );
+      if (size === "mobile" && preset === "wardogs") {
+        await main.getByRole("button", { name: /••••/ }).click();
+      }
+      const input = page.locator('input[type="password"]:visible');
+      await expect(input).toHaveValue("demo-steam-web-api-key");
+      await expect(page.locator("body")).not.toContainText(
+        "demo-steam-web-api-key"
+      );
+      await input.fill("local-key-replacement");
+      await expect(input).toHaveAttribute("type", "password");
+      await expect(page.locator("body")).not.toContainText(
+        "local-key-replacement"
+      );
+    });
+  }
+}
+
 for (const configPage of pages) {
   test(`${configPage.title} uses a tailored system form`, async ({ page }) => {
     const runtimeErrors = collectRuntimeErrors(page);

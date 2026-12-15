@@ -1,3 +1,5 @@
+import TableRowsOutlined from "@mui/icons-material/TableRowsOutlined";
+import ViewListOutlined from "@mui/icons-material/ViewListOutlined";
 import PhoneTask from "@/components/shared/PhoneTask";
 import { PhoneSegments } from "@/components/shared/PhoneControls";
 import MobileSectionPicker from "@/components/shared/MobileSectionPicker";
@@ -533,6 +535,7 @@ export default function LiveSessionsPage() {
           )}
           {!selecting && (
             <Button
+              startIcon={listMode ? <TableRowsOutlined /> : <ViewListOutlined />}
               onClick={() => setShowTable(!showTable)}
               sx={{ textTransform: "none" }}
             >

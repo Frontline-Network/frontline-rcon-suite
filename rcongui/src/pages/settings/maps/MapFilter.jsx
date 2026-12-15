@@ -1,3 +1,5 @@
+import useAuroraPhone from "@/hooks/useAuroraPhone";
+import PhoneSearch from "@/components/shared/PhoneSearch";
 import MobileDisclosure from "@/components/shared/MobileDisclosure";
 import {
   Box,
@@ -26,6 +28,7 @@ import { unifiedGamemodeName } from "./objectives/helpers";
  */
 export const MapFilter = ({ maps = [], onFilterChange, compact = false }) => {
   const { t } = useTranslation();
+  const phone = useAuroraPhone();
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedMode, setSelectedMode] = useState("all");
   const [selectedEnvironment, setSelectedEnvironment] = useState("all");
@@ -86,7 +89,7 @@ export const MapFilter = ({ maps = [], onFilterChange, compact = false }) => {
         bgcolor: "background.default",
       }}
     >
-      {!compact && (
+      {!compact && !phone && (
         <Stack
           direction="row"
           justifyContent="space-between"
@@ -120,30 +123,42 @@ export const MapFilter = ({ maps = [], onFilterChange, compact = false }) => {
           alignItems: "start",
         }}
       >
-        <TextField
-          value={searchTerm}
-          onChange={(event) => setSearchTerm(event.target.value)}
-          label={t("maps.rotationWorkbench.searchLabel")}
-          placeholder={t("maps.filter")}
-          size="small"
-          fullWidth
-          sx={{
-            gridColumn: {
-              sm: compact ? "1 / -1" : "auto",
-            },
-          }}
-          slotProps={{
-            input: {
-              startAdornment: (
-                <InputAdornment position="start">
-                  <SearchOutlinedIcon fontSize="small" />
-                </InputAdornment>
-              ),
-            },
-          }}
-        />
+        {!phone && (
+          <TextField
+            value={searchTerm}
+            onChange={(event) => setSearchTerm(event.target.value)}
+            label={t("maps.rotationWorkbench.searchLabel")}
+            placeholder={t("maps.filter")}
+            size="small"
+            fullWidth
+            sx={{
+              gridColumn: {
+                sm: compact ? "1 / -1" : "auto",
+              },
+            }}
+            slotProps={{
+              input: {
+                startAdornment: (
+                  <InputAdornment position="start">
+                    <SearchOutlinedIcon fontSize="small" />
+                  </InputAdornment>
+                ),
+              },
+            }}
+          />
+        )}
 
         <MobileDisclosure
+          sheet
+          leading={
+            phone && (
+              <PhoneSearch
+                label={t("maps.rotationWorkbench.searchLabel")}
+                value={searchTerm}
+                onChange={setSearchTerm}
+              />
+            )
+          }
           active={
             Number(selectedMode !== "all") +
             Number(selectedEnvironment !== "all")

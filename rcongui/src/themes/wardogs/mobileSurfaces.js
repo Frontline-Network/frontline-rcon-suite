@@ -351,6 +351,11 @@ export function mobileSurfaces(theme) {
         },
         "& .wardogs-config-fields > .MuiStack-root, & .wardogs-control-layout > .MuiStack-root":
           { minWidth: 0 },
+        "& .wardogs-system-diagnostics .wardogs-control-layout > .MuiBox-root > .MuiStack-root:has(.wardogs-workbench)": {
+          paddingInline: 0,
+        },
+        "& .wardogs-workbench .wardogs-config-section[data-plain='true'][aria-label] > .MuiCardContent-root": { paddingTop: 0 },
+        "& .wardogs-system-diagnostics .wardogs-workbench > header:not(:empty)": { padding: 0, marginBottom: 10 },
         "& .wardogs-system-diagnostics .MuiAccordionSummary-root": {
           minHeight: 66,
           paddingInline: 10,
@@ -421,7 +426,7 @@ export function mobileSurfaces(theme) {
           border: 0,
           padding: 0,
         },
-        "& .wardogs-workbench > .wardogs-panel > section": { padding: 12 },
+        "& .wardogs-workbench > .wardogs-panel > section": { padding: "8px 0" },
         "& .MuiToggleButton-root": { minHeight: 44, lineHeight: 1.3 },
         "& [data-phone-heading] .MuiButton-containedPrimary:not(:disabled), & .wardogs-template-workspace .MuiButton-containedPrimary:not(:disabled)":
           {

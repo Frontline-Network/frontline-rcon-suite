@@ -780,7 +780,9 @@ export function makeServer({ environment = "development" } = {}) {
         return ok({ ...game, recording_state: "complete", player_stats: scorePlayers() });
       });
       this.get("/get_live_game_stats", () => ok({
-        stats: liveScorePlayers(),
+        stats: new URLSearchParams(window.location.search).has("demo_unassigned")
+          ? liveScorePlayers().map((row) => ({ ...row, team: null, faction: null }))
+          : liveScorePlayers(),
         snapshot_timestamp: Math.floor(Date.now() / 1000),
         refresh_interval_sec: 15,
       }));
@@ -916,7 +918,7 @@ export function makeServer({ environment = "development" } = {}) {
       ]));
       this.get("/get_admin_groups", () => ok(["spectator", "junior", "senior"]));
       this.get("/get_vip_ids", () => ok([
-        { player_id: "76561198000000001", name: "FLN_Raven", vip_expiration: null },
+        { player_id: "76561198000000001", name: "", display_name: "FLN_Raven", vip_expiration: null },
         { player_id: "76561198000000002", name: "FLN_Wolf", vip_expiration: new Date(Date.now() + 86400000 * 30).toISOString() },
         { player_id: "76561198000000003", name: "FLN_Valkyrie", vip_expiration: new Date(Date.now() + 86400000 * 7).toISOString() },
         { player_id: "76561198000000004", name: "FLN_OldGuard", vip_expiration: new Date(Date.now() - 86400000 * 2).toISOString() },

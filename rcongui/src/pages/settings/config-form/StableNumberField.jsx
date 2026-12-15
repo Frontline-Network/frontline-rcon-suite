@@ -1,9 +1,103 @@
 import useAuroraPhone from "@/hooks/useAuroraPhone";
 import { Box, IconButton } from "@mui/material";
 import { Add, Remove } from "@mui/icons-material";
-import { phonePanel } from "@/components/shared/PhoneControls";
+import { useId } from "react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { TextField } from "@mui/material";
+
+// Both generated and guided settings keep their own validation and drafts.
+// The same touch control is used for limits, intervals and player counts.
+export function PhoneNumberRow({
+  id,
+  label,
+  hint,
+  value,
+  min,
+  max,
+  step = 1,
+  disabled,
+  onStep,
+  children,
+  error,
+}) {
+  const adjust = (sign) => {
+    const current = Number(value);
+    const next = Math.max(
+      min ?? -Infinity,
+      Math.min(max ?? Infinity, current + sign * step)
+    );
+    return (
+      <IconButton
+        type="button"
+        aria-label={label + (sign > 0 ? " +" : " −")}
+        disabled={disabled || !Number.isFinite(next) || next === current}
+        onClick={() => onStep(next)}
+        sx={{
+          minWidth: 46,
+          height: 46,
+          color: "primary.main",
+          bgcolor: "action.selected",
+          borderRadius: "50% !important",
+        }}
+      >
+        {sign > 0 ? <Add /> : <Remove />}
+      </IconButton>
+    );
+  };
+  return (
+    <Box
+      sx={{
+        width: "100%",
+        py: 1.5,
+        borderBottom: "1px solid",
+        borderColor: "divider",
+      }}
+    >
+      <Box
+        component="label"
+        htmlFor={id}
+        sx={{ display: "block", fontSize: 16, fontWeight: 700 }}
+      >
+        {label}
+      </Box>
+      {hint && (
+        <Box color="text.secondary" sx={{ fontSize: 14, mt: 0.25 }}>
+          {hint}
+        </Box>
+      )}
+      <Box
+        sx={{
+          mt: 1,
+          display: "grid",
+          gap: 1,
+          alignItems: "center",
+          gridTemplateColumns: "auto minmax(0,1fr) auto",
+          "& .MuiInputBase-root": { borderRadius: "12px !important" },
+          "&& .MuiFormControl-root": { m: 0 },
+          "& input": {
+            fontSize: "21px !important",
+            fontWeight: 700,
+            textAlign: "center",
+            p: 0.5,
+            MozAppearance: "textfield",
+          },
+          "& input::-webkit-inner-spin-button": { WebkitAppearance: "none" },
+          "& fieldset:not(.Mui-error fieldset)": { borderColor: "transparent" },
+          "& .Mui-focused fieldset": { borderColor: "primary.main !important" },
+        }}
+      >
+        {adjust(-1)}
+        {children}
+        {adjust(1)}
+      </Box>
+      {error && (
+        <Box role="alert" sx={{ mt: 0.5, color: "error.main", fontSize: 14 }}>
+          {error}
+        </Box>
+      )}
+    </Box>
+  );
+}
 
 const toDraft = (value) =>
   value === undefined || value === null ? "" : String(value);
@@ -90,6 +184,7 @@ export default function StableNumberField({
   ...textFieldProps
 }) {
   const phone = useAuroraPhone();
+  const fieldId = useId();
   const htmlInputProps =
     textFieldProps.slotProps?.htmlInput ?? textFieldProps.inputProps;
   const draftProps = useStableNumberDraft({
@@ -105,93 +200,42 @@ export default function StableNumberField({
   if (phone && integer && withStepper && !textFieldProps.multiline) {
     const { label, helperText, disabled } = textFieldProps;
     const step = Number(htmlInputProps?.step) || 1;
-    const initial = draftProps.draft.trim() ? Number(draftProps.draft) : 0;
-    const adjust = (sign) => {
-      const next = Math.max(
-        htmlInputProps?.min ?? -Infinity,
-        Math.min(htmlInputProps?.max ?? Infinity, initial + step * sign)
-      );
-      return (
-        <IconButton
-          type="button"
-          aria-label={
-            (label || textFieldProps.name || "") + " " + (sign > 0 ? "+" : "−")
-          }
-          disabled={disabled || !Number.isFinite(next) || next === initial}
-          onClick={() => onChange(next)}
-          sx={{
-            bgcolor: "action.selected",
-            border: "1px solid",
-            borderColor: "divider",
-            borderRadius: "12px !important",
-            minWidth: 52,
-            height: 50,
-          }}
-        >
-          {sign > 0 ? <Add /> : <Remove />}
-        </IconButton>
-      );
-    };
+    const id = textFieldProps.id || fieldId;
     return (
-      <Box sx={{ ...phonePanel, p: 1.75, width: "100%" }}>
-        {label && <Box sx={{ fontWeight: 700, fontSize: 17 }}>{label}</Box>}
-        {helperText && (
-          <Box color="text.secondary" sx={{ fontSize: 14, mb: 1 }}>
-            {helperText}
-          </Box>
-        )}
-        <Box
-          sx={{
-            display: "grid",
-            alignItems: "center",
-            gridTemplateColumns: "auto minmax(0,1fr) auto",
-            gap: 1,
-            mt: 1,
+      <PhoneNumberRow
+        id={id}
+        label={label || textFieldProps.name}
+        hint={helperText}
+        value={draftProps.draft}
+        min={htmlInputProps?.min}
+        max={htmlInputProps?.max}
+        step={step}
+        onStep={onChange}
+        disabled={disabled}
+      >
+        <TextField
+          {...textFieldProps}
+          id={id}
+          type="number"
+          label={null}
+          helperText={draftProps.invalid ? invalidHelperText : null}
+          slotProps={{
+            ...textFieldProps.slotProps,
+            htmlInput: {
+              ...htmlInputProps,
+              "aria-label":
+                htmlInputProps?.["aria-label"] ||
+                (typeof label === "string" ? label : textFieldProps.name),
+              inputMode: htmlInputProps?.min >= 0 ? "numeric" : undefined,
+            },
           }}
-        >
-          {adjust(-1)}
-          <TextField
-            {...textFieldProps}
-            type="number"
-            label={null}
-            helperText={draftProps.invalid ? invalidHelperText : null}
-            slotProps={{
-              ...textFieldProps.slotProps,
-              htmlInput: {
-                ...htmlInputProps,
-                "aria-label":
-                  htmlInputProps?.["aria-label"] ||
-                  (typeof label === "string" ? label : textFieldProps.name),
-                inputMode: htmlInputProps?.min >= 0 ? "numeric" : undefined,
-              },
-            }}
-            value={draftProps.draft}
-            error={textFieldProps.error || draftProps.invalid}
-            onFocus={draftProps.onFocus}
-            onChange={draftProps.onChange}
-            onBlur={draftProps.onBlur}
-            sx={{
-              "& input": {
-                fontSize: "clamp(20px,7vw,32px) !important",
-                fontWeight: 700,
-                textAlign: "center",
-                p: 0.5,
-                MozAppearance: "textfield",
-              },
-              "& input::-webkit-inner-spin-button": {
-                WebkitAppearance: "none",
-              },
-              "& fieldset:not(.Mui-error fieldset)": {
-                borderColor: "transparent",
-              },
-              "& .Mui-focused fieldset": {
-                borderColor: "primary.main !important",
-              },
-            }}
-          />
-          {adjust(1)}
-        </Box>
-      </Box>
+          value={draftProps.draft}
+          error={textFieldProps.error || draftProps.invalid}
+          onFocus={draftProps.onFocus}
+          onChange={draftProps.onChange}
+          onBlur={draftProps.onBlur}
+        />
+      </PhoneNumberRow>
     );
   }
   return (

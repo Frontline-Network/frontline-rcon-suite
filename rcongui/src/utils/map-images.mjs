@@ -1,14 +1,21 @@
 import { normalizeGame } from "./game-context.js";
 
-const HLLV_IMAGE_SUFFIX_BY_NAME = new Map([
-  ["van tuong", "a"],
-  ["quang ngai", "b"],
-  ["hue outskirts", "c"],
-  ["dak to airfield", "d"],
-  ["cam ranh port", "e"],
-  ["thanh hoa bridge", "f"],
-  ["khe sanh", "g"],
-]);
+const HLLV_NAMES = {
+  a: "Vạn Tường",
+  b: "Quảng Ngãi",
+  c: "Huế Outskirts",
+  d: "Đăk Tô Airfield",
+  e: "Cam Ranh Port",
+  f: "Thanh Hòa Bridge",
+  g: "Khe Sanh",
+};
+
+// Archived rounds may have only the internal map identifier as a title.
+export function getMapDisplayName(layer) {
+  const name = layer?.map?.pretty_name || layer?.pretty_name;
+  const code = /^wdev[_-]?([a-g])(?:[_-].*)?$/i.exec(name || layer?.map?.id || layer?.id);
+  return code ? HLLV_NAMES[code[1].toLowerCase()] : name;
+}
 
 const normalizeMapIdentifier = (value) =>
   String(value ?? "")
@@ -16,6 +23,10 @@ const normalizeMapIdentifier = (value) =>
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
     .replace(/đ/g, "d");
+
+const HLLV_IMAGE_SUFFIX_BY_NAME = new Map(
+  Object.entries(HLLV_NAMES).map(([suffix, name]) => [normalizeMapIdentifier(name), suffix])
+);
 
 const getLayerIdentifiers = (layer) => [
   layer?.image_name,

@@ -69,12 +69,23 @@ export function SortableRotationList({
           borderColor: "divider",
         }}
       >
-        <Typography variant="caption" color="text.secondary">
-          {t(
-            phone ? "mobileLive.mapOrder" : "maps.rotationWorkbench.orderHint"
-          )}
-        </Typography>
-        <Stack direction="row" spacing={0.75} justifyContent="flex-end">
+        {(!phone || maps.length > 1) && (
+          <Typography variant="caption" color="text.secondary">
+            {t(
+              phone ? "mobileLive.mapOrder" : "maps.rotationWorkbench.orderHint"
+            )}
+          </Typography>
+        )}
+        <Stack
+          direction="row"
+          spacing={0.75}
+          justifyContent={phone ? "space-between" : "flex-end"}
+          sx={
+            phone
+              ? { flexWrap: "wrap", "& button": { minHeight: 44 } }
+              : undefined
+          }
+        >
           {actions}
           <CopyToClipboardButton
             title={t("maps.copySelectedMapIds")}

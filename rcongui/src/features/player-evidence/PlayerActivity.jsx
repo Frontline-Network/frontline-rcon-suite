@@ -14,6 +14,22 @@ import { Link as RouterLink, useNavigate } from 'react-router-dom';
 import { buildPlayerActivity, filterPlayerActivity } from './activity-data.mjs';
 import { recordMenuListSx } from './layout';
 
+function ActivityText({ content, compact }) {
+  const { t } = useTranslation();
+  const [expanded, setExpanded] = useState(false);
+  const long = compact && (content.length > 155 || content.split("\n").length > 4);
+  return <>
+    <Typography sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', maxWidth: '75ch',
+      ...(long && !expanded && { display: '-webkit-box', WebkitLineClamp: 4, WebkitBoxOrient: 'vertical', overflow: 'hidden' }) }}>
+      {content}
+    </Typography>
+    {long && <Button aria-expanded={expanded} onClick={() => setExpanded(!expanded)}
+      sx={{ minHeight: 44, alignSelf: 'flex-start', px: 0 }}>
+      {t(expanded ? 'mobileLive.readLess' : 'mobileLive.readMore')}
+    </Button>}
+  </>;
+}
+
 const kinds = evidenceLabels({ actions: 'Maßnahmen', messages: 'Nachrichten', notes: 'Spielernotizen', cases: 'Fallchronik' });
 const pageSize = 25;
 const countLabel = count => `${count.toLocaleString(evidenceLocale())} ${count === 1 ? copy("Eintrag") : copy("Einträge")}`;
@@ -117,7 +133,7 @@ export default function PlayerActivity({ profile, cases = [], caseLoading = fals
                   <Typography variant="caption" color="text.secondary">{row.source}</Typography>
                 </Stack>
                 <Typography component="h3" variant="body1" fontWeight={600} sx={{ fontSize: '1.125rem !important', minWidth: 0 }}>{row.title}</Typography>
-                {row.content && !caseRepeatsContent && <Typography sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', maxWidth: '75ch' }}>{row.content}</Typography>}
+                {row.content && !caseRepeatsContent && <ActivityText compact={phone && !search.trim()} content={row.content} />}
                 {hasCase && <Link component={RouterLink} to={`../cases?case=${encodeURIComponent(row.caseId)}`} variant="body2" underline="hover" sx={{ alignSelf: 'flex-start', minWidth: 0, maxWidth: '100%', overflowWrap: 'anywhere' }}>{copy("Vorfall:")}{' '}{row.caseTitle}</Link>}
                 <Typography variant="caption" color="text.secondary" sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>{row.author ? copy('Von {{author}}', { author: row.author }) : copy("Autor nicht aufgezeichnet")}</Typography>
 

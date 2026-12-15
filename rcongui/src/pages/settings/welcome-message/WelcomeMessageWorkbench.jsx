@@ -123,13 +123,12 @@ function MessageEditor({ message, templatePicker, onMessageChange }) {
       >
         <TextField
           name="message"
-          label={t(`${ROOT}.messageLabel`)}
+          label={phone ? undefined : t(`${ROOT}.messageLabel`)}
           value={message}
           onChange={(event) => onMessageChange(event.target.value)}
           placeholder={t("settings.templates.messageContent")}
           multiline
-          minRows={phone ? 4 : 12}
-          maxRows={phone ? 10 : undefined}
+          minRows={phone ? 5 : 12}
           fullWidth
           helperText={
             phone
@@ -138,7 +137,7 @@ function MessageEditor({ message, templatePicker, onMessageChange }) {
                 : t(`${ROOT}.disableHint`)
               : t(`${ROOT}.editorHint`)
           }
-          slotProps={{ htmlInput: { "data-testid": "welcome-message-input" } }}
+          slotProps={{ htmlInput: { "data-testid": "welcome-message-input", "aria-label": t(`${ROOT}.messageLabel`) } }}
         />
 
         {phone && (
@@ -324,7 +323,7 @@ export default function WelcomeMessageWorkbench({
       eyebrow={t(`${ROOT}.eyebrow`)}
       title={t(`${ROOT}.title`)}
       description={t(`${ROOT}.subtitle`)}
-      status={t(active ? `${ROOT}.active` : `${ROOT}.inactive`)}
+      status={phone && active ? undefined : t(active ? `${ROOT}.active` : `${ROOT}.inactive`)}
       statusColor={active ? "success" : "default"}
       sections={phone && activeSection === "messages" ? [] : sections}
       activeSection={activeSection}

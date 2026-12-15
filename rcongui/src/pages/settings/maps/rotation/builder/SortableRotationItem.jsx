@@ -73,7 +73,8 @@ function SortableRotationItem({
         ...(phone && {
           ...phonePanel,
           "&&": { borderColor: isNext ? "primary.main" : "divider" },
-          gridTemplateColumns: "minmax(0,1fr) 44px",
+          gridTemplateColumns:
+            total > 1 ? "minmax(0,1fr) 44px" : "minmax(0,1fr)",
           p: 1.25,
           mb: 1.5,
           gap: 1,
@@ -98,24 +99,26 @@ function SortableRotationItem({
         "&:hover": { bgcolor: "action.hover" },
       }}
     >
-      <Tooltip title={t("maps.rotationWorkbench.dragHint")}>
-        <IconButton
-          className="drag-handle"
-          {...attributes}
-          {...listeners}
-          aria-label={t("maps.rotationWorkbench.moveMap", {
-            map: item.map.pretty_name,
-          })}
-          sx={{
-            borderRight: "1px solid",
-            borderColor: "divider",
-            cursor: isDragging ? "grabbing" : "grab",
-            touchAction: "none",
-          }}
-        >
-          <DragIndicatorIcon fontSize="small" />
-        </IconButton>
-      </Tooltip>
+      {(!phone || total > 1) && (
+        <Tooltip title={t("maps.rotationWorkbench.dragHint")}>
+          <IconButton
+            className="drag-handle"
+            {...attributes}
+            {...listeners}
+            aria-label={t("maps.rotationWorkbench.moveMap", {
+              map: item.map.pretty_name,
+            })}
+            sx={{
+              borderRight: "1px solid",
+              borderColor: "divider",
+              cursor: isDragging ? "grabbing" : "grab",
+              touchAction: "none",
+            }}
+          >
+            <DragIndicatorIcon fontSize="small" />
+          </IconButton>
+        </Tooltip>
+      )}
 
       {phone ? (
         <ButtonBase

@@ -46,7 +46,7 @@ import { ActionMenu } from "@/features/player-action/ActionMenu";
 import { generatePlayerActions } from "@/features/player-action/actions";
 import { gameQueryOptions } from "@/queries/game-query";
 import { getGameDuration } from "@/utils/lib";
-import { resolveMapImageName } from "@/utils/map-images.mjs";
+import { getMapDisplayName, resolveMapImageName } from "@/utils/map-images.mjs";
 import { getMapEnvironmentLabel, getMapModeLabel } from "@/utils/mapLabels";
 
 import { createGameColumns } from "./game-columns";
@@ -331,8 +331,7 @@ export const MatchDossier = ({
   const hasStart = startValue.isValid();
   const hasEnd = endValue.isValid();
   const mapName =
-    mapLayer?.map?.pretty_name ??
-    mapLayer?.pretty_name ??
+    getMapDisplayName(mapLayer) ??
     t("stats.games.unknownMap");
   const descriptor = [
     mapName,
@@ -755,8 +754,7 @@ const CompletedGamePage = () => {
           <>
             <MobileHeading
               title={
-                data.map?.map?.pretty_name ||
-                data.map?.pretty_name ||
+                getMapDisplayName(data.map) ||
                 t("stats.gameDetails.completedGame")
               }
               trailing={refresh}

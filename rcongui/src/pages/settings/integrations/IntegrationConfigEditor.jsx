@@ -470,7 +470,7 @@ function KeyValueObjectField({
           );
         })}
 
-        {entries.length === 0 && (
+        {!phone && entries.length === 0 && (
           <Box
             data-theme-surface="panel"
             sx={{
@@ -576,11 +576,11 @@ function ConfigField({
           sx={{ mb: 1 }}
         >
           <Typography variant="subtitle2">{label}</Typography>
-          <Typography variant="caption" color="text.secondary">
-            {t("settings.integrations.form.entryCount", {
-              count: items.length,
-            })}
-          </Typography>
+          {(!phone || items.length > 0) && (
+            <Typography variant="caption" color="text.secondary">
+              {t("settings.integrations.form.entryCount", { count: items.length })}
+            </Typography>
+          )}
         </Stack>
         <Stack spacing={1}>
           {items.map((item, index) => {
@@ -752,7 +752,7 @@ function ConfigField({
             }
             return entry;
           })}
-          {items.length === 0 && (
+          {!phone && items.length === 0 && (
             <Box
               data-theme-surface="panel"
               sx={{

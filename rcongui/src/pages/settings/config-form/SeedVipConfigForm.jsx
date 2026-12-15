@@ -146,8 +146,9 @@ function PresetButtons({
               display: "grid",
               gridTemplateColumns:
                 "repeat(auto-fit,minmax(min(88px,100%),1fr))",
-              ...(values.length === 4 && {
-                gridTemplateColumns: "repeat(2,minmax(0,1fr))",
+              ...(values.length === 4 && unit === "s" && {
+                gridTemplateColumns: "repeat(4,minmax(0,1fr))",
+                "&& .MuiButton-root": { minWidth: 0, px: 0.25, minHeight: 46, fontSize: 14 },
               }),
               "& .MuiButton-contained": {
                 boxShadow: "inset 0 0 0 1px",
@@ -162,6 +163,7 @@ function PresetButtons({
         <Button
           key={preset}
           size="small"
+          aria-pressed={Number(value) === preset}
           variant={Number(value) === preset ? "contained" : "outlined"}
           disabled={disabled}
           onClick={() => onChange(preset)}

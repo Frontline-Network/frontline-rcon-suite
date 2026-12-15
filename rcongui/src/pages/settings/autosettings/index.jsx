@@ -194,7 +194,7 @@ const Autosettings = () => {
           phone ? (
             <PhoneTemplatePicker
               templates={templates}
-              label={t("settings.templates.select")}
+              label={t("mobileLive.ruleTemplates")}
               onSelect={(item) => handleTemplateChange(null, item)}
               onReset={() => handleTemplateChange(null, null)}
             />
@@ -253,7 +253,7 @@ const Autosettings = () => {
       />
       <Stack
         component={Paper}
-        sx={{ p: { xs: 1.25, md: 1 }, mb: { xs: 0, md: 1 } }}
+        sx={phone ? { p: 0.5, mb: 0 } : { p: { xs: 1.25, md: 1 }, mb: { xs: 0, md: 1 } }}
         direction={{
           xs: phone ? "row" : "column",
           sm: phone ? "row" : "column",
@@ -333,7 +333,7 @@ const Autosettings = () => {
         <Box
           data-theme-surface="panel"
           sx={{
-            border: (themeValue) => `1px solid ${themeValue.palette.divider}`,
+            border: (themeValue) => phone ? 0 : `1px solid ${themeValue.palette.divider}`,
             minWidth: 0,
             overflow: "hidden",
             width: "100%",

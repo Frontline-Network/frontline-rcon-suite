@@ -872,7 +872,8 @@ export default function LiveMapPage() {
       >
         <Typography
           variant="body2"
-          noWrap
+          noWrap={!phone}
+          sx={phone ? { overflowWrap: "anywhere", lineHeight: 1.4 } : undefined}
           color={
             capabilities.error || live.error
               ? "error.main"

@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { Box, Button, Typography } from "@mui/material";
 import { getGameDuration } from "@/utils/lib";
 import { SortableHeader } from "@/components/table/styles";
-import { getMapIconSrc } from "@/utils/map-images.mjs";
+import { getMapDisplayName, getMapIconSrc } from "@/utils/map-images.mjs";
 import { getMapEnvironmentLabel, getMapModeLabel } from "@/utils/mapLabels";
 
 export const createGameListColumns = (t) => [
@@ -51,7 +51,7 @@ export const createGameListColumns = (t) => [
         />
         <Box sx={{ display: "flex", flexDirection: "column" }}>
           <Typography variant="body1" sx={{ fontWeight: 600, lineHeight: 1 }}>
-            {matchMap.map.pretty_name}
+            {getMapDisplayName(matchMap)}
           </Typography>
           <Typography
             variant="subtitle2"

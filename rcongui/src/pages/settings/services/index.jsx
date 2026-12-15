@@ -508,8 +508,9 @@ const Services = () => {
       <Stack
         spacing={1.25}
         sx={{
-          p: { xs: 1, md: 1.5 },
+          p: phone ? 0 : { xs: 1, md: 1.5 },
           "& .MuiAccordion-root": {
+            ...(phone && { margin: "0 !important" }),
             border: "1px solid",
             borderColor: "divider",
             boxShadow: "none",
@@ -520,7 +521,7 @@ const Services = () => {
         }}
       >
         {phone ? (
-          <Stack gap={1.5}>
+          <Stack gap={1}>
             <PhoneMetrics
               items={[
                 [
@@ -708,15 +709,15 @@ const Services = () => {
             pt: 0.5,
           }}
         >
-          <Box sx={{ flexGrow: 1 }}>
+          {!phone && <Box sx={{ flexGrow: 1 }}>
             <Typography variant="subtitle1">
               {t("settings.services.title")}
             </Typography>
             <Typography variant="body2" color="text.secondary">
               {t("settings.services.subtitle")}
             </Typography>
-          </Box>
-          <Button href="/api/logs" component="a" variant="outlined">
+          </Box>}
+          <Button fullWidth={phone} href="/api/logs" component="a" variant="outlined">
             {t("settings.services.searchLogs")}
           </Button>
         </Box>

@@ -552,6 +552,7 @@ export default function BroadcastCampaignWorkbench({
   lifecyclePanel,
 }) {
   const { t } = useTranslation();
+  const phone = useAuroraPhone();
   const sections = [
     {
       id: "overview",
@@ -621,7 +622,7 @@ export default function BroadcastCampaignWorkbench({
       eyebrow={t(`${ROOT}.eyebrowExtended`)}
       title={t(`${ROOT}.title`)}
       description={t(`${ROOT}.subtitle`)}
-      status={t(config.enabled ? `${ROOT}.active` : `${ROOT}.paused`)}
+      status={phone ? undefined : t(config.enabled ? `${ROOT}.active` : `${ROOT}.paused`)}
       statusColor={config.enabled ? "success" : "default"}
       headerActions={modeControl}
       sections={sections}

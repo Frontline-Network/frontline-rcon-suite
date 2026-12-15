@@ -98,8 +98,8 @@ export default function PlayerIdentity({ profile }) {
           '@container identity-main (max-width: 420px)': { gridTemplateColumns: 'minmax(0,1fr)', gap: 0.5 } }}>
           <Typography component="dt" color="text.secondary">{copy("Spieler-ID")}</Typography>
           <Box component="dd" sx={{ m: 0, minWidth: 0, overflowWrap: 'anywhere' }}>
-            {profile.player_id ? <CopyableText text={profile.player_id} size="1rem"
-              label={<Box component="span" sx={{ minWidth: 0, flex: '1 1 auto', overflowWrap: 'anywhere' }}>{profile.player_id}</Box>}
+            {profile.player_id ? <CopyableText text={profile.player_id} size={phone ? "0.875rem" : "1rem"}
+              label={<Box component="span" sx={{ minWidth: 0, flex: '1 1 auto', overflowWrap: 'anywhere', ...(phone && { fontFamily:'monospace', fontSize: 'clamp(13px,3.55vw,15px)', textWrap:'balance' }) }}>{profile.player_id}</Box>}
               sx={{ minWidth: 0, maxWidth: '100%', width: phone?'100%':'fit-content',justifyContent:phone?'space-between':undefined, overflowWrap: 'anywhere' }} /> : copy("Nicht aufgezeichnet")}
           </Box>
         </Box>

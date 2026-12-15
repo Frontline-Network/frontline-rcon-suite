@@ -7,7 +7,6 @@ import PhoneSearch from "@/components/shared/PhoneSearch";
 import { PhoneRow } from "@/components/shared/PhoneControls";
 import useAuroraPhone from "@/hooks/useAuroraPhone";
 import PlayerInitials from "@/components/shared/PlayerInitials";
-import MobileDisclosure from "@/components/shared/MobileDisclosure";
 import { useEffect, useMemo, useState } from "react";
 import {
   Alert,
@@ -760,6 +759,36 @@ export default function ConsoleAdminsPage() {
     filteredAdmins.some((admin) => checked.has(admin.player_id)) &&
     !allVisibleChecked;
 
+  const adminSummary = (
+    <PhoneTask
+      compact
+      icon={<GroupOutlinedIcon />}
+      title={t("settings.consoleAdmins.summary") + " · " + activeAdmins.length}
+    >
+      <SectionSurface
+        aria-label={t("settings.consoleAdmins.summary")}
+        sx={{ px: 1, py: 1.25 }}
+      >
+        <Stack
+          direction="row"
+          divider={<Divider orientation="vertical" flexItem />}
+        >
+          <SummaryItem
+            label={t("settings.consoleAdmins.total")}
+            value={activeAdmins.length}
+          />
+          {adminGroups.slice(0, 3).map((role) => (
+            <SummaryItem
+              key={role}
+              label={roleLabel(role)}
+              value={roleCounts.get(role) ?? 0}
+              role={role}
+            />
+          ))}
+        </Stack>
+      </SectionSurface>
+    </PhoneTask>
+  );
   return (
     <Box sx={{ width: "100%", minWidth: 0 }}>
       {inspected && !changing && (
@@ -852,36 +881,8 @@ export default function ConsoleAdminsPage() {
         eyebrow={t("settings.consoleAdmins.register")}
         title={t("settings.consoleAdmins.title")}
         subtitle={t("settings.consoleAdmins.subtitle")}
-        actions={
-          <MobileDisclosure
-            label={
-              t("settings.consoleAdmins.summary") + " · " + activeAdmins.length
-            }
-          >
-            <SectionSurface
-              aria-label={t("settings.consoleAdmins.summary")}
-              sx={{ px: 1, py: 1.25 }}
-            >
-              <Stack
-                direction="row"
-                divider={<Divider orientation="vertical" flexItem />}
-              >
-                <SummaryItem
-                  label={t("settings.consoleAdmins.total")}
-                  value={activeAdmins.length}
-                />
-                {adminGroups.slice(0, 3).map((role) => (
-                  <SummaryItem
-                    key={role}
-                    label={roleLabel(role)}
-                    value={roleCounts.get(role) ?? 0}
-                    role={role}
-                  />
-                ))}
-              </Stack>
-            </SectionSurface>
-          </MobileDisclosure>
-        }
+        actions={adminSummary}
+        mobileAction={adminSummary}
       />
 
       <Box
@@ -897,17 +898,20 @@ export default function ConsoleAdminsPage() {
       >
         <SectionSurface>
           <Button
+            variant={phone ? "outlined" : "text"}
+            startIcon={phone && <AddIcon />}
+            aria-haspopup={phone ? "dialog" : undefined}
             onClick={() => setAddPanelOpen((open) => !open)}
             aria-expanded={!isMobile || addPanelOpen}
             fullWidth
-            endIcon={<KeyboardArrowDownIcon />}
+            endIcon={!phone && <KeyboardArrowDownIcon />}
             sx={{
               minHeight: 48,
-              justifyContent: "space-between",
+              justifyContent: phone ? "center" : "space-between",
               px: 1.5,
-              borderBottom: "1px solid",
+              borderBottom: phone ? 0 : "1px solid",
               borderColor: "divider",
-              color: "text.primary",
+              color: phone ? "primary.main" : "text.primary",
               pointerEvents: { md: "none" },
               "& .MuiButton-endIcon": { display: { md: "none" } },
             }}

@@ -60,6 +60,7 @@ import { VipBulkEditDialog } from "./VipBulkEditDialog";
 import {
   INDEFINITE_EXPIRATION,
   getVipCategory,
+  vipLabel,
   isVipExpired,
   isVipExpiringSoon,
   isVipIndefinite,
@@ -322,7 +323,7 @@ const VipPageContent = () => {
       const category = getVipCategory(vip.vip_expiration);
       const matchesSearch =
         !normalizedSearch ||
-        `${vip.name} ${vip.player_id}`
+        `${vipLabel(vip, t)} ${vip.player_id}`
           .toLocaleLowerCase()
           .includes(normalizedSearch);
       const matchesStatus =
@@ -339,7 +340,7 @@ const VipPageContent = () => {
           !dayjs(vip.vip_expiration).isAfter(dayjs().add(durationDays, "day")));
       return matchesSearch && matchesStatus && matchesDuration;
     });
-  }, [data, durationFilter, search, statusFilter]);
+  }, [data, durationFilter, search, statusFilter, t]);
 
   const handleSaveVip = (vip) => {
     addVip({ ...vip, forward });
@@ -853,7 +854,7 @@ const VipPageContent = () => {
         <DialogContent>
           <DialogContentText>
             {t("records.vips.removeDescription", {
-              name: removeCandidate?.name || "",
+              name: removeCandidate ? vipLabel(removeCandidate, t) : "",
             })}
           </DialogContentText>
         </DialogContent>

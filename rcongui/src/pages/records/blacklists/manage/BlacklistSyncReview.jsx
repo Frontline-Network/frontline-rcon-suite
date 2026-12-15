@@ -58,7 +58,7 @@ export default function BlacklistSyncReview() {
 
   if (!canInspect) return null;
   return (
-    <Box component="section" data-testid="blacklist-sync-review" sx={{ border: 1, borderColor: "divider", p: 2 }}>
+    <Box component="section" data-testid="blacklist-sync-review" sx={phone ? { borderBottom: 1, borderColor: "divider", pb: 0.5 } : { border: 1, borderColor: "divider", p: 2 }}>
       <Stack spacing={1.5}>
         <Stack
           direction="row"
@@ -66,7 +66,7 @@ export default function BlacklistSyncReview() {
           alignItems="center"
           gap={1}
         >
-          <Typography variant="subtitle1" fontWeight={700}>
+          <Typography variant={phone ? "body2" : "subtitle1"} fontWeight={phone && !journal.results.length ? 500 : 700} color={phone && !journal.results.length ? "text.secondary" : undefined}>
             {phone && !error && !journal.results.length
               ? loaded
                 ? t("blacklistSyncReview.empty")

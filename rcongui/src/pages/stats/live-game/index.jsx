@@ -37,7 +37,7 @@ import { generatePlayerActions } from "@/features/player-action/actions";
 import { downloadGame } from "@/features/download-game";
 import { gameQueryOptions } from "@/queries/game-query";
 import { cmd } from "@/utils/fetchUtils";
-import { demoMapLayers, demoScorePlayers, isFakeMode } from "@/mirage/demo-data";
+import { getDemoGameState, demoScorePlayers, isFakeMode } from "@/mirage/demo-data";
 import LiveGameInspector from "./LiveGameInspector";
 import LiveTeamTable from "./LiveTeamTable";
 import {
@@ -84,17 +84,20 @@ const createDemoLivePlayers = () =>
 
 export const loader = async () => {
   if (isFakeMode()) {
+    const { current_map, next_map } = getDemoGameState();
     return {
       stats: {
-        stats: createDemoLivePlayers(),
+        stats: new URLSearchParams(window.location.search).has("demo_unassigned")
+          ? createDemoLivePlayers().map((row) => ({ ...row, team: null, faction: null }))
+          : createDemoLivePlayers(),
         snapshot_timestamp: Math.floor(Date.now() / 1000),
         refresh_interval_sec: 15,
       },
       game: {
         time_remaining: 3427,
         score: { allied: 3, axis: 2 },
-        current_map: { map: demoMapLayers[0], start: Math.floor(Date.now() / 1000) - 3600 },
-        next_map: { map: demoMapLayers[1], start: null },
+        current_map: { map: current_map, start: Math.floor(Date.now() / 1000) - 3600 },
+        next_map: { map: next_map, start: null },
         player_count: 86,
         max_player_count: 100,
         player_count_by_team: { allied: 43, axis: 43 },
@@ -204,7 +207,7 @@ export default function LiveGamePage() {
   const initialData = useLoaderData();
   const phone = useAuroraPhone();
   const desktopTeams = useMediaQuery("(min-width:900px)");
-  const inlineInspector = useMediaQuery("(min-width:1440px)");
+  const wideInspector = useMediaQuery("(min-width:1440px)");
   const statsQuery = useQuery({ ...gameQueryOptions.live(), initialData: initialData?.stats });
   const gameQuery = useQuery({ ...gameQueryOptions.publicState(), initialData: initialData?.game });
   const [search, setSearch] = useState("");
@@ -212,7 +215,7 @@ export default function LiveGamePage() {
   const [sortKey, setSortKey] = useState("kill_death_ratio");
   const [sortDescending, setSortDescending] = useState(true);
   const [pageSize, setPageSize] = useState(17);
-  const [teamPages, setTeamPages] = useState({ allies: 0, axis: 0 });
+  const [teamPages, setTeamPages] = useState({ allies: 0, axis: 0, unknown: 0 });
   const [activeMobileTeam, setActiveMobileTeam] = useState("allies");
   const [selectedPlayerId, setSelectedPlayerId] = useState(null);
   const [inspectorOpen, setInspectorOpen] = useState(false);
@@ -238,6 +241,13 @@ export default function LiveGamePage() {
   const alliedPlayers = filteredPlayers.filter((player) => player.team === "allies");
   const axisPlayers = filteredPlayers.filter((player) => player.team === "axis");
   const unknownPlayers = filteredPlayers.filter((player) => player.team === "unknown");
+  const onlyUnassigned = unknownPlayers.length > 0 && !alliedPlayers.length && !axisPlayers.length;
+  const inlineInspector = wideInspector && !onlyUnassigned;
+  const visibleTeam = onlyUnassigned
+    ? "unknown"
+    : activeMobileTeam === "unknown" && !unknownPlayers.length
+    ? (alliedPlayers.length ? "allies" : "axis")
+    : activeMobileTeam;
   const selectedPlayer = players.find((player) => player.player_id === selectedPlayerId) ?? null;
   const selectedRecipients = players
     .filter((player) => checkedIds.has(player.player_id))
@@ -255,7 +265,7 @@ export default function LiveGamePage() {
   }, [inlineInspector]);
 
   useEffect(() => {
-    setTeamPages({ allies: 0, axis: 0 });
+    setTeamPages({ allies: 0, axis: 0, unknown: 0 });
   }, [filter, normalizedSearch, pageSize, sortDescending, sortKey]);
 
   const handlePlayerSelect = (player) => {
@@ -317,14 +327,18 @@ export default function LiveGamePage() {
       </Select>
     </FormControl>
   );
-  const teamTabs = phone && (
+  const teamTabs = phone && !onlyUnassigned && (
     <PhoneSegments
       label={t("stats.liveGame.title")}
-      value={activeMobileTeam}
+      value={visibleTeam}
       onChange={setActiveMobileTeam}
       options={[
         { value: "allies", label: t("mobileLive.allies") + " " + alliedPlayers.length },
         { value: "axis", label: t("mobileLive.axis") + " " + axisPlayers.length },
+        ...(unknownPlayers.length ? [{
+          value: "unknown",
+          label: t("stats.liveGame.unassigned") + " " + unknownPlayers.length,
+        }] : []),
       ]}
     />
   );
@@ -529,20 +543,21 @@ export default function LiveGamePage() {
         <LoadingBoard />
       ) : (
         <>
-          {!desktopTeams && !phone && (
+          {!desktopTeams && !phone && !onlyUnassigned && (
             <ToggleButtonGroup
               exclusive
               fullWidth
-              value={activeMobileTeam}
+              value={visibleTeam}
               onChange={(_event, value) => value && setActiveMobileTeam(value)}
               sx={{ "& .MuiToggleButton-root": { minHeight: 44, borderRadius: 0 } }}
             >
               <ToggleButton value="allies">{t("views.team.allies")} {alliedPlayers.length}</ToggleButton>
               <ToggleButton value="axis">{t("views.team.axis")} {axisPlayers.length}</ToggleButton>
+              {unknownPlayers.length > 0 && <ToggleButton value="unknown">{t("stats.liveGame.unassigned")} {unknownPlayers.length}</ToggleButton>}
             </ToggleButtonGroup>
           )}
 
-          <Box
+          {!onlyUnassigned && <Box
             sx={{
               display: "grid",
               gridTemplateColumns: inlineInspector
@@ -555,7 +570,7 @@ export default function LiveGamePage() {
               minWidth: 0,
             }}
           >
-            {(desktopTeams || activeMobileTeam === "allies") && (
+            {(desktopTeams || visibleTeam === "allies") && (
               <LiveTeamTable
                 team="allies"
                 label={t("views.team.allies")}
@@ -567,7 +582,7 @@ export default function LiveGamePage() {
               />
             )}
             {desktopTeams && <ComparisonRail alliedPlayers={alliedPlayers} axisPlayers={axisPlayers} score={score} t={t} />}
-            {(desktopTeams || activeMobileTeam === "axis") && (
+            {(desktopTeams || visibleTeam === "axis") && (
               <LiveTeamTable
                 team="axis"
                 label={t("views.team.axis")}
@@ -583,12 +598,23 @@ export default function LiveGamePage() {
                 <LiveGameInspector player={selectedPlayer} playerNames={playerNames} t={t} />
               </Box>
             )}
-          </Box>
+          </Box>}
 
-          {unknownPlayers.length > 0 && (
-            <Alert severity="info" sx={{ borderRadius: 0 }}>
-              {t("stats.liveGame.unknownPlayers", { count: unknownPlayers.length })}
-            </Alert>
+          {unknownPlayers.length > 0 && (desktopTeams || visibleTeam === "unknown") && (
+            <Stack gap={1} minWidth={0}>
+              <Typography variant="body2" color="text.secondary">
+                {t("stats.liveGame.unknownPlayers", { count: unknownPlayers.length })}
+              </Typography>
+              <LiveTeamTable
+                team="unknown"
+                label={t("stats.liveGame.unknownTeam")}
+                players={unknownPlayers}
+                page={teamPages.unknown}
+                pageSize={pageSize}
+                onPageChange={(page) => setTeamPages((current) => ({ ...current, unknown: page }))}
+                {...commonTableProps}
+              />
+            </Stack>
           )}
         </>
       )}

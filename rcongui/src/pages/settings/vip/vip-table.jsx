@@ -30,7 +30,7 @@ import { TablePagination } from "@/components/table/TablePagination";
 import ConfirmButton from "@/components/shared/ConfirmButton";
 import CopyableText from "@/components/shared/CopyableText";
 import getVipColumns, { StatusCell } from "./vip-columns";
-import { getVipRemainingLabel, isVipIndefinite } from "./vip-utils";
+import { getVipCategory, getVipStatusLabel, vipLabel, getVipRemainingLabel, isVipIndefinite } from "./vip-utils";
 
 const DetailMetric = ({ label, children }) => (
   <Box sx={{ minWidth: 0 }}>
@@ -89,7 +89,7 @@ const VipRecordDetail = ({
       >
         <DetailMetric label={t("records.vips.player")}>
           <Typography variant="body2" noWrap>
-            {vip.name}
+            {vipLabel(vip, t)}
           </Typography>
           <CopyableText
             text={vip.player_id}
@@ -193,16 +193,16 @@ const VipMobileRow = ({
             gridTemplateColumns: selecting
               ? "44px minmax(0,1fr) 44px"
               : "48px minmax(0,1fr) 44px",
-            p: 0.5,
-            gap: 0.6,
+            py: 0.75,
+            px: 1,
+            columnGap: 0.75,
+            rowGap: 0,
+            "& > :first-child": { gridRow: "1/3" },
             "& > :last-child": { gridColumn: 3, gridRow: "1/3" },
-            "& > :nth-child(3)": {
-              gridColumn: 2,
-              maxWidth: "100%",
-              justifySelf: "start",
-            },
+            "& > :nth-child(2)": { gridColumn: 2, gridRow: "1/3" },
             "& > :nth-child(2) button": {
               minHeight: 44,
+              paddingTop: "8px",
               fontSize: 16,
               fontWeight: 700,
             },
@@ -215,12 +215,12 @@ const VipMobileRow = ({
             onChange={row.getToggleSelectedHandler()}
             disabled={isFetching}
             inputProps={{
-              "aria-label": t("records.vips.selectPlayer", { name: vip.name }),
+              "aria-label": t("records.vips.selectPlayer", { name: vipLabel(vip, t) }),
             }}
             sx={{ p: 0.75 }}
           />
         )}
-        {phone && !selecting && <PlayerInitials player={vip} />}
+        {phone && !selecting && <PlayerInitials player={{ ...vip, name: vipLabel(vip, t) }} />}
         <Box minWidth={0} flex={1}>
           <Typography
             component="button"
@@ -237,7 +237,8 @@ const VipMobileRow = ({
                 display: "block",
                 width: "100%",
                 textAlign: "left",
-                mb: "-4px",
+                mt: "-6px",
+                mb: 0,
               }),
               maxWidth: "100%",
               overflow: "hidden",
@@ -245,7 +246,7 @@ const VipMobileRow = ({
               whiteSpace: "nowrap",
             }}
           >
-            {vip.name}
+            {vipLabel(vip, t)}
           </Typography>
           <Typography
             variant="caption"
@@ -253,16 +254,21 @@ const VipMobileRow = ({
             noWrap
             display="block"
           >
+            {phone && (
+              <Box component="span" sx={{ color: getVipCategory(vip.vip_expiration) === "expired" ? "error.main" : getVipCategory(vip.vip_expiration) === "expiring" ? "warning.main" : "success.main" }}>
+                {getVipStatusLabel(vip.vip_expiration, t)} ·{" "}
+              </Box>
+            )}
             {getVipRemainingLabel(vip.vip_expiration, t)}
           </Typography>
         </Box>
-        <StatusCell expiration={vip.vip_expiration} t={t} />
+        {!phone && <StatusCell expiration={vip.vip_expiration} t={t} />}
         <IconButton
           onClick={row.getToggleExpandedHandler()}
           aria-label={
             row.getIsExpanded()
-              ? t("records.vips.collapseDetails", { name: vip.name })
-              : t("records.vips.expandDetails", { name: vip.name })
+              ? t("records.vips.collapseDetails", { name: vipLabel(vip, t) })
+              : t("records.vips.expandDetails", { name: vipLabel(vip, t) })
           }
           sx={{ borderRadius: 0 }}
         >

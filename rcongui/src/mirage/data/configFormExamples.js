@@ -107,8 +107,8 @@ const examples = {
     },
     schema: schema({
       short_name: text("Kurzname der Instanz"),
-      server_url: text("Öffentliche RCON-Adresse", "uri"),
-      discord_invite_url: text("Discord-Einladungslink", "uri"),
+      server_url: { title: "Öffentliche RCON-Adresse", anyOf: [{ type: "string", format: "uri" }, { type: "null" }] },
+      discord_invite_url: { title: "Discord-Einladungslink", anyOf: [{ type: "string", format: "uri" }, { type: "null" }] },
       lock_stats_api: boolean("Statistik-API schützen"),
       broadcast_unbans: boolean("Entsperrungen an verbundene Instanzen senden"),
       live_stats_refresh_seconds: integer("Live-Statistiken aktualisieren", 1),
@@ -143,7 +143,7 @@ const examples = {
   steam_config: {
     data: { api_key: "demo-steam-web-api-key" },
     schema: schema({
-      api_key: text("Steam-Web-API-Schlüssel"),
+      api_key: { title: "Steam-Web-API-Schlüssel", anyOf: [{ type: "string" }, { type: "null" }] },
     }),
   },
   log_stream_config: {

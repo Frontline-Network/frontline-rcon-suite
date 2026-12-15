@@ -1,6 +1,6 @@
 import useAuroraPhone from "@/hooks/useAuroraPhone";
 import { withJsonFormsControlProps } from "@jsonforms/react";
-import { rankWith, isStringControl } from "@jsonforms/core";
+import { rankWith } from "@jsonforms/core";
 import { TextField } from "@mui/material";
 import PhoneTask from "@/components/shared/PhoneTask";
 import { useMemo } from "react";
@@ -39,20 +39,20 @@ import NameKickFlagsField from "./NameKickFlagsField";
 import NameKickRulesField from "./NameKickRulesField";
 
 const phoneStrings = new Set([
-  "api_key",
   "short_name",
   "server_url",
   "discord_invite_url",
   "kick_reason",
 ]);
-const phoneText = {
+// Pydantic uses anyOf[string, null] on live servers. Match the named
+// control before the generic nullable renderer drops its original scope.
+const settingText = {
   tester: rankWith(
-    6,
-    (ui, schema, context) =>
-      isStringControl(ui, schema, context) &&
-      phoneStrings.has(ui.scope?.split("/").pop())
+    30,
+    (ui) => ui.type === "Control" && ui.scope === "#/properties/api_key"
   ),
   renderer: withJsonFormsControlProps(function PhoneSetting({
+    schema,
     visible,
     enabled,
     label,
@@ -67,6 +67,7 @@ const phoneText = {
     const key = path.split(".").pop();
     const secret = key === "api_key",
       message = key === "kick_reason";
+    const nullable = schema.anyOf?.some((part) => part.type === "null");
     const field = (
       <TextField
         fullWidth
@@ -76,10 +77,15 @@ const phoneText = {
         disabled={!enabled}
         multiline={message}
         minRows={message ? 3 : undefined}
-        type={secret ? "password" : "text"}
+        type={secret ? "password" : key.endsWith("_url") ? "url" : "text"}
         autoComplete={secret ? "new-password" : "off"}
         value={data ?? ""}
-        onChange={(e) => handleChange(path, e.target.value)}
+        onChange={(e) =>
+          handleChange(
+            path,
+            nullable && !e.target.value ? null : e.target.value
+          )
+        }
         error={!!errors}
         helperText={errors || undefined}
       />
@@ -96,6 +102,14 @@ const phoneText = {
       </PhoneTask>
     );
   }),
+};
+const phoneText = {
+  tester: rankWith(
+    30,
+    (ui) =>
+      ui.type === "Control" && phoneStrings.has(ui.scope?.split("/").pop())
+  ),
+  renderer: settingText.renderer,
 };
 const sectionIcons = {
   operation: <PowerSettingsNewIcon fontSize="small" />,
@@ -252,7 +266,7 @@ export default function SchemaConfigForm({
   return (
     <Box data-testid="config-schema-form">
       {schema?.properties?.enabled && data?.enabled === false && (
-        <Alert severity="info" sx={{ mb: 2 }}>
+        <Alert severity="info" sx={{ mb: phone ? 0 : 2 }}>
           {t("settings.configForms.workbench.ruleDisabledNotice")}
         </Alert>
       )}
@@ -326,11 +340,16 @@ export default function SchemaConfigForm({
               renderers={
                 phone
                   ? [
+                      settingText,
                       phoneText,
                       ...schemaFormCustomRenderers,
                       ...materialRenderers,
                     ]
-                  : [...schemaFormCustomRenderers, ...materialRenderers]
+                  : [
+                      settingText,
+                      ...schemaFormCustomRenderers,
+                      ...materialRenderers,
+                    ]
               }
               cells={materialCells}
             />

@@ -292,8 +292,10 @@ test("rule summary and section menu preserve edits without submitting", async ({
   const main = await openDemoPage(page, "/settings/automods/level");
   const summary = button(main, "Zusammenfassung");
   await summary.tap();
-  await expect(summary).toHaveAttribute("aria-expanded", "true");
-  await summary.tap();
+  const sheet = page.getByRole("dialog", { name: "Zusammenfassung" });
+  await expect(sheet).toBeVisible();
+  await button(sheet, "Fertig").tap();
+  await expect(sheet).toBeHidden();
   const value = main.locator('input[type="number"]').first();
   await value.fill("27");
   await button(main, /\+$/).first().tap();

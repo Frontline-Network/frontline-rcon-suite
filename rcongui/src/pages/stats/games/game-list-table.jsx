@@ -33,6 +33,7 @@ import {
   getMapImageSrc,
   getMapIconSrc,
   resolveMapImageName,
+  getMapDisplayName,
 } from "@/utils/map-images.mjs";
 import { getMapEnvironmentLabel, getMapModeLabel } from "@/utils/mapLabels";
 import NavPagination from "./nav-pagination";
@@ -186,7 +187,7 @@ export function GameListTable({
     return safeGames.filter((game) => {
       const start = dayjs(game?.start);
       const mapName =
-        game?.map?.map?.pretty_name ?? game?.map?.pretty_name ?? "";
+        getMapDisplayName(game?.map) ?? "";
       const gameId = String(game?.id ?? "");
       const matchesSearch =
         !needle ||
@@ -551,8 +552,7 @@ export function GameListTable({
 
                 {group.games.map((game, gameIndex) => {
                   const mapName =
-                    game?.map?.map?.pretty_name ??
-                    game?.map?.pretty_name ??
+                    getMapDisplayName(game?.map) ??
                     t("stats.games.unknownMap");
                   const start = dayjs(game?.start);
                   const alliedScore = game?.result?.allied ?? "–";

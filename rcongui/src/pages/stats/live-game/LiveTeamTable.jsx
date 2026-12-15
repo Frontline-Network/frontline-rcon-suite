@@ -82,7 +82,7 @@ export default function LiveTeamTable({
 }) {
   const phone = useAuroraPhone();
   const summary = getTeamSummary(players);
-  const accent = team === "allies" ? "info.main" : "error.main";
+  const accent = team === "unknown" ? "text.secondary" : team === "allies" ? "info.main" : "error.main";
   const checkedCount = players.filter((player) => checkedIds.has(player.player_id)).length;
   const allChecked = players.length > 0 && checkedCount === players.length;
   const partiallyChecked = checkedCount > 0 && !allChecked;
@@ -132,14 +132,14 @@ export default function LiveTeamTable({
             gap={1}
           >
             <Stack direction="row" alignItems="center" gap={0.85} minWidth={0}>
-              <Box
+              {team !== "unknown" && <Box
                 component="img"
                 src={getColoredFactionIconSrc(team)}
                 alt=""
                 width={22}
                 height={22}
                 sx={{ objectFit: "contain", flexShrink: 0 }}
-              />
+              />}
               <Box minWidth={0}>
                 <Typography
                   component="h2"

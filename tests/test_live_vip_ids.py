@@ -20,7 +20,7 @@ from django.test import RequestFactory
 from rcon.api_commands import RconAPI
 from rcon.commands import ServerCtl
 from rcon.models import PlayerVIP
-from rcon.rcon import Rcon
+from rcon.rcon import Rcon, _vip_display_names
 from rcon.types import GameEnum
 
 
@@ -93,6 +93,40 @@ def test_cached_vip_ids_delegates_and_live_read_bypasses_cache(vip_reader):
         assert read.call_count == 2
         assert reader.get_vip_ids() == cached
         assert read.call_count == 2
+
+
+def test_vip_label_is_separate_from_server_comment(vip_reader):
+    reader, read, session = vip_reader
+    read.return_value = [{"player_id": "id", "name": ""}]
+    session.query.return_value.outerjoin.return_value.filter.return_value = [("id", "Raven", None)]
+    assert reader.get_vip_ids() == [
+        {"player_id": "id", "name": "", "display_name": "Raven", "vip_expiration": None}
+    ]
+
+
+def test_vip_name_query_matches_only_unambiguous_profiles():
+    from sqlalchemy import create_engine, text
+    from sqlalchemy.orm import Session
+
+    lower, duplicate = "a" * 32, "b" * 32
+    with Session(create_engine("sqlite://")) as session:
+        session.execute(text("CREATE TABLE steam_id_64 (id INTEGER PRIMARY KEY, steam_id_64 TEXT)"))
+        session.execute(text("CREATE TABLE player_names (id INTEGER PRIMARY KEY, playersteamid_id INTEGER, name TEXT, last_seen INTEGER)"))
+        session.execute(text("CREATE TABLE player_soldier (playersteamid_id INTEGER, name TEXT)"))
+        for idx, pid in enumerate([lower, duplicate, duplicate.upper(), "steam", "with-comment"]):
+            session.execute(text("INSERT INTO steam_id_64 VALUES (:idx, :pid)"), {"idx": idx, "pid": pid})
+        session.execute(text("""INSERT INTO player_names VALUES
+            (1,0,'Old',1), (2,0,'New',2), (3,0,'   ',3), (4,1,'Alpha',1),
+            (5,2,'Bravo',1), (6,4,'Ignored',1)"""))
+        session.execute(text("INSERT INTO player_soldier VALUES (3,'Soldier')"))
+        rows = [{"player_id": pid, "name": ""} for pid in
+                [lower.upper(), duplicate.capitalize(), duplicate, "absent"]]
+        rows.extend([{"player_id": "steam", "name": "steam"},
+                     {"player_id": "with-comment", "name": "Saved"}])
+        names = _vip_display_names(session, GameEnum.HLL_VIETNAM, rows)
+        assert names == {lower.upper(): "New", duplicate.capitalize(): "", duplicate: "Alpha",
+                         "steam": "Soldier", "absent": ""}
+        assert not _vip_display_names(session, GameEnum.HLL_WW2, rows)[lower.upper()]
 
 
 def test_rcon_api_inherits_live_vip_method():

@@ -1,6 +1,6 @@
 import MobileSheet from "@/components/shared/MobileSheet";
 import { TextField } from "@mui/material";
-import PlayerInitials from "@/components/shared/PlayerInitials";
+import { LoginRounded, LogoutRounded } from "@mui/icons-material";
 import {phonePanel} from "@/components/shared/PhoneControls";
 import useAuroraPhone from "@/hooks/useAuroraPhone";
 import MobileHeading from "@/components/shared/MobileHeading";
@@ -96,8 +96,8 @@ export default function SessionEventReview() {
           })}
         >
           <Stack gap={2} p={1}>
-            <Typography fontWeight={700}>
-              {approval.row.player_name || approval.row.player_id}
+            <Typography fontWeight={700} sx={{overflowWrap: "anywhere"}}>
+              {approval.row.player_name || approval.row.player_id || t("sessionEventReview.unknownIdentity")}
             </Typography>
             <Typography>
               {t(`sessionEventReview.${approval.confirmKey}`)}
@@ -181,10 +181,34 @@ export default function SessionEventReview() {
         )}
         {journal?.results.map((row) => (
           <Box sx={phone?{...phonePanel,p:1.75,mb:1.5}:undefined} key={row.fingerprint || `${row.kind}:${row.player_id}:${row.event_us}`}>
-            {phone?<Stack direction="row" gap={1.5} alignItems="center" sx={{mb:1.5}}><PlayerInitials player={{name:row.player_name||"?",player_id:row.player_id}}/><Box sx={{fontWeight:700,fontSize:17}}>{row.player_name||t("sessionEventReview.unknownIdentity")}</Box></Stack>:<Divider sx={{ mb: 1 }} />}
+            {phone ? (
+              <Stack direction="row" gap={1.25} alignItems="center">
+                <Box sx={{ display: "grid", placeItems: "center", flexShrink: 0, width: 42, height: 42, bgcolor: "action.selected", color: "primary.main", borderRadius: "50%" }}>
+                  {(row.event_kind || row.kind) === "connect" ? <LoginRounded /> : <LogoutRounded />}
+                </Box>
+                <Box sx={{ minWidth: 0, overflowWrap: "anywhere", flex: 1 }}>
+                  <Typography fontWeight={700}>
+                    {row.player_name || t(`sessionEventReview.${row.event_kind || row.kind}`)}
+                  </Typography>
+                  <Typography variant="body2" color="text.secondary">
+                    {row.player_name && t(`sessionEventReview.${row.event_kind || row.kind}`) + " · "}
+                    {new Date(row.event_time).toLocaleString(i18n.resolvedLanguage, { dateStyle: "medium", timeStyle: "short" })}
+                  </Typography>
+                </Box>
+              </Stack>
+            ) : <Divider sx={{ mb: 1 }} />}
             <Stack spacing={1}>
-              <Typography variant="body2"><strong>{t("sessionEventReview.player")}:</strong> {row.player_id || row.player_name || t("sessionEventReview.unknownIdentity")}</Typography>
+              {phone ? (row.player_id && (
+                <Box component="details" sx={{ color: "text.secondary", fontSize: 14, overflowWrap: "anywhere" }}>
+                  <Box component="summary" sx={{ minHeight: 44, py: 1.5, cursor: "pointer" }}>
+                    {t("sessionEventReview.player")} · …{String(row.player_id).slice(-8)}
+                  </Box>
+                  <Box sx={{ userSelect: "all", pb: 1 }}>{row.player_id}</Box>
+                </Box>
+              )) : <>
+              <Typography variant="body2"><strong>{t("sessionEventReview.player")} :</strong> {row.player_id || row.player_name || t("sessionEventReview.unknownIdentity")}</Typography>
               <Typography variant="body2"><strong>{t("sessionEventReview.event")}:</strong> {t(`sessionEventReview.${row.event_kind || row.kind}`)} · {new Date(row.event_time).toLocaleString(i18n.resolvedLanguage)}</Typography>
+              </>}
               {row.kind === "unidentified" && <Alert severity="warning">{t("sessionEventReview.unidentified")} {row.raw}</Alert>}
               {row.kind === "connect" && !row.identity_exists && <Alert severity="warning">{t("sessionEventReview.missingIdentity")}</Alert>}
               {row.legacy_candidates?.map((candidate) => (
@@ -227,6 +251,7 @@ export default function SessionEventReview() {
                   <Button
                     variant={phone ? "text" : "outlined"}
                     color={phone ? "error" : "primary"}
+                    sx={phone ? { alignSelf: "flex-end", minHeight: 44 } : undefined}
                     size="small"
                     disabled={busy}
                     onClick={() => resolve(row, "discard")}

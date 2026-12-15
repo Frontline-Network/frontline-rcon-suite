@@ -21,6 +21,9 @@ function Rule({ rule, number }) {
   const conditions = Object.entries(rule?.conditions ?? {});
   const actions = Object.keys(rule?.commands ?? {});
   const labels = {
+    set_votemap_whitelist: t("mobileLive.rulePool"),
+    set_idle_autokick_time: t("mobileLive.ruleIdle"),
+    set_autobalance_threshold: t("mobileLive.ruleBalance"),
     set_welcome_message: t("mobileLive.ruleWelcome"),
     set_team_switch_cooldown: t("mobileLive.ruleCooldown"),
   };
@@ -81,7 +84,7 @@ function Rule({ rule, number }) {
       </Stack>
       {actions.map((key) => (
         <Box key={key} sx={{ fontWeight: 600, overflowWrap: "anywhere" }}>
-          {Object.hasOwn(labels, key) ? labels[key] : key}
+          {Object.hasOwn(labels, key) ? labels[key] : key.replace(/^set_/, "").replaceAll("_", " ")}
         </Box>
       ))}
     </Stack>

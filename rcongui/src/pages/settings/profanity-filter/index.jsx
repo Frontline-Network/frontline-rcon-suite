@@ -454,7 +454,7 @@ const ProfanityFilter = () => {
               alignItems="center"
               justifyContent="space-between"
               gap={1.5}
-              sx={{ p: 2, borderBottom: "1px solid", borderColor: "divider" }}
+              sx={{ p: phone ? 0.75 : 2, borderBottom: "1px solid", borderColor: "divider", display: phone && !profanities.length ? "none" : "flex" }}
             >
               <Box>
                 {!phone && (
@@ -473,7 +473,7 @@ const ProfanityFilter = () => {
                   })}
                 </Typography>
               </Box>
-              {phone && (
+              {phone && profanities.length > 0 && (
                 <Button
                   onClick={() => {
                     if (selecting) setChecked([]);
@@ -626,7 +626,7 @@ const ProfanityFilter = () => {
             ) : (
               <Box
                 sx={{
-                  minHeight: 260,
+                  minHeight: phone ? 152 : 260,
                   display: "grid",
                   placeItems: "center",
                   p: 3,
@@ -642,7 +642,7 @@ const ProfanityFilter = () => {
                     color="text.secondary"
                     sx={{ mt: 0.5 }}
                   >
-                    {t("settings.profanity.noMatchesDescription")}
+                    {t(phone ? "mobileLive.addWordHint" : "settings.profanity.noMatchesDescription")}
                   </Typography>
                 </Box>
               </Box>
@@ -685,7 +685,7 @@ const ProfanityFilter = () => {
             </Typography>
           </Box>
 
-          <Stack direction={{ xs: "column", sm: "row" }} gap={1}>
+          <Stack direction={{ xs: "column", sm: "row" }} gap={1} sx={{ display: phone && !hasChanges ? "none" : "flex" }}>
             <Button
               variant="contained"
               onClick={submitChanges(INTENT.SINGLE)}

@@ -3,6 +3,7 @@ import { readdirSync } from "node:fs";
 import test from "node:test";
 
 import {
+  getMapDisplayName,
   getMobileMapBanner,
   getLiveMapArtwork,
   getMapIconSrc,
@@ -11,6 +12,14 @@ import {
   resolveMapImageName,
   resolveTacticalMapImageName,
 } from "./map-images.mjs";
+
+test("archived Vietnamese rounds use the same map names as the catalog", () => {
+  assert.equal(getMapDisplayName({ map: { pretty_name: "Wdevb" } }), "Quảng Ngãi");
+  assert.equal(getMapDisplayName({ id: "wdev_d_warfare_day" }), "Đăk Tô Airfield");
+  assert.equal(getMapDisplayName({ id: "wdevb", pretty_name: "Actual title" }), "Actual title");
+  assert.equal(getMapDisplayName({ pretty_name: "Wdevx" }), "Wdevx");
+  assert.equal(getMapDisplayName(null), undefined);
+});
 
 test("mobile headers follow the current game, map and environment", () => {
   const kheSanh = { map: { id: "WDEV_G" } };

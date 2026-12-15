@@ -3,6 +3,7 @@ import useAuroraPhone from "@/hooks/useAuroraPhone";
 import RecordFilterSheet from "@/pages/records/RecordFilterSheet";
 import { Tune } from "@mui/icons-material";
 import { createFilterOptions } from '@mui/material/Autocomplete';
+import { removePlayerIds } from "@/pages/records/game-logs/event-utils";
 import { logEventLabel } from '@/utils/log-event-label';
 import { selectDemoPlayerLogs } from '@/mirage/profile-parity-fixture';
 import { useState, useEffect, useMemo } from "react";
@@ -75,6 +76,31 @@ export const loader = async ({ request, params }) => {
     : await cmd.GET_HISTORICAL_LOGS({ payload: fields });
   return { logs: response.result };
 };
+
+function PhoneLogContent({ log, children }) {
+  const { t } = useTranslation();
+  const cleaned = removePlayerIds(log.content);
+  const names = [log.player1_name, log.player2_name].filter(Boolean).join(" -> ");
+  const summary = log.weapon && log.player2_name
+    ? log.weapon
+    : names && cleaned.startsWith(names)
+    ? cleaned.slice(names.length).replace(/^\s*[:·-]?\s*/, "")
+    : cleaned;
+  if (summary === log.content) return <Box sx={{ fontSize: 15 }}>{children}</Box>;
+  return (
+    <Box component="details" sx={{ fontSize: 15 }}>
+      <Box component="summary" sx={{
+        minHeight: 44, py: 1.25, cursor: "pointer", color: "text.secondary",
+        "&::marker": { color: "primary.main" },
+      }}>
+        {summary || t("mobileLive.logOriginal")}
+      </Box>
+      <Box sx={{ p: 1.25, bgcolor: "action.hover", borderRadius: "10px", userSelect: "text" }}>
+        {children}
+      </Box>
+    </Box>
+  );
+}
 
 function PhoneLogList({ table }) {
   const { t } = useTranslation();
@@ -161,7 +187,7 @@ function PhoneLogList({ table }) {
                 {render("player2_name")}
               </Stack>
               {row.original.content && (
-                <Box sx={{ fontSize: 15 }}>{render("content")}</Box>
+                <PhoneLogContent log={row.original}>{render("content")}</PhoneLogContent>
               )}
             </Box>
           </Box>

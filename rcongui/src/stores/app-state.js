@@ -7,13 +7,29 @@ import { safeBrowserStorage } from "./safe-browser-storage";
 const prefix = siteConfig.appName + ".";
 const withPrefix = (key) => prefix + key;
 
+// Ignore the former generated preset, but retain personalised offline caches.
+// The account API is authoritative, including for deliberately saved gold.
+function isLegacyDefault(value) {
+  return (
+    value?.preset === "frontline-gold" &&
+    (!value.mode || value.mode === "dark") &&
+    (!value.customAccent || value.customAccent === "#c59a4a") &&
+    (!value.colorVision || value.colorVision === "standard") &&
+    (!value.wardogsStyle || value.wardogsStyle === "rose") &&
+    (!value.wardogsShortcuts ||
+      JSON.stringify(value.wardogsShortcuts) ===
+        JSON.stringify(DEFAULT_APPEARANCE.wardogsShortcuts))
+  );
+}
+
 export const useAppStore = create(
   persist(
     (set, get) => ({
       appearance: DEFAULT_APPEARANCE,
       appearancePreview: null,
       appearanceDialogOpen: false,
-      setAppearanceDialogOpen: (open) => set({ appearanceDialogOpen: Boolean(open) }),
+      setAppearanceDialogOpen: (open) =>
+        set({ appearanceDialogOpen: Boolean(open) }),
       appearanceByUser: {},
       activeAppearanceUser: null,
       selectAppearanceUser: (userKey) =>
@@ -78,7 +94,8 @@ export const useAppStore = create(
       toggleMobileMenu: () => set({ mobileMenuOpen: !get().mobileMenuOpen }),
       wardogsDrawerOpen: true,
       setWardogsDrawerOpen: (open) => set({ wardogsDrawerOpen: Boolean(open) }),
-      toggleWardogsDrawer: () => set({ wardogsDrawerOpen: !get().wardogsDrawerOpen }),
+      toggleWardogsDrawer: () =>
+        set({ wardogsDrawerOpen: !get().wardogsDrawerOpen }),
       // Persist which navigation groups are expanded.
       groupOpenState: {},
       toggleMenuGroupOpen: (groupName) =>
@@ -92,32 +109,28 @@ export const useAppStore = create(
     {
       name: withPrefix("app"),
       storage: safeBrowserStorage,
-      version: 2,
-      migrate: (persistedState, version) => {
-        if (version < 2) {
-          const legacyPreset = {
-            default: "frontline-gold",
-            original: "frontline-gold",
-            github: "tactical-blue",
-            lime: "signal-green",
-            highContrast: "neutral",
-          }[persistedState?.colorScheme];
-          return {
-            ...persistedState,
-            appearance: normalizeAppearance({
-              ...DEFAULT_APPEARANCE,
-              preset: legacyPreset || DEFAULT_APPEARANCE.preset,
-            }),
-            appearanceByUser: {},
-            activeAppearanceUser: null,
-          };
-        }
-        return persistedState;
+      version: 3,
+      // Never restore another person's last theme before the account is known.
+      // Version 2 also cached the generated gold default. Re-read that preset
+      // from the account once so explicit choices are still honoured.
+      migrate: (state, version) => {
+        if (version >= 3) return state;
+        const appearanceByUser = Object.fromEntries(
+          Object.entries(state?.appearanceByUser || {}).filter(
+            ([, value]) => value?.preset && !isLegacyDefault(value)
+          )
+        );
+        return { ...state, appearanceByUser };
       },
+      merge: (persisted, current) => ({
+        ...current,
+        ...persisted,
+        appearance: DEFAULT_APPEARANCE,
+        activeAppearanceUser: null,
+        appearancePreview: null,
+      }),
       partialize: (state) => ({
-        appearance: state.appearance,
         appearanceByUser: state.appearanceByUser,
-        activeAppearanceUser: state.activeAppearanceUser,
         widthMode: state.widthMode,
         openDrawer: state.openDrawer,
         wardogsDrawerOpen: state.wardogsDrawerOpen,

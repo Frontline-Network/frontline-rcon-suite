@@ -36,6 +36,7 @@ const permissionSet = (permissions) =>
 
 const getKnownStatus = (data) => {
   if (!data || typeof data !== "object") return "available";
+  if (Array.isArray(data.webhooks) && !data.webhooks.length) return "available";
   if (typeof data.enabled !== "boolean") return "configured";
   return data.enabled ? "active" : "inactive";
 };
@@ -161,20 +162,13 @@ export default function IntegrationsHub({
             </Box>
           }
         />
-        <Box sx={{ display: "flex", gap: 1.5, alignItems: "center", px: 0.5 }}>
-          <Box
-            sx={{
-              p: 1,
-              bgcolor: "action.selected",
-              color: "primary.main",
-              display: "grid",
-              borderRadius: "12px",
-            }}
-          >
-            <active.icon />
-          </Box>
-          <Box sx={{ fontWeight: 600, fontSize: 16 }}>{status}</Box>
-        </Box>
+        {typeof activeData?.enabled !== "boolean" && (
+          <Typography variant="body2" color="text.secondary">
+            {Array.isArray(activeData?.webhooks) && !activeData.webhooks.length
+              ? t("settings.integrations.form.noEntries")
+              : status}
+          </Typography>
+        )}
         <Box data-testid="integration-inline-editor" sx={{ minWidth: 0 }}>
           {children}
         </Box>

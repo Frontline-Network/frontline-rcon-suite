@@ -17,6 +17,7 @@ import KeyboardArrowUpOutlinedIcon from "@mui/icons-material/KeyboardArrowUpOutl
 import dayjs from "dayjs";
 import { SortableHeader } from "@/components/table/styles";
 import {
+  vipLabel,
   getVipCategory,
   getVipRemainingLabel,
   getVipStatusLabel,
@@ -74,7 +75,7 @@ const getVipColumns = ({
         onChange={row.getToggleSelectedHandler()}
         inputProps={{
           "aria-label": t("records.vips.selectPlayer", {
-            name: row.original.name,
+            name: vipLabel(row.original, t),
           }),
         }}
         size="small"
@@ -86,7 +87,7 @@ const getVipColumns = ({
   },
   {
     id: "name",
-    accessorKey: "name",
+    accessorFn: (vip) => vipLabel(vip, t),
     header: SortableHeader(t("records.vips.player")),
     cell: ({ row }) => (
       <Stack direction="row" alignItems="center" gap={1} minWidth={0}>
@@ -133,7 +134,7 @@ const getVipColumns = ({
               },
             }}
           >
-            {row.original.name}
+            {vipLabel(row.original, t)}
           </Typography>
           <Typography variant="caption" color="text.secondary" noWrap>
             {row.original.player_id}
@@ -204,7 +205,7 @@ const getVipColumns = ({
           <IconButton
             size="small"
             aria-label={t("records.vips.editPlayer", {
-              name: row.original.name,
+              name: vipLabel(row.original, t),
             })}
             title={t("records.vips.edit")}
             onClick={() => onEdit(row.original)}
@@ -217,7 +218,7 @@ const getVipColumns = ({
             size="small"
             color="error"
             aria-label={t("records.vips.removePlayer", {
-              name: row.original.name,
+              name: vipLabel(row.original, t),
             })}
             title={t("records.vips.remove")}
             onClick={() => onRequestRemove(row.original)}
@@ -230,8 +231,8 @@ const getVipColumns = ({
             size="small"
             aria-label={
               row.getIsExpanded()
-                ? t("records.vips.collapseDetails", { name: row.original.name })
-                : t("records.vips.expandDetails", { name: row.original.name })
+                ? t("records.vips.collapseDetails", { name: vipLabel(row.original, t) })
+                : t("records.vips.expandDetails", { name: vipLabel(row.original, t) })
             }
             title={
               row.getIsExpanded()

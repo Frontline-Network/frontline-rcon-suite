@@ -534,7 +534,7 @@ export default function EndMatchStats() {
                   <Chip
                     size="small"
                     variant="outlined"
-                    label={`${tr("Bis zu")} ${config.top_count} ${tr(
+                    label={config.top_count === 1 ? i18n.t("mobileLive.firstPlace") : `${tr("Bis zu")} ${config.top_count} ${tr(
                       "Platzierungen"
                     )}`}
                   />

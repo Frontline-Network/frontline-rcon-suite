@@ -1,6 +1,6 @@
 import MobileHeading from "@/components/shared/MobileHeading";
 import useAuroraPhone from "@/hooks/useAuroraPhone";
-import MobileDisclosure from "@/components/shared/MobileDisclosure";
+import PhoneTask from "@/components/shared/PhoneTask";
 import { useTranslation } from "react-i18next";
 import {
   Box,
@@ -202,6 +202,7 @@ export default function SeedingWorkbenchLayout({
   status,
   statusColor = "default",
   headerActions,
+  impactAction,
   sections = [],
   activeSection,
   onSectionChange,
@@ -216,7 +217,7 @@ export default function SeedingWorkbenchLayout({
 }) {
   const phone = useAuroraPhone();
   const { t } = useTranslation();
-  const hasNavigation = sections.length > 0;
+  const hasNavigation = sections.length > (phone ? 1 : 0);
   const hasSummary = Boolean(summary);
 
   return (
@@ -244,7 +245,8 @@ export default function SeedingWorkbenchLayout({
           },
           gap: { xs: 1.5, md: 3 },
           alignItems: "end",
-          mb: embedded ? 1 : 1.5,
+          mb:
+            phone && !headerActions && !hasNavigation ? 0 : embedded ? 1 : 1.5,
         }}
       >
         {!embedded && (
@@ -352,20 +354,15 @@ export default function SeedingWorkbenchLayout({
             mobileLabel={mobileNavigationLabel}
           />
         )}
-        {hasSummary && (
+        {hasSummary && !phone && (
           <Box
             sx={{
-              mx: { xs: phone ? 0 : 1.5, md: 2.5 },
-              order: phone ? 2 : undefined,
+              mx: { xs: 1.5, md: 2.5 },
               mt: { xs: 1.5, md: 2.25 },
-              "& > aside": {
-                width: "100%",
-              },
+              "& > aside": { width: "100%" },
             }}
           >
-            <MobileDisclosure label={t("mobileLive.summary")}>
-              {summary}
-            </MobileDisclosure>
+            {summary}
           </Box>
         )}
 
@@ -380,6 +377,29 @@ export default function SeedingWorkbenchLayout({
           spacing={2}
         >
           {children}
+          {phone && (hasSummary || impactAction) && (
+            <Box
+              sx={{
+                display: "grid",
+                gap: 1,
+                gridTemplateColumns:
+                  "repeat(auto-fit,minmax(min(158px,100%),1fr))",
+                "& .MuiButton-root": {
+                  px: 0.75,
+                  fontSize: 14,
+                  lineHeight: 1.3,
+                  minHeight: 48,
+                },
+              }}
+            >
+              {impactAction}
+              {hasSummary && (
+                <PhoneTask title={t("mobileLive.summary")} button>
+                  {summary}
+                </PhoneTask>
+              )}
+            </Box>
+          )}
         </Stack>
       </Box>
 

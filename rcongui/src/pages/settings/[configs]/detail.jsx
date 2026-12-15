@@ -783,6 +783,18 @@ const ConfigPage = () => {
         valid: "Ready to save",
         errors: `${allValidationErrors.length} entries need attention`,
       };
+  const impactAction = (
+    <Button
+      data-testid={phone ? "config-test-impact-button" : undefined}
+      variant="outlined"
+      startIcon={!phone && <ScienceOutlinedIcon />}
+      onClick={() => setTestOpen(true)}
+      disabled={hasCompatibilityIssues}
+      sx={{ minHeight: 44, minWidth: { lg: 196 } }}
+    >
+      {localWorkbenchCopy.test}
+    </Button>
+  );
   const changeMetaItems = [
     {
       id: "scope",
@@ -1042,13 +1054,13 @@ const ConfigPage = () => {
             mobileNavigationLabel={t(
               "settings.configForms.workbench.mobileNavigation"
             )}
-            headerActions={
+            headerActions={(usesSeedingRenderer || usesGuidedRenderer ||
+              (usesSchemaWorkbench && formProfile.operationMode) || (!phone && supportsImpactTest)) && (
               <Stack
                 sx={
                   phone
                     ? {
                         width: "100%",
-                        pb: 1,
                         "& .MuiToggleButtonGroup-root": { width: "100%" },
                       }
                     : undefined
@@ -1081,20 +1093,10 @@ const ConfigPage = () => {
                     supportsDryRun={formProfile.operationMode === "threeState"}
                   />
                 )}
-                {supportsImpactTest && (
-                  <Button
-                    data-testid={phone ? "config-test-impact-button" : undefined}
-                    variant="outlined"
-                    startIcon={<ScienceOutlinedIcon />}
-                    onClick={() => setTestOpen(true)}
-                    disabled={hasCompatibilityIssues}
-                    sx={{ minHeight: 44, minWidth: { lg: 196 } }}
-                  >
-                    {localWorkbenchCopy.test}
-                  </Button>
-                )}
+                {!phone && supportsImpactTest && impactAction}
               </Stack>
-            }
+            )}
+            impactAction={phone && supportsImpactTest && impactAction}
             summary={
               hasGuidedProfile && !hasCompatibilityIssues ? (
                 usesNameKickRenderer ? (
