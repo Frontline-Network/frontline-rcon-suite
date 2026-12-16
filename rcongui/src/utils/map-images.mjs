@@ -137,11 +137,13 @@ export function getLiveMapArtwork(layer) {
     };
   }
   const vietnam = getHllvImageSuffix(layer);
+  if (vietnam === "g") {
+    return { image: "/live-maps/wdev_g.webp", headquarters: null, grid: false };
+  }
   if (vietnam) {
     return {
       image: getTacticalMapImageSrc(layer),
-      // Khe Sanh v5 already contains all four HQs in its tactical image.
-      headquarters: vietnam === "g" ? null : `/live-maps/wdev_${vietnam}-hq.svg`,
+      headquarters: `/live-maps/wdev_${vietnam}-hq.svg`,
       grid: false,
     };
   }

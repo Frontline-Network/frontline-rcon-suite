@@ -63,7 +63,7 @@ def display_projection(game, map_id, calibrations, *, game_mode=None):
         # KHE_L_LayoutMeta: 5 x 2 sectors. The square tactical image includes
         # 60000 units of padding above and below, with X right and Y down.
         width = 5 * 40000
-        source = "Khe Sanh · KHE_L_LayoutMeta · 4340 px v5 tactical image with four HQs"
+        source = "Khe Sanh · KHE_L_LayoutMeta · estimated alignment on illustrated live map with four HQs"
         revision = "hllv-khe-sanh-layout-v1"
     elif game == "hllv" and map_id in DISPLAY_PREVIEWS:
         source = DISPLAY_PREVIEWS[map_id]

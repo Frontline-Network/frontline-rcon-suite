@@ -106,8 +106,9 @@ test("each shipped map resolves to the matching live-map artwork", () => {
       assert.ok(files.has(`${id}-hq.svg`));
       assert.equal(grid, true);
     } else if (id === "wdev_g") {
-      assert.equal(image, "/tac-maps/wdev_g.webp");
-      assert.equal(headquarters, null); // HQs are part of the prepared image.
+      assert.equal(image, "/live-maps/wdev_g.webp");
+      assert.ok(files.has("wdev_g.webp"));
+      assert.equal(headquarters, null);
       assert.equal(grid, false);
     } else if (id.startsWith("wdev_")) {
       assert.equal(image, `/tac-maps/${name}`);
@@ -197,7 +198,7 @@ test("Khe Sanh artwork matches warfare, offensive, legacy and name-only response
     assert.equal(getMapIconSrc(layer), "/maps/icons/wdev_g-day.webp");
     assert.equal(getTacticalMapImageSrc(layer), "/tac-maps/wdev_g.webp");
     assert.deepEqual(getLiveMapArtwork(layer), {
-      image: "/tac-maps/wdev_g.webp", headquarters: null, grid: false,
+      image: "/live-maps/wdev_g.webp", headquarters: null, grid: false,
     });
   }
 });
