@@ -83,23 +83,15 @@ test.describe("shared player action menus", () => {
 test.describe("shared player action menu on mobile", () => {
   test.use({ viewport: VIEWPORTS.mobile });
 
-  test("reuses the live-session menu for mobile player cards", async ({
-    page,
-  }) => {
+  test("live-session cards offer actions in the selected player's sheet", async ({ page }) => {
     await openDemoPage(page, "/stats/live-sessions");
-
-    const actionTrigger = page.getByTestId(
-      "live-sessions-player-action-trigger"
-    );
-    await expect(actionTrigger.first()).toBeVisible();
-    await actionTrigger.first().click();
-
-    const menu = page.locator("#live-sessions-player-actions-menu:visible");
-    await expect(menu).toHaveCount(1);
-    await expect(menu.getByRole("menuitem").first()).toBeVisible();
-    await expect(
-      page.locator("#live-sessions-player-actions-menu")
-    ).toHaveCount(1);
+    await page.getByRole("button", { name: /^FLN_Bravo/ }).click();
+    const sheet = page.getByRole("dialog", { name: "Sitzungsdetails" });
+    await expect(sheet).toHaveCount(1);
+    await expect(sheet).toContainText("FLN_Bravo");
+    for (const name of ["Nachricht", "Bestrafen", "Kicken", "Bannen"]) {
+      await expect(sheet.getByRole("button", { name, exact: true })).toBeVisible();
+    }
   });
 
   test("reuses the completed-game menu for mobile player cards", async ({

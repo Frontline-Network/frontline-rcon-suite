@@ -156,6 +156,7 @@ test("mobile settings stay within the screen and remain usable", async ({
 }) => {
   await page.setViewportSize(VIEWPORTS.mobile);
   await openDemoPage(page, "/views/live");
+  await page.getByRole("button", { name: "Filter und Live-Ansicht" }).click();
   const dialog = await openSettings(page);
   await expectNoHorizontalPageOverflow(page);
   const bounds = await dialog.boundingBox();

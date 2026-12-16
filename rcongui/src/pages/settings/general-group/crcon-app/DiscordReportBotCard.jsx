@@ -480,7 +480,7 @@ export default function DiscordReportBotCard() {
   };
 
   if (!config) {
-    if (!error) return <CircularProgress size={28} />;
+    if (!error) return <CircularProgress size={28} aria-label={t("common.loading")} />;
     return (
       <Stack spacing={1.5}>
         <Alert severity="warning" icon={<WarningIcon />}>

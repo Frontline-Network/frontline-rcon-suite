@@ -95,7 +95,7 @@ function MapObjectivesPage() {
   const initialData = useLoaderData();
   const theme = useTheme();
   const mobile = useMediaQuery(theme.breakpoints.down("md"));
-  const phone = mobile && theme.frontline?.appearance?.preset === "wardogs";
+  const phone = mobile && theme.frontline?.wardogsLayout;
   const sectorLayout = initialData.sectorLayout || {
     read: true,
     set: true,

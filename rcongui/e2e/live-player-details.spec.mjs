@@ -136,8 +136,7 @@ test.describe("live player density and details", () => {
       .first()
       .click();
 
-    // Tablet width uses the mobile inspector sheet, which is rendered through
-    // a portal outside the players panel. Its content contract stays identical.
+    await page.getByRole("button", { name: "Spielerdetails und weitere Aktionen" }).click();
     const detailPanel = page.getByTestId("live-player-detail-panel");
     await expect(detailPanel).toBeVisible();
 

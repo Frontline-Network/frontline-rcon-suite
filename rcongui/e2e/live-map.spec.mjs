@@ -461,7 +461,7 @@ test("mobile switches between map and inspector without overflow", async ({
 }) => {
   await page.setViewportSize(VIEWPORTS.mobile);
   await openDemoPage(page, "/views/live-map");
-  await page.getByRole("tab", { name: "Details & Monitor" }).click();
+  await page.getByRole("button", { name: "Details & Monitor" }).click();
   await expect(
     page.getByText("Ausgewählter Spieler", { exact: true })
   ).toBeVisible();

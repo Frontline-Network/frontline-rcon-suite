@@ -7,7 +7,7 @@ export default function ThemedBrandMark({
   sx,
 }) {
   const theme = useTheme();
-  if (theme.frontline?.appearance?.preset !== "wardogs") {
+  if (!theme.frontline?.wardogsLayout) {
     return <Box component="img" src={src} alt={alt} sx={sx} />;
   }
   return (

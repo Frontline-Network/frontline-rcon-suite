@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { highlightReleaseForChannel } from "./highlight-release.mjs";
+import { highlightReleaseForChannel, localizedReleaseNotes } from "./highlight-release.mjs";
 
 const hotfix = { tag_name: "v0.9.1", current: true, highlights: null };
 const feature = {
@@ -53,4 +53,15 @@ test("unverified channel, absent state and unavailable metadata fail closed", ()
   ]) {
     assert.equal(highlightReleaseForChannel(value), null);
   }
+});
+
+test("localized release notes follow the UI while older editions stay complete", () => {
+  const legacy = "# v0.9.46\n\n## Deutsch\nAlt\n\n## English\nOld";
+  assert.equal(localizedReleaseNotes(legacy, "fr"), legacy);
+  const notes = "<!-- rcon-localized -->\r\n## Deutsch\r\nSpieler\r\n## English\r\nPlayers\r\n## Français\r\nJoueurs";
+  assert.equal(localizedReleaseNotes(notes, "de-DE"), "Spieler");
+  assert.equal(localizedReleaseNotes(notes, "en"), "Players");
+  assert.equal(localizedReleaseNotes(notes, "fr-FR"), "Joueurs");
+  assert.equal(localizedReleaseNotes(notes, "es"), "Players");
+  assert.equal(localizedReleaseNotes(notes.split("## Français")[0], "fr"), "Players");
 });

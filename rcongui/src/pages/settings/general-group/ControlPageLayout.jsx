@@ -43,7 +43,7 @@ export function ControlPageLayout({
         bgcolor: "background.paper",
       }}
     >
-      {compact && theme.frontline?.appearance?.preset === "wardogs" ? (
+      {compact && theme.frontline?.wardogsLayout ? (
         phoneNavigation && (
           <MobileSectionPicker
             value={active}

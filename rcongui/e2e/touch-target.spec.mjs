@@ -41,7 +41,7 @@ test("the mobile app shell stays within a 320px viewport and keeps navigation av
 
   await expect(page.getByTestId("global-match-status").first()).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "Navigation öffnen" })
+    page.getByRole("button", { name: "Mehr", exact: true })
   ).toBeVisible();
   await expect
     .poll(() =>
@@ -51,8 +51,8 @@ test("the mobile app shell stays within a 320px viewport and keeps navigation av
     )
     .toBe(true);
 
-  await page.getByRole("button", { name: "Navigation öffnen" }).click();
-  const navigation = page.getByTestId("mobile-command-navigation");
+  await page.getByRole("button", { name: "Mehr", exact: true }).click();
+  const navigation = page.getByTestId("wardogs-navigation-panel");
   await expect(navigation).toBeVisible();
   await expect(
     navigation.getByRole("button", { name: "Moderation" })
@@ -72,18 +72,15 @@ test("important mobile navigation controls meet the 44px target size", async ({
   await page.setViewportSize(VIEWPORTS.mobile);
   await openDemoPage(page, "/");
 
-  const menuButton = page.getByRole("button", { name: "Navigation öffnen" });
-  const serverSwitcher = page
-    .getByTestId("global-server-switcher")
-    .filter({ visible: true })
-    .first();
+  const menuButton = page.getByRole("button", { name: "Mehr", exact: true });
+  const serverSwitcher = page.getByRole("button", { name: /^Server auswählen/ });
   await expectMinimumTouchTarget(menuButton, "mobile menu button");
   await expectMinimumTouchTarget(serverSwitcher, "server selector");
   await menuButton.click();
 
-  const navigation = page.getByTestId("mobile-command-navigation");
+  const navigation = page.getByTestId("wardogs-navigation-panel");
   await expectMinimumTouchTarget(
-    navigation.getByRole("button", { name: "Übersicht" }),
+    navigation.getByRole("link", { name: "Übersicht" }),
     "overview workspace"
   );
   await expectMinimumTouchTarget(
@@ -106,6 +103,9 @@ for (const [name, viewport] of [
     await page.setViewportSize(viewport);
     await openDemoPage(page, "/views/live");
 
+    const filter = page.getByRole("button", { name: "Filter und Live-Ansicht" });
+    await expectMinimumTouchTarget(filter, "Live tools");
+    await filter.click();
     for (const [label, accessibleName] of [
       [`${name} operations tab`, "Einsatz"],
       [`${name} event-log tab`, "Protokoll"],
@@ -130,13 +130,13 @@ test("mobile header keeps the brand and current route separate", async ({
   await page.setViewportSize(VIEWPORTS.mobile);
   await openDemoPage(page, "/views/live");
 
-  const brand = page.getByTestId("compact-frontline-brand");
-  const currentRoute = page.getByTestId("mobile-current-route");
-  await expect(currentRoute).toHaveText("Live-Ansicht");
+  const brand = page.getByRole("img", { name: "Frontline", exact: true });
+  const currentRoute = page.getByRole("heading", { name: "Live-Spieler", level: 1 });
+  await expect(currentRoute).toBeVisible();
 
   const brandBox = await brand.boundingBox();
   const routeBox = await currentRoute.boundingBox();
   expect(brandBox).not.toBeNull();
   expect(routeBox).not.toBeNull();
-  expect(brandBox.x + brandBox.width).toBeLessThanOrEqual(routeBox.x);
+  expect(brandBox.y + brandBox.height).toBeLessThanOrEqual(routeBox.y);
 });

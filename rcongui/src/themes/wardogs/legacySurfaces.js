@@ -5,13 +5,13 @@ import { mobileSurfaces } from "./mobileSurfaces";
 import { surfaceHierarchy } from "./surfaceHierarchy";
 
 // Older pages define their presentation with sx/styled instead of theme
-// tokens. Keep the compatibility layer here and scoped to Wardogs, including
-// portalled dialogs/menus. Frontline's existing selectors remain untouched.
+// tokens. Scope these rules to the active layout, including phone surfaces
+// and portalled dialogs for both presets.
 export function legacySurfaces(theme) {
   const p = theme.palette;
   const raised = p.mode === "dark" ? "#1a1a1e" : "#f7f7f9";
   return {
-    'html[data-theme-preset="wardogs"]': {
+    'html[data-theme-layout="wardogs"]': {
       "& body": { fontFamily },
       "& #main-content": { minWidth: 0 },
       "& [data-testid='desktop-header']": {

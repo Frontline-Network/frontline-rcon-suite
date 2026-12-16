@@ -216,28 +216,28 @@ test.describe("RCON on touch screens", () => {
     await button(main, /Spielserververbindung/).tap();
     await expect(button(sheet, "Neu verbinden")).toBeVisible();
     await button(sheet, "Schließen").tap();
-    await main.getByRole("link", { name: /Geräte koppeln/ }).tap();
-    await expect(page).toHaveURL(/apps#frontline-pairing/);
-    const pairing = main.locator("#frontline-pairing");
-    await expect(button(pairing, "QR-Code erstellen")).toBeInViewport();
-    await button(pairing, /Geräte koppeln/).tap();
-    await button(sheet, "Meine Geräte").tap();
+    await main.getByRole("link", { name: /Apps & Geräte/ }).tap();
+    await expect(page).toHaveURL(/\/apps$/);
+    const back = page.getByRole("link", { name: "Zurück", exact: true });
+    await main.getByRole("link", { name: /Meine Geräte/ }).tap();
     await expect(
-      pairing.getByText("Keine Frontline-Geräte gekoppelt.")
+      main.getByText("Keine Frontline-Geräte gekoppelt.")
     ).toBeVisible();
-    await expect(button(pairing, "QR-Code erstellen")).toBeHidden();
-    await button(pairing, /Meine Geräte/).tap();
-    await button(sheet, "Frontline für Windows verbinden").tap();
-    await expect(pairing.getByPlaceholder("FLN-7KQ9-PM2X")).toBeVisible();
-    await main.getByRole("link", { name: "Gerät koppeln", exact: true }).tap();
-    await expect(button(pairing, "QR-Code erstellen")).toBeInViewport();
+    await expect(button(main, "QR-Code erstellen")).toBeHidden();
+    await back.tap();
+    await main.getByRole("link", { name: /Windows-App verbinden/ }).tap();
+    await expect(main.getByPlaceholder("FLN-7KQ9-PM2X")).toBeVisible();
+    await back.tap();
+    await main.getByRole("link", { name: /Mit QR-Code koppeln/ }).tap();
+    await expect(page).toHaveURL(/apps#frontline-pairing/);
+    await expect(button(main, "QR-Code erstellen")).toBeInViewport();
     await expectNoHorizontalPageOverflow(page);
   });
 
   test("QR, code comparison and long device names fit without side scrolling", async ({
     page,
   }) => {
-    await openDemoPage(page, "/apps");
+    await openDemoPage(page, "/apps#frontline-pairing");
     // Intercept only the in-memory demo. No real accounts, tokens or access grants.
     await page.evaluate(() => {
       const json = (data) =>

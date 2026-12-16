@@ -138,7 +138,7 @@ function PanelHeader({ title, helper, action, id }) {
           variant="h6"
           sx={(theme) => ({
             color:
-              theme.frontline.appearance.preset === "wardogs"
+              theme.frontline?.wardogsLayout
                 ? "text.primary"
                 : "primary.main",
           })}

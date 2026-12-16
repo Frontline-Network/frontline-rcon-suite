@@ -11,7 +11,7 @@ import PageHeader from "@/components/shared/PageHeader";
 
 const DiscordReportBotPage = () => {
   const { t } = useTranslation();
-  const isWardogs = useTheme().frontline?.appearance?.preset === "wardogs";
+  const isWardogs = useTheme().frontline?.wardogsLayout;
 
   return (
     <Box

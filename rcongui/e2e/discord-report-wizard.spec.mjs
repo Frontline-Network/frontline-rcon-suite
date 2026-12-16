@@ -69,10 +69,14 @@ for (const [viewportName, viewport] of Object.entries(VIEWPORTS)) {
         query: { demo_discord: "connected", demo_game: "hll_vietnam" },
       });
 
-      await expect(
-        page.getByText("Frontline #2 · #2 · Hell Let Loose: Vietnam")
-      ).toBeVisible();
-      await expect(page.getByText("Zentraler Broker")).toBeVisible();
+      if (viewportName === "desktop") {
+        await expect(page.getByText("Frontline #2 · #2 · Hell Let Loose: Vietnam")).toBeVisible();
+        await expect(page.getByText("Zentraler Broker")).toBeVisible();
+      } else {
+        await expect(page.getByRole("main")).toContainText("Frontline #2");
+        await expect(page.getByRole("main")).toContainText("Hell Let Loose: Vietnam");
+        await expect(page.getByText("Callback / Broker", { exact: true })).toBeVisible();
+      }
       await expect(
         page.getByText("Frontline Network · #admin-reports")
       ).toBeVisible();
@@ -81,16 +85,9 @@ for (const [viewportName, viewport] of Object.entries(VIEWPORTS)) {
         name: "Einrichtungsfortschritt Discord Report Bot",
       });
       for (const [index, step] of steps.entries()) {
-        if (viewport.width < 600) {
-          await wizard
-            .getByRole("combobox", { name: "Aktueller Einrichtungsschritt" })
-            .click();
-          await page
-            .getByRole("option", {
-              name: `${index + 1}. ${step.label}`,
-              exact: true,
-            })
-            .click();
+        if (viewportName !== "desktop") {
+          await wizard.getByRole("button", { name: /^Schritt/ }).click();
+          await page.getByRole("button", { name: `${index + 1}. ${step.label}`, exact: true }).click();
         } else {
           await wizard
             .getByRole("button", { name: step.label, exact: true })

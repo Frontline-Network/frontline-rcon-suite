@@ -1,12 +1,18 @@
 # Release highlights / „Was ist neu?“
 
-Release notes remain the technical record. Add a short, reviewed German and
-English spotlight when a release includes a change operators should discover.
+Release notes remain the technical record. Write new spotlights in German,
+English and French when a release includes a change operators should discover.
 Do not announce every fix or generate summaries dynamically in the browser.
 
 ## Authoring
 
-Append exactly one hidden JSON block to the private GitHub release body:
+For localized technical notes, put `<!-- rcon-localized -->` below the version
+title. Use `## Deutsch`, `## English` and `## Français` for the three sections
+and level-three headings within them. The update channel displays and searches
+the active language. Older releases without the marker keep their full text.
+See [v0.9.47](releases/v0.9.47.md) for a complete example.
+
+Append exactly one hidden spotlight JSON block to the private GitHub release body.
 
 ```markdown
 <!-- crcon-highlights
@@ -37,16 +43,20 @@ Only add accurate copy for the release being prepared; do not retrofit unrelated
 features into older release notes.
 
 - All copy, including image alternatives and button labels, requires both `de`
-  and `en`. The app selects its current language. Plain text only; no Markdown or
-  HTML is rendered inside the spotlight.
+  and `en`. The same limits apply to `fr`. For older spotlights without French
+  text, the French interface uses English. All copy is rendered as plain text.
 - Limits: title 100 characters, description 320, action label 60, image alternative
   180. Up to two supporting items, each with title 100 and description 240.
-- `image` is optional; the only registered image is `theme-collection`. New assets
-  must be shipped with the frontend and registered in both server validation and
+- The optional `image` supports `theme-collection` and `aurora-mobile`. The latter
+  selects a bundled `aurora-mobile-{de,en,fr}.jpg` according to the active language.
+  Ship new assets with the frontend and register them in both server validation and
   `ReleaseHighlightsDialog.jsx`. Remote URLs are not accepted.
-- `action` is optional. Allowed IDs: `appearance`, `documentation`, `overview`.
-  These map to built-in app destinations, not arbitrary release-supplied URLs.
-- Item icons: `shortcuts`, `book`, `palette`, `overview`. `items` may be empty.
+- Optional actions are `appearance`, `documentation`, `overview` and `install-guide`.
+  The installation guide stays in the dialog and offers Android and iPhone steps.
+  On larger displays it generates a QR code locally for the HTTPS origin and
+  `/views/live`. It never encodes query parameters or authentication data.
+- Supported icons include `shortcuts`, `book`, `palette`, `overview`, `android` and
+  `ios`. The `items` list may be empty.
 - Invalid, oversized (>16,000 characters), duplicate or incomplete blocks do not
   produce a spotlight. The technical notes still display without the metadata.
 

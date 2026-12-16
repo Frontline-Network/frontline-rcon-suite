@@ -10,6 +10,7 @@ import { TextField } from "@mui/material";
 export function PhoneNumberRow({
   id,
   label,
+  stepLabel = label,
   hint,
   value,
   min,
@@ -29,7 +30,7 @@ export function PhoneNumberRow({
     return (
       <IconButton
         type="button"
-        aria-label={label + (sign > 0 ? " +" : " −")}
+        aria-label={stepLabel + (sign > 0 ? " +" : " −")}
         disabled={disabled || !Number.isFinite(next) || next === current}
         onClick={() => onStep(next)}
         sx={{
@@ -205,6 +206,7 @@ export default function StableNumberField({
       <PhoneNumberRow
         id={id}
         label={label || textFieldProps.name}
+        stepLabel={htmlInputProps?.["aria-label"] || label || textFieldProps.name}
         hint={helperText}
         value={draftProps.draft}
         min={htmlInputProps?.min}

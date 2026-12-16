@@ -12,6 +12,11 @@ const ViewsCrumb = () => {
   return <span>{t("navigation.groups.views")}</span>;
 };
 
+const AppsCrumb = () => {
+  const { t } = useTranslation();
+  return <span>{t("apps.title")}</span>;
+};
+
 const UpdatesCrumb = () => {
   const { t } = useTranslation();
   return <span>{t("updates.title")}</span>;
@@ -128,7 +133,7 @@ const router = createBrowserRouter([
       },
       {
         path: "apps",
-        handle: { crumb: () => <span>Frontline App</span> },
+        handle: { crumb: () => <AppsCrumb /> },
         lazy: lazyPage(() => import("./pages/apps")),
         errorElement: <RouteError />,
       },
@@ -359,16 +364,7 @@ const router = createBrowserRouter([
           {
             path: "crcon",
             handle: { crumb: () => <span>RCON APP</span> },
-            lazy: lazyPage(
-              () => import("./pages/settings/general-group/crcon-app"),
-              {
-                mapComponent: (module) =>
-                  function CrconSettingsRoute() {
-                    const Component = module.default;
-                    return <Component showFrontline={false} />;
-                  },
-              }
-            ),
+            lazy: lazyPage(() => import("./pages/settings/general-group/crcon-app")),
             errorElement: <RouteError />,
           },
         ],

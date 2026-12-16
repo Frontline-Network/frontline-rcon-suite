@@ -68,7 +68,10 @@ test('enabled evidence sections fit a narrow mobile viewport', async ({ page }) 
   const errors = collectRuntimeErrors(page);
   for (const section of ['', '/cases', '/evidence', '/activity', '/history', '/identity']) {
     await open(page, '1', section);
-    await expect(page.getByRole('tab', { name: 'Vorfälle', exact: true })).toBeAttached();
+    await page.getByRole('button', { name: /^Bereiche der Spielerakte ·/ }).click();
+    const sheet = page.getByRole('dialog', { name: 'Bereiche der Spielerakte' });
+    await expect(sheet.getByRole('button', { name: 'Vorfälle', exact: true })).toBeVisible();
+    await sheet.getByRole('button', { name: 'Schließen' }).click();
     await expectNoHorizontalPageOverflow(page);
   }
   expect(errors).toEqual([]);

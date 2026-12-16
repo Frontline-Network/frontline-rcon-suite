@@ -151,7 +151,7 @@ export default function AppearanceSettingsDialog({ open, onClose }) {
   };
 
   // Keep the layout stable while previewing another theme.
-  const phone = fullScreen && appearance.preset === "wardogs";
+  const phone = fullScreen;
   const resetControls = (
     <Stack direction="row" spacing={1} sx={phone ? { "& button": { flex: 1, minHeight: 48 } } : undefined}>
       <Button

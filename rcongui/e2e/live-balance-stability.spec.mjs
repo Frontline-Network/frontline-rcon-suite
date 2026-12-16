@@ -202,6 +202,7 @@ test("the refresh hint remains readable and actionable on mobile", async ({
   await openDemoPage(page, "/views/live", {
     query: { demo_balance: "unbalanced" },
   });
+  await page.getByRole("button", { name: "Filter und Live-Ansicht" }).click();
   await expect(
     card(page).getByText(/Auswahl bleibt bis zu 60 Sekunden sichtbar/)
   ).toBeVisible();

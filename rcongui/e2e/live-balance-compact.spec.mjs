@@ -124,6 +124,7 @@ test("mobile compact mode keeps bars/actions visible and supports keyboard toggl
 }) => {
   await page.setViewportSize(VIEWPORTS.mobile);
   await openDemoPage(page, "/views/live");
+  await page.getByRole("button", { name: "Filter und Live-Ansicht" }).click();
   await compact(page);
   await expectSummary(page);
   await expectNoHorizontalPageOverflow(page);

@@ -41,7 +41,7 @@ const normalizeDashboardLogs = (rawLogs) => {
 
 const Dashboard = ({ phone = false }) => {
   const { t, i18n } = useTranslation();
-  const isWardogs = useTheme().frontline?.appearance?.preset === "wardogs";
+  const isWardogs = useTheme().frontline?.wardogsLayout;
   const status = useGlobalStore((state) => state.status);
 
   const { data: logs = [], isLoading: logsLoading } = useQuery({
@@ -84,7 +84,7 @@ const Dashboard = ({ phone = false }) => {
 
 const ResponsiveDashboard = () => {
   const compact = useMediaQuery((theme) => theme.breakpoints.down("md"));
-  const aurora = useTheme().frontline?.appearance?.preset === "wardogs";
+  const aurora = useTheme().frontline?.wardogsLayout;
   return compact && !aurora ? <MobileOperationsHub /> : <Dashboard phone={compact} />;
 };
 

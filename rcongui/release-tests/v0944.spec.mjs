@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 
 const version = process.env.RELEASE_VERSION;
-test.skip(!["v0.9.44", "v0.9.45", "v0.9.46"].includes(version), "published image-pair language contract");
+test.skip(!["v0.9.44", "v0.9.45", "v0.9.46", "v0.9.47"].includes(version), "published image-pair language contract");
 
 const labels = {
   en: {
@@ -29,6 +29,15 @@ async function expectCatalog(page, language) {
   await expect(page.getByText(text.installed, { exact: true })).toBeVisible();
   await expect(page.locator("#release-heading")).toContainText(version);
   const article = page.getByRole("article");
+  if (version === "v0.9.47") {
+    const titles = { en: "Aurora on desktop and mobile", fr: "Aurora sur ordinateur et mobile" };
+    await expect(article.getByRole("heading", { name: titles[language], exact: true })).toBeVisible();
+    await expect(article).not.toContainText(titles[language === "en" ? "fr" : "en"]);
+    await expect(article).not.toContainText("Aurora auf Desktop und Smartphone");
+    await expect(article).toContainText("p261214scan01");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    return;
+  }
   const headings = {
     "v0.9.44": ["Player records in French and English", "Dossier du joueur en français et en anglais"],
     "v0.9.45": ["Translate a message to one player", "Traduire un message individuel"],

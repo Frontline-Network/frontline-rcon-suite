@@ -38,6 +38,23 @@ for (const [viewportName, viewport] of Object.entries(VOTEMAP_VIEWPORTS)) {
       const main = await openDemoPage(page, route.path);
       const shell = main.getByTestId("votemap-workbench");
 
+      if (viewport.width < 900) {
+        const heading = route.path.endsWith("whitelist") ? "Kartenpool"
+          : route.path.endsWith("settings") ? "Einstellungen" : "Kartenabstimmung";
+        await expect(main.getByRole("heading", { level: 1, name: heading })).toBeVisible();
+        const section = main.getByRole("button", { name: /^Bereiche der Kartenabstimmung ·/ });
+        await expect(section).toBeVisible();
+        if (heading === "Kartenpool") {
+          await expect(main.getByRole("button", { name: /zum Kartenpool hinzufügen/ }).first()).toBeVisible();
+        } else {
+          await expect(main.getByRole("heading", { name: route.contentHeading || route.heading }).first()).toBeVisible();
+        }
+        await section.click();
+        await expect(page.getByRole("dialog", { name: "Bereiche der Kartenabstimmung" })).toBeVisible();
+        await expectNoHorizontalPageOverflow(page);
+        expect(runtimeErrors).toEqual([]);
+        return;
+      }
       await expect(
         shell.getByRole("heading", { name: "Kartenabstimmung", exact: true })
       ).toBeVisible();

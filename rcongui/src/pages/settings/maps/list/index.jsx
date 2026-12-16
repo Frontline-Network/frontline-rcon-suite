@@ -48,7 +48,7 @@ function MapStateCard({
 }) {
   const { t } = useTranslation();
   const phone = useAuroraPhone();
-  const isWardogs = useTheme().frontline?.appearance?.preset === "wardogs";
+  const isWardogs = useTheme().frontline?.wardogsLayout;
   if (!mapLayer) return null;
   const mode = unifiedGamemodeName(mapLayer.game_mode);
 
@@ -280,7 +280,7 @@ function ImpactMetric({ icon, label, value }) {
 const MapListPage = () => {
   const { t } = useTranslation();
   const phone = useAuroraPhone();
-  const isWardogs = useTheme().frontline?.appearance?.preset === "wardogs";
+  const isWardogs = useTheme().frontline?.wardogsLayout;
   const { maps } = useRouteLoaderData("maps");
   const [choice, setChoice] = useState(null);
   const [quickMap, setQuickMap] = useState(null);

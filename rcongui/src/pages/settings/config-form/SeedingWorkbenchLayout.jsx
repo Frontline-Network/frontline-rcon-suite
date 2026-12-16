@@ -71,7 +71,7 @@ function SeedingSectionNavigation({
   label,
   mobileLabel,
 }) {
-  const isWardogs = useTheme().frontline?.appearance?.preset === "wardogs";
+  const isWardogs = useTheme().frontline?.wardogsLayout;
   const selectedSection = sections.some(
     (section) => section.id === activeSection && !section.disabled
   )

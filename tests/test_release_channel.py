@@ -141,6 +141,7 @@ class ReleaseHighlightContentTests(TestCase):
 
     def test_missing_translation_and_unknown_assets_actions_are_not_announced(self):
         for value in [highlights(title={"de": "Nur Deutsch"}),
+                      highlights(title={"de": "Titel", "en": "Title", "fr": "x" * 101}),
                       highlights(image="https://example.org/tracker.png"),
                       highlights(image="theme-collection"),
                       highlights(action={"id": "https://github.com/private"}),

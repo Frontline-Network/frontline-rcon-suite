@@ -124,7 +124,11 @@ test.describe("safe squad-disband action on mobile", () => {
   test.use({ viewport: VIEWPORTS.mobile });
 
   test("keeps the two-step flow usable at 390 px", async ({ page }) => {
-    const dialog = await openDisbandDialog(page);
+    await openDemoPage(page, "/views/team");
+    await page.getByRole("button", { name: "Filter", exact: true }).click();
+    await page.getByRole("button", { name: "Trupp auflösen" }).click();
+    const dialog = page.getByRole("dialog", { name: "Trupps sicher auflösen" });
+    await expect(dialog).toBeVisible();
     await expectNoHorizontalPageOverflow(page);
     await selectSquadAndReview(dialog);
     await expect(

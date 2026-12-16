@@ -396,7 +396,7 @@ function EditorFields({ editor, category, setEditor, compact = false }) {
             />
           ) : category === "auto_settings" &&
             compact &&
-            theme.frontline?.appearance?.preset === "wardogs" ? (
+            theme.frontline?.wardogsLayout ? (
             <StyledTextField
               name="content"
               label={t("settings.templates.messageContent")}
@@ -624,7 +624,7 @@ const MessagesDetailPage = () => {
   const [searchValue, setSearchValue] = useState("");
   const theme = useTheme();
   const compact = useMediaQuery(theme.breakpoints.down("md"));
-  const phone = compact && theme.frontline?.appearance?.preset === "wardogs";
+  const phone = compact && theme.frontline?.wardogsLayout;
   const searchLabel = t(
     !phone
       ? "settings.templates.search"

@@ -119,6 +119,9 @@ for (const viewport of [VIEWPORTS.mobile, VIEWPORTS.desktop]) {
       query,
       language: "en",
     });
+    if (viewport.width < 900) {
+      await page.getByRole("button", { name: /^Player & account/ }).click();
+    }
     const identities = page.getByTestId("player-identifiers");
     await expect(identities).toHaveCount(1);
     await expect(
@@ -161,6 +164,7 @@ test("long Epic IDs fit the mobile inspector without invented links", async ({
   await page
     .getByRole("button", { name: /Open details for FLN_Hawkeye/ })
     .click();
+  await page.getByRole("button", { name: "Player details and more actions" }).click();
   const detail = page.getByTestId("live-player-detail-panel");
   await expect(detail.getByText(cases[3].id, { exact: true })).toBeVisible();
   await expect(

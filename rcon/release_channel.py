@@ -22,7 +22,7 @@ HIGHLIGHT_BLOCK = re.compile(r"<!--\s*crcon-highlights\s*\n(.*?)-->", re.DOTALL)
 
 
 def normalize_highlights(value):
-    """Accept reviewed DE/EN copy and known UI actions/assets, never remote markup."""
+    """Require DE/EN, validate optional French and accept only registered assets."""
     if not isinstance(value, dict) or value.get("schema_version") != 1:
         return None
 
@@ -30,7 +30,9 @@ def normalize_highlights(value):
         if not isinstance(text, dict):
             raise ValueError("Both translations are required")
         result = {}
-        for lang in ("de", "en"):
+        for lang in ("de", "en", "fr"):
+            if lang == "fr" and lang not in text:
+                continue
             entry = text.get(lang)
             if not isinstance(entry, str) or not entry.strip() or len(entry) > limit:
                 raise ValueError("Invalid highlight text")
@@ -45,20 +47,20 @@ def normalize_highlights(value):
             "items": [],
         }
         image = value.get("image")
-        if image not in (None, "theme-collection"):
+        if image not in (None, "theme-collection", "aurora-mobile"):
             return None
         if image:
             result.update(image=image, image_alt=translated(value.get("image_alt"), 180))
         action = value.get("action")
         if action is not None:
-            if not isinstance(action, dict) or action.get("id") not in ("appearance", "documentation", "overview"):
+            if not isinstance(action, dict) or action.get("id") not in ("appearance", "documentation", "overview", "install-guide"):
                 return None
             result["action"] = {"id": action["id"], "label": translated(action.get("label"), 60)}
         items = value.get("items", [])
         if not isinstance(items, list) or len(items) > 2:
             return None
         for item in items:
-            if not isinstance(item, dict) or item.get("icon") not in ("shortcuts", "book", "palette", "overview"):
+            if not isinstance(item, dict) or item.get("icon") not in ("shortcuts", "book", "palette", "overview", "android", "ios"):
                 return None
             result["items"].append({
                 "icon": item["icon"], "title": translated(item.get("title"), 100),

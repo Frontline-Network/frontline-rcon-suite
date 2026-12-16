@@ -1,11 +1,7 @@
 import "@/i18n/register-settings-panels";
 import { useState } from "react";
 import { Alert, Box, Button, Stack, Typography } from "@mui/material";
-import {
-  Cached,
-  LinkOutlined,
-  PhoneAndroidOutlined,
-} from "@mui/icons-material";
+import { Cached, LinkOutlined, DevicesOutlined } from "@mui/icons-material";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { PhoneRow } from "@/components/shared/PhoneControls";
@@ -51,11 +47,11 @@ export default function PhoneUtilities({ cache, reconnect }) {
         />
       ))}
       <PhoneRow
-        icon={<PhoneAndroidOutlined color="primary" />}
-        title={t("settingsPanels.mobile.pairing")}
-        detail={t("settings.mobile.subtitle")}
+        icon={<DevicesOutlined color="primary" />}
+        title={t("apps.title")}
+        detail={t("apps.subtitle")}
         component={Link}
-        to="/apps#frontline-pairing"
+        to="/apps"
       />
       <MobileSheet open={!!active} onClose={close} title={active?.title}>
         {active && (

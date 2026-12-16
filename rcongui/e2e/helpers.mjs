@@ -20,7 +20,7 @@ export async function openDemoPage(
     url.searchParams.set(key, String(value));
   });
 
-  await page.goto(`${url.pathname}${url.search}`, { waitUntil: "domcontentloaded" });
+  await page.goto(`${url.pathname}${url.search}${url.hash}`, { waitUntil: "domcontentloaded" });
 
   const main = page.locator("#main-content");
   await expect(main).toBeVisible();

@@ -535,6 +535,7 @@ export default function VipRewards() {
       [key]: c[key].map((r, i) => (i === index ? { ...r, [field]: value } : r)),
     }));
   async function save() {
+    if (!canEdit || busy) return;
     setBusy(true);
     setError("");
     setNotice("");
@@ -745,7 +746,8 @@ export default function VipRewards() {
       )}
       <Box
         component="fieldset"
-        disabled={!canEdit || busy}
+        // The phone list navigates to a portalled editor with its own fieldset.
+        disabled={(!phone || section !== "rules") && (!canEdit || busy)}
         sx={{ border: 0, p: 0, m: 0, minWidth: 0 }}
       >
         <Stack spacing={2}>
@@ -984,7 +986,14 @@ export default function VipRewards() {
                   })}
                 </List>
               </Box>
-<RuleEditor phone={phone} title={ruleLabels[phoneRule]} open={Boolean(phoneRule)} onClose={()=>setPhoneRule(null)}>              <Box
+              <RuleEditor
+                phone={phone}
+                title={ruleLabels[phoneRule]}
+                open={Boolean(phoneRule)}
+                disabled={!canEdit || busy}
+                onClose={() => setPhoneRule(null)}
+              >
+              <Box
                 sx={{
                   minWidth: 0,
                   "& > .MuiCard-root": {
@@ -1512,7 +1521,8 @@ export default function VipRewards() {
                       </CardContent>
                     </Card>
                   ))}
-              </Box></RuleEditor>
+              </Box>
+              </RuleEditor>
             </Box>
           )}
           {section !== "journal" && (!phone || changed || busy) && (
@@ -1548,7 +1558,7 @@ export default function VipRewards() {
                 <Stack direction="row" gap={1} justifyContent="flex-end">
                   <Button
                     aria-label={tr("Änderungen verwerfen")}
-                    disabled={!changed || busy}
+                    disabled={!canEdit || !changed || busy}
                     onClick={() => setConfig(saved)}
                   >
                     {tr("Verwerfen")}
@@ -1561,7 +1571,7 @@ export default function VipRewards() {
                       color: "primary.contrastText",
                       "&:hover": { bgcolor: "primary.dark" },
                     }}
-                    disabled={!changed || busy}
+                    disabled={!canEdit || !changed || busy}
                     onClick={save}
                   >
                     {busy ? tr("Speichert …") : tr("Speichern")}
@@ -1845,8 +1855,19 @@ export default function VipRewards() {
   );
 }
 
-function RuleEditor({phone,title,open,onClose,children}){
-  const {t}=useTranslation();
-  if(!phone)return children;
-  return <MobileSheet open={open} title={title} onClose={onClose} footer={<Button fullWidth onClick={onClose} variant="contained">{t("mobileLive.done")}</Button>}>{children}</MobileSheet>
+function RuleEditor({ phone, title, open, onClose, disabled, children }) {
+  const { t } = useTranslation();
+  if (!phone) return children;
+  return (
+    <MobileSheet
+      open={open}
+      title={title}
+      onClose={onClose}
+      footer={<Button fullWidth onClick={onClose} variant="contained">{t("mobileLive.done")}</Button>}
+    >
+      <Box component="fieldset" disabled={disabled} sx={{ border: 0, p: 0, m: 0, minWidth: 0 }}>
+        {children}
+      </Box>
+    </MobileSheet>
+  );
 }

@@ -46,7 +46,7 @@ export const action = async ({ request }) => {
 
 export default function Root() {
   const widthMode = useAppStore((state) => state.widthMode);
-  const isWardogs = useTheme().frontline?.appearance?.preset === "wardogs";
+  const isWardogs = useTheme().frontline?.wardogsLayout;
   const { t } = useTranslation();
   const compact = useMediaQuery((theme) => theme.breakpoints.down("md"));
   const { pathname } = useLocation();
@@ -63,6 +63,13 @@ export default function Root() {
     mobileAurora && pathname.replace(/\/$/, "") === "/views/live";
   const openMenu = useAppStore((state) => state.toggleMobileMenu);
   const menuOpen = useAppStore((state) => state.mobileMenuOpen);
+  const setMenuOpen = useAppStore((state) => state.setMobileMenuOpen);
+  const desktopRail = useMediaQuery("(min-width: 1280px)");
+  // Close on navigation or layout change, never on a lazy drawer's first
+  // mount. A tap on More can happen while its module is still loading.
+  React.useLayoutEffect(() => {
+    setMenuOpen(false);
+  }, [pathname, compact, desktopRail, setMenuOpen]);
 
   return (
     <SystemUsageProvider>
@@ -158,7 +165,7 @@ export default function Root() {
                   xs: "calc(var(--mobile-bottom-nav-height) + env(safe-area-inset-bottom) + 16px)",
                   md: 4,
                 },
-                // Vanguard has a fixed two-row header. Aurora's banner scrolls with the page.
+                // The phone banner scrolls with the page in both presets.
                 pt: {
                   xs: mobileAurora
                     ? 0

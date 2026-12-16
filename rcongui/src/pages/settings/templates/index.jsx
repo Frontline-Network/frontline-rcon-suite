@@ -70,7 +70,7 @@ const MessagesRoot = () => {
     categories.find((category) => category.href === location.pathname) ??
     categories[0];
 
-  const phone = compact && theme.frontline?.appearance?.preset === "wardogs";
+  const phone = compact && theme.frontline?.wardogsLayout;
   const phoneTitle =
     {
       "settings.templates.reason": "mobileLive.reasonLibrary",

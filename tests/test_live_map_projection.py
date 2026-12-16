@@ -14,6 +14,10 @@ from rcon.live_map.domain import project, segment_break
 from rcon.live_map.projections import BALATON_WIDTHS, HLL_DISPLAY_MAPS, display_projection, projection_ready
 
 
+IMAGES = Path(__file__).resolve().parents[1] / "assets/images/tac-maps"
+VIETNAM_MAPS = sorted(p.stem for p in IMAGES.glob("wdev_*.webp"))
+
+
 def test_field_frame_is_display_only_and_does_not_spread_to_unknown_maps():
     p = display_projection("hllv", "WDEV_B", {})
     assert projection_ready(p)
@@ -23,14 +27,14 @@ def test_field_frame_is_display_only_and_does_not_spread_to_unknown_maps():
     assert project({"x": -100000, "y": 100000}, p) == {"x": 0, "y": 1}
     assert project({"x": 100001, "y": 0}, p) is None
     assert display_projection("hll", "WDEV_B", {}) is None
-    for map_id in ("unknown", "wdev_g"):
+    for map_id in ("unknown", "wdev_h"):
         assert display_projection("hllv", map_id, {}) is None
     assert display_projection("hllv", "wdev_f", {})["quality"] == "estimated"
     assert not projection_ready({"verified": False})
 
 
-@pytest.mark.parametrize("map_id", [f"wdev_{letter}" for letter in "abcdef"])
-def test_all_six_vietnam_maps_have_explicit_nonmetric_previews(map_id):
+@pytest.mark.parametrize("map_id", VIETNAM_MAPS)
+def test_shipped_vietnam_maps_have_explicit_nonmetric_previews(map_id):
     p = display_projection("hllv", map_id, {})
     assert projection_ready(p) and p["quality"] == "estimated"
     assert not p["verified"]
@@ -38,6 +42,45 @@ def test_all_six_vietnam_maps_have_explicit_nonmetric_previews(map_id):
     assert p["map_id"] == map_id and p["source"]
     assert project({"x": 20000, "y": -40000}, p) == {"x": .6, "y": .3}
     assert display_projection("hll", map_id, {}) is None
+
+
+def test_khe_sanh_layout_matches_four_hq_centres_on_the_tactical_image():
+    # World spawn coordinates and pixel centres from the 4340 px Khe Sanh v5
+    # export. These check image alignment, not independent metric accuracy.
+    p = display_projection("hllv", "WDEV_G", {})
+    for x, y, px, py in (
+        (-91938.036, -24475.420, 175, 1639),
+        (-91264.999, 23495.003, 190, 2680),
+        (93670, -27350, 4203, 1577),
+        (96320.001, 17715, 4260, 2554),
+    ):
+        uv = project({"x": x, "y": y}, p)
+        assert (uv["x"] * 4340, uv["y"] * 4340) == pytest.approx((px, py), abs=.5)
+    assert project({"x": 100001, "y": 0}, p) is None
+    disabled = {"hllv:wdev_g": {"verified": False}}
+    assert not projection_ready(display_projection("hllv", "WDEV_G", disabled))
+
+
+@pytest.mark.parametrize("mode", ["offensiveus", "offensivenva", "warfare", "domination", "conquest"])
+def test_khe_sanh_maps_only_valid_positions_even_before_round_confirmation(monkeypatch, mode):
+    layer = HLLV_PROFILE.parse_layer(f"wdevg_{mode}_day").model_dump()
+    monkeypatch.setattr("rcon.utils.MapsHistory", lambda: SimpleNamespace(get_current_map=lambda: None))
+    monkeypatch.setattr(service, "session_ids", lambda server, ids: {})
+    player = {"Name": "fixture", "Team": 1, "Platoon": "Alfa", "Role": 0, "Stats": {"Deaths": 0}}
+    players = [
+        {**player, "iD": "76561198000000001", "WorldPosition": {"X": -50000, "Y": 20000, "Z": 2}},
+        {**player, "iD": "76561198000000002"},
+    ]
+    api = SimpleNamespace(
+        config=SimpleNamespace(game=HLLV_PROFILE.game), game_profile=HLLV_PROFILE,
+        get_gamestate=lambda: {"current_map": layer},
+        get_raw_player_snapshot=lambda: {"captured_at": 1000, "players": players},
+    )
+    frame = service.capture(api, 3, None, storage.DEFAULT_SETTINGS)
+    assert frame["quality"]["round_confirmed"] is False
+    assert frame["quality"]["valid_positions"] == frame["quality"]["mapped_positions"] == 1
+    assert [p["map_position"] for p in frame["players"]] == [{"x": .25, "y": .6}, None]
+    assert all(p["position_m"] is None for p in frame["players"])
 
 
 def test_existing_operator_calibration_is_preserved_and_not_mutated():
@@ -50,9 +93,8 @@ def test_existing_operator_calibration_is_preserved_and_not_mutated():
 
 
 def test_hll_display_allowlist_matches_all_shipped_hll_tactical_images():
-    images = Path(__file__).resolve().parents[1] / "assets/images/tac-maps"
     assert HLL_DISPLAY_MAPS | set(BALATON_WIDTHS) == {
-        p.stem for p in images.glob("*.webp") if not p.stem.startswith("wdev_")
+        p.stem for p in IMAGES.glob("*.webp") if not p.stem.startswith("wdev_")
     }
 
 
@@ -156,7 +198,7 @@ def test_preview_traces_cut_missing_positions_deaths_jumps_and_time_gaps():
     assert segment_break(a, b, 0, 13, display_only=True)
 
 
-@pytest.mark.parametrize("profile,map_id", [(HLLV_PROFILE, f"WDEV_{letter}") for letter in "ABCDEF"]
+@pytest.mark.parametrize("profile,map_id", [(HLLV_PROFILE, map_id.upper()) for map_id in VIETNAM_MAPS]
                          + [(HLL_PROFILE, map_id) for map_id in sorted(HLL_DISPLAY_MAPS | {"lakebalaton"})])
 def test_bulk_capture_maps_100_players_without_metric_monitor_positions(monkeypatch, profile, map_id):
     monkeypatch.setattr("rcon.utils.MapsHistory", lambda: SimpleNamespace(get_current_map=lambda: {"name": "layer", "start": 900, "end": None}))

@@ -26,6 +26,7 @@ import remarkGfm from "remark-gfm";
 import PageHeader from "@/components/shared/PageHeader";
 import SectionSurface from "@/components/shared/SectionSurface";
 import { useUpdateChannel } from "@/hooks/useUpdateChannel";
+import { localizedReleaseNotes } from "@/features/updates/highlight-release.mjs";
 import { useHighlightUI } from "@/features/updates/highlight-state";
 import NewReleasesOutlinedIcon from "@mui/icons-material/NewReleasesOutlined";
 
@@ -101,9 +102,10 @@ export default function Updates() {
   const phone = useAuroraPhone();
   const [search, setSearch] = useState("");
   const words = search.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
+  const notes = (entry) => localizedReleaseNotes(entry.body, i18n.resolvedLanguage);
   const entries = channel.releases.filter((entry) =>
     words.every((word) =>
-      `${entry.name} ${entry.tag_name} ${entry.body}`
+      `${entry.name} ${entry.tag_name} ${notes(entry)}`
         .toLocaleLowerCase()
         .includes(word)
     )
@@ -375,7 +377,7 @@ export default function Updates() {
                       date: date(selected.published_at),
                     })}
                   </Typography>
-                  <ReleaseText text={selected.body} />
+                  <ReleaseText text={notes(selected)} />
                 </Box>
               </SectionSurface>
             ) : (

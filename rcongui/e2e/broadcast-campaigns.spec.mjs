@@ -72,10 +72,13 @@ for (const [viewportName, viewport] of Object.entries(VIEWPORTS)) {
     await expect(
       shell.getByRole("group", { name: "Betriebsart der Kampagnen" })
     ).toBeVisible();
-    await expect(
-      shell.getByRole("navigation", { name: "Kampagnenbereiche" })
-    ).toBeVisible();
-    await expect(shell.getByTestId("config-save-button")).toBeVisible();
+    if (viewportName === "desktop") {
+      await expect(shell.getByRole("navigation", { name: "Kampagnenbereiche" })).toBeVisible();
+      await expect(shell.getByTestId("config-save-button")).toBeVisible();
+    } else {
+      await expect(shell.getByRole("button", { name: /^Kampagnenbereiche ·/ })).toBeVisible();
+      await expect(shell.getByText("Alle Änderungen gespeichert", { exact: true })).toBeVisible();
+    }
     await expectNoHorizontalPageOverflow(page);
     expect(runtimeErrors).toEqual([]);
   });

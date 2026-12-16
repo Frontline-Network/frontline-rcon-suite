@@ -64,8 +64,8 @@ test("appearance settings stay usable as a mobile full-screen flow", async ({
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/views/live");
-  await page.getByRole("button", { name: "Navigation öffnen" }).click();
-  await openAppearance(page);
+  await page.getByRole("button", { name: "Mehr", exact: true }).click();
+  await page.getByRole("button", { name: "Darstellung & Farben" }).click();
 
   const dialog = page.getByRole("dialog", { name: "Darstellung & Farben" });
   await expect(dialog).toBeVisible();

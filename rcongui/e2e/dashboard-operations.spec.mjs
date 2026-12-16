@@ -37,7 +37,7 @@ for (const [viewportName, viewport] of Object.entries(VIEWPORTS)) {
       await expect(page.getByText("Ressourcen & Kapazität")).toHaveCount(0);
       await expect(page.getByText("Dienste", { exact: true })).toHaveCount(0);
     } else {
-      await expect(page.getByRole("region", { name: "Betrieb" })).toBeVisible();
+      await expect(page.getByRole("heading", { level: 1, name: "Cam Ranh Port" })).toBeVisible();
       await expect(
         page.getByRole("link", { name: /Teams & Trupps/ })
       ).toHaveAttribute("href", "/views/team");

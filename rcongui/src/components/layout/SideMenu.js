@@ -7,7 +7,7 @@ export default function SideMenu() {
   const theme = useTheme();
   return (
     <Suspense fallback={null}>
-      {theme.frontline?.appearance?.preset === "wardogs" ? (
+      {theme.frontline?.wardogsLayout ? (
         <WardogsNavigation />
       ) : (
         <CommandNavigationShell />

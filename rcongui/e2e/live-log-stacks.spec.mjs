@@ -11,7 +11,8 @@ async function openLogDemo(page, size = 5) {
     query: { demo_log_stacks: "1", demo_log_stack_size: String(size) },
   });
   const mobileTab = page.getByRole("tab", { name: "Protokoll", exact: true });
-  if (await mobileTab.isVisible()) {
+  if (page.viewportSize().width < 900) {
+    await page.getByRole("button", { name: "Filter und Live-Ansicht" }).click();
     await mobileTab.click();
   } else {
     await page

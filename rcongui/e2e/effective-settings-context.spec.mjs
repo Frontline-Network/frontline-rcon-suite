@@ -98,11 +98,9 @@ test.describe("effective settings on mobile", () => {
   test("keeps the setting context usable at 390 px", async ({ page }) => {
     const main = await openDemoPage(page, "/settings/general");
     const matrix = main.getByTestId("general-settings-operations-matrix");
-    await matrix.getByRole("combobox", { name: "Einstellung" }).click();
-    await page.getByRole("option", { name: "Zugang & Plätze" }).click();
-    await expect(
-      matrix.getByTestId("general-setting-vip_slots_num")
-    ).toBeVisible();
+    await matrix.getByRole("button", { name: /^Einstellung ·/ }).click();
+    await page.getByRole("button", { name: "Zugang & Plätze" }).click();
+    await expect(matrix.getByRole("button", { name: /^VIP-Plätze/ })).toBeVisible();
     await expectNoHorizontalPageOverflow(page);
   });
 });

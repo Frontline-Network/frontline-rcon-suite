@@ -12,7 +12,7 @@ async function openSettings(page) {
     .click();
   const dialog = page.getByRole("dialog", { name: "Live-Ansicht anpassen" });
   await expect(
-    dialog.getByRole("tab", { name: "Spielertabelle", exact: true })
+    dialog.getByRole("tab", { name: page.viewportSize().width < 900 ? "Spieler" : "Spielertabelle", exact: true })
   ).toHaveAttribute("aria-selected", "true");
   await expect(
     dialog.getByRole("button", { name: "Speichern", exact: true })
@@ -143,13 +143,14 @@ test("mobile dialog fits, searches columns and keeps save actions reachable", as
 }) => {
   await page.setViewportSize(VIEWPORTS.mobile);
   await openDemoPage(page, "/views/live");
+  await page.getByRole("button", { name: "Filter und Live-Ansicht" }).click();
   const dialog = await openSettings(page);
   await expectNoHorizontalPageOverflow(page);
   const bounds = await dialog.boundingBox();
   expect(bounds.x).toBeGreaterThanOrEqual(0);
   expect(bounds.x + bounds.width).toBeLessThanOrEqual(VIEWPORTS.mobile.width);
   await dialog
-    .getByRole("searchbox", { name: "Spalten suchen" })
+    .getByRole("textbox", { name: "Spalten suchen" })
     .fill("Fahrzeug");
   await expect(dialog.getByRole("checkbox")).toHaveCount(2);
   await dialog

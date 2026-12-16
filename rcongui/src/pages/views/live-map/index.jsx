@@ -74,7 +74,7 @@ export default function LiveMapPage() {
   const theme = useTheme();
   const mobile = useMediaQuery(theme.breakpoints.down("lg"));
   const small = useMediaQuery(theme.breakpoints.down("md"));
-  const phone = small && theme.frontline?.appearance?.preset === "wardogs";
+  const phone = small && theme.frontline?.wardogsLayout;
   const client = useQueryClient();
   const queryKey = ["live-map", window.location.origin];
   const allowed = canUse(permissions, "can_view_live_map");

@@ -24,7 +24,7 @@ export const LiveCommandBar = ({
 }) => {
   const { t } = useTranslation();
   const theme = useTheme();
-  const isWardogs = theme.frontline?.appearance?.preset === "wardogs";
+  const isWardogs = theme.frontline?.wardogsLayout;
   const isCompact = useMediaQuery(theme.breakpoints.down("md"));
 
   return (
