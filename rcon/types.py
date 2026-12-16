@@ -840,6 +840,7 @@ class LivePlayerProfileType(TypedDict):
 
 class PlayerProfileTypeEnriched(PlayerProfileType):
     bans: list[GameServerBanType]
+    live_bans_available: NotRequired[bool]
     comments: list[PlayerCommentType]
 
 

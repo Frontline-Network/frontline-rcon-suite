@@ -22,6 +22,7 @@ from rcon.api_commands import get_rcon_api
 from rcon.commands import HLLCommandFailedError
 from rcon.blacklist import InvalidBlacklistExpiration
 from rcon.connection import HLLCommandError, HLLServerError
+from rcon.game_standby import GameServerPaused, check_game_access
 from rcon.discord import send_to_discord_audit
 from rcon.operational_health import rcon_latency_tracker
 from rcon.system_usage import system_usage_sampler
@@ -98,6 +99,13 @@ def get_version(request):
 @require_http_methods(["GET"])
 @ratelimit(key=request_rate_limit_key, rate="60/m", block=True)
 def get_public_info(request):
+    try:
+        check_game_access()
+    except GameServerPaused:
+        return api_response(
+            failed=True, error="game_server_unavailable",
+            command="get_public_info", status_code=503,
+        )
     cached_cur_map = MapsHistory().get_current_map()
     if not cached_cur_map:
         logger.error("Can't get current map time, map_recorder is probably offline")
@@ -373,6 +381,11 @@ def expose_api_endpoint(
         except HLLCommandFailedError as e:
             failure = True
             error = e.args[0] if e.args else None
+        except GameServerPaused:
+            return api_response(
+                command=command_name, arguments=safe_response_data, failed=True,
+                error="game_server_unavailable", status_code=503,
+            )
         except HLLServerError as exc:
             # A game/protocol failure is not an unexpected application bug.
             # The command may have taken effect, so preserve an unknown outcome
@@ -461,9 +474,19 @@ def expose_api_endpoint(
 @require_http_methods(["GET"])
 def get_connection_info(request):
     config = RconServerSettingsUserConfig.load_from_db()
+    # This endpoint reports RCON availability even for archive-only instances.
+    # Suppress cached live names and tell the UI to suspend its game queries.
+    standby = None
+    try:
+        check_game_access()
+        name = rcon_api.get_name()
+    except GameServerPaused as pause:
+        name = config.short_name
+        standby = pause.reason
     return api_response(
         {
-            "name": rcon_api.get_name(),
+            "name": name,
+            **({"game_server_standby": standby} if standby else {}),
             "port": os.getenv("RCONWEB_PORT"),
             "link": str(config.server_url) if config.server_url else config.server_url,
             "server_number": int(get_server_number()),
@@ -488,7 +511,10 @@ def run_raw_command(request):
         res = 'Parameter "command" must not be none'
     else:
         try:
+            check_game_access()
             res = rcon_api._str_request(command, can_fail=True, log_info=True)
+        except GameServerPaused:
+            return HttpResponse("game_server_unavailable", status=503, content_type="text/plain")
         except HLLCommandFailedError:
             res = "Command returned FAIL"
         except:

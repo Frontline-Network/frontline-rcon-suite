@@ -11,6 +11,7 @@ from django.views.decorators.csrf import csrf_exempt
 from rcon.api_commands import get_rcon_api
 from rcon.discord import send_to_discord_audit
 from rcon.cache_utils import get_redis_client
+from rcon.game_standby import read_status
 from rcon.support_diagnostics import build_support_diagnostics, preview_support_diagnostics
 from rcon.operational_health import rcon_latency_tracker
 from rcon.supervisor_runtime import (
@@ -41,8 +42,12 @@ def _expand_shared_runtime(processes):
     if runtime is None:
         return processes
 
+    standby = None
     try:
-        state = decode_service_state(get_redis_client().hgetall(STATE_KEY))
+        red = get_redis_client()
+        state = decode_service_state(red.hgetall(STATE_KEY))
+        if runtime["statename"] == RUNNING:
+            standby = read_status(red)
     except Exception:
         logger.exception("Unable to read shared supervisor service state")
         state = {}
@@ -54,6 +59,11 @@ def _expand_shared_runtime(processes):
         if statename not in {RUNNING, STOPPED}:
             statename = RUNNING if runtime["statename"] == RUNNING else STOPPED
         process = dict(runtime)
+        if standby:
+            statename = STOPPED
+            if state.get(f"{service_name}:desired") != STOPPED:
+                statename = "STANDBY"
+                process["standby_reason"] = standby
         process.update(
             {
                 "name": service_name,

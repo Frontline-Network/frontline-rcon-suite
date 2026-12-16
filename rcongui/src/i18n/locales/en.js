@@ -769,6 +769,7 @@ const en = {
       eyebrow: "Moderation",
       subtitle: "Search, select and manage players across servers.",
       liveSnapshotUnavailable: "Current player status is unavailable. Last-seen times may be incomplete.",
+      liveBansUnavailable: "Standby is active. Online status and current game server bans are unavailable.",
       observedApproximately: "about {{time}}",
       seenFilterLimitations: "Observations from other servers may be missing. A player may be omitted when a filter boundary falls within the observation window.",
       results: "{{count}} results",
@@ -1925,6 +1926,7 @@ const en = {
         kick_reason: { title: "Kick reason" },
         discord_webhook_url: { title: "Discord webhook URL" },
         interval_minutes: { title: "Check interval (minutes)" },
+        no_game_server: { title: "No game server" },
         thread_pool_size: { title: "Connection-pool size" },
         performance_statistics_enabled: {
           title: "Enable performance statistics",
@@ -4088,11 +4090,11 @@ const en = {
         eyebrow: "System & diagnostics",
         title: "Game-server connection",
         intro:
-          "Manage the RCON connection pool and optional performance diagnostics through a focused form.",
+          "RCON pauses automatically during an outage. Select “No game server” to stop connection checks as well.",
         sections: {
           connections: {
             title: "Connection pool",
-            description: "Set the number of parallel RCON connections",
+            description: "Pause the game connection and set the number of parallel connections",
           },
           telemetry: {
             title: "Performance diagnostics",
@@ -4104,6 +4106,10 @@ const en = {
           },
         },
         fields: {
+          no_game_server: {
+            label: "No game server",
+            help: "Pauses all game server connections until you switch this off. Player records and evidence remain available. Standby mode handles temporary outages automatically.",
+          },
           thread_pool_size: {
             label: "Parallel RCON connections",
             help: "Controls how many RCON requests may be processed at once. Higher values also increase game-server load.",
@@ -4533,6 +4539,9 @@ const en = {
       hint: "Each service generates logs. Include the relevant log report when reporting an issue.",
       error: "Error",
       started: "Started",
+      standby: "Standby",
+      noServer: "No game server. Enable the connection in game server settings to resume services.",
+      offlineStandby: "Game server unavailable. Services will resume automatically when it responds.",
       stopped: "Stopped",
       stoppedAt: "Stopped at",
       startedAt: "Started at",

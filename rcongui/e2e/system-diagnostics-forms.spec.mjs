@@ -81,6 +81,24 @@ for (const preset of ["wardogs", "frontline-gold"]) {
   }
 }
 
+for (const size of ["desktop", "mobile"]) {
+  test(`Game standby is opt-in and reversible on ${size}`, async ({ page }) => {
+    await page.setViewportSize(VIEWPORTS[size]);
+    const main = await openDemoPage(page, "/settings/others/game-server");
+    const shell = main.getByTestId("config-page-shell");
+    const toggle = shell.getByRole("checkbox", { name: "Kein Spielserver" });
+    await expect(shell.getByText(/Pausiert alle Verbindungen zum Spielserver/)).toBeVisible();
+    await expect(toggle).not.toBeChecked();
+    await shell.getByText("Kein Spielserver", { exact: true }).click();
+    await expect(toggle).toBeChecked();
+    await expect(shell.getByTestId("config-save-button")).toBeEnabled();
+    await expectNoHorizontalPageOverflow(page);
+    await shell.getByText("Kein Spielserver", { exact: true }).click();
+    await expect(toggle).not.toBeChecked();
+    await expect(shell.getByText("Alle Änderungen gespeichert", { exact: true })).toBeVisible();
+  });
+}
+
 for (const configPage of pages) {
   test(`${configPage.title} uses a tailored system form`, async ({ page }) => {
     const runtimeErrors = collectRuntimeErrors(page);

@@ -18,6 +18,7 @@ from rcon.connection import (
     Response,
 )
 from rcon.game import get_game_profile
+from rcon.game_standby import Outage, check_game_access
 from rcon.maps import GameMode
 from rcon.perf_statistics import PerformanceStatistics
 from rcon.transport import CommandRetryGate, classify_transport_failure
@@ -91,6 +92,7 @@ class ServerCtl:
         self._connection_threads: dict[int, threading.Thread] = {}
         self._retry_gates: dict[str, CommandRetryGate] = {}
         self._retry_gates_mu = threading.Lock()
+        self.outage: Outage | None = None
 
     @contextmanager
     def without_retries(self):
@@ -133,6 +135,8 @@ class ServerCtl:
         return delay
 
     def _record_command_success(self, command: str) -> None:
+        if self.outage is not None:
+            self.outage.succeeded()
         with self._retry_gates_mu:
             gate = self._retry_gates.get(command)
         if gate is not None:
@@ -190,6 +194,7 @@ class ServerCtl:
 
     @contextmanager
     def with_connection(self) -> Generator[HLLConnection, None, None]:
+        check_game_access()
         thread_id = threading.get_ident()
         current_thread = threading.current_thread()
         logger.debug("Waiting to acquire lock %s", thread_id)
@@ -197,6 +202,9 @@ class ServerCtl:
             raise TimeoutError()
 
         try:
+            # Another thread may have waited on a slow login while the
+            # operator disabled the game connection.
+            check_game_access()
             self._cleanup_dead_thread_connections_locked(current_thread)
             conn = self.conns.get(thread_id)
             if conn is not None and getattr(conn, "closed", False) is True:
@@ -214,6 +222,11 @@ class ServerCtl:
                 conn = HLLConnection()
                 try:
                     self._connect(conn)
+                except (OSError, HLLBrokenConnectionError, HLLCommandError, UnicodeDecodeError):
+                    conn.close()
+                    if self.outage is not None:
+                        self.outage.failed()
+                    raise
                 except Exception:
                     conn.close()
                     raise
@@ -300,6 +313,7 @@ class ServerCtl:
             connection = self.with_connection()
         else:
             logger.debug("using passed in connection")
+            check_game_access()
             connection = nullcontext(enter_result=conn)
 
         log_content = content
@@ -358,6 +372,8 @@ class ServerCtl:
             UnicodeDecodeError,
             OSError,
         ) as e:
+            if self.outage is not None and isinstance(e, (OSError, HLLBrokenConnectionError)):
+                self.outage.failed()
             if not self.auto_retry or _automatic_retries_disabled.get():
                 raise
 
@@ -398,6 +414,8 @@ class ServerCtl:
             UnicodeDecodeError,
             OSError,
         ) as e:
+            if self.outage is not None and isinstance(e, (OSError, HLLBrokenConnectionError)):
+                self.outage.failed()
             if isinstance(e, HLLCommandError):
                 if ignore_internal_errors:
                     return None

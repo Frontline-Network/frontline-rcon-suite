@@ -21,7 +21,9 @@ test("French settings namespaces match English keys and preserve variables", () 
     }
   };
   for (const [key, value] of Object.entries(values)) compare(en.settings[key], value, `settings.${key}`);
-  assert.equal(count, 358);
+  assert.equal(count, 362);
+  assert.equal(values.others.fields.no_game_server.title, "Aucun serveur de jeu");
+  assert.equal(values.services.standby, "En veille");
   assert.match(values.autosettings.applyAllDescription, /tous les serveurs connectés/);
   assert.match(values.welcome.disableHint, /message vide désactive/);
   assert.match(values.services.diagnostics.omitted, /Aucun journal brut/);

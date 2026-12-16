@@ -732,6 +732,7 @@ const de = {
       eyebrow: "Moderation",
       subtitle: "Spieler suchen, auswählen und serverübergreifend verwalten.",
       liveSnapshotUnavailable: "Der aktuelle Spielerstatus ist nicht verfügbar. Die zuletzt gesehenen Zeiten können unvollständig sein.",
+      liveBansUnavailable: "Ruhemodus aktiv. Online-Status und aktuelle Spielserver-Banns sind nicht verfügbar.",
       observedApproximately: "etwa {{time}}",
       seenFilterLimitations: "Beobachtungen anderer Server können fehlen. Liegt eine Filtergrenze innerhalb des Beobachtungszeitraums, erscheint der Spieler möglicherweise nicht im Ergebnis.",
       results: "{{count}} Ergebnisse",
@@ -1935,6 +1936,7 @@ const de = {
         kick_reason: { title: "Kick-Grund" },
         discord_webhook_url: { title: "Discord-Webhook-URL" },
         interval_minutes: { title: "Prüfintervall (Minuten)" },
+        no_game_server: { title: "Kein Spielserver" },
         thread_pool_size: { title: "Größe des Verbindungspools" },
         performance_statistics_enabled: {
           title: "Leistungsstatistiken aktivieren",
@@ -4133,11 +4135,11 @@ const de = {
         eyebrow: "System & Diagnose",
         title: "Gameserver-Verbindung",
         intro:
-          "Steuere den RCON-Verbindungspool und die optionale Leistungsdiagnose über ein übersichtliches Formular.",
+          "Bei einem Ausfall pausiert das RCON automatisch. Wähle „Kein Spielserver“, wenn es auch die Verbindungsprüfungen einstellen soll.",
         sections: {
           connections: {
             title: "Verbindungspool",
-            description: "Parallele RCON-Verbindungen festlegen",
+            description: "Spielserver pausieren und parallele Verbindungen festlegen",
           },
           telemetry: {
             title: "Leistungsdiagnose",
@@ -4149,6 +4151,10 @@ const de = {
           },
         },
         fields: {
+          no_game_server: {
+            label: "Kein Spielserver",
+            help: "Pausiert alle Verbindungen zum Spielserver, bis du den Schalter wieder ausschaltest. Spielerakten und Beweise bleiben verfügbar. Bei einem vorübergehenden Ausfall übernimmt der automatische Ruhemodus.",
+          },
           thread_pool_size: {
             label: "Parallele RCON-Verbindungen",
             help: "Bestimmt, wie viele RCON-Anfragen gleichzeitig verarbeitet werden können. Höhere Werte erhöhen auch die Last auf dem Gameserver.",
@@ -4578,6 +4584,9 @@ const de = {
       hint: "Jeder Dienst erzeugt Protokolle. Füge bei einer Fehlermeldung den relevanten Protokollauszug bei.",
       error: "Fehler",
       started: "Gestartet",
+      standby: "Ruhemodus",
+      noServer: "Kein Spielserver. Aktiviere die Verbindung in den Spielserver-Einstellungen, um die Dienste fortzusetzen.",
+      offlineStandby: "Spielserver nicht erreichbar. Die Dienste starten automatisch, sobald er wieder antwortet.",
       stopped: "Gestoppt",
       stoppedAt: "Gestoppt um",
       startedAt: "Gestartet um",
