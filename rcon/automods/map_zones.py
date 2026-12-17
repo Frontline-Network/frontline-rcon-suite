@@ -17,6 +17,8 @@ from rcon.automods.geofence import (
 from rcon.automods.get_team_count import get_team_count
 from rcon.automods.geofence_round import effective_zones, round_context, log_entries
 from rcon.automods.hq_kills import HQKills
+from rcon.automods.geofence_messages import render
+from rcon.automods.geofence_notices import GeofenceNotices, sector_labels
 from rcon.automods.models import PunishDetails, PunishPlayer, PunitionsToApply
 from rcon.automods.zone_geometry import image_width_cm, restricted_zone
 from rcon.game.hllv.legacy_layers import HLLV_LEGACY_MAPS
@@ -120,15 +122,17 @@ class Observation:
 
 
 class GeofenceMonitor:
-    """One local watch per periodic worker. A restart always starts fresh grace."""
+    """One watch per periodic worker. A restart discards observations and timers."""
 
     action_author = "AutoMod_Geofences"
 
     def __init__(self):
         self.config = None
+        self.notices = GeofenceNotices()
         self.reset()
 
     def reset(self):
+        self.notices.pending.clear()
         self.entries = Counter()
         self.round_id = None
         self.players = {}
@@ -237,6 +241,8 @@ class GeofenceMonitor:
             and self.remaining is not None
             and remaining > self.remaining + 5
         ):
+            if self.layer == key:
+                self.notices = GeofenceNotices()
             self.reset()
         self.layer, self.remaining = key, remaining
         context = {}
@@ -249,10 +255,13 @@ class GeofenceMonitor:
                 self.kills = HQKills()
                 self.round_id = context.get("round")
             zones = effective_zones(zones, map_id, scores, context)
+        custom_zones = zones
+        sectors = []
         if preset:
-            zones = zones + sector_restrictions(
+            sectors = sector_restrictions(
                 map_id, preset, scores, context.get("elapsed")
             )
+            zones = zones + sectors
         kill_zones = [z for z in zones if z.hq and z.punish_hq_kills]
         if kill_zones != self.kill_zones:
             self.kills = HQKills()
@@ -332,21 +341,34 @@ class GeofenceMonitor:
                     ):
                         continue
 
-                    reason = f"Geofence · {zone.name} ({cell})"
-                    if entered:
-                        message = f"{reason} – Bitte verlasse die Sperrzone."
-                        if zone.action == "punish":
-                            message += f" Du hast {zone.grace_seconds} Sekunden Zeit."
+                    if zone.action == "immediate":
+                        # The winning zone can change while a player remains
+                        # inside overlapping or resized immediate restrictions.
+                        if last.zone and last.zone.action == "immediate":
+                            continue
+                        template = "immediate"
+                        target = actions.punish
+                    elif entered:
+                        template = (
+                            "warning_timed" if zone.action == "punish" else "warning"
+                        )
                         target = actions.warning
                     elif (
                         zone.action == "punish"
                         and watch.warned is not None
                         and now - watch.warned >= zone.grace_seconds
                     ):
-                        message = f"{reason} – Sperrzone nicht rechtzeitig verlassen."
+                        template = "punish"
                         target = actions.punish
                     else:
                         continue
+                    label = zone.name
+                    if zone in sectors:
+                        _, closed = sector_labels(map_id, sectors, team)
+                        label = ", ".join(name for _, name in closed)
+                    message = render(
+                        template, pid, zone=label, cell=cell, seconds=zone.grace_seconds
+                    )
                     target.append(
                         PunishPlayer(
                             player_id=pid,
@@ -358,6 +380,13 @@ class GeofenceMonitor:
                             ),
                         )
                     )
+        try:
+            self.notices.update(
+                roster, self.config, key, scores, custom_zones, sectors, context
+            )
+        except Exception:
+            self.notices.pending.clear()
+            logger.exception("Geofence notices paused for this sample")
         return actions
 
     def player_warning_succeeded(self, player):

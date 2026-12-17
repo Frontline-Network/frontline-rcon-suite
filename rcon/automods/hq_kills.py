@@ -11,6 +11,7 @@ from time import time
 
 from rcon.automods import event_guard
 from rcon.automods.geofence import normalize_world_position
+from rcon.automods.geofence_messages import render
 from rcon.automods.models import PunishDetails, PunishPlayer, PunitionsToApply
 from rcon.automods.zone_geometry import restricted_zone
 from rcon.live_map.domain import list_only_position, position
@@ -160,7 +161,7 @@ class HQKills:
                     squad="",
                     details=PunishDetails(
                         author="AutoMod_HQKill",
-                        message=f"Geofence · Kill im geschützten HQ ({zone.name})",
+                        message=render("hq_kill", attacker, zone=zone.name),
                     ),
                 )
                 planned.append((event, PunitionsToApply(punish=[player])))

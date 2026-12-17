@@ -37,6 +37,7 @@ def playable_point(map_id, x, y):
 
 
 Score = Literal["1:4", "2:3", "2:2", "3:2", "4:1"]
+EntryAction = Literal["observe", "warn", "punish", "immediate"]
 GridCell = Annotated[str, StringConstraints(pattern=r"^[A-J](10|[1-9])$")]
 LayoutName = Annotated[
     str,
@@ -82,7 +83,7 @@ class Zone(BaseModel):
     rectangles: list[Rectangle] = Field(max_length=32)
     # Hürtgen Forest moves one spawn at night. Only its first box changes.
     night_rectangle: Rectangle | None = None
-    action: Literal["observe", "warn", "punish"]
+    action: EntryAction
     grace_seconds: int = Field(ge=10, le=300)
 
     @model_validator(mode="after")
@@ -126,7 +127,7 @@ class SectorPreset(BaseModel):
     mode: Literal["score", "time", "and", "or"]
     near: SectorStage
     far: SectorStage
-    action: Literal["observe", "warn", "punish"]
+    action: EntryAction
     grace_seconds: int = Field(ge=10, le=300)
 
     @model_validator(mode="after")
@@ -157,6 +158,8 @@ class GeofenceUserConfig(BaseUserConfig):
     model_config = ConfigDict(extra="forbid", strict=True)
     enabled: bool = False
     dry_run: bool = True
+    notify_on_join: bool = False
+    notify_on_change: bool = False
     sector_presets: dict[str, SectorPreset] = Field(default_factory=dict)
     templates: list[ZoneTemplate] = Field(default_factory=list, max_length=32)
     maps: dict[str, Annotated[list[Zone], Field(min_length=1, max_length=32)]] = Field(
@@ -222,7 +225,14 @@ class GeofenceUserConfig(BaseUserConfig):
         if isinstance(values, dict):
             key_check(
                 frozenset({"enabled", "dry_run", "maps"}),
-                frozenset({"sector_presets", "templates"}),
+                frozenset(
+                    {
+                        "sector_presets",
+                        "templates",
+                        "notify_on_join",
+                        "notify_on_change",
+                    }
+                ),
                 values.keys(),
             )
         config = cls.model_validate(values)

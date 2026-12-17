@@ -16,7 +16,7 @@ import {
   TextField,
   Typography,
 } from "@mui/material";
-import { Dropdown, ScoreButtons } from "./Controls";
+import { Dropdown, EntryAction, ScoreButtons } from "./Controls";
 import {
   defaultSectors,
   sectorError,
@@ -261,10 +261,8 @@ export default function SectorPreset({
                 )}
               </Stack>
             ))}
-            <Dropdown
-              label={t("action")}
+            <EntryAction
               value={draft.action}
-              options={["observe", "warn", "punish"].map((a) => [a, t(a)])}
               onChange={(action) =>
                 setDraft({
                   ...draft,

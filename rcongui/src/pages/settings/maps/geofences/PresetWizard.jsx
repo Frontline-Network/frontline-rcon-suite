@@ -18,7 +18,7 @@ import {
   Typography,
 } from "@mui/material";
 import ChevronRight from "@mui/icons-material/ChevronRight";
-import { Dropdown, ScoreButtons } from "./Controls";
+import { Dropdown, EntryAction, ScoreButtons } from "./Controls";
 import ZoneMap, { MapBadge, MapLegend } from "./ZoneMap";
 import SectorPreset from "./SectorPreset";
 import { artillery } from "./artillery.mjs";
@@ -520,10 +520,9 @@ export default function PresetWizard({
                     onChange={(open_at) => setRules({ ...rules, open_at })}
                   />
                 )}
-                <Dropdown
-                  label={t("action")}
+                <EntryAction
                   value={rules.action}
-                  options={["observe", "warn", "punish"].map((a) => [a, t(a)])}
+                  buffer={rules.buffer_m}
                   onChange={(action) =>
                     setRules({
                       ...rules,

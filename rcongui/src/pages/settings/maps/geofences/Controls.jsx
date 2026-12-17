@@ -1,4 +1,5 @@
 import {
+  Alert,
   MenuItem,
   Stack,
   TextField,
@@ -6,6 +7,7 @@ import {
   ToggleButtonGroup,
   Typography,
 } from "@mui/material";
+import { useTranslation } from "react-i18next";
 import { scores } from "./zones.mjs";
 
 export function ScoreButtons({ value, onChange, label, multiple = false }) {
@@ -40,6 +42,29 @@ export function ScoreButtons({ value, onChange, label, multiple = false }) {
         ))}
       </ToggleButtonGroup>
     </Stack>
+  );
+}
+
+export function EntryAction({ value, onChange, buffer = 0 }) {
+  const { t } = useTranslation(undefined, { keyPrefix: "geofences" });
+  return (
+    <>
+      <Dropdown
+        label={t("action")}
+        value={value}
+        onChange={onChange}
+        options={["observe", "warn", "punish", "immediate"].map((id) => [
+          id,
+          t(id),
+        ])}
+      />
+      {value === "immediate" && (
+        <Alert severity="warning" data-testid="immediate-hint">
+          {t("immediateHint")}
+          {buffer > 0 && " " + t("immediateBuffer", { meters: buffer })}
+        </Alert>
+      )}
+    </>
   );
 }
 

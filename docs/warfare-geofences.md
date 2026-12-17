@@ -9,10 +9,21 @@ Das Recht `api.can_manage_geofences` wird mit der Django-Migration `0043_geofenc
 1. Karte wählen und **Neue Zone** anklicken. Rasterfelder anklicken oder mit gedrückter Taste überstreichen. Für kleinere Flächen **Rechteck** wählen und aufziehen.
 2. Unter **Gesperrt für** das betroffene Team auswählen. Die eigenen Punkte des betroffenen Teams stehen immer links. Bei **Beide Teams** prüft der Server für jede Seite aus ihrer eigenen Sicht.
 3. Ein Spielstand wie 3:2 oder 4:1 öffnet die Zone für das führende Team. Bei **Nach Zeit freigeben** genügt entweder ein gewählter Spielstand oder der Ablauf der eingestellten Minuten seit dem protokollierten Rundenstart. Ohne Zeit und Spielstand bleibt die Zone gesperrt. Fehlt der bestätigte Rundenstart, pausieren zeitabhängige Regeln.
-4. Unter **Bei Zutritt** zwischen Protokollierung, Verwarnung und Verwarnung mit nachfolgendem Punish wählen. Die Frist von 10 bis 300 Sekunden beginnt nach erfolgreicher Warnung. Bei einem durchgehenden Verstoß gibt es höchstens einen Punish-Versuch.
+4. Unter **Bei Zutritt** kannst du Verstöße protokollieren, Spieler verwarnen oder bestrafen. Bei **Verwarnen, dann bestrafen** beginnt die Frist von 10 bis 300 Sekunden nach erfolgreicher Warnung. **Sofort bestrafen** löst beim ersten bestätigten Verstoß einen Punish ohne Vorwarnung aus. Ein eingestellter HQ-Puffer zählt zur Sperrzone. Für einen durchgehenden Verstoß gibt es höchstens einen Punish-Versuch.
 5. Mit **Vorschau** Team und Spielstand wechseln. Bei überlappenden Zonen bleibt jede noch aktive Sperre wirksam. Für den Zutritt gilt die strengste aktive Maßnahme. Ein konfiguriertes eigenes HQ bleibt zugänglich.
 
 Die Schraffur zeigt den Bereich außerhalb der Warfare-Sektoren. Auf Khe Sanh sind A4 bis J7 spielbar. Die anderen Karten verwenden je nach Ausrichtung A3 bis J8 oder C1 bis H10. Hindernisse im Gelände und vorübergehend gesperrte Sektoren sind davon unabhängig.
+
+## Spielernachrichten
+
+Unter **Spielernachrichten** kannst du zwei Optionen unabhängig voneinander für alle Karten eines Servers einschalten. Beide sind anfangs ausgeschaltet. Im Testmodus und beim Seeding bleiben die Nachrichten aus.
+
+- **Regeln beim Beitritt erklären** schickt nach der Teamwahl eine private Übersicht mit Spielstand, zugänglichen Sektoren, aktiven Sperren und den Folgen eines Verstoßes. Ein Respawn löst keine neue Begrüßung aus.
+- **Freigaben und erneute Sperren melden** informiert nur die betroffenen Spieler, wenn sich der Zugang für ihr Team ändert. Eine Freigabe durch den Spielstand kann bei einem Punktverlust wieder entfallen.
+
+Der angezeigte HQ-Puffer gehört zur Zutrittsregel. Ist die HQ-Kill-Regel für ein gesperrtes HQ aktiv, erklärt die Nachricht zusätzlich, dass ein tödlicher Schuss von außerhalb ins HQ bestraft wird. Liegt die Opferposition nur im Puffer, greift diese Kill-Regel nicht.
+
+**Texte und Übersetzungen** öffnet die Vorlagen im Sprachsystem. Das Anzeigen erfordert `api.can_view_message_templates`, das Bearbeiten `api.can_edit_message_templates`. Hier lassen sich auch Warnungen, Strafgründe und der Hinweis zum Schießen ins HQ anpassen. Behalte die Platzhalter der jeweiligen Vorlage bei. So fügt das System etwa bei `{score}` den Spielstand aus Sicht des Empfängers und bei `{rules}` die aktuell geltenden Regeln ein. Bei aktiver Sprachzuordnung gelten die Spracheinstellungen des Spielers. Ohne Sprachzuordnung verwendet das Modul die deutschen Ausgangstexte.
 
 ## Stufenweise Freigabe
 
@@ -27,7 +38,7 @@ Mit **Simulation** wechselst du den angezeigten Spielstand. Die Auswahl **Frei b
 1. **Stufe 1** öffnet den vorletzten gegnerischen Sektor. Voreingestellt sind 3:2 und 4:1 oder Minute 10.
 2. **Stufe 2** öffnet den gegnerischen HQ-Sektor. Voreingestellt sind 4:1 oder Minute 20. Separate HQ-, Artillerie- und andere Zonen bleiben wirksam.
 3. Wähle **Nur Spielstand**, **Nur Zeit**, **Spielstand oder Zeit** oder **Spielstand und Zeit**. Die Auswahl der Spielstände gilt exakt aus Sicht des jeweiligen Teams. Markiere für Stufe 1 auch alle Spielstände der zweiten Stufe. Die zweite Zeit darf gleich oder später sein. Einstellbar sind 1 bis 180 Minuten ab Rundenbeginn. Ohne gesicherten Rundenbeginn pausiert das zeitabhängige Preset.
-4. Ändert sich der Spielstand, prüft der Server die Freigabe erneut. Bei **oder** bleibt ein abgelaufener Timer ausreichend. Bei **und** müssen beide Bedingungen weiter zutreffen. Wenn eine Zone wieder sperrt, beginnt die Rückkehrfrist nach einer neuen Warnung.
+4. Ändert sich der Spielstand, prüft der Server die Freigabe erneut. Bei **oder** bleibt ein abgelaufener Timer ausreichend. Bei **und** müssen beide Bedingungen weiter zutreffen. Sobald eine Zone wieder gesperrt ist, gilt die gewählte Maßnahme auch für Spieler, die sich bereits darin befinden.
 5. Übernimm das Preset nur für die gewählte Karte oder für alle Karten des aktuellen Spiels. Danach im Editor **Speichern**. Die gleichen Optionen erlauben das Entfernen. Die Anwendung ersetzt nur das Sektor-Preset der gewählten Karten und verändert weder andere Zonen noch die Schalter für Modul und Testmodus. Während des Seedings pausiert das Preset.
 
 ## Karten und Cap-Punkte
@@ -54,7 +65,7 @@ Unter **Ausgenommene Rollen** lassen sich für jede Zone die Rollen des jeweilig
 
 ## Dynamische HQ-Freigabe
 
-**Dynamischer HQ-Schutz** ersetzt die manuellen Freigaben eines HQs. Führt das angreifende Team 4:1, öffnet das HQ am letzten gegnerischen Ziel. Die anderen dynamisch geschützten HQs bleiben gesperrt. Bei 3:2 schließt das HQ wieder. Für die Zutrittsmaßnahme mit Punish gilt ab der neuen Warnung die eingestellte Rückkehrfrist. Beim Aktivieren werden mindestens 60 Sekunden vorgeschlagen. Artillerieschutz und eigene Zonen gelten unabhängig davon weiter.
+**Dynamischer HQ-Schutz** ersetzt die manuellen Freigaben eines HQs. Führt das angreifende Team 4:1, öffnet das HQ am letzten gegnerischen Ziel. Die anderen dynamisch geschützten HQs bleiben gesperrt. Bei 3:2 schließt das HQ wieder. Bei **Verwarnen, dann bestrafen** beginnt die Rückkehrfrist nach einer neuen Warnung. Beim Aktivieren werden mindestens 60 Sekunden vorgeschlagen. Bei **Sofort bestrafen** entfällt diese Frist. Artillerieschutz und eigene Zonen gelten unabhängig davon weiter.
 
 Die Zuordnung in `warfare_objectives.py` verwendet den nächstgelegenen ursprünglichen HQ-Standort. Der Server verwendet eindeutig zuordenbare Zielnamen aus dem für die Runde gespeicherten Layout. Reine Nummern und die Liste der auswählbaren Ziele reichen dafür nicht aus. Auf Khe Sanh gibt es nur ein äußeres Ziel pro Seite.
 

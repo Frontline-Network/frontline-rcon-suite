@@ -13,9 +13,14 @@ from urllib.request import Request, urlopen
 def safe_geofence_default(value):
     return (
         isinstance(value, dict)
-        and set(value) == {"enabled", "dry_run", "maps", "sector_presets", "templates"}
+        and set(value) == {
+            "enabled", "dry_run", "notify_on_join", "notify_on_change",
+            "maps", "sector_presets", "templates",
+        }
         and value["enabled"] is False
         and value["dry_run"] is True
+        and value["notify_on_join"] is False
+        and value["notify_on_change"] is False
         and value["maps"] == {}
         and value["sector_presets"] == {}
         and value["templates"] == []

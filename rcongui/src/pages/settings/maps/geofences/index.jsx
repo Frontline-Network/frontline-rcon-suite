@@ -1,5 +1,7 @@
 import { useState } from "react";
-import { useLoaderData } from "react-router-dom";
+import { Link, useLoaderData } from "react-router-dom";
+import { useAuth } from "@/hooks/useAuth";
+import { allowed } from "@/features/player-language/api";
 import { useTranslation } from "react-i18next";
 import { toast } from "react-toastify";
 import {
@@ -44,7 +46,7 @@ import {
   validationError,
 } from "./zones.mjs";
 import ZoneMap, { MapBadge, MapLegend } from "./ZoneMap";
-import { Dropdown, ScoreButtons } from "./Controls";
+import { Dropdown, EntryAction, ScoreButtons } from "./Controls";
 import PresetWizard from "./PresetWizard";
 import { AccessBands } from "./SectorPreview";
 import { updateSectors } from "./sectors.mjs";
@@ -78,6 +80,7 @@ const panel = {
 export default function Geofences() {
   const { t } = useTranslation(undefined, { keyPrefix: "geofences" });
   const { config, maps, roles = {}, objectives = {} } = useLoaderData();
+  const { permissions } = useAuth();
   const [wizard, setWizard] = useState(null);
   const [review, setReview] = useState(false);
   const [saved, setSaved] = useState(config);
@@ -391,6 +394,51 @@ export default function Geofences() {
                 label={t(draft.dry_run ? "dryHint" : "liveHint")}
               />
             )}
+          </Stack>
+          <Stack gap={0.25} mt={1} data-testid="geofence-notices">
+            <Stack {...row}>
+              <Typography variant="subtitle2">{t("messages")}</Typography>
+              <FormControlLabel
+                sx={{ ml: 0 }}
+                control={
+                  <Switch
+                    size="small"
+                    checked={!!draft.notify_on_join}
+                    onChange={(e) =>
+                      setDraft({ ...draft, notify_on_join: e.target.checked })
+                    }
+                  />
+                }
+                label={t("notifyJoin")}
+              />
+              <FormControlLabel
+                sx={{ ml: 0 }}
+                control={
+                  <Switch
+                    size="small"
+                    checked={!!draft.notify_on_change}
+                    onChange={(e) =>
+                      setDraft({ ...draft, notify_on_change: e.target.checked })
+                    }
+                  />
+                }
+                label={t("notifyChange")}
+              />
+              {allowed(permissions, "can_view_message_templates") && (
+                <Button
+                  component={Link}
+                  size="small"
+                  to="/settings/player-languages?template=automod.geofences.join"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {t("messageTemplates")}
+                </Button>
+              )}
+            </Stack>
+            <Typography variant="caption" color="text.secondary">
+              {t("messageHint")}
+            </Typography>
           </Stack>
           {error && (
             <Alert severity="info" sx={{ mt: 1 }}>
@@ -1143,9 +1191,9 @@ export default function Geofences() {
                         </Stack>
                       )}
                       <Divider />
-                      <Dropdown
-                        label={t("action")}
+                      <EntryAction
                         value={zone.action}
+                        buffer={zone.hq ? zone.buffer_m : 0}
                         onChange={(action) =>
                           change({
                             action,
@@ -1155,10 +1203,6 @@ export default function Geofences() {
                                 : zone.grace_seconds,
                           })
                         }
-                        options={["observe", "warn", "punish"].map((a) => [
-                          a,
-                          t(a),
-                        ])}
                       />
                       {zone.action === "punish" && (
                         <TextField

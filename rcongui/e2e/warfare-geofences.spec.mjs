@@ -139,6 +139,98 @@ for (const [game, map, caps, guns, hqs] of [
       ]);
   });
 
+  test(`Private rule messages on ${map} link to editable localized templates`, async ({
+    page,
+  }) => {
+    const main = await openDemoPage(page, "/settings/maps/geofences", {
+      query: { demo_game: game },
+    });
+    const panel = main.getByTestId("geofence-notices");
+    const join = panel.getByLabel("Regeln beim Beitritt erklären");
+    const changes = panel.getByLabel("Freigaben und erneute Sperren melden");
+    await expect(join).not.toBeChecked();
+    await expect(changes).not.toBeChecked();
+    await join.check();
+    await changes.check();
+    await main.getByRole("button", { name: "Speichern", exact: true }).click();
+    const key = "crcon.demo.geofences." + (game === "hll" ? "hll" : "hllv");
+    await expect
+      .poll(() =>
+        page.evaluate((k) => JSON.parse(sessionStorage.getItem(k)), key)
+      )
+      .toMatchObject({
+        notify_on_join: true,
+        notify_on_change: true,
+        enabled: false,
+        dry_run: true,
+      });
+    await page.reload();
+    await expect(join).toBeChecked();
+    const link = panel.getByRole("link", { name: "Texte und Übersetzungen" });
+    await expect(link).toHaveAttribute(
+      "href",
+      /template=automod.geofences.join/
+    );
+    await page.goto(await link.getAttribute("href"));
+    await expect(
+      page.getByLabel("Übersetzung · de", { exact: true })
+    ).toHaveValue(/\{rules\}/);
+    await page.getByRole("combobox", { name: /^Vorlage/ }).click();
+    await page
+      .getByRole("option", { name: /Geofences · Hinweis zum Schießen ins HQ/ })
+      .click();
+    await page.getByRole("tab", { name: "English", exact: true }).click();
+    const field = page.getByLabel("Übersetzung · en", { exact: true });
+    await expect(field).toHaveValue(/outside/);
+    await field.fill("Our HQ protection applies to shots from outside too.");
+    await page
+      .getByRole("button", { name: "Übersetzungen speichern", exact: true })
+      .click();
+    await expect(page.getByText("Gespeichert", { exact: true })).toBeVisible();
+    await expect(field).toHaveValue(
+      "Our HQ protection applies to shots from outside too."
+    );
+  });
+
+  test(`Immediate entry punishment on ${map} is opt-in and separate from HQ kills`, async ({
+    page,
+  }) => {
+    const main = await openDemoPage(page, "/settings/maps/geofences", {
+      query: { demo_game: game },
+    });
+    await main.getByRole("button", { name: "Alle HQs anlegen" }).click();
+    const action = main.getByRole("combobox", { name: "Bei Zutritt" });
+    await expect(action).toHaveText("Verwarnen");
+    await action.click();
+    await page
+      .getByRole("option", { name: "Verwarnen, dann bestrafen" })
+      .click();
+    const grace = main.getByRole("spinbutton", { name: /Rückkehrfrist/ });
+    await expect(grace).toBeVisible();
+    await action.click();
+    await page.getByRole("option", { name: "Sofort bestrafen" }).click();
+    await expect(grace).toHaveCount(0);
+    await expect(main.getByTestId("immediate-hint")).toContainText("25 m");
+    const save = main.getByRole("button", { name: "Speichern", exact: true });
+    await save.click();
+    await expect(save).toBeDisabled();
+    const key = "crcon.demo.geofences." + (game === "hll" ? "hll" : "hllv");
+    const readConfig = () =>
+      page.evaluate((k) => JSON.parse(sessionStorage.getItem(k)), key);
+    await expect.poll(readConfig).not.toBeNull();
+    const saved = await readConfig();
+    expect(saved).toMatchObject({ enabled: false, dry_run: true });
+    expect(saved.maps[map][0]).toMatchObject({
+      action: "immediate",
+      punish_hq_kills: false,
+    });
+    expect(saved.maps[map].slice(1).every((z) => z.action === "warn")).toBe(
+      true
+    );
+    await page.reload();
+    await expect(action).toHaveText("Sofort bestrafen");
+  });
+
   test(`Warfare geofences on ${map} show map-specific markers and save protected HQs safely`, async ({
     page,
   }) => {

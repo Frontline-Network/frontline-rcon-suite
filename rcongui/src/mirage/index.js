@@ -982,7 +982,7 @@ export function makeServer({ environment = "development" } = {}) {
       }));
 
       const geofenceKey = "crcon.demo.geofences." + (isVietnamDemo ? "hllv" : "hll");
-      let geofences = JSON.parse(sessionStorage.getItem(geofenceKey) || "null") || { enabled: false, dry_run: true, maps: {}, sector_presets: {}, templates: [] };
+      let geofences = JSON.parse(sessionStorage.getItem(geofenceKey) || "null") || { enabled: false, dry_run: true, notify_on_join: false, notify_on_change: false, maps: {}, sector_presets: {}, templates: [] };
       this.get("/get_geofence_config", () => ok({
         config: geofences,
         roles: geofenceOptions.roles[isVietnamDemo ? "hllv" : "hll"],

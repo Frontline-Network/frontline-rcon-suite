@@ -467,6 +467,8 @@ def punish_squads(rcon: Rcon, r: Redis, geofences=None):
             if attacker not in handled:
                 do_punitions(rcon, actions, [], event=event)
                 handled.add(attacker)
+        handled.update(p.player_id for p in punitions_to_apply.warning)
+        geofences.notices.send(rcon, handled)
     if mods:
         set_first_run_done(r)
 

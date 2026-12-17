@@ -6,7 +6,7 @@ from rcon.automods.geofence import (
 )
 from rcon.user_config.geofences import CELL, SCALE, playable_point
 
-PRIORITY = {"observe": 0, "warn": 1, "punish": 2}
+PRIORITY = {"observe": 0, "warn": 1, "punish": 2, "immediate": 3}
 
 
 def image_width_cm(map_id):

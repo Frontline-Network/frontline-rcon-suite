@@ -138,6 +138,8 @@ def test_upgrade_only_accepts_empty_geofence_defaults():
     for update in [
         {"enabled": True},
         {"dry_run": False},
+        {"notify_on_join": True},
+        {"notify_on_change": True},
         {"maps": {"carentan": [zone()]}},
         {"sector_presets": {"carentan": staged()}},
         {"templates": [{}]},
@@ -167,6 +169,8 @@ def test_safe_defaults_and_mock_catalog_matches_server():
     assert GeofenceUserConfig().model_dump() == {
         "enabled": False,
         "dry_run": True,
+        "notify_on_join": False,
+        "notify_on_change": False,
         "sector_presets": {},
         "templates": [],
         "maps": {},
@@ -534,6 +538,193 @@ def test_monitor_relocks_after_score_change_and_counts_once(game, monkeypatch):
     assert monitor.entries == {"A4": 1}
 
 
+@pytest.mark.parametrize("key", ["carentan", "wdev_g"])
+def test_immediate_hq_punishment_only_on_confirmed_violation(game, key):
+    game["current_map"].update(id=f"{key}_warfare", map={"id": key})
+    monitor = GeofenceMonitor()
+    hq = zone(hq=1, action="immediate", grace_seconds=300, buffer_m=25)
+    monitor.config = config(zone(name="Delayed"), hq, key=key)
+    assert not monitor.evaluate(roster(), game)
+    assert not monitor.evaluate(roster(), game)
+    actions = monitor.evaluate(roster(-89200), game)
+    assert not actions.warning
+    (punish,) = actions.punish
+    assert punish.player_id == "a"
+    assert "Test (A4)" in punish.details.message
+    assert monitor.players["a"].warned is None
+    monitor.player_punish_started(punish)
+    assert not monitor.evaluate(roster(-88900), game)
+    assert not monitor.evaluate(roster(-71000), game)
+    assert monitor.evaluate(roster(-89200), game).punish
+    assert not monitor.evaluate(roster(-89200, deaths=1), game)
+    assert not monitor.evaluate(
+        roster(-88500, deaths=1), dict(game, axis_score=4, allied_score=1)
+    )
+    assert not monitor.players["a"].zone
+    assert monitor.evaluate(roster(-88500, deaths=1), game).punish
+
+
+@pytest.mark.parametrize("key", ["carentan", "wdev_g"])
+@pytest.mark.parametrize("action", ["observe", "warn", "punish", "immediate"])
+def test_hq_buffer_uses_selected_entry_action_but_never_kill_rule(
+    game, key, action, monkeypatch
+):
+    game["current_map"].update(id=f"{key}_warfare", map={"id": key})
+    monitor = GeofenceMonitor()
+    hq = zone(
+        hq=1,
+        action=action,
+        buffer_m=25,
+        punish_hq_kills=True,
+        cells=[],
+        rectangles=[dict(x1=200, y1=3200, x2=700, y2=3700)],
+    )
+    monitor.config = config(hq, key=key)
+    clock = Mock(return_value=0)
+    monkeypatch.setattr(map_zones, "monotonic", clock)
+    edge = round(-0.43 * image_width_cm(key))
+    assert not monitor.evaluate(roster(edge + 3000), game)
+    player = roster(edge + 1500)  # 15 m outside the core, 10 m inside the buffer
+    result = monitor.evaluate(player, game)
+    assert monitor.players["a"].zone == hq
+    assert bool(result.warning) == (action in ("warn", "punish"))
+    assert bool(result.punish) == (action == "immediate")
+    assert restricted_zone(
+        [hq], "axis", (2, 2), (edge + 1500, -30000), key, hq_kill=True
+    ) == (None, None)
+    if result.warning:
+        monitor.player_warning_succeeded(result.warning[0])
+    clock.return_value = 11
+    assert bool(monitor.evaluate(player, game).punish) == (action == "punish")
+
+
+def test_immediate_staged_zone_does_not_repeat_when_front_moves(game):
+    monitor = GeofenceMonitor()
+    monitor.config = GeofenceUserConfig(
+        enabled=True,
+        dry_run=False,
+        sector_presets={"carentan": staged(action="immediate", mode="score")},
+    )
+    assert not monitor.evaluate(roster(), game)
+    (punish,) = monitor.evaluate(roster(-89200), game).punish
+    monitor.player_punish_started(punish)
+    assert not monitor.evaluate(roster(), dict(game, axis_score=3, allied_score=2))
+    assert not monitor.evaluate(roster(), dict(game, axis_score=4, allied_score=1))
+    assert monitor.evaluate(roster(), game).punish
+
+
+def test_join_rules_and_openings_use_visitor_score_and_active_hq_only(game):
+    monitor = GeofenceMonitor()
+    monitor.config = GeofenceUserConfig(
+        enabled=True,
+        dry_run=False,
+        notify_on_join=True,
+        notify_on_change=True,
+        sector_presets={"carentan": staged(mode="score")},
+        maps={
+            "carentan": [
+                zone(
+                    name="US HQ 1",
+                    hq=1,
+                    buffer_m=25,
+                    punish_hq_kills=True,
+                    action="immediate",
+                )
+            ]
+        },
+    )
+    api = Mock()
+
+    def tick(a, b, deaths=0, session=2):
+        players = roster(deaths=deaths)
+        p = players["axis"]["squads"]["able"]["players"][0]
+        p["profile"]["sessions_count"] = session
+        players["allies"] = {
+            "commander": dict(p, team="allies", player_id="c"),
+            "squads": {},
+        }
+        monitor.evaluate(players, dict(game, allied_score=a, axis_score=b))
+        api.reset_mock()
+        monitor.notices.send(api, set())
+        return {
+            call.kwargs["player_id"]: call.kwargs["message"]
+            for call in api.message_player_info.call_args_list
+        }
+
+    both = tick(2, 2)
+    assert "E–J" in both["a"] and "A–F" in both["c"]
+    assert "US HQ 1 (+25 m)" in both["a"] and "sofort" in both["a"]
+    assert "von außerhalb" in both["a"] and "von außerhalb" not in both["c"]
+    assert not tick(2, 2, deaths=1)
+    changed = tick(2, 3)
+    assert set(changed) == {"a"}
+    assert (
+        "Neu freigegeben" in changed["a"]
+        and "C–D" in changed["a"]
+        and "3:2" in changed["a"]
+    )
+    assert "US HQ 1" in changed["a"]
+    assert not tick(2, 3)
+    opened = tick(1, 4)["a"]
+    assert "A–B" in opened and "US HQ 1" in opened and "von außerhalb" not in opened
+    closed = tick(2, 3)["a"]
+    assert "Wieder gesperrt" in closed and "von außerhalb" in closed
+    assert "Zonenregeln" in tick(2, 3, session=3)["a"]
+    api.message_player.assert_not_called()
+    api.punish.assert_not_called()
+
+
+def test_delayed_notices_use_fresh_data_and_ignore_missing_clock(game, monkeypatch):
+    monitor = GeofenceMonitor()
+    clock = {"round": "one", "elapsed": 4}
+    monkeypatch.setattr(map_zones, "round_context", lambda *_: clock)
+    monitor.config = config(zone(name="Dorf", open_after_minutes=5))
+    monitor.config.notify_on_change = True
+    api = Mock()
+
+    def tick(busy=False):
+        monitor.evaluate(roster(), game)
+        monitor.notices.send(api, {"a"} if busy else set())
+
+    tick()
+    clock.pop("elapsed")
+    tick()
+    clock["elapsed"] = 5
+    tick(busy=True)
+    api.message_player_info.assert_not_called()
+    tick()
+    api.message_player_info.assert_called_once()
+    assert "Neu freigegeben" in api.message_player_info.call_args.kwargs["message"]
+    assert "Dorf" in api.message_player_info.call_args.kwargs["message"]
+    clock.update(round="two", elapsed=1)
+    tick()
+    monitor.config.dry_run = True
+    monitor.config.notify_on_join = True
+    clock.update(round="three", elapsed=7)
+    tick()
+    api.message_player_info.assert_called_once()
+
+
+def test_notice_failures_and_seeding_do_not_send_or_repeat_commands(game, monkeypatch):
+    monitor = GeofenceMonitor()
+    monitor.config = config(zone())
+    monitor.config.notify_on_join = True
+    api = Mock()
+    api.message_player_info.side_effect = RuntimeError("disconnected")
+    monitor.evaluate(roster(), game)
+    monitor.notices.send(api, set())
+    assert monitor.evaluate(roster(-89200), game).warning
+    monitor.notices.send(api, set())
+    seeding = AutoModSeedingUserConfig()
+    seeding.enabled = seeding.enforce_cap_fight.enabled = True
+    monkeypatch.setattr(
+        AutoModSeedingUserConfig, "load_from_db", Mock(return_value=seeding)
+    )
+    monitor.evaluate(roster(), game)
+    monitor.notices.send(api, set())
+    api.message_player_info.assert_called_once()
+
+
 def test_warn_before_punishing_once_and_reset_on_exit(game, monkeypatch):
     monitor = GeofenceMonitor()
     monitor.config = config(zone())
@@ -601,13 +792,15 @@ def test_open_sector_still_respects_custom_hq_and_its_kill_rule():
         )
 
 
-def test_dry_run_and_seeding_pause_all_actions(game, monkeypatch):
+@pytest.mark.parametrize("action", ["punish", "immediate"])
+def test_dry_run_and_seeding_pause_all_actions(game, monkeypatch, action):
     monitor = GeofenceMonitor()
-    monitor.config = config(zone(hq=1, punish_hq_kills=True), dry=True)
+    hq = zone(hq=1, punish_hq_kills=True, action=action)
+    monitor.config = config(hq, dry=True)
     monitor.evaluate(roster(), game)
     assert not monitor.evaluate(roster(-89200), game)
     assert monitor.players["a"].zone and monitor.kill_zones
-    monitor.config = config(zone(hq=1, punish_hq_kills=True))
+    monitor.config = config(hq)
     for changes in (
         dict(game_mode="offensive"),
         dict(time_remaining=timedelta(0)),

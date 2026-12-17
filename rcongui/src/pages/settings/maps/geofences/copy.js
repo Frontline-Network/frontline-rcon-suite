@@ -195,7 +195,7 @@ const copy = {
     buffer: "Puffer je Seite · {{meters}} m",
     protectKills: "Angreifer bei HQ-Kill bestrafen",
     killHint:
-      "Unabhängig vom Standort des Angreifers. Das Opfer muss kurz vor dem Kill im gesperrten HQ-Kern erfasst worden sein. Der Puffer gilt nur für den Zutritt.",
+      "Die gewählte Zutrittsregel gilt auch im Puffer. Für einen HQ-Kill muss das Opfer kurz vor dem Kill im gesperrten HQ-Kern erfasst worden sein. Das gilt auch bei Schüssen von außerhalb.",
     addAll: "Alle HQs anlegen",
     reposition: "HQ versetzen",
     moveHint:
@@ -215,10 +215,16 @@ const copy = {
     confirm: "Alle ungespeicherten Änderungen verwerfen?",
     enabled: "Modul aktiv",
     dry: "Testmodus",
+    messages: "Spielernachrichten",
+    messageTemplates: "Texte und Übersetzungen",
+    notifyJoin: "Regeln beim Beitritt erklären",
+    notifyChange: "Freigaben und erneute Sperren melden",
+    messageHint:
+      "Private Nachrichten für alle Karten dieses Servers. Nach der Teamwahl erhält jeder Spieler seine Regeln. Änderungen gehen nur an betroffene Spieler. Im Testmodus und beim Seeding werden keine Nachrichten gesendet.",
     dryHint: "Nur protokollieren",
     liveHint: "Spieleraktionen aktiv",
     confirmLive:
-      "Mit diesen Regeln können Spieler im laufenden Spiel verwarnt oder bestraft werden. Änderungen übernehmen?",
+      "Mit diesen Regeln können Spieler im laufenden Spiel Nachrichten, Verwarnungen oder Strafen erhalten. Änderungen übernehmen?",
     map: "Karte",
     zone: "Zone",
     zones: "Zonen",
@@ -249,6 +255,10 @@ const copy = {
     observe: "Nur protokollieren",
     warn: "Verwarnen",
     punish: "Verwarnen, dann bestrafen",
+    immediate: "Sofort bestrafen",
+    immediateHint:
+      "Im Livebetrieb folgt die Strafe beim ersten bestätigten Verstoß ohne Warnung oder Rückkehrfrist. Das gilt auch, wenn die Zone wieder gesperrt wird.",
+    immediateBuffer: "Der HQ-Puffer von {{meters}} m zählt zur Sperrzone.",
     grace: "Rückkehrfrist (Sekunden)",
     graceError: "Die Rückkehrfrist muss 10 bis 300 ganze Sekunden betragen.",
     empty: "Markiere mindestens ein Feld oder ein Rechteck pro Zone.",
@@ -453,7 +463,7 @@ const copy = {
     buffer: "Buffer per side · {{meters}} m",
     protectKills: "Punish attackers for HQ kills",
     killHint:
-      "Applies even from outside. The victim must have been observed in the closed HQ core just before the kill. The buffer only affects entry.",
+      "The selected entry rule also applies in the buffer. For an HQ kill, the victim must have been seen inside the closed HQ core just before the kill. Shots from outside also count.",
     addAll: "Add all HQs",
     reposition: "Move HQ",
     moveHint:
@@ -473,10 +483,16 @@ const copy = {
     confirm: "Discard all unsaved changes?",
     enabled: "Enable module",
     dry: "Dry run",
+    messages: "Player messages",
+    messageTemplates: "Messages and translations",
+    notifyJoin: "Explain rules on join",
+    notifyChange: "Announce openings and closures",
+    messageHint:
+      "Private messages for all maps on this server. Each player gets their rules after choosing a team. Only affected players receive changes. Dry run and seeding suppress messages.",
     dryHint: "Log only",
     liveHint: "Player actions enabled",
     confirmLive:
-      "These rules can warn or punish players during live play. Apply changes?",
+      "Players may receive messages, warnings or punishments during live play. Apply changes?",
     map: "Map",
     zone: "Zone",
     zones: "Zones",
@@ -505,6 +521,11 @@ const copy = {
     observe: "Log only",
     warn: "Warn",
     punish: "Warn, then punish",
+    immediate: "Punish immediately",
+    immediateHint:
+      "In live mode, the first confirmed violation triggers a punishment without a warning or grace period. This also applies when the zone closes again.",
+    immediateBuffer:
+      "The {{meters}} m HQ buffer is part of the restricted area.",
     grace: "Time to leave (seconds)",
     graceError: "Enter 10 to 300 whole seconds.",
     empty: "Mark at least one cell or rectangle per zone.",
@@ -724,7 +745,7 @@ const copy = {
     buffer: "Marge de chaque côté · {{meters}} m",
     protectKills: "Sanctionner les éliminations au QG",
     killHint:
-      "Même depuis l’extérieur. La victime doit avoir été détectée au cœur du QG interdit juste avant sa mort. La marge concerne uniquement l’accès.",
+      "La règle d’accès choisie s’applique aussi dans la marge. Pour une élimination au QG, la victime doit avoir été détectée au cœur du QG interdit juste avant sa mort. Les tirs depuis l’extérieur comptent aussi.",
     addAll: "Ajouter tous les QG",
     reposition: "Déplacer le QG",
     moveHint:
@@ -744,10 +765,16 @@ const copy = {
     confirm: "Annuler toutes les modifications non enregistrées ?",
     enabled: "Activer le module",
     dry: "Mode test",
+    messages: "Messages aux joueurs",
+    messageTemplates: "Textes et traductions",
+    notifyJoin: "Expliquer les règles à l’arrivée",
+    notifyChange: "Annoncer les ouvertures et les fermetures",
+    messageHint:
+      "Messages privés pour toutes les cartes du serveur. Chaque joueur reçoit ses règles après avoir choisi une équipe. Seuls les joueurs concernés reçoivent les changements. Aucun envoi en mode test ou pendant le seeding.",
     dryHint: "Journal seulement",
     liveHint: "Actions actives",
     confirmLive:
-      "Ces règles peuvent avertir ou sanctionner les joueurs en partie. Appliquer les changements ?",
+      "Les joueurs peuvent recevoir des messages, des avertissements ou des sanctions en partie. Appliquer les changements ?",
     map: "Carte",
     zone: "Zone",
     zones: "Zones",
@@ -777,6 +804,11 @@ const copy = {
     observe: "Journal seulement",
     warn: "Avertir",
     punish: "Avertir, puis sanctionner",
+    immediate: "Sanctionner immédiatement",
+    immediateHint:
+      "En mode actif, la première infraction confirmée entraîne une sanction sans avertissement ni délai de sortie. Cela vaut aussi quand la zone se referme.",
+    immediateBuffer:
+      "La marge de {{meters}} m du QG fait partie de la zone interdite.",
     grace: "Délai de sortie (secondes)",
     graceError: "Entrez un nombre entier de 10 à 300 secondes.",
     empty: "Sélectionnez au moins une case ou un rectangle par zone.",
