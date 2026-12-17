@@ -62,11 +62,13 @@ const commonAutomodProperties = {
 const examples = {
   rcon_connection_settings_config: {
     data: {
+      no_game_server: false,
       thread_pool_size: 20,
       performance_statistics_enabled: false,
       performance_statistics_interval_seconds: 30,
     },
     schema: schema({
+      no_game_server: boolean("Kein Spielserver"),
       thread_pool_size: {
         ...integer("Parallele RCON-Verbindungen", 1),
         maximum: 100,

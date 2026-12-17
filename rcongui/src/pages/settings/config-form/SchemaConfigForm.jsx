@@ -1,7 +1,7 @@
 import useAuroraPhone from "@/hooks/useAuroraPhone";
 import { withJsonFormsControlProps } from "@jsonforms/react";
 import { rankWith } from "@jsonforms/core";
-import { TextField } from "@mui/material";
+import { FormControlLabel, Switch, TextField, Typography } from "@mui/material";
 import PhoneTask from "@/components/shared/PhoneTask";
 import { useMemo } from "react";
 import { Alert, Box } from "@mui/material";
@@ -37,6 +37,39 @@ import { schemaFormCustomRenderers } from "@/pages/settings/[configs]/renderer/r
 import ConfigFormSection from "./ConfigFormSection";
 import NameKickFlagsField from "./NameKickFlagsField";
 import NameKickRulesField from "./NameKickRulesField";
+
+const gameServerSwitch = {
+  tester: rankWith(
+    30,
+    (ui) => ui.type === "Control" && ui.scope === "#/properties/no_game_server"
+  ),
+  renderer: withJsonFormsControlProps(function GameServerSwitch({
+    schema, visible, enabled, label, data, path, handleChange, id,
+  }) {
+    if (!visible) return null;
+    return (
+      <Box sx={{ pb: 1 }}>
+        <FormControlLabel
+          label={<Typography fontWeight={700}>{label}</Typography>}
+          labelPlacement="start"
+          sx={{ m: 0, width: "100%", justifyContent: "space-between", minHeight: 48 }}
+          control={
+            <Switch
+              name={path}
+              checked={data === true}
+              disabled={!enabled}
+              inputProps={{ "aria-describedby": `${id}-help` }}
+              onChange={(event) => handleChange(path, event.target.checked)}
+            />
+          }
+        />
+        <Typography id={`${id}-help`} variant="body2" color="text.secondary">
+          {schema.description}
+        </Typography>
+      </Box>
+    );
+  }),
+};
 
 const phoneStrings = new Set([
   "short_name",
@@ -340,12 +373,14 @@ export default function SchemaConfigForm({
               renderers={
                 phone
                   ? [
+                      gameServerSwitch,
                       settingText,
                       phoneText,
                       ...schemaFormCustomRenderers,
                       ...materialRenderers,
                     ]
                   : [
+                      gameServerSwitch,
                       settingText,
                       ...schemaFormCustomRenderers,
                       ...materialRenderers,

@@ -1,6 +1,7 @@
 // Reviewed labels for the other per-server configuration fields.
 export const otherSettingsFr = {
   fields: {
+    no_game_server: { title: "Aucun serveur de jeu" },
     enabled: { title: "Activé", description: "Détermine si cette fonctionnalité est active sur le serveur." },
     command_words: { title: "Commandes", description: "Commandes disponibles pour les joueurs sur le serveur." },
     describe_words: { title: "Commandes d'aide", description: "Ces commandes affichent aux joueurs les commandes disponibles." },

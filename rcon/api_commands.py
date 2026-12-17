@@ -32,6 +32,7 @@ from rcon.player_stats import TimeWindowStats
 from rcon.rcon import HLLRcon, HLLVRcon, Rcon
 from rcon.scoreboard import ScoreboardUserConfig
 import rcon.settings
+from rcon.game_standby import GameServerPaused, check_game_access
 from rcon.types import (
     AdminUserType,
     AllMessageTemplateTypes,
@@ -546,17 +547,23 @@ class RconAPI(Rcon):
         comments: list[PlayerCommentType] = []
         profile: PlayerProfileTypeEnriched | None = None
         if raw_profile:
-            bans = self.get_ban(player_id=player_id)
             comments = player_history.get_player_comments(player_id=player_id)
-
-            for linked_account in raw_profile.get("identity", {}).get(
-                "linked_accounts", []
-            ):
-                linked_bans = self.get_ban(player_id=linked_account["player_id"])
-                linked_account["bans"] = linked_bans
-                linked_account["is_banned"] = bool(linked_bans)
-
             profile = raw_profile.copy()
+            accounts = profile.get("identity", {}).get("linked_accounts", [])
+            try:
+                bans = self.get_ban(player_id=player_id)
+                for account in accounts:
+                    linked_bans = self.get_ban(player_id=account["player_id"])
+                    account["bans"] = linked_bans
+                    account["is_banned"] = bool(linked_bans)
+            except GameServerPaused:
+                # The dossier remains usable without a live ban snapshot.
+                profile["live_bans_available"] = False
+                bans = []
+                for account in accounts:
+                    account["bans"] = []
+                    account["is_banned"] = None
+
             profile.update(
                 {
                     "bans": bans,
@@ -595,6 +602,7 @@ class RconAPI(Rcon):
         compact: bool = False,
     ):
         try:
+            check_game_access()
             with self.without_retries():
                 pairs = self.get_player_ids()
             if not isinstance(pairs, list) or any(
@@ -607,6 +615,8 @@ class RconAPI(Rcon):
             if len(online_now_ids) != len(pairs):
                 raise ValueError("Duplicate player identity in snapshot")
             observed_at = datetime.now(timezone.utc)
+        except GameServerPaused:
+            online_now_ids, observed_at = None, None
         except Exception as error:
             logger.warning("Unable to verify online players for history search: %s", type(error).__name__)
             online_now_ids, observed_at = None, None

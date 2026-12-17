@@ -54,13 +54,43 @@ Supervisor runtime, combined Frontline background worker and adaptive API
 runtime. The objective is lower per-instance memory and fewer idle processes
 without disabling any RCON feature.
 
+## Game server standby
+
+The combined runtime checks the configured HLL or HLLV server with a fresh
+login and a read-only session request before starting the game services.
+An empty server is healthy. During normal operation, three failed connections
+or reads and at least 30 seconds without a successful command since the first
+failure trigger standby. The runtime checks this condition every five seconds.
+It signals the game services to stop and replaces its own process image.
+Supervisor, the web API, background workers and cron remain available.
+
+While offline, only the runtime monitor probes the game. After a failed
+probe it waits 5, 15, 30, 60, 120 and then 300 seconds between attempts.
+The first successful session restores services while preserving explicit
+stop requests. The monitor renews a per-server Redis status with a 120-second
+expiry. Switching to split mode clears this temporary status.
+
+For a server that has been retired, enable **No game server** under
+**Settings → Game-server connection** (`/settings/others/game-server`)
+and save. This requires `api.can_change_rcon_connection_settings_config`.
+The per-server `no_game_server` flag defaults to false and requires no
+schema migration. Existing configuration and credentials are retained.
+After propagation the monitor makes no game requests, including probes.
+It still checks the local setting every five seconds. Allow in-flight requests
+to finish. Disable the switch to resume connection checks.
+
+Player records, notes and evidence remain accessible. Current online status
+and game bans are unavailable during standby. The services page distinguishes
+standby from operator stops. In the legacy split topology the switch blocks
+game requests, but automatic standby and process reduction require combined mode.
+
 ## Upgrade behaviour
 
 - New one- and multi-server templates use
   `/config/supervisord_combined.conf` by default.
 - The phase-two combined configuration contains only three Supervisor programs:
   `frontline_runtime`, the RQ `workers`, and `cron`. The shared runtime exposes
-  18 logical services through the existing service API, including logs,
+  19 logical services through the existing service API, including logs,
   campaigns, scoreboard, Automod, seed VIP and VIP rewards.
 - `FRONTLINE_SUPERVISOR_RUNTIME_MODE=auto` migrates an empty setting and the
   standard split configuration to the combined configuration.

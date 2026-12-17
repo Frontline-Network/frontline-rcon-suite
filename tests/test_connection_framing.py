@@ -60,14 +60,14 @@ def make_connection(monkeypatch, chunks=()):
     return connection.HLLConnection(), sock
 
 
-def frame(request_id=1, key=None):
+def frame(request_id=1, key=None, *, command="GetServerInformation", content="Huế – Test"):
     body = json.dumps(
         {
-            "name": "GetServerInformation",
+            "name": command,
             "version": 2,
             "statusCode": 200,
             "statusMessage": "OK",
-            "contentBody": "Huế – Test",
+            "contentBody": content,
         },
         ensure_ascii=False,
     ).encode()
@@ -188,6 +188,41 @@ def test_send_error_is_not_retried_by_connection(monkeypatch):
         conn.send("KickPlayer", 2, "synthetic")
     assert sock.sendall.call_count == 1
     assert conn.closed
+
+
+def test_standby_probe_authenticates_and_reads_only_the_session(monkeypatch):
+    from rcon import game_standby, settings
+    from rcon.types import ServerInfo
+
+    monkeypatch.setattr(settings, "get_server_info", lambda: ServerInfo("host", 123, "key"))
+    sock = Socket()
+    sock.connect = Mock()
+    monkeypatch.setattr(connection.socket, "socket", lambda *_: sock)
+    sent = []
+
+    def respond(message):
+        size = struct.calcsize(connection.HEADER_FORMAT)
+        _, request_id, _ = struct.unpack(connection.HEADER_FORMAT, message[:size])
+        body = message[size:]
+        key = b"test" if sent else None
+        if key:
+            body = bytes(b ^ key[i % len(key)] for i, b in enumerate(body))
+        request = json.loads(body)
+        sent.append(request)
+        content = {
+            "ServerConnect": "dGVzdA==",
+            "Login": "session-token",
+            "GetServerInformation": '{"serverName":"Empty","playerCount":0}',
+        }[request["name"]]
+        sock.chunks.append(frame(request_id, key, command=request["name"], content=content))
+
+    sock.sendall = respond
+    assert game_standby.probe()
+    sock.connect.assert_called_once_with(("host", 123))
+    assert [r["name"] for r in sent] == ["ServerConnect", "Login", "GetServerInformation"]
+    assert sent[-1]["authToken"] == "session-token"
+    assert json.loads(sent[-1]["contentBody"]) == {"Name": "session", "Value": ""}
+    assert sock.close_count == 1
 
 
 def test_failed_handshake_closes_unpooled_socket(monkeypatch):

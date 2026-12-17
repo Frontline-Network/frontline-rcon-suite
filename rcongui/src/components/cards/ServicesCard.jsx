@@ -16,6 +16,7 @@ import { useMemo } from "react";
 import SettingsIcon from '@mui/icons-material/Settings';
 import PlayArrowIcon from '@mui/icons-material/PlayArrow';
 import StopIcon from '@mui/icons-material/Stop';
+import PauseIcon from '@mui/icons-material/PauseCircleOutline';
 import ErrorIcon from '@mui/icons-material/Error';
 import BlockIcon from '@mui/icons-material/Block';
 import InfoIcon from '@mui/icons-material/Info';
@@ -43,6 +44,7 @@ const ServicesCard = () => {
 
     services.forEach(service => {
       const state = service.statename;
+      if (state === 'STANDBY') groups.STANDBY ??= [];
       if (groups[state] !== undefined) {
         groups[state].push(service);
       }
@@ -54,6 +56,8 @@ const ServicesCard = () => {
   // Helper function to get status color
   const getStatusColor = (status) => {
     switch (status) {
+      case 'STANDBY':
+        return 'info.main';
       case 'RUNNING':
         return 'success.main';
       case 'STOPPED':
@@ -70,6 +74,8 @@ const ServicesCard = () => {
   // Helper function to get status icon
   const StatusIcon = ({ status }) => {
     switch (status) {
+      case 'STANDBY':
+        return <PauseIcon fontSize="small" color="info" />;
       case 'RUNNING':
         return <PlayArrowIcon sx={{ fontSize: '1.2rem', color: getStatusColor(status) }} />;
       case 'STOPPED':
@@ -121,7 +127,7 @@ const ServicesCard = () => {
         }}
       >
         <StatusIcon status={status} />
-        {({ RUNNING: t("dashboard.running"), STOPPED: t("dashboard.stopped"), FATAL: t("dashboard.fatal"), EXITED: t("dashboard.exited") })[status]} ({services.length})
+        {({ RUNNING: t("dashboard.running"), STANDBY: t("settings.services.standby"), STOPPED: t("dashboard.stopped"), FATAL: t("dashboard.fatal"), EXITED: t("dashboard.exited") })[status]} ({services.length})
       </Typography>
       <Stack spacing={1}>
         {services.map(service => (

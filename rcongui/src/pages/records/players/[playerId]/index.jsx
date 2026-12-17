@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import MobileHeading from "@/components/shared/MobileHeading";
 import { PhoneRow, PhoneMetrics } from "@/components/shared/PhoneControls";
 import { FormatListBulleted, BadgeOutlined } from "@mui/icons-material";
-import { Box, Stack } from "@mui/material";
+import { Alert, Box, Stack } from "@mui/material";
 import { PhonePlayerCard } from "@/features/player-evidence/PhonePlayerOverview";
 import useAuroraPhone from "@/hooks/useAuroraPhone";
 import MobileSectionPicker from "@/components/shared/MobileSectionPicker";
@@ -260,6 +260,9 @@ export default function PlayerProfilePage() {
             />
           </CardContent>
         </SummaryCard>
+      )}
+      {profile.live_bans_available === false && (
+        <Alert severity="info">{t("records.players.liveBansUnavailable")}</Alert>
       )}
       <MainContent
         data-profile-body={phone || undefined}

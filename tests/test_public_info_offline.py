@@ -17,6 +17,8 @@ import django
 django.setup()
 from django.test import RequestFactory
 from api import views
+from api import services
+from rcon import api_commands, game_standby
 from rcon.connection import HLLBrokenConnectionError
 
 
@@ -42,6 +44,78 @@ def api(monkeypatch):
 
 def request():
     return inspect.unwrap(views.get_public_info)(RequestFactory().get("/api/get_public_info"))
+
+
+def test_standby_does_not_consult_cached_public_info(monkeypatch, api):
+    unavailable = MagicMock(side_effect=game_standby.GameServerPaused())
+    monkeypatch.setattr(views, "check_game_access", unavailable)
+    response = request()
+    assert response.status_code == 503
+    assert json.loads(response.content)["error"] == "game_server_unavailable"
+    api.get_gamestate.assert_not_called()
+
+
+@pytest.mark.parametrize("reason", [game_standby.OFFLINE, game_standby.MANUAL])
+def test_rcon_metadata_stays_online_in_standby(monkeypatch, api, reason):
+    unavailable = MagicMock(side_effect=game_standby.GameServerPaused(reason))
+    monkeypatch.setattr(views, "check_game_access", unavailable)
+    monkeypatch.setattr(views.RconServerSettingsUserConfig, "load_from_db",
+                        lambda: SimpleNamespace(short_name="Archive", server_url=None))
+    api.config.game.value = "hll"
+    response = inspect.unwrap(views.get_connection_info)(RequestFactory().get("/api/get_connection_info"))
+    assert response.status_code == 200
+    data = json.loads(response.content)["result"]
+    assert data["name"] == "Archive"
+    assert data["game_server_standby"] == reason
+    api.get_name.assert_not_called()
+
+
+def test_standby_preserves_dossier_and_unknown_live_bans(monkeypatch):
+    history = MagicMock()
+    history.get_player_profile.return_value = {
+        "player_id": "main",
+        "identity": {"linked_accounts": [{"player_id": "linked"}]},
+    }
+    history.get_player_comments.return_value = [{"comment": "saved"}]
+    monkeypatch.setattr(api_commands, "player_history", history)
+    controller = MagicMock()
+    controller.get_ban.side_effect = game_standby.GameServerPaused()
+    profile = api_commands.RconAPI.get_player_profile(controller, "main")
+    assert profile["live_bans_available"] is False
+    assert profile["identity"]["linked_accounts"][0]["is_banned"] is None
+    assert profile["comments"] == [{"comment": "saved"}]
+    controller.get_ban.assert_called_once_with(player_id="main")
+
+
+def test_standby_returns_unavailable_for_live_bans_instead_of_an_empty_list():
+    def get_bans():
+        raise game_standby.GameServerPaused()
+
+    endpoint = views.expose_api_endpoint(
+        get_bans, "get_bans", "api.can_view_temp_bans", {get_bans: ["GET"]}
+    )
+    wrapper = inspect.unwrap(endpoint, stop=lambda f: getattr(f, "__wrapped__", None) is get_bans)
+    response = wrapper(RequestFactory().get("/api/get_bans"))
+    assert response.status_code == 503
+    assert json.loads(response.content)["error"] == "game_server_unavailable"
+
+
+@pytest.mark.parametrize("reason", [game_standby.MANUAL, game_standby.OFFLINE])
+def test_standby_services_preserve_disabled_and_unrelated_services(monkeypatch, reason):
+    redis = MagicMock()
+    redis.get.return_value = reason.encode()
+    redis.hgetall.return_value = {b"automod:desired": b"STOPPED", b"automod:state": b"RUNNING"}
+    monkeypatch.setattr(services, "get_redis_client", lambda: redis)
+    processes = services._expand_shared_runtime([
+        {"name": "frontline_runtime", "statename": "RUNNING", "start": 10, "stop": 0, "pid": 42},
+        {"name": "cron", "statename": "RUNNING"},
+    ])
+    result = {p["name"]: p for p in processes}
+    assert result["automod"]["statename"] == "STOPPED"
+    assert result["cron"]["statename"] == "RUNNING"
+    assert result["live_map"]["statename"] == "STANDBY"
+    assert result["live_map"]["standby_reason"] == reason
+    assert result["live_map"]["pid"] == 0
 
 
 @pytest.mark.parametrize("method", ["get_gamestate", "get_slots", "get_server_config",

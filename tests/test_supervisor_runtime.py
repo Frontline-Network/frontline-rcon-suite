@@ -183,16 +183,22 @@ class SharedSupervisorRuntimeTests(unittest.TestCase):
         )
 
     def test_split_runtime_marker_is_persisted(self):
+        from rcon.game_standby import status_key
+
         class FakeRedis:
-            values = {}
+            values = {status_key(): "offline"}
 
             def set(self, key, value):
                 self.values[key] = value
+
+            def delete(self, key):
+                self.values.pop(key, None)
 
         red = FakeRedis()
         mark_runtime_mode("split", red=red)
 
         self.assertEqual(red.values[MODE_KEY], "split")
+        self.assertNotIn(status_key(), red.values)
 
     def test_shared_service_restarts_after_failure_and_clean_return(self):
         calls = 0

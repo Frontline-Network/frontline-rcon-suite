@@ -123,9 +123,14 @@ def run_routines():
 
 @cli.command(name="combined_runtime")
 def run_combined_runtime():
+    import os
+
     from rcon import supervisor_runtime
 
-    supervisor_runtime.run()
+    if supervisor_runtime.run():
+        # Replace this process after cooperative shutdown. No second runtime
+        # or Supervisor restart, and heavy modules and socket pools are freed.
+        os.execv(sys.executable, [sys.executable, *sys.argv])
 
 
 @cli.command(name="supervisor_runtime_mode")
