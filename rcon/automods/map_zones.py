@@ -1,0 +1,399 @@
+"""Score-dependent Warfare zones. No changes to the seeding watch or its rules."""
+
+from __future__ import annotations
+
+import logging
+from collections import Counter
+from dataclasses import dataclass
+from math import dist
+from time import monotonic
+
+from rcon.autobalancer.seeding import seeding_active
+from rcon.automods.geofence import (
+    _map_direction,
+    is_spawned,
+    normalize_world_position,
+)
+from rcon.automods.get_team_count import get_team_count
+from rcon.automods.geofence_round import effective_zones, round_context, log_entries
+from rcon.automods.hq_kills import HQKills
+from rcon.automods.geofence_messages import render
+from rcon.automods.geofence_notices import GeofenceNotices, sector_labels
+from rcon.automods.models import PunishDetails, PunishPlayer, PunitionsToApply
+from rcon.automods.zone_geometry import image_width_cm, restricted_zone
+from rcon.game.hllv.legacy_layers import HLLV_LEGACY_MAPS
+from rcon.maps import MAPS, Environment, GameMode
+from rcon.user_config.auto_mod_seeding import AutoModSeedingUserConfig
+from rcon.user_config.geofences import (
+    CELL,
+    GeofenceUserConfig,
+    Rectangle,
+    SectorPreset,
+    Zone,
+    playable_bounds,
+)
+
+logger = logging.getLogger(__name__)
+TEAMS = ("allies", "axis")
+SCORES = {(1, 4), (2, 3), (2, 2), (3, 2), (4, 1)}
+
+
+def allied_direction(map_id):
+    direction = _map_direction(map_id, "allies")
+    return (
+        direction.name
+        if direction
+        else {
+            "wdev_g": "LEFT_TO_RIGHT",
+            "lakebalaton": "BOTTOM_TO_TOP",
+        }.get(map_id.lower())
+    )
+
+
+def sector_restrictions(map_id, preset: SectorPreset, scores, elapsed):
+    """Merge contiguous closed sectors so the edge tolerance leaves no internal gap."""
+    direction = allied_direction(map_id)
+    if not direction:
+        return []
+    horizontal = direction in ("LEFT_TO_RIGHT", "RIGHT_TO_LEFT")
+    allies_first = direction in ("LEFT_TO_RIGHT", "TOP_TO_BOTTOM")
+    zones = []
+    for team in TEAMS:
+        own, other = scores if team == "allies" else scores[::-1]
+        score = f"{own}:{other}"
+        if preset.far.is_open(preset.mode, score, elapsed):
+            continue
+        closed = 1 if preset.near.is_open(preset.mode, score, elapsed) else 2
+        size = closed * 2 * CELL
+        x1, y1, x2, y2 = playable_bounds(map_id)
+        if (team == "allies") == allies_first:
+            if horizontal:
+                x1 = x2 - size
+            else:
+                y1 = y2 - size
+        elif horizontal:
+            x2 = x1 + size
+        else:
+            y2 = y1 + size
+        zones.append(
+            Zone(
+                name="Sektorsperre",
+                team=team,
+                cells=[],
+                rectangles=[Rectangle(x1=x1, y1=y1, x2=x2, y2=y2)],
+                open_at=[],
+                action=preset.action,
+                grace_seconds=preset.grace_seconds,
+            )
+        )
+    return zones
+
+
+def map_catalog(game):
+    """Use one profile for all Warfare light/weather variants, even while offline."""
+    maps = HLLV_LEGACY_MAPS if game == "hllv" else MAPS
+    result = {}
+    for m in maps.values():
+        key = m.id.lower()
+        if key == "unknown" or key in result:
+            continue
+        result[key] = {
+            "id": key,
+            "name": m.pretty_name,
+            "orientation": m.orientation.value,
+            "width_m": image_width_cm(key) / 100,
+            "playable": dict(zip(("x1", "y1", "x2", "y2"), playable_bounds(key))),
+            "allies": m.allies.name,
+            "axis": m.axis.name,
+            "direction": allied_direction(m.id),
+        }
+    return sorted(result.values(), key=lambda m: m["name"])
+
+
+@dataclass
+class Observation:
+    point: tuple
+    seen: float
+    identity: tuple
+    moving: bool = False
+    zone: Zone | None = None
+    warned: float | None = None
+    attempted: bool = False
+
+
+class GeofenceMonitor:
+    """One watch per periodic worker. A restart discards observations and timers."""
+
+    action_author = "AutoMod_Geofences"
+
+    def __init__(self):
+        self.config = None
+        self.notices = GeofenceNotices()
+        self.reset()
+
+    def reset(self):
+        self.notices.pending.clear()
+        self.entries = Counter()
+        self.round_id = None
+        self.players = {}
+        self.layer = None
+        self.remaining = None
+        self.kills = HQKills()
+        self.kill_zones = []
+        self.sessions = {}
+        self.events = []
+
+    def check_kills(self, api, *, sample_only=False):
+        self.events = []
+        if self.kill_zones:
+            try:
+                if (
+                    self.kills.capture(api, self.sessions, self.scores)
+                    and not sample_only
+                ):
+                    self.events = self.kills.review(
+                        self.layer[0],
+                        self.kill_zones,
+                        self.config.dry_run,
+                        self.entries,
+                    )
+            except Exception:
+                self.kills = HQKills()
+                logger.exception("HQ kill check paused: missing reliable observations")
+        if self.entries and self.layer:
+            log_entries(self.layer[0], self.entries)
+            self.entries = Counter()
+
+    def enabled(self):
+        try:
+            config = GeofenceUserConfig.load_from_db(default_on_validation_error=False)
+            if config != self.config:
+                self.reset()
+                self.config = config
+            return config.enabled and bool(config.maps or config.sector_presets)
+        except Exception:
+            self.reset()
+            logger.exception("Geofences paused: configuration unavailable")
+            return False
+
+    def evaluate(self, roster, game):
+        try:
+            return self._evaluate(roster, game)
+        except Exception:
+            self.reset()
+            logger.exception(
+                "Geofences paused: unreliable roster, game or seeding state"
+            )
+            return PunitionsToApply()
+
+    def _evaluate(self, roster, game):
+        actions = PunitionsToApply()
+        layer = game.get("current_map") or {}
+        map_id = str((layer.get("map") or {}).get("id") or "").lower()
+        zones = self.config.maps.get(map_id, [])
+        preset = self.config.sector_presets.get(map_id)
+        scores = game.get("allied_score"), game.get("axis_score")
+        if (
+            not self.config.enabled
+            or not (zones or preset)
+            or game.get("game_mode") != GameMode.WARFARE
+            or layer.get("game_mode", GameMode.WARFARE) != GameMode.WARFARE
+            or not all(type(v) is int for v in scores)
+            or scores not in SCORES
+        ):
+            self.reset()
+            return actions
+
+        count = sum(get_team_count(roster, t) for t in TEAMS)
+        reported = game.get("num_allied_players"), game.get("num_axis_players")
+        if all(type(n) is int and n >= 0 for n in reported):
+            count = min(count, sum(reported))
+        seeding = AutoModSeedingUserConfig.load_from_db(
+            default_on_validation_error=False
+        )
+        if seeding_active(seeding, count):
+            self.reset()
+            return actions
+
+        night = layer.get("environment") == Environment.NIGHT or str(
+            layer.get("id")
+        ).lower().endswith("_night")
+        if night:
+            zones = [
+                (
+                    z.model_copy(
+                        update={"rectangles": [z.night_rectangle, *z.rectangles[1:]]}
+                    )
+                    if z.night_rectangle
+                    else z
+                )
+                for z in zones
+            ]
+        key = (map_id, layer.get("id"), night)
+        remaining = game.get("time_remaining")
+        if hasattr(remaining, "total_seconds"):
+            remaining = remaining.total_seconds()
+        if remaining is not None and remaining <= 0:
+            self.reset()
+            return actions
+        if self.layer != key or (
+            remaining is not None
+            and self.remaining is not None
+            and remaining > self.remaining + 5
+        ):
+            if self.layer == key:
+                self.notices = GeofenceNotices()
+            self.reset()
+        self.layer, self.remaining = key, remaining
+        context = {}
+        if (preset and preset.mode != "score") or any(
+            z.dynamic_hq or z.open_after_minutes is not None for z in zones
+        ):
+            context = round_context(map_id, layer.get("id"))
+            if self.round_id != context.get("round"):
+                self.players.clear()
+                self.kills = HQKills()
+                self.round_id = context.get("round")
+            zones = effective_zones(zones, map_id, scores, context)
+        custom_zones = zones
+        sectors = []
+        if preset:
+            sectors = sector_restrictions(
+                map_id, preset, scores, context.get("elapsed")
+            )
+            zones = zones + sectors
+        kill_zones = [z for z in zones if z.hq and z.punish_hq_kills]
+        if kill_zones != self.kill_zones:
+            self.kills = HQKills()
+        self.kill_zones = kill_zones
+        self.sessions, self.scores = {}, scores
+        now = monotonic()
+        previous, self.players = self.players, {}
+        for team in TEAMS:
+            data = roster.get(team) or {}
+            squads = [
+                (k, v.get("players", []))
+                for k, v in data.get("squads", {}).items()
+                if k and k.strip().lower() not in ("", "unassigned")
+            ]
+            if data.get("commander"):
+                squads.append(("Commander", [data["commander"]]))
+            for squad, players in squads:
+                for player in players:
+                    pid = player.get("player_id")
+                    point = normalize_world_position(player.get("world_position"))
+                    if (
+                        not isinstance(pid, str)
+                        or not pid.strip()
+                        or not player.get("name")
+                        or player.get("team", team) != team
+                    ):
+                        continue
+                    session = (player.get("profile") or {}).get("sessions_count")
+                    self.sessions[pid, team] = session
+                    if point is None or not is_spawned(point):
+                        continue
+                    identity = (
+                        team,
+                        squad,
+                        player.get("deaths"),
+                        session,
+                        player.get("role"),
+                    )
+                    last = previous.get(pid)
+                    watch = self.players[pid] = Observation(point, now, identity)
+                    if (
+                        not last
+                        or last.identity != identity
+                        or not 0 <= now - last.seen <= 15
+                    ):
+                        continue
+                    movement = dist(point, last.point)
+                    if movement > 50_000 or (not last.moving and movement < 100):
+                        continue
+                    watch.moving = True
+                    zone, cell = restricted_zone(
+                        zones, team, scores, point, map_id, role=player.get("role")
+                    )
+                    if zone is None:
+                        continue
+                    watch.zone = zone
+                    entered = zone != last.zone
+                    if entered:
+                        self.entries[cell] += 1
+                        logger.info(
+                            "Geofence %s: %s %s %s in %s (%s), score %s, action %s",
+                            "test" if self.config.dry_run else "live",
+                            map_id,
+                            team,
+                            pid,
+                            zone.name,
+                            cell,
+                            scores,
+                            zone.action,
+                        )
+                    else:
+                        watch.warned, watch.attempted = last.warned, last.attempted
+                    if (
+                        self.config.dry_run
+                        or zone.action == "observe"
+                        or watch.attempted
+                    ):
+                        continue
+
+                    if zone.action == "immediate":
+                        # The winning zone can change while a player remains
+                        # inside overlapping or resized immediate restrictions.
+                        if last.zone and last.zone.action == "immediate":
+                            continue
+                        template = "immediate"
+                        target = actions.punish
+                    elif entered:
+                        template = (
+                            "warning_timed" if zone.action == "punish" else "warning"
+                        )
+                        target = actions.warning
+                    elif (
+                        zone.action == "punish"
+                        and watch.warned is not None
+                        and now - watch.warned >= zone.grace_seconds
+                    ):
+                        template = "punish"
+                        target = actions.punish
+                    else:
+                        continue
+                    label = zone.name
+                    if zone in sectors:
+                        _, closed = sector_labels(map_id, sectors, team)
+                        label = ", ".join(name for _, name in closed)
+                    message = render(
+                        template, pid, zone=label, cell=cell, seconds=zone.grace_seconds
+                    )
+                    target.append(
+                        PunishPlayer(
+                            player_id=pid,
+                            name=player["name"],
+                            squad=squad,
+                            team=team,
+                            details=PunishDetails(
+                                author=self.action_author, message=message
+                            ),
+                        )
+                    )
+        try:
+            self.notices.update(
+                roster, self.config, key, scores, custom_zones, sectors, context
+            )
+        except Exception:
+            self.notices.pending.clear()
+            logger.exception("Geofence notices paused for this sample")
+        return actions
+
+    def player_warning_succeeded(self, player):
+        self.players[player.player_id].warned = monotonic()
+
+    def player_punish_started(self, player):
+        self.players[player.player_id].attempted = True
+
+    def player_punish_succeeded(self, player):
+        logger.info("Geofence punishment confirmed for %s", player.player_id)

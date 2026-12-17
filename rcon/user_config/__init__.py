@@ -27,6 +27,7 @@ if not any(
         camera_notification,
         chat_commands,
         expired_vips,
+        geofences,
         gtx_server_name,
         log_line_webhooks,
         log_stream,

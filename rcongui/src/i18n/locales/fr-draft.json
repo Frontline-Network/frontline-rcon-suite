@@ -741,6 +741,7 @@
       "eyebrow": "Modération",
       "subtitle": "Rechercher, sélectionner et gérer les joueurs sur les serveurs.",
       "liveSnapshotUnavailable": "Le statut actuel des joueurs est indisponible. Les dates de dernière présence peuvent être incomplètes.",
+      "liveBansUnavailable": "Veille active. Le statut en ligne et les bannissements actuels du serveur de jeu sont indisponibles.",
       "observedApproximately": "environ {{time}}",
       "seenFilterLimitations": "Les observations des autres serveurs peuvent manquer. Un joueur peut être omis si une limite du filtre se situe dans la période d’observation.",
       "results": "{{count}} résultats",
@@ -2819,11 +2820,11 @@
       "rconConnection": {
         "eyebrow": "Système et diagnostics",
         "title": "Connexion au serveur de jeu",
-        "intro": "Gérez le pool de connexions RCON et les diagnostics de performance facultatifs dans un formulaire dédié.",
+        "intro": "Le RCON se met en veille en cas de panne. Choisissez « Aucun serveur de jeu » pour suspendre également les vérifications de connexion.",
         "sections": {
           "connections": {
             "title": "Pool de connexions",
-            "description": "Définir le nombre de connexions RCON parallèles"
+            "description": "Suspendre la connexion au serveur et régler le nombre de connexions parallèles"
           },
           "telemetry": {
             "title": "Diagnostics de performance",
@@ -2835,6 +2836,10 @@
           }
         },
         "fields": {
+          "no_game_server": {
+            "label": "Aucun serveur de jeu",
+            "help": "Suspend toutes les connexions au serveur de jeu jusqu’à la désactivation de cette option. Les dossiers et les preuves restent accessibles. La mise en veille est automatique en cas de panne temporaire."
+          },
           "thread_pool_size": {
             "label": "Connexions RCON parallèles",
             "help": "Contrôle le nombre de requêtes RCON peuvent être traitées à la fois. Les valeurs plus élevées augmentent également la charge de serveur de jeu."

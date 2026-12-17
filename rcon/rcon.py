@@ -24,6 +24,7 @@ from rcon.commands import (
 )
 from rcon.connection import HLLCommandError
 from rcon.game.player_adapter import PlayerResponseAdapterError
+from rcon.game_standby import check_game_access
 from rcon.maps import UNKNOWN_MAP_NAME, Layer, is_server_loading_map
 from rcon.models import GameLayout, PlayerID, PlayerName, PlayerSoldier, PlayerVIP, enter_session
 from rcon.perf_statistics import PerformanceStatistics
@@ -777,6 +778,7 @@ class Rcon(ServerCtl):
         }
 
     def get_bans(self) -> list[GameServerBanType]:
+        check_game_access()
         try:
             return self.get_temp_bans() + self.get_perma_bans()
         except Exception:
@@ -1886,11 +1888,12 @@ class Rcon(ServerCtl):
                     [c for c in obj_choices if c is not None] or obj_row
                 )
 
-        red = get_redis_client()
-        red.set(
+        result = super().set_game_layout(parsed_objs)
+        # A rejected request must never become the next round's layout.
+        get_redis_client().set(
             "GAME_LAYOUT", json.dumps(GameLayout(requested=objectives, set=parsed_objs))
         )
-        return super().set_game_layout(parsed_objs)
+        return result
 
     @staticmethod
     def parse_log_line(raw_line: str) -> StructuredLogLineType:

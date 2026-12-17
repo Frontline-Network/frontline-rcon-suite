@@ -32,6 +32,7 @@ from rcon.player_stats import TimeWindowStats
 from rcon.rcon import HLLRcon, HLLVRcon, Rcon
 from rcon.scoreboard import ScoreboardUserConfig
 import rcon.settings
+from rcon.game_standby import GameServerPaused, check_game_access
 from rcon.types import (
     AdminUserType,
     AllMessageTemplateTypes,
@@ -59,6 +60,7 @@ from rcon.user_config.auto_kick import AutoVoteKickUserConfig
 from rcon.user_config.auto_mod_level import AutoModLevelUserConfig
 from rcon.user_config.auto_mod_no_leader import AutoModNoLeaderUserConfig
 from rcon.user_config.auto_mod_seeding import AutoModSeedingUserConfig
+from rcon.user_config.geofences import GeofenceUserConfig
 from rcon.user_config.auto_mod_solo_tank import AutoModNoSoloTankUserConfig
 from rcon.user_config.ban_tk_on_connect import BanTeamKillOnConnectUserConfig
 from rcon.user_config.camera_notification import CameraNotificationUserConfig
@@ -545,17 +547,23 @@ class RconAPI(Rcon):
         comments: list[PlayerCommentType] = []
         profile: PlayerProfileTypeEnriched | None = None
         if raw_profile:
-            bans = self.get_ban(player_id=player_id)
             comments = player_history.get_player_comments(player_id=player_id)
-
-            for linked_account in raw_profile.get("identity", {}).get(
-                "linked_accounts", []
-            ):
-                linked_bans = self.get_ban(player_id=linked_account["player_id"])
-                linked_account["bans"] = linked_bans
-                linked_account["is_banned"] = bool(linked_bans)
-
             profile = raw_profile.copy()
+            accounts = profile.get("identity", {}).get("linked_accounts", [])
+            try:
+                bans = self.get_ban(player_id=player_id)
+                for account in accounts:
+                    linked_bans = self.get_ban(player_id=account["player_id"])
+                    account["bans"] = linked_bans
+                    account["is_banned"] = bool(linked_bans)
+            except GameServerPaused:
+                # The dossier remains usable without a live ban snapshot.
+                profile["live_bans_available"] = False
+                bans = []
+                for account in accounts:
+                    account["bans"] = []
+                    account["is_banned"] = None
+
             profile.update(
                 {
                     "bans": bans,
@@ -594,6 +602,7 @@ class RconAPI(Rcon):
         compact: bool = False,
     ):
         try:
+            check_game_access()
             with self.without_retries():
                 pairs = self.get_player_ids()
             if not isinstance(pairs, list) or any(
@@ -606,6 +615,8 @@ class RconAPI(Rcon):
             if len(online_now_ids) != len(pairs):
                 raise ValueError("Duplicate player identity in snapshot")
             observed_at = datetime.now(timezone.utc)
+        except GameServerPaused:
+            online_now_ids, observed_at = None, None
         except Exception as error:
             logger.warning("Unable to verify online players for history search: %s", type(error).__name__)
             online_now_ids, observed_at = None, None
@@ -1243,6 +1254,44 @@ class RconAPI(Rcon):
             data=config or kwargs,
             dry_run=False,
             reset_to_default=reset_to_default,
+        )
+
+    def get_geofence_config(self) -> dict:
+        """Return the editable Warfare zones and the local map catalogue."""
+        from rcon.automods.map_zones import map_catalog
+        from rcon.game import get_game_profile
+        from rcon.automods.warfare_objectives import OUTER_OBJECTIVES
+
+        maps = map_catalog(self.config.game)
+        return {
+            "config": GeofenceUserConfig.load_from_db(
+                default_on_validation_error=False
+            ).model_dump(),
+            "maps": maps,
+            "roles": dict(get_game_profile(self.config.game).role_labels),
+            "objectives": {m["id"]: OUTER_OBJECTIVES[m["id"]] for m in maps},
+        }
+
+    def get_geofence_activity(self, map_id: str) -> dict:
+        from rcon.automods.geofence_round import activity
+
+        return activity(self, map_id)
+
+    def set_geofence_objective(
+        self, by: str, map_id: str, round_id: str, owner: str, objective: str
+    ) -> bool:
+        from rcon.automods.geofence_round import confirm_objective
+
+        return confirm_objective(self, by, map_id, round_id, owner, objective)
+
+    def set_geofence_config(self, by: str, user_config: dict[str, Any]) -> bool:
+        """Save the per-server Warfare zones without changing seeding."""
+        return self._validate_user_config(
+            command_name="set_geofence_config",
+            by=by,
+            model=GeofenceUserConfig,
+            data=user_config,
+            dry_run=False,
         )
 
     def get_auto_mod_seeding_config(self) -> AutoModSeedingUserConfig:

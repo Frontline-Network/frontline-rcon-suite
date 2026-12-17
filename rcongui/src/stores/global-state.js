@@ -209,7 +209,9 @@ export const GlobalState = () => {
     createConnectionHealth(crconQuery),
     "crcon"
   );
-  const canQueryGameServer = crconHealth.state === CONNECTION_STATE.ONLINE;
+  const canQueryRcon = crconHealth.state === CONNECTION_STATE.ONLINE;
+  const standby = crconQuery.data?.game_server_standby;
+  const canQueryGameServer = canQueryRcon && !standby;
 
   const queryResults = useQueries({
     queries: globalQueries.map((query) => {
@@ -218,7 +220,7 @@ export const GlobalState = () => {
         return queryOptions({
           ...query,
           queryKey: [...query.queryKey, permissions?.user_name],
-          enabled: canQueryGameServer && pollPeers,
+          enabled: canQueryRcon && pollPeers,
         });
       }
       const routeAllowsQuery =
@@ -236,7 +238,7 @@ export const GlobalState = () => {
             ? globalLiveRosterPollingInterval
             : defaultRefetchInterval,
         ...query,
-        enabled: canQueryGameServer && routeAllowsQuery,
+        enabled: (queryIdentifier === "get_online_mods" ? canQueryRcon : canQueryGameServer) && routeAllowsQuery,
       });
     }),
   });
@@ -248,13 +250,17 @@ export const GlobalState = () => {
   const crconModsQuery = queryResults[4];
 
   useEffect(() => {
-    const gameServerHealth = applyDemoHealth(
+    const pausedHealth = standby && {
+      ...EMPTY_CONNECTION_HEALTH,
+      state: standby === "no_game_server" ? CONNECTION_STATE.DISABLED : CONNECTION_STATE.OFFLINE,
+    };
+    const gameServerHealth = pausedHealth || applyDemoHealth(
       createConnectionHealth(statusQuery, {
         enabled: canQueryGameServer,
       }),
       "gameServer"
     );
-    const gameStateHealth = applyDemoHealth(
+    const gameStateHealth = pausedHealth || applyDemoHealth(
       createConnectionHealth(gameStateQuery, {
         enabled: canQueryGameServer,
       }),
@@ -263,10 +269,10 @@ export const GlobalState = () => {
 
     useGlobalStore.setState({
       serverState: crconQuery.data ?? null,
-      status: statusQuery?.data ?? null,
-      gameState: gameStateQuery?.data ?? null,
+      status: standby ? null : statusQuery?.data ?? null,
+      gameState: standby ? null : gameStateQuery?.data ?? null,
       servers: pollPeers && !serversQuery?.isError ? serversQuery?.data ?? [] : [],
-      onlineIngameMods: pollModeratorPresence
+      onlineIngameMods: pollModeratorPresence && !standby
         ? ingameModsQuery?.data ?? []
         : [],
       onlineCrconMods: pollModeratorPresence ? crconModsQuery?.data ?? [] : [],
@@ -286,6 +292,7 @@ export const GlobalState = () => {
     });
   }, [
     canQueryGameServer,
+    standby,
     crconHealth.state,
     crconHealth.lastSuccessAt,
     crconHealth.lastAttemptAt,

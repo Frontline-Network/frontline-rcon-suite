@@ -88,6 +88,8 @@ const getVipColumns = ({
   {
     id: "name",
     accessorFn: (vip) => vipLabel(vip, t),
+    // The mobile picker can be used before the first VIP row has loaded.
+    sortDescFirst: false,
     header: SortableHeader(t("records.vips.player")),
     cell: ({ row }) => (
       <Stack direction="row" alignItems="center" gap={1} minWidth={0}>

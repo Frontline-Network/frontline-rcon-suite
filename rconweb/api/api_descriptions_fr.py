@@ -39,6 +39,10 @@ CONFIG_SUBJECTS_FR = {
 }
 
 DESCRIPTIONS_FR = {
+    "get_geofence_config": "Renvoie les cartes Warfare et les zones interdites du serveur.",
+    "get_geofence_activity": "Renvoie les entrées anonymes par case et les données de la manche.",
+    "set_geofence_objective": "Confirme le dernier objectif de cette manche.",
+    "set_geofence_config": "Enregistre les zones interdites et les scores de déblocage. Les contrôles sont suspendus pendant le remplissage.",
     "get_player_message_catalog": "Lit les versions linguistiques et les modèles sources actuels pour la modération, les règles automatiques et l’équilibrage.",
     "set_player_language_settings": "Active ou désactive l’envoi selon la langue du destinataire en conservant les textes existants des modules.",
     "set_player_message_translations": "Enregistre les versions linguistiques après vérification des variables et de la révision.",

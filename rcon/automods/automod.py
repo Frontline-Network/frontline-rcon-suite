@@ -4,6 +4,7 @@ import json
 from copy import copy
 from datetime import datetime, timezone
 from threading import Timer
+from time import monotonic
 from typing import List
 
 from pydantic import HttpUrl
@@ -12,6 +13,7 @@ from redis.client import Redis
 import rcon.game_logs
 from rcon.automods import action_guard, event_guard
 from rcon.automods.level_thresholds import LevelThresholdsAutomod
+from rcon.automods.map_zones import GeofenceMonitor
 from rcon.automods.models import ActionMethod, PunishPlayer, PunitionsToApply
 from rcon.automods.no_leader import NoLeaderAutomod
 from rcon.automods.no_solotank import NoSoloTankAutomod
@@ -125,7 +127,7 @@ def release_observed_periodic_warning(mod, player_id, team, squad, game_state):
             logger.exception('Unable to release resolved periodic warning')
 
 
-def get_punitions_to_apply(rcon, moderators) -> PunitionsToApply:
+def get_punitions_to_apply(rcon, moderators, geofences=None) -> PunitionsToApply:
     logger.debug("Getting team info")
     team_view = rcon.get_team_view(compact=True)
     gamestate = rcon.get_gamestate()
@@ -178,6 +180,9 @@ def get_punitions_to_apply(rcon, moderators) -> PunitionsToApply:
                     )
                 )
 
+    if geofences is not None:
+        punitions_to_apply.merge(geofences.evaluate(team_view, gamestate))
+        geofences.check_kills(rcon)
     return punitions_to_apply
 
 
@@ -439,16 +444,33 @@ def set_first_run_done(r: Redis):
     r.setex(first_run_done_key, 4 * 60, "1")
 
 
-def punish_squads(rcon: Rcon, r: Redis):
+def punish_squads(rcon: Rcon, r: Redis, geofences=None):
     mods = enabled_moderators()
-    if len(mods) == 0:
+    if geofences is not None and not geofences.enabled():
+        geofences = None
+    if not mods and geofences is None:
         logger.debug("No automod is enabled")
         return
 
-    punitions_to_apply = get_punitions_to_apply(rcon, mods)
+    punitions_to_apply = get_punitions_to_apply(rcon, mods, geofences)
 
-    do_punitions(rcon, punitions_to_apply, mods)
-    set_first_run_done(r)
+    do_punitions(rcon, punitions_to_apply, mods + ([geofences] if geofences else []))
+    if geofences is not None:
+        # A player receiving another sanction this tick should not be hit twice.
+        handled = {
+            p.player_id
+            for p in punitions_to_apply.punish + punitions_to_apply.kick
+            if not p.details.dry_run
+        }
+        for event, actions in geofences.events:
+            attacker = actions.punish[0].player_id
+            if attacker not in handled:
+                do_punitions(rcon, actions, [], event=event)
+                handled.add(attacker)
+        handled.update(p.player_id for p in punitions_to_apply.warning)
+        geofences.notices.send(rcon, handled)
+    if mods:
+        set_first_run_done(r)
 
 
 def audit(
@@ -597,11 +619,21 @@ def on_connected(rcon: Rcon, _, name: str, player_id: str):
 def run(stop_event=None):
     rcon = get_rcon()
     red = get_redis_client()
+    geofences = GeofenceMonitor()
 
     while not stopping(stop_event):
         try:
-            punish_squads(rcon, red)
-            if wait(stop_event, 5):
+            punish_squads(rcon, red, geofences)
+            # Only opted-in HQs need a position between five-second checks.
+            # Reuse the shared two-second bulk sample without running other mods.
+            delay = 5
+            if geofences.kill_zones:
+                start = monotonic()
+                if wait(stop_event, 2.5):
+                    return
+                geofences.check_kills(rcon, sample_only=True)
+                delay = max(0, 5 - (monotonic() - start))
+            if wait(stop_event, delay):
                 return
         except Exception:
             logger.exception("Squad automod: Something unexpected happened")

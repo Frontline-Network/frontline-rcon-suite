@@ -2,8 +2,8 @@ import { readFileSync } from "node:fs";
 import { test, expect } from "@playwright/test";
 import { guides } from "../src/features/updates/install-guides.mjs";
 
-const version = "v0.9.47";
-test.skip(process.env.RELEASE_VERSION !== version, "localized Aurora announcement");
+const version = process.env.RELEASE_VERSION;
+test.skip(!["v0.9.47", "v0.9.48"].includes(version), "localized release announcement");
 const endpoint = `/api/get_update_channel?frontend_version=${version}`;
 
 async function login(request, username) {
@@ -19,12 +19,12 @@ async function login(request, username) {
   return result;
 }
 
-test("complete reviewed notes stay private and only published releases announce Aurora", async ({ request }) => {
+test("complete reviewed notes stay private and only published releases show highlights", async ({ request }) => {
   expect((await request.get(endpoint)).status()).toBe(401);
   expect((await (await request.get("/tag_version")).text()).trim()).toBe(version);
   const result = await login(request, "busy");
   const current = result.releases.find(entry => entry.current);
-  const reviewed = readFileSync(new URL("../../docs/releases/v0.9.47.md", import.meta.url), "utf8").replace(/\r\n/g, "\n");
+  const reviewed = readFileSync(new URL(`../../docs/releases/${version}.md`, import.meta.url), "utf8").replace(/\r\n/g, "\n");
   const [notes, metadata] = reviewed.split("<!-- crcon-highlights");
   expect(current.tag_name).toBe(version);
   expect(current.body.trim()).toBe(notes.trim());
@@ -49,7 +49,9 @@ test("mobile announcement follows the saved language and switches copy, artwork 
   });
   if (current.prepared) {
     await page.goto(`/updates?release=${version}`);
-    await expect(page.getByRole("article")).toContainText("Aurora auf Desktop und Smartphone");
+    await expect(page.getByRole("article")).toContainText(
+      version === "v0.9.48" ? "Warfare-Geofences für beide Spiele" : "Aurora auf Desktop und Smartphone"
+    );
     await expect(page.locator("#release-spotlight-title")).toHaveCount(0);
     return;
   }
@@ -61,13 +63,17 @@ test("mobile announcement follows the saved language and switches copy, artwork 
     await expect(page.locator("html")).toHaveAttribute("lang", lang);
     await expect(dialog.locator("#release-spotlight-title")).toHaveText(content.title[lang]);
     await expect(dialog.locator("#release-spotlight-description")).toHaveText(content.description[lang]);
-    const image = dialog.getByRole("img", { name: content.image_alt[lang] });
-    await expect(image).toHaveAttribute("src", `/updates/aurora-mobile-${lang}.jpg`);
-    await image.evaluate(img => img.decode());
     for (const item of content.items) {
       await expect(dialog).toContainText(item.title[lang]);
       await expect(dialog).toContainText(item.description[lang]);
     }
+    if (version === "v0.9.48") {
+      await expect.poll(() => dialog.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+      continue;
+    }
+    const image = dialog.getByRole("img", { name: content.image_alt[lang] });
+    await expect(image).toHaveAttribute("src", `/updates/aurora-mobile-${lang}.jpg`);
+    await image.evaluate(img => img.decode());
     await expect(dialog.getByRole("button", { name: content.action.label[lang] })).toBeVisible();
     await expect.poll(() => dialog.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
     await page.screenshot({ path: testInfo.outputPath(`aurora-${lang}.png`), animations: "disabled" });

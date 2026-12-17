@@ -95,6 +95,8 @@ def bindings():
                 variants = {'de':de,'en':source,'fr':fr}
             result.append({'key':'automod.'+prefix+'.'+suffix,'source':source,'defaults':variants,
                            'group':'automod','action':suffix.split('.')[-1]})
+    from rcon.automods.geofence_messages import bindings as geofence_bindings
+    result.extend(geofence_bindings())
     from rcon.user_config.name_kicks import NameKickUserConfig
     from rcon.user_config.vac_game_bans import VacGameBansUserConfig
     from rcon.user_config.ban_tk_on_connect import BanTeamKillOnConnectUserConfig

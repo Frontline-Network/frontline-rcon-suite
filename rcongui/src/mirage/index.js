@@ -6,6 +6,8 @@ import { registerPlayerEvidence } from './routes/player-evidence';
 // Snapshot of get_api_documentation from this source tree (2026-10-03).
 // Used only by the fake preview; production always requests its own backend.
 import apiDocumentation from "./data/api-documentation.json";
+import geofenceMaps from "./data/geofence-maps.json";
+import geofenceOptions from "./data/geofence-options.json";
 import { updateChannelPreview } from "./data/update-channel";
 import { previewHighlightState, updatePreviewHighlightState } from "./data/highlight-state";
 import { normalizeAppearance } from "../themes/appearance";
@@ -312,6 +314,7 @@ export function makeServer({ environment = "development" } = {}) {
           const isViewer = getDemoRole() === "viewer";
           return ok({
             user_name: isViewer ? "Frontline Viewer" : "Frontline Admin",
+            operator_resources: new URLSearchParams(window.location.search).get('demo_host_resources') !== 'customer',
             is_superuser: !isViewer && profileRights === null,
             is_staff: !isViewer && profileRights === null,
             permissions: profileRights === null ? [] : profileRights.split(',').filter(Boolean).map(permission => ({ permission })),
@@ -415,6 +418,9 @@ export function makeServer({ environment = "development" } = {}) {
         trackProtectedRequest("/api/get_online_mods", () => ok([]))
       );
       this.get("/get_system_usage", () => ok(getDemoSystemUsage()));
+      this.get('/get_instance_status', () => ok({ generated_at: new Date().toISOString(),
+        overall_state: new URLSearchParams(window.location.search).get('demo_instance_state') || 'healthy',
+        components: { services: { state: 'healthy' }, rcon: { state: 'healthy' }, redis: { state: 'healthy' } } }));
       this.get("/get_version", () => ok(updateChannelPreview.installed_version));
       this.get("/get_api_documentation", () => ok(apiDocumentation));
       this.get("/get_update_channel", () => ok({ ...updateChannelPreview, highlight_state: previewHighlightState() }));
@@ -975,6 +981,35 @@ export function makeServer({ environment = "development" } = {}) {
         total: 2,
       }));
 
+      const geofenceKey = "crcon.demo.geofences." + (isVietnamDemo ? "hllv" : "hll");
+      let geofences = JSON.parse(sessionStorage.getItem(geofenceKey) || "null") || { enabled: false, dry_run: true, notify_on_join: false, notify_on_change: false, maps: {}, sector_presets: {}, templates: [] };
+      this.get("/get_geofence_config", () => ok({
+        config: geofences,
+        roles: geofenceOptions.roles[isVietnamDemo ? "hllv" : "hll"],
+        objectives: geofenceOptions.objectives,
+        maps: isVietnamDemo ? geofenceMaps.hllv : geofenceMaps.hll,
+      }));
+      const demoObjectives = {};
+      this.get("/get_geofence_activity", (_, request) => {
+        const id = request.queryParams.map_id;
+        const map = geofenceOptions.objectives[id];
+        demoObjectives[id] ??= Object.fromEntries(Object.entries(map).map(([owner, options]) => {
+          const names = Object.keys(options);
+          return [owner, names[1] || names[0]];
+        }));
+        const horizontal = geofenceMaps[isVietnamDemo ? "hllv" : "hll"].find(m=>m.id===id).orientation==="horizontal";
+        return ok({ round: "demo-"+id, layer: id+"_warfare", elapsed: 8, scores: [4,1], objectives: demoObjectives[id], heat: { D5: 3, E6: 6, F6: 2, G5: 10 }, kills: horizontal ? {A4:2, J6:4} : {E1:2,F10:4} });
+      });
+      this.post("/set_geofence_objective", (_, request) => {
+        const {map_id, owner, objective} = JSON.parse(request.requestBody);
+        demoObjectives[map_id][owner] = objective;
+        return ok(true);
+      });
+      this.post("/set_geofence_config", (_, request) => {
+        geofences = JSON.parse(request.requestBody).user_config;
+        sessionStorage.setItem(geofenceKey, JSON.stringify(geofences));
+        return ok(true);
+      });
       this.get("/get_auto_mod_seeding_config", () => ok(autoMod(true, true)));
       this.get("/get_auto_mod_no_leader_config", () => ok(autoMod(true, true)));
       this.get("/get_auto_mod_solo_tank_config", () => ok(autoMod(true)));

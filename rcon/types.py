@@ -840,6 +840,7 @@ class LivePlayerProfileType(TypedDict):
 
 class PlayerProfileTypeEnriched(PlayerProfileType):
     bans: list[GameServerBanType]
+    live_bans_available: NotRequired[bool]
     comments: list[PlayerCommentType]
 
 
@@ -1129,6 +1130,7 @@ class DjangoGroup(TypedDict):
 
 
 class DjangoUserPermissions(TypedDict):
+    operator_resources: bool
     is_staff: bool
     permissions: list[DjangoPermission]
     groups: list[DjangoGroup]

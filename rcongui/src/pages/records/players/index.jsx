@@ -120,20 +120,26 @@ async function loadRecords(fields, signal) {
         compact: true,
       },
     }),
-    isFakeMode() ? [] : cmd.GET_BANS({ signal }),
+    isFakeMode()
+      ? []
+      : cmd.GET_BANS({ signal, throwRouteError: false }).catch((error) => {
+          if (error.code === "game_server_unavailable") return null;
+          throw error;
+        }),
   ]);
-  const bannedPlayerIds = new Set(bans.map((ban) => ban.player_id));
+  const bannedPlayerIds = bans && new Set(bans.map((ban) => ban.player_id));
 
   return {
+    liveBansAvailable: bans !== null,
     players: playersRecords.result.players.map((player) => ({
       ...player,
-      is_banned: bannedPlayerIds.has(player.player_id),
+      is_banned: bannedPlayerIds?.has(player.player_id) ?? null,
       identity: {
         ...(player.identity ?? {}),
         linked_accounts: (player.identity?.linked_accounts ?? []).map(
           (account) => ({
             ...account,
-            is_banned: bannedPlayerIds.has(account.player_id),
+            is_banned: bannedPlayerIds?.has(account.player_id) ?? null,
           })
         ),
       },
@@ -268,7 +274,9 @@ function PlayerResults({ data }) {
         "& .MuiToggleButton-root": { borderRadius: 0 },
       }}
     >
-      {localOnlineSnapshotAvailable === false && (
+      {!data.liveBansAvailable ? (
+        <Alert severity="info">{t("records.players.liveBansUnavailable")}</Alert>
+      ) : localOnlineSnapshotAvailable === false && (
         <Alert severity="warning">
           {t("records.players.liveSnapshotUnavailable")}
         </Alert>

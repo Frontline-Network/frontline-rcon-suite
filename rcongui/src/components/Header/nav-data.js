@@ -31,6 +31,7 @@ import HourglassBottomIcon from "@mui/icons-material/HourglassBottom";
 import MiscellaneousServicesIcon from "@mui/icons-material/MiscellaneousServices";
 import NoStrollerIcon from "@mui/icons-material/NoStroller";
 import MapIcon from "@mui/icons-material/Map";
+import GridOnIcon from "@mui/icons-material/GridOn";
 import AccountBalanceIcon from "@mui/icons-material/AccountBalance";
 import FolderIcon from "@mui/icons-material/Folder";
 import ViewCarouselIcon from "@mui/icons-material/ViewCarousel";
@@ -119,6 +120,11 @@ const rawNavMenus = [
         name: "Objectives",
         to: "/settings/maps/objectives",
         icon: <AdsClickIcon />,
+      },
+      {
+        name: "Geofences",
+        to: "/settings/maps/geofences",
+        icon: <GridOnIcon />,
       },
       {
         name: "Votemap",
@@ -423,6 +429,7 @@ const linkTranslationKeys = {
   "/settings/maps/change": "navigation.links.changeMap",
   "/settings/maps/rotation": "navigation.links.rotation",
   "/settings/maps/objectives": "navigation.links.objectives",
+  "/settings/maps/geofences": "navigation.links.geofences",
   "/settings/maps/votemap": "navigation.links.votemap",
   "/records/players": "navigation.links.players",
   "/records/vips": "navigation.links.vips",
@@ -522,6 +529,7 @@ const taskGroupDefinitions = [
       "/settings/maps/change",
       "/settings/maps/rotation",
       "/settings/maps/objectives",
+      "/settings/maps/geofences",
       "/settings/maps/votemap",
       "/settings/welcome-message",
       "/settings/broadcast-message",
@@ -598,6 +606,7 @@ const linkPermissionKeys = {
   "/settings/profanity-filter": ["can_view_profanities"],
   "/settings/maps/rotation": ["can_view_map_rotation"],
   "/settings/maps/objectives": ["can_view_all_maps"],
+  "/settings/maps/geofences": ["can_manage_geofences"],
   "/settings/maps/votemap": [
     "can_view_votemap_status",
     "can_view_votemap_config",

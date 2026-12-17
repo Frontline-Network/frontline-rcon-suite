@@ -7,6 +7,7 @@ from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
 
 from rcon.autobalancer.store import AutobalancerStore
+from rcon.game_standby import GameServerPaused, check_game_access
 from rcon.message_templates import get_message_templates
 from rcon.types import MessageTemplateCategory
 from rcon.utils import get_server_number
@@ -627,6 +628,10 @@ def live_status(request, server_number):
     }
     if not any(permissions.values()):
         return _error(command, "Missing live status permission", 403)
+    try:
+        check_game_access()
+    except GameServerPaused:
+        return _error(command, "game_server_unavailable", 503)
     api = _rcon_api()
     result = {"server_number": server_number, "captured_at": timezone.now()}
     if permissions["status"]:

@@ -25,6 +25,7 @@ from django_ratelimit.decorators import ratelimit
 
 from rcon.audit import heartbeat, set_registered_mods
 from rcon.cache_utils import invalidates, ttl_cache
+from rcon.instance_presentation import host_resources_enabled
 from rcon.types import DjangoGroup, DjangoPermission, DjangoUserPermissions
 from rcon.user_config.rcon_server_settings import RconServerSettingsUserConfig
 from rconweb.settings import SECRET_KEY, TAG_VERSION
@@ -492,6 +493,7 @@ def get_own_user_permissions(request):
         player_id = None
 
     result: DjangoUserPermissions = {
+        "operator_resources": host_resources_enabled(),
         "is_superuser": request.user.is_superuser,
         "is_staff": request.user.is_staff,
         "user_name": request.user.get_username(),

@@ -33,6 +33,8 @@ def test_backoff_is_exponential_and_capped(_random):
     assert retry_delay_seconds(0) == 0.25
     assert retry_delay_seconds(1) == 0.5
     assert retry_delay_seconds(20) == 8.0
+    assert retry_delay_seconds(1024) == 8.0
+    assert retry_delay_seconds(10**12, max_delay=60) == 60
 
 
 @patch("rcon.transport.random.uniform", return_value=0.0)

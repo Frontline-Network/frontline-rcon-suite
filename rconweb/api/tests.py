@@ -21,7 +21,7 @@ from django.utils import timezone
 from .models import MobileAccessToken, MobileDevice, MobilePairing
 
 
-@patch.dict("os.environ", {"SERVER_NUMBER": "1"})
+@patch.dict("os.environ", {"SERVER_NUMBER": "1", "HLL_OPERATOR_RESOURCES": "true"})
 class SystemUsageApiTests(SimpleTestCase):
     @patch("api.views.system_usage_sampler")
     def test_endpoint_returns_versioned_sampler_contract(self, sampler):
@@ -53,6 +53,58 @@ class SystemUsageApiTests(SimpleTestCase):
         self.assertEqual(payload["command"], "get_system_usage")
         self.assertEqual(payload["result"], sampler.get_snapshot.return_value)
         sampler.get_snapshot.assert_called_once_with(window_seconds=15 * 60)
+
+
+class CustomerOperationsApiTests(SimpleTestCase):
+    @patch.dict('os.environ', {'HLL_OPERATOR_RESOURCES': 'false'})
+    @patch('api.views.system_usage_sampler')
+    def test_customer_superuser_cannot_read_operator_metrics(self, sampler):
+        from api.views import get_system_usage
+        request = RequestFactory().get('/api/get_system_usage')
+        request.user = SimpleNamespace(is_authenticated=True, is_staff=True, is_superuser=True)
+        with patch('api.auth.check_api_key'):
+            response = get_system_usage(request)
+        self.assertEqual(response.status_code, 403)
+        sampler.get_snapshot.assert_not_called()
+
+    @patch('api.services.get_supervisor_client')
+    @patch('api.services.get_redis_client')
+    @patch('api.services.rcon_latency_tracker')
+    @patch('api.services.system_usage_sampler')
+    def test_customer_status_exposes_states_without_sampling_host_resources(self, sampler, tracker, redis, supervisor):
+        from api.services import get_instance_status
+        redis.return_value.ping.return_value = True
+        supervisor.return_value.supervisor.getAllProcessInfo.return_value = [{'statename': 'RUNNING'}]
+        tracker.snapshot.return_value = {'state': 'healthy', 'latency_ms': 10, 'history': ['not public']}
+        request = RequestFactory().get('/api/get_instance_status')
+        request.user = SimpleNamespace(is_authenticated=True)
+        with patch('api.auth.check_api_key'):
+            response = get_instance_status(request)
+        result = json.loads(response.content)['result']
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(result['overall_state'], 'healthy')
+        self.assertEqual(set(result), {'generated_at', 'overall_state', 'components'})
+        self.assertEqual(result['components']['rcon'], {'state': 'healthy'})
+        self.assertEqual(response['Cache-Control'], 'private, no-store')
+        sampler.get_snapshot.assert_not_called()
+
+    @patch.dict('os.environ', {'HLL_OPERATOR_RESOURCES': 'false'})
+    @patch('api.services.get_supervisor_client')
+    @patch('api.services.get_redis_client')
+    @patch('api.services.rcon_latency_tracker')
+    @patch('api.services.system_usage_sampler')
+    def test_customer_diagnostics_health_omits_host_metrics(self, sampler, tracker, redis, supervisor):
+        from api.services import _operational_health
+        sampler.get_snapshot.return_value = {'generated_at': 'now', 'sampled_at': 'now', 'status': 'critical',
+                                              'cpu_usage': {'percent': 100}, 'history': ['private']}
+        redis.return_value.ping.return_value = True
+        supervisor.return_value.supervisor.getAllProcessInfo.return_value = [{'name': 'cron', 'statename': 'RUNNING'}]
+        tracker.snapshot.return_value = {'state': 'healthy'}
+        with patch('api.discord_integration._delivery_summary', return_value={'state': 'healthy'}):
+            result = _operational_health(5)
+        self.assertNotIn('system_usage', result)
+        self.assertNotIn('process', result['components'])
+        self.assertEqual(result['overall_state'], 'healthy')
 
 
 class LegacyStatsEndpointTests(SimpleTestCase):

@@ -160,6 +160,7 @@ endpoints: list[tuple[str, Callable]] = [
     ("set_own_user_live_view", live_view.set_own_user_live_view),
     ("get_services", services.get_services),
     ("get_operational_health", services.get_operational_health),
+    ("get_instance_status", services.get_instance_status),
     ("get_support_diagnostics_preview", services.get_support_diagnostics_preview),
     ("download_support_diagnostics", services.download_support_diagnostics),
     ("do_service", services.do_service),

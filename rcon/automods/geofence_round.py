@@ -1,0 +1,152 @@
+"""Round-scoped objective choices and anonymous, per-day entry counts."""
+
+import logging
+from datetime import datetime, UTC
+from time import time
+from unicodedata import normalize
+
+from rcon.automods.warfare_objectives import OUTER_OBJECTIVES
+from rcon.cache_utils import get_redis_client
+from rcon.game_standby import GameServerPaused, check_game_access
+from rcon.utils import MapsHistory, get_server_number
+
+logger = logging.getLogger(__name__)
+
+
+def _key(map_id, suffix):
+    return f"geofences:{get_server_number()}:{map_id}:{suffix}"
+
+
+def _heat_key(map_id):
+    return _key(map_id, "entries:" + datetime.now(UTC).date().isoformat())
+
+
+def log_entries(map_id, counts):
+    if not counts:
+        return
+    try:
+        key = _heat_key(map_id)
+        pipe = get_redis_client().pipeline()
+        for cell, count in counts.items():
+            pipe.hincrby(key, cell, count)
+        pipe.expire(key, 86400)
+        pipe.execute()
+    except Exception:
+        logger.warning("Geofence entry statistics unavailable", exc_info=True)
+
+
+def canonical(name):
+    return "".join(c for c in normalize("NFKD", str(name).casefold()) if c.isalnum())
+
+
+def round_context(map_id, layer):
+    history = MapsHistory().get_current_map() or {}
+    start = history.get("start")
+    now = time()
+    if (
+        not layer
+        or history.get("name") != layer
+        or history.get("end") is not None
+        or type(start) not in (int, float)
+        or not 0 <= now - start <= 6 * 3600
+    ):
+        return {}
+    key = _key(map_id, f"round:{layer}:{start}")
+    manual = get_redis_client().hgetall(key)
+    layout = (history.get("game_layout") or {}).get("set", [])
+    # Selectable values or anonymous numeric indices are not proof of a lane.
+    selected = (
+        {canonical(name) for name in layout}
+        if isinstance(layout, list) and len(layout) == 5
+        else set()
+    )
+    objectives = {}
+    for owner, options in OUTER_OBJECTIVES[map_id].items():
+        matches = [name for name in options if canonical(name) in selected]
+        if manual.get(owner) in options:
+            objectives[owner] = manual[owner]
+        elif len(options) == 1:
+            objectives[owner] = next(iter(options))
+        elif len(matches) == 1:
+            objectives[owner] = matches[0]
+    return {
+        "round": key,
+        "start": start,
+        "elapsed": int(now - start) // 60,
+        "objectives": objectives,
+    }
+
+
+def effective_zones(zones, map_id, scores, context):
+    """Treat an unverifiable conditional restriction as open, preserving own-HQ access."""
+    result = []
+    for z in zones:
+        if z.dynamic_hq:
+            owner = "axis" if z.team == "allies" else "allies"
+            point = context.get("objectives", {}).get(owner)
+            attack = scores if z.team == "allies" else scores[::-1]
+            slot = OUTER_OBJECTIVES[map_id][owner].get(point)
+            if attack == (4, 1) and slot in (None, z.hq):
+                z = z.model_copy(update={"open_at": ["4:1"]})
+        elif z.open_after_minutes is not None:
+            elapsed = context.get("elapsed")
+            if elapsed is None or elapsed >= z.open_after_minutes:
+                z = z.model_copy(
+                    update={"open_at": ["1:4", "2:3", "2:2", "3:2", "4:1"]}
+                )
+        result.append(z)
+    return result
+
+
+def activity(api, map_id):
+    from rcon.automods.map_zones import map_catalog
+    from rcon.autobalancer.seeding import seeding_active
+    from rcon.user_config.auto_mod_seeding import AutoModSeedingUserConfig
+
+    if map_id not in {m["id"] for m in map_catalog(api.config.game)}:
+        raise ValueError("Unknown map for this server")
+    heat = get_redis_client().hgetall(_heat_key(map_id))
+    result = {
+        "heat": {k: int(v) for k, v in heat.items() if not k.startswith("kill:")},
+        "kills": {k[5:]: int(v) for k, v in heat.items() if k.startswith("kill:")},
+    }
+    try:
+        # A cached score must not make a paused round look active.
+        check_game_access()
+        game = api.get_gamestate()
+    except GameServerPaused:
+        return result
+    layer = game.get("current_map") or {}
+    if (
+        str((layer.get("map") or {}).get("id", "")).lower() != map_id
+        or game.get("game_mode") != "warfare"
+    ):
+        return result
+    count = (game.get("num_allied_players") or 0) + (game.get("num_axis_players") or 0)
+    seeding = AutoModSeedingUserConfig.load_from_db(default_on_validation_error=False)
+    return {
+        **result,
+        **round_context(map_id, layer.get("id")),
+        "layer": layer.get("id"),
+        "seeding": seeding_active(seeding, count),
+        "scores": [game.get("allied_score"), game.get("axis_score")],
+    }
+
+
+def confirm_objective(api, by, map_id, round_id, owner, objective):
+    context = activity(api, map_id)
+    if not round_id or context.get("round") != round_id:
+        raise ValueError("Round changed or unavailable")
+    if (
+        owner not in ("axis", "allies")
+        or objective not in OUTER_OBJECTIVES[map_id][owner]
+    ):
+        raise ValueError("Unknown outer objective")
+    pipe = get_redis_client().pipeline()
+    pipe.hset(round_id, owner, objective)
+    pipe.expire(round_id, 21600)
+    pipe.execute()
+    logger.info(
+        "Geofence round %s: %s confirmed %s for %s", round_id, by, objective, owner
+    )
+    return True

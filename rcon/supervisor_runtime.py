@@ -70,6 +70,12 @@ def mark_runtime_mode(mode: str, red=None) -> None:
 
         red = get_redis_client()
     red.set(MODE_KEY, mode)
+    if mode == SPLIT_MODE:
+        # Split processes never own the automatic probe loop. The explicit
+        # no-game-server setting remains in the per-server database.
+        from rcon.game_standby import status_key
+
+        red.delete(status_key())
 
 
 def prepare_shared_state(red, service_names: Sequence[str]) -> bool:
@@ -280,13 +286,11 @@ def _start_service(spec: ServiceSpec, stop_event: threading.Event) -> threading.
     return thread
 
 
-def run(services: Sequence[ServiceSpec] = DEFAULT_SERVICES) -> None:
-    # Initialize the shared, thread-aware controller before workers race to use
-    # it. ServerCtl keeps a separate socket per calling thread.
+def run(services: Sequence[ServiceSpec] = DEFAULT_SERVICES) -> bool:
+    """Return True only when the CLI should re-enter the lightweight monitor."""
     from rcon.cache_utils import get_redis_client
-    from rcon.rcon import get_rcon
+    from rcon import game_standby
 
-    get_rcon()
     red = get_redis_client()
 
     runtime_stop_event = threading.Event()
@@ -298,6 +302,14 @@ def run(services: Sequence[ServiceSpec] = DEFAULT_SERVICES) -> None:
     for name in service_specs:
         red.hsetnx(STATE_KEY, f"{name}:desired", RUNNING)
 
+    game_standby.wait_until_ready(red)
+    # Import the controller and game-specific modules only after a genuine
+    # session response. Preserve all explicit service stops across standby.
+    from rcon.rcon import get_rcon
+
+    outage = game_standby.Outage()
+    get_rcon().outage = outage
+    next_config_check = time.monotonic() + game_standby.CONFIG_INTERVAL
     controls = read_service_controls(red, service_specs)
     restart_tokens = {name: values[1] for name, values in controls.items()}
 
@@ -323,6 +335,14 @@ def run(services: Sequence[ServiceSpec] = DEFAULT_SERVICES) -> None:
 
     try:
         while not runtime_stop_event.wait(MONITOR_INTERVAL_SECONDS):
+            if time.monotonic() >= next_config_check:
+                next_config_check = time.monotonic() + game_standby.CONFIG_INTERVAL
+                manual = game_standby.disconnected()
+                if manual or outage.sustained():
+                    reason = game_standby.MANUAL if manual else game_standby.OFFLINE
+                    red.set(game_standby.status_key(), reason, ex=game_standby.PAUSE_TTL)
+                    logger.info("Pausing shared game services (%s)", reason)
+                    return True
             controls = read_service_controls(red, service_specs)
             for name in service_specs:
                 desired, restart_token = controls[name]
@@ -377,3 +397,4 @@ def run(services: Sequence[ServiceSpec] = DEFAULT_SERVICES) -> None:
             stop_event.set()
         for thread in list(threads.values()):
             thread.join(timeout=1)
+    return False

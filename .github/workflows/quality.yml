@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        version: [v0.9.0, v0.9.1, v0.9.2, v0.9.3-rc.1, v0.9.3, v0.9.4-rc.1, v0.9.4, v0.9.5, v0.9.41, v0.9.42, v0.9.43, v0.9.44, v0.9.45, v0.9.46, v0.9.47]
+        version: [v0.9.0, v0.9.1, v0.9.2, v0.9.3-rc.1, v0.9.3, v0.9.4-rc.1, v0.9.4, v0.9.5, v0.9.41, v0.9.42, v0.9.43, v0.9.44, v0.9.45, v0.9.46, v0.9.47, v0.9.48]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -122,6 +122,7 @@ jobs:
           PY
 
   build-admin-ui:
+    needs: test-admin-browser
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
@@ -160,7 +161,35 @@ jobs:
       - run: node --test src/components/layout/navigation/wardogs-shortcuts.test.mjs src/pages/account/password-client.test.mjs src/pages/documentation/api-reference.test.mjs src/features/updates/highlight-release.test.mjs
       - run: npm run check:live-balance
       - name: Check map artwork and projection geometry
-        run: node --test src/utils/map-images.test.mjs src/pages/views/live-map/geometry.test.mjs
+        run: node --test src/utils/map-images.test.mjs src/pages/views/live-map/geometry.test.mjs src/pages/settings/maps/geofences/zones.test.mjs
+      - run: npx playwright install --with-deps chromium
+      - run: npm run copy-assets
+      - run: npm run test:offline
+      - run: npm run build
+      - run: npm run check:bundle
+
+  # Keep a single Playwright worker on each runner. The full serial suite
+  # exceeds the 45-minute job limit on slower runners.
+  test-admin-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    env:
+      REACT_APP_API_URL: /api/
+    defaults:
+      run:
+        working-directory: rcongui
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: rcongui/package-lock.json
+      - run: npm ci
       - run: npx playwright install --with-deps chromium
       - name: run admin UI browser tests
         shell: bash
@@ -199,8 +228,11 @@ jobs:
           preview_pid=$!
           wait_for_server 3000 "$preview_pid" "$RUNNER_TEMP/rcongui-preview.log"
           PLAYWRIGHT_BASE_URL=http://127.0.0.1:3000 npx playwright test \
+            --shard=${{ matrix.shard }}/${{ strategy.job-total }} \
             --grep-invert "filters protected destinations unless locked links are explicit"
 
+          # This one route requires Vite dev. Run it once outside the preview suite.
+          if [ "${{ matrix.shard }}" != "1" ]; then exit 0; fi
           kill "$preview_pid" 2>/dev/null || true
           wait "$preview_pid" 2>/dev/null || true
           preview_pid=""
@@ -210,16 +242,13 @@ jobs:
           PLAYWRIGHT_BASE_URL=http://127.0.0.1:3001 npx playwright test \
             e2e/command-rail-navigation.spec.mjs \
             --grep "filters protected destinations unless locked links are explicit"
-      - run: npm run test:offline
-      - run: npm run build
-      - run: npm run check:bundle
       - name: upload admin UI test report
         if: failure()
         timeout-minutes: 3
         continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
-          name: admin-ui-playwright-report
+          name: admin-ui-playwright-report-${{ matrix.shard }}
           path: rcongui/playwright-report
           retention-days: 7
 
@@ -325,8 +354,10 @@ jobs:
           PYTHONPATH=. python -m django test api.test_round_recording api.tests.HistoricalScoreboardCacheTests --settings=rconweb.rconweb.test_settings --verbosity=1
           PYTHONPATH=. python -m django test api.test_release_updates --settings=rconweb.rconweb.test_settings --verbosity=1
           PYTHONPATH=. python -m django test api.test_release_migrations --settings=rconweb.rconweb.test_settings --verbosity=1
+          PYTHONPATH=. python -m django test api.tests.SystemUsageApiTests api.tests.CustomerOperationsApiTests --settings=rconweb.rconweb.test_settings --verbosity=2
           PYTHONPATH=. python -m django test api.test_account_password api.test_admin_theme api.test_permission_help_fr api.test_permission_workflows api.test_api_descriptions api.test_appearance --settings=rconweb.rconweb.test_settings --verbosity=1
           PYTHONPATH=. python -m django test api.test_population --settings=rconweb.rconweb.test_settings --verbosity=1
+          PYTHONPATH=. python -m django test api.test_geofences --settings=rconweb.rconweb.test_settings --verbosity=1
           PYTHONPATH=. python -m django test api.test_live_view --settings=rconweb.rconweb.test_settings --verbosity=1
           PYTHONPATH=. python -m django test api.test_leadership_vote --settings=rconweb.rconweb.test_settings --verbosity=1
           PYTHONPATH=. python ./rconweb/manage.py test api.test_eventador_control --settings=rconweb.eventador_test_settings --verbosity=1

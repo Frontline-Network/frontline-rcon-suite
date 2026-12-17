@@ -7,6 +7,7 @@ callers a useful, non-secret diagnostic category.
 
 from __future__ import annotations
 
+import math
 import random
 import socket
 import threading
@@ -79,7 +80,11 @@ def retry_delay_seconds(
     ``attempt`` starts at zero.  Jitter prevents multiple pollers from
     reconnecting to a recovering game server at exactly the same moment.
     """
-    exponential = min(max_delay, base_delay * (2 ** max(0, attempt)))
+    # Never construct 2**attempt. An offline server can exceed 1024 retries.
+    try:
+        exponential = min(max_delay, math.ldexp(base_delay, max(0, attempt)))
+    except OverflowError:
+        exponential = max_delay
     return max(0.0, exponential + random.uniform(-jitter, jitter) * exponential)
 
 

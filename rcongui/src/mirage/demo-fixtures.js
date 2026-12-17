@@ -780,6 +780,10 @@ const normalizeDemoGame = (value, fallback = "hll") => {
 
 export const getDemoServerConnection = () => ({
   ...demoServerConnection,
+  game_server_standby: {
+    no_game_server: "no_game_server",
+    standby_offline: "offline",
+  }[getDemoConnectionMode()] ?? null,
   game: normalizeDemoGame(readDemoParameter("demo_game")),
 });
 

@@ -10,6 +10,23 @@ from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 
+def safe_geofence_default(value):
+    return (
+        isinstance(value, dict)
+        and set(value) == {
+            "enabled", "dry_run", "notify_on_join", "notify_on_change",
+            "maps", "sector_presets", "templates",
+        }
+        and value["enabled"] is False
+        and value["dry_run"] is True
+        and value["notify_on_join"] is False
+        and value["notify_on_change"] is False
+        and value["maps"] == {}
+        and value["sector_presets"] == {}
+        and value["templates"] == []
+    )
+
+
 def require_fixture_environment():
     if os.getenv("CRCON_UPGRADE_REHEARSAL") != "isolated":
         raise RuntimeError("This probe is only for the isolated upgrade rehearsal")
@@ -132,6 +149,8 @@ def snapshot():
             result["configuration"][key] = hashlib.sha256(
                 json.dumps(value, sort_keys=True, separators=(",", ":")).encode()
             ).hexdigest()
+            if key.endswith("_GeofenceUserConfig") and safe_geofence_default(value):
+                result["safe_new_configs"].append(key)
             if (
                 key.endswith("_VipRewardsUserConfig")
                 and isinstance(value, dict)
@@ -150,19 +169,24 @@ def snapshot():
         cursor.execute("SELECT version_num FROM alembic_version ORDER BY version_num")
         result["schema_heads"] = [row[0] for row in cursor.fetchall()]
         for table, query, parameters in (
-            ('django', "SELECT row_to_json(t)::text FROM django_migrations t WHERE app='api' AND name='0042_player_evidence_access'", ()),
-            ('content-type', "SELECT row_to_json(t)::text FROM django_content_type t WHERE app_label='api' AND model='playerevidenceaccess'", ()),
+            ('django', "SELECT name, row_to_json(t)::text FROM django_migrations t WHERE app='api' AND name IN ('0042_player_evidence_access','0043_geofence_access')", ()),
+            ('content-type', "SELECT model, row_to_json(t)::text FROM django_content_type t WHERE app_label='api' AND model IN ('playerevidenceaccess','geofenceaccess')", ()),
+            ('geofence', "SELECT p.codename, p.name, row_to_json(p)::text FROM auth_permission p JOIN django_content_type c ON c.id=p.content_type_id WHERE c.app_label='api' AND c.model='geofenceaccess' AND p.codename='can_manage_geofences'", ()),
             ('permission', "SELECT p.codename, p.name, row_to_json(p)::text FROM auth_permission p JOIN django_content_type c ON c.id=p.content_type_id WHERE c.app_label='api' AND c.model='playerevidenceaccess' AND p.codename=ANY(%s) ORDER BY p.codename", (list(evidence_permissions),)),
         ):
             cursor.execute(query, parameters)
             for row in cursor.fetchall():
-                if table == 'permission':
+                if table == 'geofence':
+                    code, name, serialized = row
+                    assert name == 'Can configure Warfare geofences and player actions'
+                    identity = 'permission:api.' + code
+                elif table == 'permission':
                     code, name, serialized = row
                     assert name == evidence_permissions[code], 'Unexpected evidence permission definition'
                     identity = 'permission:api.' + code
                 else:
-                    serialized = row[0]
-                    identity = 'django:api.0042_player_evidence_access' if table == 'django' else 'content-type:api.playerevidenceaccess'
+                    key, serialized = row
+                    identity = f'{table}:api.{key}'
                 result['schema_additions'][identity] = hashlib.sha256(serialized.encode()).hexdigest()
         for table in sorted(full_tables & tables):
             sink = Sink()
@@ -174,11 +198,11 @@ def snapshot():
                     sql.Literal(os.environ["REHEARSAL_USERNAME"])
                 )
             if table == 'django_migrations':
-                where = sql.SQL(" WHERE NOT (app='api' AND name='0042_player_evidence_access') ")
+                where = sql.SQL(" WHERE NOT (app='api' AND name IN ('0042_player_evidence_access','0043_geofence_access')) ")
             elif table == 'django_content_type':
-                where = sql.SQL(" WHERE NOT (app_label='api' AND model='playerevidenceaccess') ")
+                where = sql.SQL(" WHERE NOT (app_label='api' AND model IN ('playerevidenceaccess','geofenceaccess')) ")
             elif table == 'auth_permission':
-                where = sql.SQL(" WHERE NOT EXISTS (SELECT 1 FROM django_content_type c WHERE c.id=t.content_type_id AND c.app_label='api' AND c.model='playerevidenceaccess' AND t.codename=ANY({})) ").format(sql.Literal(list(evidence_permissions)))
+                where = sql.SQL(" WHERE NOT EXISTS (SELECT 1 FROM django_content_type c WHERE c.id=t.content_type_id AND c.app_label='api' AND ((c.model='playerevidenceaccess' AND t.codename=ANY({})) OR (c.model='geofenceaccess' AND t.codename='can_manage_geofences'))) ").format(sql.Literal(list(evidence_permissions)))
             query = sql.SQL(
                 "COPY (SELECT row_to_json(t)::text FROM {} t {} "
                 "ORDER BY row_to_json(t)::text) TO STDOUT"

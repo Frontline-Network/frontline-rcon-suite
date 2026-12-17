@@ -140,6 +140,7 @@ ACTIONS_FR = {
     "reassign_admin_incidents": ("Réattribuer un signalement mobile", "Transfère la responsabilité d'un incident administratif."),
     "mark_seeding_sessions": ("Marquer une tentative de remplissage", "Démarre ou termine l'enregistrement manuel d'une tentative de remplissage."),
     "manage_leadership_votes": ("Gérer les votes de commandement", "Configure les votes relatifs au commandement des escouades."),
+    "manage_geofences": ("Gérer les zones de jeu", "Configure les zones interdites, les scores de déblocage et les sanctions en mode Warfare."),
     "manage_live_map": ("Configurer la carte tactique", "Modifie la collecte des données tactiques et les joueurs protégés."),
     "manage_live_map_archives": ("Gérer les archives tactiques", "Crée, prolonge ou supprime les archives de données tactiques des manches."),
     "manage_discord_report_bot": ("Configurer le bot de signalement Discord", "Modifie le bot de signalement Discord et ses paramètres de modération par IA."),

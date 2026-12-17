@@ -414,7 +414,7 @@ const configFormProfiles = {
   rcon_connection_settings_config: schemaProfile(
     "rconConnection",
     [
-      ["connections", ["thread_pool_size"]],
+      ["connections", ["no_game_server", "thread_pool_size"]],
       [
         "telemetry",
         [

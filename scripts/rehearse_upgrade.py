@@ -39,6 +39,10 @@ EVIDENCE_METADATA_KEYS = {
     'django:api.0042_player_evidence_access', 'content-type:api.playerevidenceaccess',
     *('permission:api.can_' + right + '_player_evidence' for right in ('view', 'manage', 'upload', 'export', 'delete')),
 }
+GEOFENCE_METADATA_KEYS = {
+    'django:api.0043_geofence_access', 'content-type:api.geofenceaccess',
+    'permission:api.can_manage_geofences',
+}
 
 
 def verify_preservation(before, after, expected_heads):
@@ -50,14 +54,16 @@ def verify_preservation(before, after, expected_heads):
             raise RuntimeError("Preserved customer table changed: " + table)
     old_metadata = before.get("schema_additions", {})
     new_metadata = after.get("schema_additions", {})
-    if set(new_metadata) - set(old_metadata) - EVIDENCE_METADATA_KEYS:
+    if set(new_metadata) - set(old_metadata) - EVIDENCE_METADATA_KEYS - GEOFENCE_METADATA_KEYS:
         raise RuntimeError("Unexpected schema metadata addition")
+    if set(new_metadata) & GEOFENCE_METADATA_KEYS and not GEOFENCE_METADATA_KEYS.issubset(new_metadata):
+        raise RuntimeError("Geofence migration and permission metadata are incomplete")
     for key, value in old_metadata.items():
         if new_metadata.get(key) != value:
             raise RuntimeError("Preserved schema metadata changed: " + key)
     if set(expected_heads) & {
         "p261208evidence01", "p261209round01", "p261213send01", "p261213look01", "p261214scan01"
-    } and set(new_metadata) != EVIDENCE_METADATA_KEYS:
+    } and set(new_metadata) - GEOFENCE_METADATA_KEYS != EVIDENCE_METADATA_KEYS:
         raise RuntimeError("Evidence migration and permission metadata are incomplete")
     if before["counts"] != after["counts"]:
         raise RuntimeError("Preserved customer row counts changed")

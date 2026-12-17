@@ -87,5 +87,5 @@ class PopulationAuthenticationTests(TestCase):
     def test_permission_migration_is_single_head(self):
         self.assertEqual(
             MigrationLoader(connection).graph.leaf_nodes("api"),
-            [("api", "0042_player_evidence_access")],
+            [("api", "0043_geofence_access")],
         )

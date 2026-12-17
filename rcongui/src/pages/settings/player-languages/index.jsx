@@ -11,7 +11,7 @@ import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import AddIcon from "@mui/icons-material/Add";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "@/hooks/useAuth";
-import { useBlocker } from "react-router-dom";
+import { useBlocker, useSearchParams } from "react-router-dom";
 import PageHeader from "@/components/shared/PageHeader";
 import PlayerLanguageProfile from "@/features/player-language/Profile";
 import { allowed, read, write } from "@/features/player-language/api";
@@ -23,6 +23,8 @@ export default function PlayerLanguages() {
   const { t } = useTranslation();
   const tr = (key, values) => t("playerLanguages." + key, values);
   const { permissions } = useAuth();
+  const [params] = useSearchParams();
+  const initialTemplate = useRef(params.get("template"));
   const canEdit = allowed(permissions, "can_edit_message_templates");
   const canCreate = allowed(permissions, "can_add_message_templates");
   const canProfile = allowed(permissions, "can_view_player_profile");
@@ -64,7 +66,15 @@ export default function PlayerLanguages() {
   useEffect(() => {
     let active = true;
     read("get_player_message_catalog").then(value => {
-      if (active) { setData(value); select(value.templates[0]); }
+      if (active) {
+        const selected = value.templates.find(item => item.key === initialTemplate.current);
+        setData(value);
+        select(selected || value.templates[0]);
+        if (selected) {
+          setGroup(selected.group);
+          setEditing(true);
+        }
+      }
     }).catch(e => { if (active) setError(e.message); });
     return () => { active = false; };
   }, []);

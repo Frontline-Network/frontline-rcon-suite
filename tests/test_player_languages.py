@@ -89,6 +89,34 @@ def test_catalog_variants_preserve_every_placeholder(database):
         messages.validate_translations(item['source'],item['translations'])
 
 
+def test_geofences_route_every_message_and_custom_hq_explanation(database):
+    import json
+    from pathlib import Path
+    from rcon.automods.geofence_messages import TEMPLATES, render
+    from rcon.automods.geofence_notices import Access
+    from rcon.user_config.geofences import Zone
+
+    demo = Path(__file__).parents[1] / 'rcongui/src/mirage/data/geofence-messages.json'
+    assert json.loads(demo.read_text(encoding="utf-8")) == TEMPLATES
+    items = {t["action"]:t for t in catalog.catalog() if t["key"].startswith("automod.geofences.")}
+    assert items.keys() == TEMPLATES.keys()
+    languages.set_language(EOS,'fr')
+    for action, item in items.items():
+        args = {k:"X" for k in item["placeholders"]}
+        assert render(action,EOS,**args)==item["defaults"]["fr"].format(**args)
+    item=items["hq_protection"]
+    messages.save_translation(key=item["key"], source=item["source"], translations={"fr":"Ne tirez pas dans notre QG."},
+                              expected_revision=item["revision"], by="test")
+    hq=Zone(name="US HQ 1",team="axis",hq=1,action="immediate",cells=["A4"],rectangles=[],
+            open_at=[],grace_seconds=30,punish_hq_kills=True)
+    access=Access("2:2","E–J",{("zone",hq.name):hq})
+    notice=access.message(EOS,None)
+    assert "Ne tirez pas dans notre QG." in notice and "Sanction immédiate" in notice
+    assert "US HQ 1" in notice and "E–J" in notice
+    assert "Nicht ins geschützte HQ" not in notice
+    assert "Nicht ins geschützte HQ" in notice.original
+
+
 def test_save_preview_stale_edit_and_original_change(database):
     with database() as s:
         s.add(MessageTemplate(title='Voice rule',content='Please use squad voice.',category='REASON',updated_by='test'))

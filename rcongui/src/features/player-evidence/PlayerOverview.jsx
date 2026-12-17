@@ -163,7 +163,7 @@ export default function PlayerOverview({ profile, phonePlayer, cases = [], caseL
           {isBanned && <Chip size="small" color="error" variant="outlined" label={copy("Gesperrt")} />}
           {isBlacklisted && <Chip size="small" color="warning" variant="outlined" label={copy("Sperrlisteneintrag")} />}
           {watched && <Chip size="small" color="warning" variant="outlined" label={copy("Auf der Beobachtungsliste")} />}
-          {!isBanned && !isBlacklisted && !watched && <Typography variant="body2" color="text.secondary">{copy("Keine aktiven Einschränkungen")}</Typography>}
+          {profile.live_bans_available !== false && !isBanned && !isBlacklisted && !watched && <Typography variant="body2" color="text.secondary">{copy("Keine aktiven Einschränkungen")}</Typography>}
         </Stack>
         {profile.watchlist && <Box component="section" aria-label={t('playerDrawer.summary.watchlist')} sx={{ overflowWrap: 'anywhere' }}>
           <Typography component="h3" variant="subtitle2" sx={{ mb: 1 }}>{t('playerDrawer.summary.watchlist')}</Typography>

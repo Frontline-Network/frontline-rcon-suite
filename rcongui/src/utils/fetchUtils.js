@@ -210,8 +210,10 @@ async function handleFetchResponse(req, res, cmd) {
     if (isText) {
       error = data;
     }
-    if (res.status === 503 && cmd === "get_public_info" && error === "game_server_unavailable") {
-      throw new APIError(i18n.t("sharedOperations.http.gameServerUnavailable"), cmd, 503);
+    if (res.status === 503 && error === "game_server_unavailable") {
+      const unavailable = new APIError(i18n.t("sharedOperations.http.gameServerUnavailable"), cmd, 503);
+      unavailable.code = error;
+      throw unavailable;
     }
     switch (res.status) {
       case 401:
@@ -436,6 +438,14 @@ export const cmd = {
     requestFactory({ method: "GET", cmd: "get_map", ...params }),
   GET_MAPS: (params) =>
     requestFactory({ method: "GET", cmd: "get_maps", ...params }),
+  GET_GEOFENCES: (signal) =>
+    requestFactory({ method: "GET", cmd: "get_geofence_config", signal }),
+  GET_GEOFENCE_ACTIVITY: (map_id, signal) =>
+    requestFactory({ method: "GET", cmd: "get_geofence_activity", params: { map_id }, signal, throwRouteError: false }),
+  SET_GEOFENCE_OBJECTIVE: (payload) =>
+    requestFactory({ method: "POST", cmd: "set_geofence_objective", payload, throwRouteError: false }),
+  SET_GEOFENCES: (config) =>
+    requestFactory({ method: "POST", cmd: "set_geofence_config", payload: { user_config: config }, throwRouteError: false }),
   GET_MAP_ROTATION: (params) =>
     requestFactory({ method: "GET", cmd: "get_map_rotation", ...params }),
   GET_MAP_SEQUENCE: (params) =>
@@ -591,6 +601,8 @@ export const cmd = {
       cmd: "retry_webhook_dead_letter",
       ...params,
     }),
+  GET_INSTANCE_STATUS: (params) =>
+    requestFactory({ method: "GET", cmd: "get_instance_status", ...params }),
   GET_SYSTEM_USAGE: (params) =>
     requestFactory({ method: "GET", cmd: "get_system_usage", ...params }),
   GET_VERSION: (params) =>

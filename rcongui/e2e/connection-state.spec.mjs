@@ -4,6 +4,21 @@ import { openDemoPage, VIEWPORTS } from "./helpers.mjs";
 test.describe("connection state contract", () => {
   test.use({ viewport: VIEWPORTS.desktop });
 
+  for (const [mode, label, explanation] of [
+    ["no_game_server", "Deaktiviert", "Kein Spielserver."],
+    ["standby_offline", "Offline", "Spielserver nicht erreichbar."],
+  ]) {
+    test(`standby keeps RCON available in ${mode}`, async ({ page }) => {
+      const main = await openDemoPage(page, "/settings/services", {
+        query: { demo_connection: mode },
+      });
+      await expect(page.getByRole("img", { name: "RCON · Online" })).toBeVisible();
+      await expect(page.getByRole("img", { name: `Gameserver · ${label}` })).toBeVisible();
+      await expect(main.getByText("Ruhemodus · 1")).toBeVisible();
+      await expect(main.getByText(explanation, { exact: false })).toBeVisible();
+    });
+  }
+
   test("distinguishes a RCON outage from a game-server outage", async ({
     page,
   }) => {

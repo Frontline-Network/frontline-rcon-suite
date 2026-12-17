@@ -32,7 +32,7 @@ import { Form, useLoaderData } from "react-router-dom";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "react-toastify";
-import { demoServices, isFakeMode } from "@/mirage/demo-data";
+import { demoServices, getDemoServerConnection, isFakeMode } from "@/mirage/demo-data";
 import SystemDiagnosticsLayout from "../system-diagnostics/SystemDiagnosticsLayout";
 import { ControlSectionHeader } from "../general-group/ControlPageLayout";
 
@@ -41,6 +41,7 @@ dayjs.extend(localizedFormat);
 
 export const loader = async () => {
   const services = isFakeMode() ? demoServices : await cmd.GET_SERVICES();
+  const demoStandby = isFakeMode() && getDemoServerConnection().game_server_standby;
   let deadLetters = [];
   let diagnosticsPreview = null;
   let operationalHealth = null;
@@ -67,6 +68,9 @@ export const loader = async () => {
   return {
     services: services.map((service) => ({
       ...service,
+      ...(demoStandby && service.name === "rcon"
+        ? { statename: "STANDBY", standby_reason: demoStandby }
+        : {}),
       uptime: dayjs(service.start * 1000).from(service.now * 1000),
       title: service.name.replaceAll("_", " ").toUpperCase(),
       start: service.start ? dayjs(service.start * 1000).format("LLL") : null,
@@ -86,6 +90,7 @@ export const action = async ({ request }) => {
 };
 
 const stateColor = {
+  STANDBY: "info",
   RUNNING: "success",
   STOPPED: "default",
   FATAL: "error",
@@ -105,9 +110,11 @@ const getServiceRole = (service) =>
   };
 
 const isRunning = (service) => service?.statename === "RUNNING";
+const isPaused = (service) => service?.statename === "STANDBY";
 
 const getStateLabel = (service, t) => {
   if (!service) return t("settings.services.missingDescription");
+  if (isPaused(service)) return t("settings.services.standby");
   if (service.statename === "RUNNING") return t("settings.services.started");
   if (service.statename === "FATAL") return t("settings.services.error");
   return t("settings.services.stopped");
@@ -205,7 +212,7 @@ function ServiceDependencyFlow({ services }) {
                   minWidth: 0,
                   p: 1.25,
                   border: "1px solid",
-                  borderColor: service && !running ? "error.main" : "divider",
+                  borderColor: service && !running && !isPaused(service) ? "error.main" : "divider",
                   bgcolor:
                     service && !running ? "action.hover" : "background.default",
                 }}
@@ -235,7 +242,7 @@ function ServiceDependencyFlow({ services }) {
                       display: "block",
                       color: running
                         ? "success.main"
-                        : service
+                        : service && !isPaused(service)
                         ? "error.main"
                         : "text.secondary",
                     }}
@@ -272,10 +279,12 @@ function ServiceControl({ service }) {
   const role = getServiceRole(service);
   const Icon = role.icon;
   const running = isRunning(service);
-  const StateIcon = running ? CheckCircleOutlineIcon : ErrorOutlineIcon;
+  const StateIcon = isPaused(service)
+    ? AccessTimeIcon
+    : running ? CheckCircleOutlineIcon : ErrorOutlineIcon;
 
   return (
-    <Accordion defaultExpanded={!running} disableGutters>
+    <Accordion defaultExpanded={!running && !isPaused(service)} disableGutters>
       <AccordionSummary
         expandIcon={<ExpandMoreIcon />}
         aria-controls={`${service.name}-content`}
@@ -366,7 +375,7 @@ function ServiceControl({ service }) {
             {[
               [
                 t("settings.services.started"),
-                running ? service.uptime : t("settings.services.notRunning"),
+                running ? service.uptime : getStateLabel(service, t),
               ],
               [t("settings.services.startedAt"), service.start || "–"],
               [t("settings.services.stoppedAt"), service.stop || "–"],
@@ -410,7 +419,7 @@ function ServiceControl({ service }) {
         </Stack>
       </AccordionDetails>
 
-      <AccordionActions
+      {!isPaused(service) && <AccordionActions
         sx={{ px: 1.5, py: 1, borderTop: "1px solid", borderColor: "divider" }}
       >
         <Typography
@@ -434,7 +443,7 @@ function ServiceControl({ service }) {
               : t("settings.services.start")}
           </Button>
         </Form>
-      </AccordionActions>
+      </AccordionActions>}
     </Accordion>
   );
 }
@@ -456,10 +465,11 @@ const Services = () => {
 
   const summary = useMemo(() => {
     const running = services.filter(isRunning).length;
-    const affected = services.length - running;
+    const paused = services.filter(isPaused).length;
+    const affected = services.length - running - paused;
     const healthState = operationalHealth?.overall_state;
     const healthy = healthState ? healthState === "healthy" : affected === 0;
-    return { running, affected, healthy };
+    return { running, affected, healthy, paused };
   }, [operationalHealth?.overall_state, services]);
 
   const phone = useAuroraPhone();
@@ -520,13 +530,21 @@ const Services = () => {
           "& .MuiButton-root, & .MuiChip-root": { borderRadius: 0 },
         }}
       >
+        {summary.paused > 0 && (
+          <Alert severity="info" icon={<AccessTimeIcon />}>
+            <AlertTitle>{t("settings.services.standby")} · {summary.paused}</AlertTitle>
+            {services.find(isPaused).standby_reason === "no_game_server"
+              ? t("settings.services.noServer")
+              : t("settings.services.offlineStandby")}
+          </Alert>
+        )}
         {phone ? (
           <Stack gap={1}>
             <PhoneMetrics
               items={[
                 [
                   t("settings.services.health.title"),
-                  summary.running + "/" + services.length,
+                  summary.running + "/" + (services.length - summary.paused),
                 ],
                 [t("settings.services.error"), summary.affected],
                 [
@@ -535,10 +553,10 @@ const Services = () => {
                 ],
               ]}
             />
-            {services.length > 0 && (
+            {services.length > summary.paused && (
               <ServiceProgress
                 variant="determinate"
-                value={(100 * summary.running) / services.length}
+                value={(100 * summary.running) / (services.length - summary.paused)}
                 color={summary.healthy ? "success" : "warning"}
                 sx={{ height: 8, borderRadius: 6 }}
               />
@@ -563,7 +581,7 @@ const Services = () => {
             >
               <StatusMetric
                 label={t("settings.services.health.title")}
-                value={`${summary.running}/${services.length}`}
+                value={`${summary.running}/${services.length - summary.paused}`}
                 hint={t("settings.services.subtitle")}
                 tone={summary.healthy ? "success.main" : "error.main"}
               />

@@ -22,6 +22,7 @@ from rcon.api_commands import get_rcon_api
 from rcon.commands import HLLCommandFailedError
 from rcon.blacklist import InvalidBlacklistExpiration
 from rcon.connection import HLLCommandError, HLLServerError
+from rcon.game_standby import GameServerPaused, check_game_access
 from rcon.discord import send_to_discord_audit
 from rcon.operational_health import rcon_latency_tracker
 from rcon.system_usage import system_usage_sampler
@@ -98,6 +99,13 @@ def get_version(request):
 @require_http_methods(["GET"])
 @ratelimit(key=request_rate_limit_key, rate="60/m", block=True)
 def get_public_info(request):
+    try:
+        check_game_access()
+    except GameServerPaused:
+        return api_response(
+            failed=True, error="game_server_unavailable",
+            command="get_public_info", status_code=503,
+        )
     cached_cur_map = MapsHistory().get_current_map()
     if not cached_cur_map:
         logger.error("Can't get current map time, map_recorder is probably offline")
@@ -185,6 +193,10 @@ def get_public_info(request):
 @csrf_exempt
 @require_http_methods(["GET"])
 def get_system_usage(request):
+    from rcon.instance_presentation import host_resources_enabled
+    if not host_resources_enabled():
+        return api_response(error="Host resources are restricted to operator installations",
+                            command="get_system_usage", failed=True, status_code=403)
     try:
         window_minutes = int(request.GET.get("window_minutes", "15"))
     except ValueError:
@@ -373,6 +385,11 @@ def expose_api_endpoint(
         except HLLCommandFailedError as e:
             failure = True
             error = e.args[0] if e.args else None
+        except GameServerPaused:
+            return api_response(
+                command=command_name, arguments=safe_response_data, failed=True,
+                error="game_server_unavailable", status_code=503,
+            )
         except HLLServerError as exc:
             # A game/protocol failure is not an unexpected application bug.
             # The command may have taken effect, so preserve an unknown outcome
@@ -461,9 +478,19 @@ def expose_api_endpoint(
 @require_http_methods(["GET"])
 def get_connection_info(request):
     config = RconServerSettingsUserConfig.load_from_db()
+    # This endpoint reports RCON availability even for archive-only instances.
+    # Suppress cached live names and tell the UI to suspend its game queries.
+    standby = None
+    try:
+        check_game_access()
+        name = rcon_api.get_name()
+    except GameServerPaused as pause:
+        name = config.short_name
+        standby = pause.reason
     return api_response(
         {
-            "name": rcon_api.get_name(),
+            "name": name,
+            **({"game_server_standby": standby} if standby else {}),
             "port": os.getenv("RCONWEB_PORT"),
             "link": str(config.server_url) if config.server_url else config.server_url,
             "server_number": int(get_server_number()),
@@ -488,7 +515,10 @@ def run_raw_command(request):
         res = 'Parameter "command" must not be none'
     else:
         try:
+            check_game_access()
             res = rcon_api._str_request(command, can_fail=True, log_info=True)
+        except GameServerPaused:
+            return HttpResponse("game_server_unavailable", status=503, content_type="text/plain")
         except HLLCommandFailedError:
             res = "Command returned FAIL"
         except:
@@ -564,6 +594,10 @@ ENDPOINT_PERMISSIONS: dict[Callable, list[str] | set[str] | str] = {
     rcon_api.get_auto_mod_level_config: "api.can_view_auto_mod_level_config",
     rcon_api.get_auto_mod_no_leader_config: "api.can_view_auto_mod_no_leader_config",
     rcon_api.get_auto_mod_seeding_config: "api.can_view_auto_mod_seeding_config",
+    rcon_api.get_geofence_config: "api.can_manage_geofences",
+    rcon_api.get_geofence_activity: "api.can_manage_geofences",
+    rcon_api.set_geofence_objective: "api.can_manage_geofences",
+    rcon_api.set_geofence_config: "api.can_manage_geofences",
     rcon_api.get_available_weapons: "api.can_view_auto_mod_seeding_config",
     # The catalogue contains only distinct flag labels and aggregate counts.
     # Every authenticated CRCON user may use it in the settings forms; no
@@ -876,6 +910,10 @@ RCON_ENDPOINT_HTTP_METHODS: dict[Callable, list[str]] = {
     rcon_api.get_auto_mod_level_config: ["GET"],
     rcon_api.get_auto_mod_no_leader_config: ["GET"],
     rcon_api.get_auto_mod_seeding_config: ["GET"],
+    rcon_api.get_geofence_config: ["GET"],
+    rcon_api.get_geofence_activity: ["GET"],
+    rcon_api.set_geofence_objective: ["POST"],
+    rcon_api.set_geofence_config: ["POST"],
     rcon_api.get_available_weapons: ["GET"],
     rcon_api.get_available_player_flags: ["GET"],
     rcon_api.get_auto_mod_solo_tank_config: ["GET"],

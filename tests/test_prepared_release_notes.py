@@ -70,6 +70,28 @@ def test_aurora_notes_and_artwork_follow_the_publication_state():
         assert (Path(__file__).parents[1] / f"assets/rcongui/updates/aurora-mobile-{language}.jpg").is_file()
 
 
+def test_warfare_notes_show_upgrade_steps_in_each_language_and_publish_highlights_once():
+    version = "v0.9.48"
+    prepared = sync.prepare_reviewed_notes([], version, NOW)
+    snapshot = {"checked_at": NOW, "releases": [], "prepared_release": prepared}
+    pending, = channel.select_bundled_releases(snapshot, version)
+    assert pending["prepared"] and pending["published_at"] is None
+    assert pending["highlights"] is None and "crcon-highlights" not in pending["body"]
+    snapshot["releases"].append(release(version, body=prepared["body"]))
+    published, = channel.select_bundled_releases(snapshot, version)
+    assert published["body"] == pending["body"]
+    assert "<!-- rcon-localized -->" in published["body"]
+    content = published["highlights"]
+    assert len(content["items"]) == 2
+    for language, heading in (("de", "Deutsch"), ("en", "English"), ("fr", "Français")):
+        section = published["body"].split(f"## {heading}\n", 1)[1].split("\n## ", 1)[0]
+        assert "api.can_manage_geofences" in section
+        assert "HLL_OPERATOR_RESOURCES=true" in section
+        assert "combined" in section
+        assert content["title"][language] and content["description"][language]
+        assert all(item["title"][language] and item["description"][language] for item in content["items"])
+
+
 def test_published_notes_take_priority_and_drafts_never_enter_history():
     snapshot = prepared_snapshot()
     snapshot["releases"] += [release(VERSION, body="Published"), release("v0.9.38", draft=True)]
