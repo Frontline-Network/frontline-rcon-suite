@@ -56,7 +56,7 @@ export function SectorKey({ map }) {
 }
 
 // Both maps and the two access bars consume the same five physical bands.
-export function SectorShading({ plan, team }) {
+export function SectorShading({ plan, team, editing = false }) {
   return plan.bands.map(({ range, rect, access }, i) => {
     const locked = !!team && access !== "both" && access !== team;
     return (
@@ -73,8 +73,8 @@ export function SectorShading({ plan, team }) {
             : plan.horizontal
             ? { left: i * 20 + "%", top: 0, width: "20%", height: "100%" }
             : { top: i * 20 + "%", left: 0, height: "20%", width: "100%" }),
-          bgcolor: colors[access] + (team ? "64" : "77"),
-          backgroundImage: locked ? hatch : "none",
+          bgcolor: colors[access] + (editing ? "36" : team ? "64" : "77"),
+          backgroundImage: locked && !editing ? hatch : "none",
           ...(plan.horizontal
             ? { borderLeft: i ? "2px solid #fff9" : 0 }
             : { borderTop: i ? "2px solid #fff9" : 0 }),

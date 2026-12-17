@@ -5,6 +5,7 @@ import {
   Box,
   Button,
   ButtonBase,
+  Checkbox,
   Dialog,
   DialogActions,
   DialogContent,
@@ -33,6 +34,7 @@ import {
   buildProtection,
   protectionDefaults,
   applyTemplate,
+  withHQKills,
 } from "./presets.mjs";
 
 const grid = {
@@ -195,6 +197,7 @@ export default function PresetWizard({
   const [rules, setRules] = useState({});
   const [all, setAll] = useState(false);
   const [onlyMissing, setMissing] = useState(false);
+  const [killOverride, setKillOverride] = useState(undefined);
   const [name, setName] = useState("");
   const [simulation, setSimulation] = useState(start);
   const settings = useRef(null);
@@ -209,6 +212,7 @@ export default function PresetWizard({
     choose(null);
     setAll(false);
     setMissing(false);
+    setKillOverride(undefined);
   };
   if (!choice)
     return (
@@ -321,21 +325,47 @@ export default function PresetWizard({
     : custom
     ? choice.name
     : presetTitle(t, choice);
-  const targets = all ? maps : [map];
   const clean = name.trim();
   const validName =
     clean &&
     !/[\x00-\x1f\x7f]/.test(clean) &&
     !own.some((p) => p.name.toUpperCase() === clean.toUpperCase());
   const gunTitle = t("artillery");
+  const template = custom
+    ? { ...choice, zones: withHQKills(choice.zones, killOverride) }
+    : null;
   const portable =
-    custom && !!applyTemplate(config, choice, source, maps, gunTitle);
+    custom && !!applyTemplate(config, template, source, maps, gunTitle);
+  const applyAll = all && (!custom || portable);
+  const targets = applyAll ? maps : [map];
+  const appliedRules =
+    killOverride === undefined
+      ? rules
+      : { ...rules, punish_hq_kills: killOverride };
   const changes = creating
     ? { config }
     : custom
-    ? { config: applyTemplate(config, choice, source, targets, gunTitle) }
-    : buildProtection(config, targets, choice, rules, gunTitle, onlyMissing);
+    ? { config: applyTemplate(config, template, source, targets, gunTitle) }
+    : buildProtection(
+        config,
+        targets,
+        choice,
+        appliedRules,
+        gunTitle,
+        onlyMissing
+      );
   const blocked = custom && !changes.config;
+  const savedZones = creating
+    ? withHQKills(config.maps[map.id] || [], killOverride)
+    : [];
+  const affectedHQs = creating
+    ? savedZones.filter((z) => z.hq)
+    : custom
+    ? targets.flatMap((m) =>
+        (changes.config?.maps[m.id] || []).filter((z) => z.hq)
+      )
+    : changes.affectedHQs || [];
+  const protectedCount = affectedHQs.filter((z) => z.punish_hq_kills).length;
   const same =
     !creating &&
     !custom &&
@@ -358,7 +388,7 @@ export default function PresetWizard({
       const item = {
         name: clean,
         map_id: map.id,
-        zones: config.maps[map.id] || [],
+        zones: savedZones,
         sectors: sectors[map.id] || null,
       };
       return onApply({ ...config, templates: [...templates, item] }, true);
@@ -562,6 +592,41 @@ export default function PresetWizard({
                 </Typography>
               </>
             )}
+            {affectedHQs.length > 0 && (
+              <Stack gap={0.5} data-testid="preset-hq-kills">
+                <FormControlLabel
+                  label={t("protectKills")}
+                  control={
+                    <Checkbox
+                      checked={protectedCount === affectedHQs.length}
+                      indeterminate={
+                        protectedCount > 0 &&
+                        protectedCount < affectedHQs.length
+                      }
+                      onChange={(e) => setKillOverride(e.target.checked)}
+                    />
+                  }
+                />
+                <Typography variant="caption" fontWeight={650}>
+                  {t("killScope", {
+                    active: protectedCount,
+                    total: affectedHQs.length,
+                  })}
+                </Typography>
+                <Typography variant="caption" color="text.secondary">
+                  {t("killHint")}
+                </Typography>
+                {killOverride !== undefined && (
+                  <Button
+                    size="small"
+                    sx={{ alignSelf: "start" }}
+                    onClick={() => setKillOverride(undefined)}
+                  >
+                    {t("resetKills")}
+                  </Button>
+                )}
+              </Stack>
+            )}
             {!creating && (!custom || portable) && (
               <FormControlLabel
                 label={t("sectorAll", { total: maps.length })}
@@ -617,7 +682,7 @@ export default function PresetWizard({
           >
             {creating
               ? t("createTemplate")
-              : t(all ? "sectorApplyAll" : "sectorApply", {
+              : t(applyAll ? "sectorApplyAll" : "sectorApply", {
                   total: maps.length,
                 })}
           </Button>

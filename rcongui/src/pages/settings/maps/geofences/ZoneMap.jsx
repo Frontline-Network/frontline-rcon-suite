@@ -585,7 +585,7 @@ export default function ZoneMap({
         </Typography>
       ) : (
         <>
-          {preview && plan && <SectorShading plan={plan} team={team} />}
+          {plan && <SectorShading plan={plan} team={team} editing={!preview} />}
           {kinds.map((kind) => (
             <div key={kind} aria-hidden="true">
               {overlays

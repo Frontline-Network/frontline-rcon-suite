@@ -49,8 +49,16 @@ export function applyPreset(zones, map, slots, rules) {
   return result;
 }
 
-// Only replace the fields controlled by this preset. In particular, keep
-// custom positions, role exemptions and explicit HQ kill protection.
+// An untouched kill option preserves per-HQ choices, including mixed layouts.
+export function withHQKills(zones, enabled) {
+  if (enabled === undefined) return zones;
+  return zones.map((zone) =>
+    zone.hq ? { ...zone, punish_hq_kills: enabled } : zone
+  );
+}
+
+// Only replace the fields controlled by this preset. Always preserve
+// custom positions and role exemptions.
 export function buildProtection(
   config,
   targets,
@@ -60,6 +68,7 @@ export function buildProtection(
   onlyMissing = false
 ) {
   const maps = { ...config.maps };
+  const affectedHQs = [];
   let added = 0,
     updated = 0;
   for (const map of targets) {
@@ -79,6 +88,9 @@ export function buildProtection(
         ([owner, n]) => !onlyMissing || slotIndex(old, owner, n) < 0
       );
       next = applyPreset(old, map, slots, rules);
+      affectedHQs.push(
+        ...(onlyMissing ? next.slice(old.length) : next.filter((z) => z.hq))
+      );
     }
     const error = next.length > 32 ? "zoneLimit" : validationError(next);
     if (error) return { error, map };
@@ -88,7 +100,12 @@ export function buildProtection(
         Object.entries(rules).some(
           ([k, v]) =>
             !isEqual(
-              zone[k] ?? { dynamic_hq: false, open_after_minutes: null }[k],
+              zone[k] ??
+                {
+                  dynamic_hq: false,
+                  open_after_minutes: null,
+                  punish_hq_kills: false,
+                }[k],
               v
             )
         ) &&
@@ -99,7 +116,7 @@ export function buildProtection(
     });
     maps[map.id] = next;
   }
-  return { config: { ...config, maps }, added, updated };
+  return { config: { ...config, maps }, added, updated, affectedHQs };
 }
 
 function sameArea(z, area) {

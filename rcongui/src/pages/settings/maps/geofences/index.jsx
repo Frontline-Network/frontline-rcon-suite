@@ -91,9 +91,7 @@ export default function Geofences() {
         ?.id || maps[0].id
   );
   const [index, setIndex] = useState(0);
-  const [tool, setTool] = useState(
-    config.sector_presets?.[mapId] ? "preview" : "grid"
-  );
+  const [tool, setTool] = useState("grid");
   const [team, setTeam] = useState("allies");
   const [score, setScore] = useState("2:2");
   const [night, setNight] = useState(false);
@@ -175,7 +173,13 @@ export default function Geofences() {
     setWizard(null);
     setReview(true);
     if (libraryOnly) return;
-    setIndex(0);
+    const selected =
+      next.maps[mapId]?.findIndex((z) =>
+        zone?.hq
+          ? z.hq === zone.hq && z.team === zone.team
+          : z.name === zone?.name
+      ) ?? -1;
+    setIndex(selected < 0 ? 0 : selected);
     setTeam(side);
     activity.setTarget(objective, side);
     activity.setRole("");
@@ -183,11 +187,7 @@ export default function Geofences() {
     activity.setHeat(false);
     activity.setMinute(minute);
     setScore(simulation);
-    setTool(
-      next.maps[mapId]?.length || next.sector_presets?.[mapId]
-        ? "preview"
-        : "grid"
-    );
+    if (tool === "move") setTool("rect");
   }
 
   function applySectors(targets, value, simulation, minute) {
@@ -336,8 +336,7 @@ export default function Geofences() {
                   activity.setMode("sim");
                   setNight(false);
                   setIndex(0);
-                  if (sectorPresets[id]) setTool("preview");
-                  else if (tool === "move") setTool("grid");
+                  if (tool === "move") setTool("grid");
                 }}
               />
             </Box>
@@ -479,12 +478,9 @@ export default function Geofences() {
                 {review && (
                   <Button
                     size="small"
-                    onClick={() => {
-                      setTool("grid");
-                      setReview(false);
-                    }}
+                    onClick={() => setTool(preview ? "grid" : "preview")}
                   >
-                    {t("guideEdit")}
+                    {t(preview ? "guideEdit" : "guidePreview")}
                   </Button>
                 )}
                 {review && dirty && (
@@ -630,8 +626,21 @@ export default function Geofences() {
                   }
                 />
               )}
-              {preview && activity.plan && (
-                <AccessBands plan={activity.plan} map={map} />
+              {activity.plan && (
+                <Stack gap={0.75}>
+                  {!preview && (
+                    <Typography variant="caption" color="text.secondary">
+                      {t("sectorSim", {
+                        a: map[team].toUpperCase(),
+                        b: map[opposite[team]].toUpperCase(),
+                      })}{" "}
+                      · {score}
+                      {sectors.mode !== "score" &&
+                        " · " + activity.minute + " min"}
+                    </Typography>
+                  )}
+                  <AccessBands plan={activity.plan} map={map} />
+                </Stack>
               )}
               {!zone && !preview && (
                 <Button
@@ -651,7 +660,7 @@ export default function Geofences() {
               <MapViewport
                 key={mapId}
                 map={map}
-                plan={preview ? activity.plan : null}
+                plan={activity.plan}
                 badge={
                   <MapBadge
                     map={map}

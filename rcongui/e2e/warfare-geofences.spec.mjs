@@ -58,6 +58,9 @@ for (const [game, name, width] of [
     await expect(dialog.getByTestId("sector-access")).toContainText("3–8");
     await checkAlignment(dialog);
     await dialog.getByRole("button", { name: /übernehmen/ }).click();
+    await expect(
+      main.getByRole("button", { name: "Raster", exact: true })
+    ).toHaveAttribute("aria-pressed", "true");
     await checkAlignment(main);
     const viewport = main.getByTestId("map-viewport");
     await main.getByRole("button", { name: "Vergrößern", exact: true }).click();
@@ -299,11 +302,19 @@ for (const [game, map, caps, guns, hqs] of [
     await expect(dialog).toContainText("2 von 3");
     await expect(dialog.getByTestId("hq-buffer")).toHaveCount(hqs);
     await expect(dialog).toContainText(hqs + " geändert");
+    const killLabel = "Angreifer bei HQ-Kill bestrafen";
+    const kills = dialog.getByLabel(killLabel);
+    await expect(kills).not.toBeChecked();
+    await kills.check();
+    await expect(dialog.getByTestId("preset-hq-kills")).toContainText(
+      hqs + " von " + hqs
+    );
     const onlyMissing = dialog.getByText("Nur fehlende Zonen ergänzen", {
       exact: true,
     });
     await onlyMissing.click();
     await expect(apply).toBeDisabled();
+    await expect(kills).toHaveCount(0);
     await expect(dialog).toContainText("Alle Standorte sind bereits angelegt");
     await onlyMissing.click();
     page.once("dialog", (d) => d.dismiss());
@@ -312,8 +323,17 @@ for (const [game, map, caps, guns, hqs] of [
     accept();
     await apply.click();
     await expect(badge).toContainText("Public");
+    const drawing = main.getByRole("button", { name: "Rechteck", exact: true });
+    await expect(drawing).toHaveAttribute("aria-pressed", "true");
+    await expect(main.getByLabel(killLabel)).toBeChecked();
     await expect(main.getByTestId("setup-guide")).toContainText("3 von 3");
     await choose("competitive");
+    await expect(kills).toBeChecked();
+    await kills.uncheck();
+    await dialog
+      .getByRole("button", { name: /HQ-Kill-Regeln wiederherstellen/ })
+      .click();
+    await expect(kills).toBeChecked();
     await expect(dialog.getByTestId("hq-buffer")).toHaveCount(0);
     accept();
     await apply.click();
@@ -326,7 +346,9 @@ for (const [game, map, caps, guns, hqs] of [
     await apply.click();
     await expect(badge).toContainText("Anti-Steamroll");
     await expect(main.getByTestId("map-sector")).toHaveCount(5);
+    await expect(drawing).toHaveAttribute("aria-pressed", "true");
     await choose("create");
+    await expect(kills).toBeChecked();
     await dialog.getByRole("textbox").fill("Weekend");
     await dialog.getByRole("button", { name: "Als Vorlage sichern" }).click();
     await save.click();
@@ -334,17 +356,22 @@ for (const [game, map, caps, guns, hqs] of [
     await page.reload();
     await expect(badge).toContainText("Weekend");
     await expect(main.getByTestId("map-sector")).toHaveCount(5);
+    await expect(main.getByLabel(killLabel)).toBeChecked();
     await choose("event");
+    await kills.uncheck();
     await dialog.getByRole("spinbutton").fill("12");
     accept();
     await apply.click();
     await expect(badge).toContainText("Community-Event");
     await expect(badge).not.toContainText("Weekend");
+    await expect(main.getByLabel(killLabel)).not.toBeChecked();
     await choose("custom");
+    await expect(kills).toBeChecked();
     await dialog.getByText(/Alle \d+ Karten dieses Spiels/).click();
     accept();
     await apply.click();
     await expect(badge).toContainText("Weekend");
+    await expect(main.getByLabel(killLabel)).toBeChecked();
     await save.click();
     await expect(main.getByTestId("setup-guide")).toContainText("Gespeichert");
     const cfg = await page.evaluate(
@@ -353,6 +380,11 @@ for (const [game, map, caps, guns, hqs] of [
     );
     expect(cfg).toMatchObject({ enabled: false, dry_run: true });
     expect(Object.keys(cfg.maps)).toHaveLength(game === "hll" ? 21 : 7);
+    expect(
+      Object.values(cfg.maps)
+        .flat()
+        .every((z) => z.punish_hq_kills)
+    ).toBe(true);
     expect(cfg.maps[map]).toHaveLength(hqs);
     expect(cfg.maps[map][0]).toMatchObject({
       buffer_m: 0,
@@ -473,6 +505,12 @@ for (const [game, map, caps, guns, hqs] of [
     await apply.click();
     await expect(main.getByTestId("sector-access")).toContainText("A–J");
     await expect(shared(main)).toHaveCount(5);
+    await expect(
+      main.getByRole("button", { name: "Rechteck", exact: true })
+    ).toHaveAttribute("aria-pressed", "true");
+    await main
+      .getByRole("button", { name: "Vorschau öffnen", exact: true })
+      .click();
     await expect(legend).toContainText("Gesperrt");
     await main.getByRole("button", { name: "Speichern", exact: true }).click();
     const saved = () =>

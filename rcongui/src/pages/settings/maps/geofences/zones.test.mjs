@@ -14,6 +14,7 @@ import {
   protectionDefaults,
   templateLayout,
   mapPresets,
+  withHQKills,
 } from "./presets.mjs";
 import {
   defaultSectors,
@@ -42,6 +43,40 @@ const data = JSON.parse(
     "utf8"
   )
 );
+
+test("HQ templates change kill protection only on selected HQs in both games", () => {
+  for (const maps of [data.hll, data.hllv]) {
+    const map = maps[0];
+    const rules = protectionDefaults("public");
+    const layout = buildProtection({ maps: {} }, [map], "public", rules);
+    const base = layout.config.maps[map.id];
+    const custom = { ...newZone(base, "Manual"), cells: ["D4"] };
+    const config = { maps: { [map.id]: [base[0], custom] } };
+    const enabled = { ...rules, punish_hq_kills: true };
+    const missing = buildProtection(config, [map], "public", enabled, "", true);
+    assert.equal(missing.updated, 0);
+    assert.equal(missing.affectedHQs.length, base.length - 1);
+    assert.ok(missing.affectedHQs.every((z) => z.punish_hq_kills));
+    const mixed = missing.config.maps[map.id];
+    assert.equal(mixed[0].punish_hq_kills, false);
+    assert.equal(mixed[1], custom);
+    assert.equal(withHQKills(mixed, undefined), mixed);
+    const applied = withHQKills(mixed, true);
+    assert.equal(applied[1], custom);
+    assert.ok(applied.every((z) => !z.hq || z.punish_hq_kills));
+    assert.equal(mixed[0].punish_hq_kills, false);
+    const all = buildProtection(missing.config, maps, "public", enabled);
+    assert.equal(all.updated, 1);
+    assert.ok(all.affectedHQs.every((z) => z.punish_hq_kills));
+    const disabled = buildProtection(all.config, maps, "public", {
+      ...rules,
+      punish_hq_kills: false,
+    });
+    assert.equal(disabled.updated, all.affectedHQs.length);
+    assert.ok(disabled.affectedHQs.every((z) => !z.punish_hq_kills));
+    assert.equal(disabled.config.maps[map.id][1], custom);
+  }
+});
 
 test("Changing preset on fully configured maps keeps positions, exceptions, kill rules and manual zones", () => {
   for (const maps of [data.hll, data.hllv]) {

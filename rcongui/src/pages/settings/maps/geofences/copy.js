@@ -28,6 +28,7 @@ const copy = {
     guideDry: "Testmodus aktiv. Verstöße werden nur protokolliert.",
     guideLive: "Modul aktiv. Gespeicherte Regeln wirken im laufenden Spiel.",
     guideEdit: "Regeln anpassen",
+    guidePreview: "Vorschau öffnen",
     guideSaved: "Gespeichert",
     chooseGoal: "Was möchtest du regeln?",
     chooseHint:
@@ -50,7 +51,9 @@ const copy = {
     drawGuns: "Artillerie einzeichnen",
     updatedZones: "{{added}} neu · {{updated}} geändert",
     remain:
-      "Andere Zonen und Sektoren bleiben erhalten. HQ-Positionen, Rollenausnahmen und HQ-Kill-Regeln bleiben unverändert.",
+      "Andere Zonen, Sektoren, HQ-Positionen und Rollenausnahmen bleiben erhalten.",
+    killScope: "HQ-Kill-Schutz für {{active}} von {{total}} ausgewählten HQs",
+    resetKills: "Bisherige HQ-Kill-Regeln wiederherstellen",
     onlyMissing: "Nur fehlende Zonen ergänzen",
     overwriteRules:
       "Regeln von {{total}} bestehenden Zonen im Entwurf anpassen?",
@@ -310,6 +313,7 @@ const copy = {
     guideDry: "Dry run is on. Violations are logged only.",
     guideLive: "Module enabled. Saved rules apply to the live game.",
     guideEdit: "Edit rules",
+    guidePreview: "Open preview",
     guideSaved: "Saved",
     chooseGoal: "What would you like to control?",
     chooseHint:
@@ -331,7 +335,9 @@ const copy = {
     drawGuns: "Draw artillery area",
     updatedZones: "{{added}} new · {{updated}} changed",
     remain:
-      "Other zones and sectors are kept. HQ locations, role exceptions and HQ kill rules are preserved.",
+      "Other zones, sectors, HQ locations and role exceptions are preserved.",
+    killScope: "Kill protection for {{active}} of {{total}} selected HQs",
+    resetKills: "Restore previous HQ kill rules",
     onlyMissing: "Only add missing zones",
     overwriteRules: "Update rules for {{total}} existing zones in the draft?",
     identical:
@@ -579,6 +585,7 @@ const copy = {
       "Simulation active. Les infractions sont uniquement journalisées.",
     guideLive: "Module actif. Les règles enregistrées s’appliquent en jeu.",
     guideEdit: "Modifier les règles",
+    guidePreview: "Ouvrir l’aperçu",
     guideSaved: "Enregistré",
     chooseGoal: "Que souhaitez-vous gérer ?",
     chooseHint:
@@ -601,7 +608,10 @@ const copy = {
     drawGuns: "Tracer la zone d’artillerie",
     updatedZones: "{{added}} ajoutées · {{updated}} modifiées",
     remain:
-      "Les autres zones et secteurs, les positions des QG, les exceptions de rôle et les règles de tirs sur QG restent inchangés.",
+      "Les autres zones et secteurs, les positions des QG et les exceptions de rôle restent inchangés.",
+    killScope:
+      "Protection contre les éliminations pour {{active}} QG sur {{total}} sélectionnés",
+    resetKills: "Rétablir les règles précédentes des QG",
     onlyMissing: "Ajouter uniquement les zones manquantes",
     overwriteRules:
       "Modifier les règles de {{total}} zones existantes dans le brouillon ?",
