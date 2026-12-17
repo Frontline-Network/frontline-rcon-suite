@@ -159,9 +159,10 @@ const copy = {
     replaceRelease:
       "Die bisherigen Zeit- und Spielstandfreigaben durch dynamischen HQ-Schutz ersetzen?",
     outer: "Letztes Ziel · Simulation",
+    roundPoint: "Letztes Ziel dieser Warfare-Runde",
     actual: "Aktuelles Ziel für {{team}} · {{point}}",
     unknownPoint:
-      "Ziel unbestätigt. Bei 4:1 pausiert der dynamische Schutz dieser Seite. Im Vorschaumodus kannst du das Rundenziel bestätigen.",
+      "Das letzte Ziel ist unbekannt. Bei 4:1 pausiert der dynamische HQ-Schutz dieser Seite. Wähle das tatsächliche Ziel und bestätige es für diese Runde.",
     usePoint: "{{point}} für diese Runde bestätigen",
     confirmPoint:
       "{{point}} sofort für die HQ-Prüfung dieser Runde übernehmen? Die Spielkarte bleibt unverändert.",
@@ -175,6 +176,14 @@ const copy = {
     loading: "Lade Rundendaten …",
     noLive:
       "Keine aktuellen Positionsdaten für diese Karte und Runde verfügbar.",
+    collectorOff:
+      "Die Positionserfassung ist deaktiviert. Aktiviere sie in den Einstellungen der Live-Karte.",
+    otherMap:
+      "Auf dem Server läuft {{map}}. Wähle diese Karte für die Live-Vorschau.",
+    waitingRound:
+      "Die aktuelle Runde konnte noch nicht bestätigt werden. Die Vorschau aktualisiert sich automatisch.",
+    offensiveOnly:
+      "Offensive · {{total}} Spieler des gewählten Teams in Blau. Die Zonenprüfung läuft nur in Warfare.",
     noData: "Unbekannt",
     seen: "{{total}} Spieler · {{hits}} in Sperrzonen",
     paused: "Seeding aktiv. Die Prüfung pausiert.",
@@ -433,9 +442,10 @@ const copy = {
     replaceRelease:
       "Replace the current release rules with dynamic HQ protection?",
     outer: "Final objective · simulation",
+    roundPoint: "Final objective for this Warfare round",
     actual: "Current objective for {{team}} · {{point}}",
     unknownPoint:
-      "Objective unconfirmed. Dynamic protection pauses for this side at 4:1. Confirm the round objective in preview mode.",
+      "The final objective is unknown. At 4:1 dynamic HQ protection pauses for this side. Select the actual objective and confirm it for this round.",
     usePoint: "Confirm {{point}} for this round",
     confirmPoint:
       "Immediately use {{point}} for this round’s HQ checks? The game map stays unchanged.",
@@ -447,6 +457,14 @@ const copy = {
     needPermission: "Player positions require live map access.",
     loading: "Loading round data…",
     noLive: "No recent positions available for this map and round.",
+    collectorOff:
+      "Position collection is disabled. Enable it in the live map settings.",
+    otherMap:
+      "The server is running {{map}}. Select that map for the live preview.",
+    waitingRound:
+      "The current round is not yet confirmed. The preview refreshes automatically.",
+    offensiveOnly:
+      "Offensive · {{total}} players on the selected team shown in blue. Zone checks only run in Warfare.",
     noData: "Unknown",
     seen: "{{total}} players · {{hits}} inside restricted zones",
     paused: "Seeding active. Checks are paused.",
@@ -718,9 +736,10 @@ const copy = {
     replaceRelease:
       "Remplacer les règles d’ouverture par la protection dynamique du QG ?",
     outer: "Dernier objectif · simulation",
+    roundPoint: "Dernier objectif de cette manche Warfare",
     actual: "Objectif actuel pour {{team}} · {{point}}",
     unknownPoint:
-      "Objectif non confirmé. La protection de ce camp est suspendue à 4:1. Confirmez l’objectif dans l’aperçu.",
+      "Le dernier objectif est inconnu. À 4:1, la protection dynamique des QG de ce camp est suspendue. Sélectionnez l’objectif réel et confirmez-le pour cette manche.",
     usePoint: "Confirmer {{point}} pour cette manche",
     confirmPoint:
       "Utiliser immédiatement {{point}} pour les contrôles de cette manche ? La carte reste inchangée.",
@@ -733,6 +752,14 @@ const copy = {
       "L’accès à la carte en direct est requis pour voir les positions.",
     loading: "Chargement de la manche…",
     noLive: "Aucune position récente pour cette carte et cette manche.",
+    collectorOff:
+      "La collecte des positions est désactivée. Activez-la dans les paramètres de la carte en direct.",
+    otherMap:
+      "La carte en cours est {{map}}. Sélectionnez-la pour l’aperçu en direct.",
+    waitingRound:
+      "La manche en cours reste à confirmer. L’aperçu s’actualise automatiquement.",
+    offensiveOnly:
+      "Offensive · {{total}} joueurs de l’équipe sélectionnée en bleu. Le contrôle des zones s’applique uniquement en mode Warfare.",
     noData: "Inconnu",
     seen: "{{total}} joueurs · {{hits}} en zone interdite",
     paused: "Remplissage en cours. Contrôles suspendus.",

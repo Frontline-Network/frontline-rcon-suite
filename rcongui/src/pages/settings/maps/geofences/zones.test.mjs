@@ -6,7 +6,7 @@ import { displayedZone, hqSlots, hqZone } from "./headquarters.mjs";
 import { capturePoints } from "./capture-points.mjs";
 import { captureMarkers } from "./capture-markers.mjs";
 import { artillery, artilleryZone, coversArtillery } from "./artillery.mjs";
-import { previewPlayers } from "./features.mjs";
+import { livePreviewState, previewPlayers } from "./features.mjs";
 import {
   applyPreset,
   applyTemplate,
@@ -43,6 +43,37 @@ const data = JSON.parse(
     "utf8"
   )
 );
+
+test("Offensive shows positions only for a fresh matching map and round", () => {
+  const layer = "wdevg_offensivenva_day";
+  const frame = {
+    map: { id: layer, game_mode: "offensive", map: { id: "WDEV_G" } },
+    round_start: 100,
+    age_seconds: 1,
+    received_at_monotonic: 10,
+  };
+  const data = { layer, game_mode: "offensive", start: 100 };
+  const state = (sample, round = data) =>
+    livePreviewState(sample, round, "wdev_g", "2:2", 11);
+  assert.equal(state(frame), "offensiveOnly");
+  assert.equal(state(frame, { ...data, start: 101 }), "waitingRound");
+  assert.equal(state(frame, { ...data, layer: "other" }), "waitingRound");
+  assert.equal(state(frame, null), "waitingRound");
+  assert.equal(state({ ...frame, age_seconds: 40 }), "noLive");
+  assert.equal(state({ ...frame, round_start: null }), "waitingRound");
+  assert.equal(state(null), "noLive");
+  assert.equal(state({ enabled: false }), "collectorOff");
+  assert.equal(
+    livePreviewState(frame, data, "carentan", "2:2", 11),
+    "otherMap"
+  );
+  const warfare = { ...frame, map: { ...frame.map, game_mode: "warfare" } };
+  assert.equal(state(warfare), "waitingRound");
+  assert.equal(
+    state(warfare, { layer, start: 100, round: "confirmed" }),
+    "warfare"
+  );
+});
 
 test("HQ templates change kill protection only on selected HQs in both games", () => {
   for (const maps of [data.hll, data.hllv]) {

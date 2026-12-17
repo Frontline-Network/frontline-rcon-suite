@@ -177,6 +177,28 @@ def test_manual_mode_silences_even_scheduled_probes_and_wakes_immediately(monkey
     redis.delete.assert_called_once()
 
 
+def test_combined_runtime_initializes_binary_cache_before_standby(monkeypatch):
+    # Probe the first connection pool before any Redis I/O or game imports.
+    monkeypatch.setenv("HLL_REDIS_URL", "redis://localhost:6379/7")
+    monkeypatch.setattr(cache_utils, "_REDIS_POOL", None)
+
+    class CheckedPool(Exception):
+        pass
+
+    def check_pool(red, services):
+        client = cache_utils.get_redis_client()
+        assert client.connection_pool is red.connection_pool
+        encoder = client.get_encoder()
+        assert encoder.decode(b"\x80\x04") == b"\x80\x04"
+        assert encoder.decode(b"wdev_g").decode() == "wdev_g"
+        assert runtime.redis_text(encoder.decode(b"RUNNING")) == runtime.RUNNING
+        raise CheckedPool()
+
+    monkeypatch.setattr(runtime, "prepare_shared_state", check_pool)
+    with pytest.raises(CheckedPool):
+        runtime.run()
+
+
 @pytest.mark.parametrize("reason", [standby.OFFLINE, standby.MANUAL])
 def test_shutdown_retains_explicitly_stopped_services(monkeypatch, reason):
     import rcon.rcon
@@ -185,7 +207,7 @@ def test_shutdown_retains_explicitly_stopped_services(monkeypatch, reason):
     redis.get.return_value = runtime.SHARED_MODE
     redis.hmget.return_value = [b"RUNNING", None, b"STOPPED", None]
     redis.hget.side_effect = [b"RUNNING", b"STOPPED"]
-    monkeypatch.setattr(cache_utils, "get_redis_client", lambda: redis)
+    monkeypatch.setattr(cache_utils, "get_redis_client", lambda **kwargs: redis)
     monkeypatch.setattr(standby, "wait_until_ready", Mock())
     monkeypatch.setattr(standby, "disconnected", lambda: reason == standby.MANUAL)
     monkeypatch.setattr(standby.Outage, "sustained", lambda self: reason == standby.OFFLINE)

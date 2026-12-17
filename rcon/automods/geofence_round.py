@@ -21,6 +21,14 @@ def _heat_key(map_id):
     return _key(map_id, "entries:" + datetime.now(UTC).date().isoformat())
 
 
+def _text_hash(key):
+    # The combined worker also reads binary caches from this Redis pool.
+    def text(value):
+        return value.decode("utf-8") if isinstance(value, bytes) else value
+
+    return {text(k): text(v) for k, v in get_redis_client().hgetall(key).items()}
+
+
 def log_entries(map_id, counts):
     if not counts:
         return
@@ -39,10 +47,9 @@ def canonical(name):
     return "".join(c for c in normalize("NFKD", str(name).casefold()) if c.isalnum())
 
 
-def round_context(map_id, layer):
+def _active_history(layer, now):
     history = MapsHistory().get_current_map() or {}
     start = history.get("start")
-    now = time()
     if (
         not layer
         or history.get("name") != layer
@@ -51,8 +58,17 @@ def round_context(map_id, layer):
         or not 0 <= now - start <= 6 * 3600
     ):
         return {}
+    return history
+
+
+def round_context(map_id, layer):
+    now = time()
+    history = _active_history(layer, now)
+    if not history:
+        return {}
+    start = history["start"]
     key = _key(map_id, f"round:{layer}:{start}")
-    manual = get_redis_client().hgetall(key)
+    manual = _text_hash(key)
     layout = (history.get("game_layout") or {}).get("set", [])
     # Selectable values or anonymous numeric indices are not proof of a lane.
     selected = (
@@ -105,7 +121,7 @@ def activity(api, map_id):
 
     if map_id not in {m["id"] for m in map_catalog(api.config.game)}:
         raise ValueError("Unknown map for this server")
-    heat = get_redis_client().hgetall(_heat_key(map_id))
+    heat = _text_hash(_heat_key(map_id))
     result = {
         "heat": {k: int(v) for k, v in heat.items() if not k.startswith("kill:")},
         "kills": {k[5:]: int(v) for k, v in heat.items() if k.startswith("kill:")},
@@ -117,10 +133,14 @@ def activity(api, map_id):
     except GameServerPaused:
         return result
     layer = game.get("current_map") or {}
-    if (
-        str((layer.get("map") or {}).get("id", "")).lower() != map_id
-        or game.get("game_mode") != "warfare"
-    ):
+    if str((layer.get("map") or {}).get("id", "")).lower() != map_id:
+        return result
+    mode = game.get("game_mode")
+    if mode != "warfare":
+        # Match live dots to the current Offensive round without issuing a
+        # Warfare objective confirmation token or exposing a rule score.
+        if mode == "offensive" and (history := _active_history(layer.get("id"), time())):
+            result.update(layer=layer["id"], start=history["start"], game_mode=mode)
         return result
     count = (game.get("num_allied_players") or 0) + (game.get("num_axis_players") or 0)
     seeding = AutoModSeedingUserConfig.load_from_db(default_on_validation_error=False)

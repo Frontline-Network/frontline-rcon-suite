@@ -6,6 +6,12 @@ const fixtures =
 
 export const isFakeMode = () => import.meta.env.MODE === "fake";
 
+export function demoGeofenceRound(id) {
+  const offensive = new URLSearchParams(window.location.search).get("demo_geofence") === "offensive";
+  const game_mode = offensive ? "offensive" : "warfare";
+  return { layer: id + "_" + game_mode, game_mode, start: 1 };
+}
+
 // These values are only consumed behind isFakeMode() checks or by Mirage.
 export const {
   demoMapLayers,

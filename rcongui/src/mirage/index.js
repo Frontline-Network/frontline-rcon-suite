@@ -42,6 +42,7 @@ import {
   isDemoAuthenticated,
   isDemoSessionExpired,
   getDemoSystemUsage,
+  demoGeofenceRound,
 } from "./demo-data";
 
 export function makeServer({ environment = "development" } = {}) {
@@ -992,13 +993,16 @@ export function makeServer({ environment = "development" } = {}) {
       const demoObjectives = {};
       this.get("/get_geofence_activity", (_, request) => {
         const id = request.queryParams.map_id;
+        const round = demoGeofenceRound(id);
+        if (round.game_mode === "offensive") return ok({ ...round, heat: {}, kills: {} });
         const map = geofenceOptions.objectives[id];
+        if (new URLSearchParams(window.location.search).get("demo_geofence") === "unconfirmed") demoObjectives[id] ??= {};
         demoObjectives[id] ??= Object.fromEntries(Object.entries(map).map(([owner, options]) => {
           const names = Object.keys(options);
           return [owner, names[1] || names[0]];
         }));
         const horizontal = geofenceMaps[isVietnamDemo ? "hllv" : "hll"].find(m=>m.id===id).orientation==="horizontal";
-        return ok({ round: "demo-"+id, layer: id+"_warfare", elapsed: 8, scores: [4,1], objectives: demoObjectives[id], heat: { D5: 3, E6: 6, F6: 2, G5: 10 }, kills: horizontal ? {A4:2, J6:4} : {E1:2,F10:4} });
+        return ok({ ...round, round: "demo-"+id, elapsed: 8, scores: [4,1], objectives: demoObjectives[id], heat: { D5: 3, E6: 6, F6: 2, G5: 10 }, kills: horizontal ? {A4:2, J6:4} : {E1:2,F10:4} });
       });
       this.post("/set_geofence_objective", (_, request) => {
         const {map_id, owner, objective} = JSON.parse(request.requestBody);

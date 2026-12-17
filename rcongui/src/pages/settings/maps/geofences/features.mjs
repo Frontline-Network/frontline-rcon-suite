@@ -1,4 +1,33 @@
-import { cellBox, inside, restricted, scale } from "./zones.mjs";
+import { cellBox, inside, restricted, scale, scores } from "./zones.mjs";
+import { sampleAge, sampleIsStale } from "../../../views/live-map/polling.mjs";
+
+export function livePreviewState(frame, data, mapId, score, clock) {
+  if (frame?.enabled === false) return "collectorOff";
+  if (
+    !frame ||
+    frame.stale ||
+    sampleIsStale(sampleAge(frame, clock), frame.collector_interval)
+  )
+    return "noLive";
+  const map = frame.map?.map;
+  if (map?.id && map.id.toLowerCase() !== mapId) return "otherMap";
+  if (
+    !data?.layer ||
+    data.layer !== frame.map?.id ||
+    !Number.isFinite(data.start) ||
+    frame.round_start !== data.start
+  )
+    return "waitingRound";
+  if (frame.map.game_mode === "offensive" && data.game_mode === "offensive")
+    return "offensiveOnly";
+  if (
+    frame.map.game_mode !== "warfare" ||
+    !data.round ||
+    !scores.includes(score)
+  )
+    return "waitingRound";
+  return "warfare";
+}
 
 function contains(zone, x, y, padding) {
   if (zone.cells.some((cell) => inside({ x, y }, cellBox(cell)))) return true;

@@ -5,6 +5,46 @@ import {
   openDemoPage,
 } from "./helpers.mjs";
 
+for (const mode of ["offensive", "unconfirmed"]) {
+  test(`Khe Sanh live preview separates positions and objectives in ${mode}`, async ({
+    page,
+  }) => {
+    const main = await openDemoPage(page, "/settings/maps/geofences", {
+      query: { demo_game: "hll_vietnam", demo_geofence: mode },
+    });
+    page.on("dialog", (dialog) => dialog.accept());
+    await main.getByRole("button", { name: "Alle HQs anlegen" }).click();
+    await main.getByLabel("Dynamischer HQ-Schutz", { exact: true }).check();
+    await main.getByRole("button", { name: "Vorschau", exact: true }).click();
+    await main.getByLabel("Live-Vorschau", { exact: true }).check();
+    await expect(main.getByTestId("live-player")).toHaveCount(22);
+    const warning = main.getByText(/Das letzte Ziel ist unbekannt/);
+    const select = main.getByRole("combobox", {
+      name: "Letztes Ziel dieser Warfare-Runde",
+    });
+    if (mode === "offensive") {
+      await expect(main).toContainText("Offensive · 22 Spieler");
+      await expect(main.getByTestId("geofence-legend")).not.toContainText(
+        "Gesperrt"
+      );
+      await expect(
+        main.locator('[data-testid="live-player"][title*=" · "]')
+      ).toHaveCount(0);
+      await expect(select).toHaveCount(0);
+      await expect(warning).toHaveCount(0);
+      return;
+    }
+    await expect(warning).toBeVisible();
+    await select.click();
+    await page.getByRole("option").first().click();
+    await main
+      .getByRole("button", { name: /für diese Runde bestätigen/ })
+      .click();
+    await expect(main.getByText(/Aktuelles Ziel für .* · [^–]/)).toBeVisible();
+    await expect(warning).toHaveCount(0);
+  });
+}
+
 async function checkAlignment(root) {
   const rail = root.getByTestId("vertical-access");
   await expect(rail).toBeVisible();

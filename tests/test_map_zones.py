@@ -455,12 +455,13 @@ def test_release_timer_role_and_dynamic_hq_safety():
     assert dynamic.open_at == []
 
 
+@pytest.mark.parametrize("decode", [True, False])
 def test_objective_confirmation_expires_on_round_change_and_heat_is_anonymous(
-    game, monkeypatch
+    game, monkeypatch, decode
 ):
     import fakeredis
 
-    red = fakeredis.FakeRedis(decode_responses=True)
+    red = fakeredis.FakeRedis(decode_responses=decode)
     monkeypatch.setattr(geofence_round, "get_redis_client", lambda: red)
     history = {
         "name": "carentan_warfare",
@@ -475,9 +476,10 @@ def test_objective_confirmation_expires_on_round_change_and_heat_is_anonymous(
     monkeypatch.setattr(geofence_round, "time", lambda: 700)
     api = Mock(config=Mock(game=GameEnum.HLL_WW2))
     api.get_gamestate.return_value = game
-    geofence_round.log_entries("carentan", {"A4": 2})
+    geofence_round.log_entries("carentan", {"A4": 2, "kill:B5": 3})
     context = geofence_round.activity(api, "carentan")
     assert context["heat"] == {"A4": 2}
+    assert context["kills"] == {"B5": 3}
     assert context["elapsed"] == 10
     assert context["objectives"] == {"allies": "Blactot", "axis": "Rail Causeway"}
     assert geofence_round.confirm_objective(
@@ -494,6 +496,43 @@ def test_objective_confirmation_expires_on_round_change_and_heat_is_anonymous(
         )
     history["end"] = 630
     assert "round" not in geofence_round.activity(api, "carentan")
+
+
+@pytest.mark.parametrize(
+    "profile,map_id,layer",
+    [
+        (GameEnum.HLL_WW2, "carentan", "carentan_offensive_us"),
+        (GameEnum.HLL_VIETNAM, "wdev_g", "wdevg_offensivenva_day"),
+    ],
+)
+def test_offensive_preview_only_confirms_the_active_layer_and_start(
+    game, monkeypatch, profile, map_id, layer
+):
+    import fakeredis
+
+    red = fakeredis.FakeRedis(decode_responses=True)
+    monkeypatch.setattr(geofence_round, "get_redis_client", lambda: red)
+    history = {"name": layer, "start": 100}
+    monkeypatch.setattr(
+        geofence_round, "MapsHistory", lambda: Mock(get_current_map=lambda: history)
+    )
+    monkeypatch.setattr(geofence_round, "time", lambda: 700)
+    api = Mock(config=Mock(game=profile))
+    game.update(
+        game_mode="offensive",
+        current_map={"id": layer, "map": {"id": map_id.upper()}, "game_mode": "offensive"},
+    )
+    api.get_gamestate.return_value = game
+    empty = {"heat": {}, "kills": {}}
+    assert geofence_round.activity(api, map_id) == {
+        **empty, "layer": layer, "start": 100, "game_mode": "offensive"
+    }
+    with pytest.raises(ValueError, match="Round changed"):
+        geofence_round.confirm_objective(api, "admin", map_id, layer, "axis", "HQ")
+    history["end"] = 620
+    assert geofence_round.activity(api, map_id) == empty
+    history.update(name="another_layer", end=None)
+    assert geofence_round.activity(api, map_id) == empty
 
 
 def test_standby_keeps_heat_but_never_exposes_cached_round_or_accepts_confirmation(

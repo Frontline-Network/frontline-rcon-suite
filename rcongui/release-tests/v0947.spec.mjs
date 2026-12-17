@@ -3,7 +3,7 @@ import { test, expect } from "@playwright/test";
 import { guides } from "../src/features/updates/install-guides.mjs";
 
 const version = process.env.RELEASE_VERSION;
-test.skip(!["v0.9.47", "v0.9.48"].includes(version), "localized release announcement");
+test.skip(!["v0.9.47", "v0.9.48", "v0.9.49"].includes(version), "localized release announcement");
 const endpoint = `/api/get_update_channel?frontend_version=${version}`;
 
 async function login(request, username) {
@@ -40,6 +40,19 @@ test("complete reviewed notes stay private and only published releases show high
   expect((await mismatch.json()).result.status).toBe("version_mismatch");
 });
 
+test("the v0.9.49 announcement appears once even after seeing v0.9.48", async ({ page, context }) => {
+  test.skip(version !== "v0.9.49");
+  const result = await login(context.request, "upgrade-seen");
+  test.skip(result.releases.find(entry => entry.current).prepared);
+  expect(result.highlight_state).toMatchObject({ release_version: version, auto_show: true });
+  await page.goto("/");
+  await expect(page.locator("#release-spotlight-title")).toBeVisible();
+  const updated = await (await context.request.get(endpoint)).json();
+  expect(updated.result.highlight_state).toMatchObject({ release_version: version, auto_show: false });
+  await page.reload();
+  await expect(page.locator("#release-spotlight-title")).toHaveCount(0);
+});
+
 test("mobile announcement follows the saved language and switches copy, artwork and action together", async ({ page, context }, testInfo) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const result = await login(context.request, "aurora");
@@ -50,7 +63,7 @@ test("mobile announcement follows the saved language and switches copy, artwork 
   if (current.prepared) {
     await page.goto(`/updates?release=${version}`);
     await expect(page.getByRole("article")).toContainText(
-      version === "v0.9.48" ? "Warfare-Geofences für beide Spiele" : "Aurora auf Desktop und Smartphone"
+      version === "v0.9.47" ? "Aurora auf Desktop und Smartphone" : "Warfare-Geofences für beide Spiele"
     );
     await expect(page.locator("#release-spotlight-title")).toHaveCount(0);
     return;
@@ -67,7 +80,7 @@ test("mobile announcement follows the saved language and switches copy, artwork 
       await expect(dialog).toContainText(item.title[lang]);
       await expect(dialog).toContainText(item.description[lang]);
     }
-    if (version === "v0.9.48") {
+    if (version !== "v0.9.47") {
       await expect.poll(() => dialog.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
       continue;
     }

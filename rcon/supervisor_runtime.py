@@ -291,7 +291,9 @@ def run(services: Sequence[ServiceSpec] = DEFAULT_SERVICES) -> bool:
     from rcon.cache_utils import get_redis_client
     from rcon import game_standby
 
-    red = get_redis_client()
+    # Standby runs before the game modules are imported. This first client
+    # sets the process-wide pool mode for binary caches and map votes too.
+    red = get_redis_client(decode_responses=False)
 
     runtime_stop_event = threading.Event()
     threads: dict[str, threading.Thread] = {}

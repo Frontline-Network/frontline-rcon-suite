@@ -653,6 +653,7 @@ export default function Geofences() {
               )}
               <MapLegend
                 preview={preview}
+                showZones={!activity.live || activity.ready}
                 ownHQ={zones.some((z) => z.hq && z.team !== team)}
                 caps={showCaps && !!capturePoints[mapId]}
                 guns={showGuns && !!guns}

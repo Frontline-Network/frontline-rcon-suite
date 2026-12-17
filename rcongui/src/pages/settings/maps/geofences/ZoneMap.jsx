@@ -340,9 +340,11 @@ function Overlay({ zone, kind, map }) {
   ));
 }
 
-export function MapLegend({ preview, ownHQ, caps, guns }) {
+export function MapLegend({ preview, ownHQ, caps, guns, showZones = true }) {
   const { t } = useTranslation(undefined, { keyPrefix: "geofences" });
-  const keys = preview
+  const keys = !showZones
+    ? []
+    : preview
     ? ["free", "blocked", ...(ownHQ ? ["owner"] : [])]
     : ["active", "other"];
   const items = [...keys, "outside"].map((k) => [

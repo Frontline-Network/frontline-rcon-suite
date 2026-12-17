@@ -70,8 +70,8 @@ def test_aurora_notes_and_artwork_follow_the_publication_state():
         assert (Path(__file__).parents[1] / f"assets/rcongui/updates/aurora-mobile-{language}.jpg").is_file()
 
 
-def test_warfare_notes_show_upgrade_steps_in_each_language_and_publish_highlights_once():
-    version = "v0.9.48"
+@pytest.mark.parametrize("version", ["v0.9.48", "v0.9.49"])
+def test_warfare_notes_show_upgrade_steps_in_each_language_and_publish_highlights_once(version):
     prepared = sync.prepare_reviewed_notes([], version, NOW)
     snapshot = {"checked_at": NOW, "releases": [], "prepared_release": prepared}
     pending, = channel.select_bundled_releases(snapshot, version)
@@ -83,11 +83,16 @@ def test_warfare_notes_show_upgrade_steps_in_each_language_and_publish_highlight
     assert "<!-- rcon-localized -->" in published["body"]
     content = published["highlights"]
     assert len(content["items"]) == 2
+    if version == "v0.9.49":
+        previous = sync.prepare_reviewed_notes([], "v0.9.48", NOW)
+        assert content == channel.extract_highlights(previous["body"])[1]
     for language, heading in (("de", "Deutsch"), ("en", "English"), ("fr", "Français")):
         section = published["body"].split(f"## {heading}\n", 1)[1].split("\n## ", 1)[0]
         assert "api.can_manage_geofences" in section
         assert "HLL_OPERATOR_RESOURCES=true" in section
         assert "combined" in section
+        if version == "v0.9.49":
+            assert "Redis" in section and "Offensive" in section
         assert content["title"][language] and content["description"][language]
         assert all(item["title"][language] and item["description"][language] for item in content["items"])
 
