@@ -7,8 +7,8 @@ const fixtures =
 export const isFakeMode = () => import.meta.env.MODE === "fake";
 
 export function demoGeofenceRound(id) {
-  const offensive = new URLSearchParams(window.location.search).get("demo_geofence") === "offensive";
-  const game_mode = offensive ? "offensive" : "warfare";
+  const requested = new URLSearchParams(window.location.search).get("demo_geofence");
+  const game_mode = ["offensive", "domination", "conquest", "skirmish"].includes(requested) ? requested : "warfare";
   return { layer: id + "_" + game_mode, game_mode, start: 1 };
 }
 

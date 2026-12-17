@@ -1,4 +1,4 @@
-"""Score-dependent Warfare zones. No changes to the seeding watch or its rules."""
+"""Map zones across game modes, independent of the seeding watch."""
 
 from __future__ import annotations
 
@@ -15,6 +15,7 @@ from rcon.automods.geofence import (
     normalize_world_position,
 )
 from rcon.automods.get_team_count import get_team_count
+from rcon.automods.geofence_modes import mode_hqs, mode_zones, round_mode, round_scores
 from rcon.automods.geofence_round import effective_zones, round_context, log_entries
 from rcon.automods.hq_kills import HQKills
 from rcon.automods.geofence_messages import render
@@ -35,7 +36,6 @@ from rcon.user_config.geofences import (
 
 logger = logging.getLogger(__name__)
 TEAMS = ("allies", "axis")
-SCORES = {(1, 4), (2, 3), (2, 2), (3, 2), (4, 1)}
 
 
 def allied_direction(map_id):
@@ -90,7 +90,7 @@ def sector_restrictions(map_id, preset: SectorPreset, scores, elapsed):
 
 
 def map_catalog(game):
-    """Use one profile for all Warfare light/weather variants, even while offline."""
+    """Keep drawn areas in a common world frame for every map variant."""
     maps = HLLV_LEGACY_MAPS if game == "hllv" else MAPS
     result = {}
     for m in maps.values():
@@ -192,14 +192,16 @@ class GeofenceMonitor:
         map_id = str((layer.get("map") or {}).get("id") or "").lower()
         zones = self.config.maps.get(map_id, [])
         preset = self.config.sector_presets.get(map_id)
-        scores = game.get("allied_score"), game.get("axis_score")
+        mode = round_mode(game, map_id)
+        scores = round_scores(game, mode)
+        zones = mode_zones(map_id, zones, mode_hqs(map_id, mode, layer.get("id")))
+        if mode in GameMode.small():
+            preset = None
         if (
             not self.config.enabled
             or not (zones or preset)
-            or game.get("game_mode") != GameMode.WARFARE
-            or layer.get("game_mode", GameMode.WARFARE) != GameMode.WARFARE
-            or not all(type(v) is int for v in scores)
-            or scores not in SCORES
+            or not mode
+            or scores is None
         ):
             self.reset()
             return actions
@@ -229,13 +231,16 @@ class GeofenceMonitor:
                 )
                 for z in zones
             ]
-        key = (map_id, layer.get("id"), night)
+        if mode != GameMode.WARFARE:
+            # Keep configured HQ protection without guessing a Warfare lane.
+            zones = [
+                z.model_copy(update={"dynamic_hq": False}) if z.dynamic_hq else z
+                for z in zones
+            ]
+        key = (map_id, layer.get("id"), night, mode)
         remaining = game.get("time_remaining")
         if hasattr(remaining, "total_seconds"):
             remaining = remaining.total_seconds()
-        if remaining is not None and remaining <= 0:
-            self.reset()
-            return actions
         if self.layer != key or (
             remaining is not None
             and self.remaining is not None
@@ -249,11 +254,12 @@ class GeofenceMonitor:
         if (preset and preset.mode != "score") or any(
             z.dynamic_hq or z.open_after_minutes is not None for z in zones
         ):
-            context = round_context(map_id, layer.get("id"))
-            if self.round_id != context.get("round"):
+            context = round_context(map_id, layer.get("id"), mode)
+            round_id = context.get("round", context.get("start"))
+            if self.round_id != round_id:
                 self.players.clear()
                 self.kills = HQKills()
-                self.round_id = context.get("round")
+                self.round_id = round_id
             zones = effective_zones(zones, map_id, scores, context)
         custom_zones = zones
         sectors = []
@@ -382,7 +388,7 @@ class GeofenceMonitor:
                     )
         try:
             self.notices.update(
-                roster, self.config, key, scores, custom_zones, sectors, context
+                roster, self.config, key, scores, custom_zones, sectors, context, preset
             )
         except Exception:
             self.notices.pending.clear()

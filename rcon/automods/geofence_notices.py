@@ -137,13 +137,12 @@ class GeofenceNotices:
         self.pending = {}
         self.round = None
 
-    def update(self, roster, config, layer, scores, zones, sectors, context):
+    def update(self, roster, config, layer, scores, zones, sectors, context, preset=None):
         self.pending.clear()
         if config.dry_run or not (config.notify_on_join or config.notify_on_change):
             return
         map_id = layer[0]
-        preset = config.sector_presets.get(map_id)
-        current_round = (layer, context.get("round"))
+        current_round = (layer, context.get("round", context.get("start")))
         if self.round != current_round:
             self.seen.clear()
             self.round = current_round

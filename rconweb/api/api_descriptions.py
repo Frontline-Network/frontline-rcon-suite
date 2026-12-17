@@ -49,7 +49,7 @@ CONFIG_SUBJECTS = {
 }
 
 DESCRIPTIONS = {
-    "get_geofence_config": ("Liefert die Warfare-Karten und ihre Sperrzonen für den aktuellen Server.", "Returns Warfare maps and restricted zones for this server."),
+    "get_geofence_config": ("Liefert die Karten und Sperrzonen aller Spielmodi für den aktuellen Server.", "Returns maps and restricted zones for all game modes on this server."),
     "get_geofence_activity": ("Liefert den Rundenstatus und anonyme Zoneneintritte je Rasterfeld.", "Returns round status and anonymous zone entries by grid cell."),
     "set_geofence_objective": ("Bestätigt das äußere Ziel für diese Runde.", "Confirms the outer objective for this round."),
     "set_geofence_config": ("Speichert Sperrzonen und Freigaben nach Spielstand. Beim Seeding pausiert die Prüfung.", "Saves restricted zones and score conditions. Checks pause during seeding."),

@@ -1,8 +1,26 @@
-# Warfare-Geofences
+# Geofences für HLL und HLL Vietnam
 
-Unter **Spielbetrieb → Geofences** lässt sich für jeden Server und jede Warfare-Karte ein eigener Satz von Regeln speichern. Tag-, Nacht- und Wettervarianten derselben Karte verwenden dieselben Zonen. Der Server stellt den Kartenkatalog für Hell Let Loose oder Hell Let Loose Vietnam bereit.
+Unter **Spielbetrieb → Geofences** lässt sich für jeden Server und jede Karte ein eigener Satz von Regeln speichern. Die Regeln gelten auch beim Wechsel des Spielmodus. Der Server stellt den Kartenkatalog für Hell Let Loose oder Hell Let Loose Vietnam bereit.
 
 Das Recht `api.can_manage_geofences` wird mit der Django-Migration `0043_geofence_access` angelegt. Es erlaubt das Lesen und Speichern der Regeln. Das Modul ist anfangs ausgeschaltet und der Testmodus eingeschaltet. Im Testmodus protokolliert der Automod Verstöße, ohne Befehle an Spieler zu senden. Während des Seedings pausiert das Modul und verwirft laufende Fristen.
+
+## Spielmodi
+
+| Spiel | Große Karten | Kleine Karten |
+| --- | --- | --- |
+| Hell Let Loose | Warfare, Offensive, Conquest | Skirmish sowie die vom Serverprofil erkannten Varianten Phased und Majority |
+| Hell Let Loose Vietnam | Warfare, Offensive, Domination, Conquest | Keine im Serverprofil |
+
+Die **Live-Vorschau** zeigt den gemeldeten Modus und Spielstand aus Sicht des gewählten Teams. Sie prüft Karte, Variante und Rundenbeginn gegen die Positionsdaten. Bei fehlendem Spielstand bleiben aktuelle Positionen sichtbar. Die Zonenprüfung pausiert bei ungültigen Werten, unbekanntem Modus, widersprüchlichen Modusangaben oder abgelaufener Runde. Ein Moduswechsel verwirft Bewegungsdaten, Warnfristen und HQ-Kill-Beobachtungen.
+
+- **Warfare** verwendet die fünf bekannten Spielstände und die Zuordnung zum letzten Ziel. Die Simulation im Editor zeigt dieses Szenario.
+- **Andere große Modi** verwenden den tatsächlichen Spielstand. So bleibt ein 1:1 in Domination ein 1:1. Eine eingestellte Freigabe bei 3:2 greift genau bei 3:2. Die Sektorbalken zeigen den erlaubten Zugang. Die Live-Vorschau blendet den aus Warfare abgeleiteten Besitz, die Cap-Punkte und die Geschütze aus.
+- **Dynamisch geschützte HQs** bleiben außerhalb von Warfare auch bei 4:1 geschützt. Wer dort eine ausdrückliche Freigabe bei 4:1 wünscht, kann für das HQ den dynamischen Schutz ausschalten und den Spielstand als Freigabe wählen. Diese Einstellung gilt dann für alle Modi der Karte.
+- **Kleine Karten** verwenden die Regeln von HQ 1 und 2 pro Team an den jeweiligen Spawnpunkten. HQ 3 und die fünf Doppelsektoren pausieren. Fehlen verifizierte Spawnpunkte, gelten nur die selbst gezeichneten Zonen.
+
+Der Editor verwendet für gezeichnete Flächen und Spielerpositionen denselben Weltmaßstab, auch bei einer verkleinerten taktischen Karte. Für 15 kleine HLL-Karten und sieben Offensive-Varianten auf Hürtgen Forest, Kursk, Omaha Beach und Utah Beach enthält `geofence_modes.py` eigene HQ-Koordinaten aus Steam-Build 27246443. Dort ersetzt die jeweilige Standardfläche die gespeicherte HQ-Geometrie für diese Runde. Die Einstellungen für Puffer, Zutritt, Rollenausnahmen und HQ-Kills bleiben erhalten. Die gespeicherten Flächen ändern sich dabei nicht.
+
+Auf den sieben Vietnam-Karten aus Steam-Build 27332835 behalten die großen Modi die HQ-Standorte ihrer Karte. Eigene Layouts für Domination und die beiden Angriffsrichtungen in Offensive können andere Ziele enthalten. Ein Rundenstand von 4:1 belegt dort keine Zuordnung zu einem bestimmten HQ.
 
 ## Zonen und Spielstand
 
@@ -63,7 +81,7 @@ Für Straßen, Brücken oder andere Flächen wähle **Neue Zone** und markiere R
 
 Unter **Ausgenommene Rollen** lassen sich für jede Zone die Rollen des jeweiligen Spiels auswählen. Die Ausnahme gilt für den Zutritt und für den Angreifer bei einer HQ-Kill-Regel. Bei einer fehlenden Rolle löst eine Zone mit Ausnahmen keine Strafe aus. Überlappende Zonen werden separat geprüft.
 
-## Dynamische HQ-Freigabe
+## Dynamische HQ-Freigabe in Warfare
 
 **Dynamischer HQ-Schutz** ersetzt die manuellen Freigaben eines HQs. Führt das angreifende Team 4:1, öffnet das HQ am letzten gegnerischen Ziel. Die anderen dynamisch geschützten HQs bleiben gesperrt. Bei 3:2 schließt das HQ wieder. Bei **Verwarnen, dann bestrafen** beginnt die Rückkehrfrist nach einer neuen Warnung. Beim Aktivieren werden mindestens 60 Sekunden vorgeschlagen. Bei **Sofort bestrafen** entfällt diese Frist. Artillerieschutz und eigene Zonen gelten unabhängig davon weiter.
 

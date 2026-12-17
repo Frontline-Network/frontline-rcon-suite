@@ -5,9 +5,11 @@ from datetime import datetime, UTC
 from time import time
 from unicodedata import normalize
 
+from rcon.automods.geofence_modes import mode_hqs, round_mode, round_scores
 from rcon.automods.warfare_objectives import OUTER_OBJECTIVES
 from rcon.cache_utils import get_redis_client
 from rcon.game_standby import GameServerPaused, check_game_access
+from rcon.maps import GameMode
 from rcon.utils import MapsHistory, get_server_number
 
 logger = logging.getLogger(__name__)
@@ -61,12 +63,16 @@ def _active_history(layer, now):
     return history
 
 
-def round_context(map_id, layer):
+def round_context(map_id, layer, mode=GameMode.WARFARE):
     now = time()
     history = _active_history(layer, now)
     if not history:
         return {}
     start = history["start"]
+    clock = {"start": start, "elapsed": int(now - start) // 60}
+    if mode != GameMode.WARFARE:
+        # A score of 4:1 need not designate a particular final objective.
+        return clock
     key = _key(map_id, f"round:{layer}:{start}")
     manual = _text_hash(key)
     layout = (history.get("game_layout") or {}).get("set", [])
@@ -87,8 +93,7 @@ def round_context(map_id, layer):
             objectives[owner] = matches[0]
     return {
         "round": key,
-        "start": start,
-        "elapsed": int(now - start) // 60,
+        **clock,
         "objectives": objectives,
     }
 
@@ -107,9 +112,10 @@ def effective_zones(zones, map_id, scores, context):
         elif z.open_after_minutes is not None:
             elapsed = context.get("elapsed")
             if elapsed is None or elapsed >= z.open_after_minutes:
-                z = z.model_copy(
-                    update={"open_at": ["1:4", "2:3", "2:2", "3:2", "4:1"]}
-                )
+                # This transient copy is used for this sample only. Both
+                # team perspectives must open even on e.g. a 1:1 or 5:0.
+                a, b = scores
+                z = z.model_copy(update={"open_at": [f"{a}:{b}", f"{b}:{a}"]})
         result.append(z)
     return result
 
@@ -135,21 +141,22 @@ def activity(api, map_id):
     layer = game.get("current_map") or {}
     if str((layer.get("map") or {}).get("id", "")).lower() != map_id:
         return result
-    mode = game.get("game_mode")
-    if mode != "warfare":
-        # Match live dots to the current Offensive round without issuing a
-        # Warfare objective confirmation token or exposing a rule score.
-        if mode == "offensive" and (history := _active_history(layer.get("id"), time())):
-            result.update(layer=layer["id"], start=history["start"], game_mode=mode)
+    mode = round_mode(game, map_id)
+    if not mode or not (context := round_context(map_id, layer["id"], mode)):
+        return result
+    result.update(context, layer=layer["id"], game_mode=mode.value)
+    if (slots := mode_hqs(map_id, mode, layer["id"])) is not None:
+        result.update(mode_hqs=slots, small=mode in GameMode.small())
+    scores = round_scores(game, mode)
+    if scores is None:
+        result.pop("round", None)
         return result
     count = (game.get("num_allied_players") or 0) + (game.get("num_axis_players") or 0)
     seeding = AutoModSeedingUserConfig.load_from_db(default_on_validation_error=False)
     return {
         **result,
-        **round_context(map_id, layer.get("id")),
-        "layer": layer.get("id"),
         "seeding": seeding_active(seeding, count),
-        "scores": [game.get("allied_score"), game.get("axis_score")],
+        "scores": list(scores),
     }
 
 

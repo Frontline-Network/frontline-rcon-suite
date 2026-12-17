@@ -1257,7 +1257,7 @@ class RconAPI(Rcon):
         )
 
     def get_geofence_config(self) -> dict:
-        """Return the editable Warfare zones and the local map catalogue."""
+        """Return the editable map zones and the local map catalogue."""
         from rcon.automods.map_zones import map_catalog
         from rcon.game import get_game_profile
         from rcon.automods.warfare_objectives import OUTER_OBJECTIVES
@@ -1285,7 +1285,7 @@ class RconAPI(Rcon):
         return confirm_objective(self, by, map_id, round_id, owner, objective)
 
     def set_geofence_config(self, by: str, user_config: dict[str, Any]) -> bool:
-        """Save the per-server Warfare zones without changing seeding."""
+        """Save the per-server map zones without changing seeding."""
         return self._validate_user_config(
             command_name="set_geofence_config",
             by=by,

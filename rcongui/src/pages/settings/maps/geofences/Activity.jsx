@@ -18,7 +18,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { demoGeofenceRound, isFakeMode } from "@/mirage/demo-data";
 import { canUse, liveMapRequest } from "@/pages/views/live-map/api";
 import { opposite } from "./zones.mjs";
-import { displayedZone } from "./headquarters.mjs";
+import { displayedZone, liveZones } from "./headquarters.mjs";
 import { livePreviewState, previewPlayers } from "./features.mjs";
 import { sectorPlan, previewSectors } from "./sectors.mjs";
 
@@ -129,8 +129,16 @@ export function useActivity(
     live && !positions.isError
       ? livePreviewState(frame, data, map.id, currentScore, clock)
       : "noLive";
-  const ready = state === "warfare";
-  const showPlayers = ready || state === "offensiveOnly";
+  const ready = state === "active";
+  const showPlayers = ready || state === "noScore";
+  const gameMode = showPlayers ? data.game_mode : null;
+  const modeMap =
+    showPlayers && data.mode_hqs
+      ? { ...map, mode_hqs: data.mode_hqs, small: data.small }
+      : map;
+  const displayedZones = showPlayers
+    ? liveZones(zones, modeMap, gameMode)
+    : zones;
   const context = {
     role: live ? null : role,
     minute: live ? data?.elapsed : minute,
@@ -142,9 +150,19 @@ export function useActivity(
     (frame.map.environment === "night" ||
       frame.map.id.toLowerCase().endsWith("_night"));
   const shownScore = live ? (ready ? currentScore : null) : score;
-  const plan = sectorPlan(map, preset, team, shownScore, context.minute);
+  const plan = sectorPlan(
+    modeMap,
+    preset,
+    team,
+    shownScore,
+    context.minute,
+    !live || gameMode === "warfare"
+  );
   const previewZones = preview
-    ? [...zones, ...previewSectors(plan, team, shownScore, t("sectorTitle"))]
+    ? [
+        ...displayedZones,
+        ...previewSectors(plan, team, shownScore, t("sectorTitle")),
+      ]
     : zones;
   const players = showPlayers
     ? previewPlayers(
@@ -158,6 +176,9 @@ export function useActivity(
     : [];
   return {
     live,
+    gameMode,
+    modeMap,
+    displayedZones,
     allowed,
     setMode,
     heat,
@@ -272,12 +293,23 @@ export function Activity({ activity: a, roles, map, teams, timed }) {
         ) : (
           <Stack gap={0.7}>
             <Typography variant="body2" fontWeight={650}>
-              {a.score} · {a.context.minute} min ·{" "}
+              {a.gameMode[0].toUpperCase() + a.gameMode.slice(1)} · {a.score} ·{" "}
+              {a.context.minute} min ·{" "}
               {t("seen", { total: a.players.length, hits: hits.length })}
             </Typography>
             <Typography variant="caption">
               {a.data.seeding ? t("paused") : t("liveHintMap")}
             </Typography>
+            {a.gameMode !== "warfare" && a.dynamic && (
+              <Typography variant="caption">{t("fixedProtection")}</Typography>
+            )}
+            {a.modeMap.small && (
+              <Typography variant="caption">
+                {t(
+                  a.modeMap.mode_hqs.allies?.length ? "smallMode" : "noSmallHqs"
+                )}
+              </Typography>
+            )}
             {hits.length > 0 && (
               <Box sx={{ maxHeight: 90, overflow: "auto" }}>
                 {hits.map((p) => (

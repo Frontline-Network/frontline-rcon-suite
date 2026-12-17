@@ -18,15 +18,12 @@ export function livePreviewState(frame, data, mapId, score, clock) {
     frame.round_start !== data.start
   )
     return "waitingRound";
-  if (frame.map.game_mode === "offensive" && data.game_mode === "offensive")
-    return "offensiveOnly";
-  if (
-    frame.map.game_mode !== "warfare" ||
-    !data.round ||
-    !scores.includes(score)
-  )
+  if (!map?.id || !data.game_mode || frame.map.game_mode !== data.game_mode)
     return "waitingRound";
-  return "warfare";
+  if (!/^\d+:\d+$/.test(score)) return "noScore";
+  if (data.game_mode === "warfare" && (!data.round || !scores.includes(score)))
+    return "noScore";
+  return "active";
 }
 
 function contains(zone, x, y, padding) {

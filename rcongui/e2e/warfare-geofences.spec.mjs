@@ -5,7 +5,7 @@ import {
   openDemoPage,
 } from "./helpers.mjs";
 
-for (const mode of ["offensive", "unconfirmed"]) {
+for (const mode of ["offensive", "domination", "conquest", "unconfirmed"]) {
   test(`Khe Sanh live preview separates positions and objectives in ${mode}`, async ({
     page,
   }) => {
@@ -22,14 +22,19 @@ for (const mode of ["offensive", "unconfirmed"]) {
     const select = main.getByRole("combobox", {
       name: "Letztes Ziel dieser Warfare-Runde",
     });
-    if (mode === "offensive") {
-      await expect(main).toContainText("Offensive · 22 Spieler");
-      await expect(main.getByTestId("geofence-legend")).not.toContainText(
+    if (mode !== "unconfirmed") {
+      await expect(main).toContainText(
+        mode === "offensive"
+          ? "Offensive · 0:5"
+          : mode === "domination"
+          ? "Domination · 4:1"
+          : "Conquest · 4:1"
+      );
+      await expect(main).toContainText("auch bei 4:1 gesperrt");
+      await expect(main.getByTestId("geofence-legend")).toContainText(
         "Gesperrt"
       );
-      await expect(
-        main.locator('[data-testid="live-player"][title*=" · "]')
-      ).toHaveCount(0);
+      await expect(main.getByTestId("capture-point")).toHaveCount(0);
       await expect(select).toHaveCount(0);
       await expect(warning).toHaveCount(0);
       return;
@@ -44,6 +49,26 @@ for (const mode of ["offensive", "unconfirmed"]) {
     await expect(warning).toHaveCount(0);
   });
 }
+
+test("Carentan switches from six saved HQs to four Skirmish spawns in live preview", async ({
+  page,
+}) => {
+  const main = await openDemoPage(page, "/settings/maps/geofences", {
+    query: { demo_game: "hll", demo_geofence: "skirmish" },
+  });
+  const field = main.getByTestId("geofence-map");
+  await main.getByRole("button", { name: "Alle HQs anlegen" }).click();
+  await expect(field.getByTestId("hq-spawn")).toHaveCount(6);
+  await main.getByRole("button", { name: "Vorschau", exact: true }).click();
+  const live = main.getByLabel("Live-Vorschau", { exact: true });
+  await live.check();
+  await expect(main).toContainText("Skirmish · 0:0");
+  await expect(field.getByTestId("hq-spawn")).toHaveCount(4);
+  await expect(field.getByTestId("live-player")).toHaveCount(22);
+  await expect(field.getByTestId("capture-point")).toHaveCount(0);
+  await live.uncheck();
+  await expect(field.getByTestId("hq-spawn")).toHaveCount(6);
+});
 
 async function checkAlignment(root) {
   const rail = root.getByTestId("vertical-access");

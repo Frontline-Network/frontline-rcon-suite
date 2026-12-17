@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-import { displayedZone, hqSlots, hqZone } from "./headquarters.mjs";
+import { displayedZone, hqSlots, hqZone, liveZones } from "./headquarters.mjs";
 import { capturePoints } from "./capture-points.mjs";
 import { captureMarkers } from "./capture-markers.mjs";
 import { artillery, artilleryZone, coversArtillery } from "./artillery.mjs";
@@ -55,7 +55,11 @@ test("Offensive shows positions only for a fresh matching map and round", () => 
   const data = { layer, game_mode: "offensive", start: 100 };
   const state = (sample, round = data) =>
     livePreviewState(sample, round, "wdev_g", "2:2", 11);
-  assert.equal(state(frame), "offensiveOnly");
+  assert.equal(state(frame), "active");
+  assert.equal(
+    livePreviewState(frame, data, "wdev_g", undefined, 11),
+    "noScore"
+  );
   assert.equal(state(frame, { ...data, start: 101 }), "waitingRound");
   assert.equal(state(frame, { ...data, layer: "other" }), "waitingRound");
   assert.equal(state(frame, null), "waitingRound");
@@ -70,8 +74,75 @@ test("Offensive shows positions only for a fresh matching map and round", () => 
   const warfare = { ...frame, map: { ...frame.map, game_mode: "warfare" } };
   assert.equal(state(warfare), "waitingRound");
   assert.equal(
-    state(warfare, { layer, start: 100, round: "confirmed" }),
-    "warfare"
+    state(warfare, {
+      layer,
+      game_mode: "warfare",
+      start: 100,
+      round: "confirmed",
+    }),
+    "active"
+  );
+  for (const [mode, score] of [
+    ["offensive", "0:5"],
+    ["conquest", "0:0"],
+    ["domination", "3:1"],
+    ["skirmish", "1:0"],
+    ["phased", "0:0"],
+    ["majority", "0:1"],
+  ]) {
+    const sample = { ...frame, map: { ...frame.map, game_mode: mode } };
+    assert.equal(
+      livePreviewState(
+        sample,
+        { ...data, game_mode: mode },
+        "wdev_g",
+        score,
+        11
+      ),
+      "active"
+    );
+  }
+});
+
+test("A 4:1 in Domination protects HQs without assuming the final Warfare objective", () => {
+  const map = data.hllv.find((m) => m.id === "wdev_a");
+  const hq = { ...hqZone([], map, "allies", 1), dynamic_hq: true };
+  const [fixed] = liveZones([hq], map, "domination");
+  assert.equal(restricted(fixed, "axis", "4:1", {}), true);
+  assert.equal(restricted(hq, "axis", "4:1", {}), false);
+  const plan = sectorPlan(map, defaultSectors, "axis", "3:1", 10, false);
+  assert.equal(plan.control.length, 0);
+  assert.equal(
+    plan.bands.every((b) => b.owner === null),
+    true
+  );
+  assert.equal(plan.axis.end - plan.axis.start, 4);
+});
+
+test("Small modes project the two local HQs in the editor world frame", () => {
+  const map = data.hll.find((m) => m.id === "carentan");
+  const small = {
+    ...map,
+    small: true,
+    mode_hqs: {
+      allies: [
+        [-574.7, -345.7],
+        [-574.7, 460.7],
+      ],
+      axis: [],
+    },
+  };
+  const original = [1, 2, 3].map((n) => hqZone([], map, "allies", n));
+  const zones = liveZones(original, small, "skirmish");
+  assert.equal(zones.length, 2);
+  assert.notDeepEqual(zones[0].rectangles, original[0].rectangles);
+  assert.deepEqual(
+    zones[0].rectangles,
+    hqZone([], small, "allies", 1).rectangles
+  );
+  assert.equal(
+    sectorPlan(small, defaultSectors, "axis", "2:2", 0, false),
+    null
   );
 });
 

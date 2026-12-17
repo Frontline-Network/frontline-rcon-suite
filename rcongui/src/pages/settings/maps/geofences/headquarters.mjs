@@ -90,9 +90,22 @@ const spawns = {
 };
 
 export function hqSlots(map, owner, night = false) {
+  if (map.mode_hqs) return map.mode_hqs[owner] ?? [];
   const layout =
     (night && nightSpawns[map.id]) || hllSpawns[map.id] || spawns[map.id];
   return layout?.[owner] ?? [];
+}
+
+export function liveZones(zones, map, gameMode) {
+  if (gameMode === "warfare") return zones;
+  return zones.flatMap((z) => {
+    if (!z.hq) return [z];
+    const fixed = { ...z, dynamic_hq: false };
+    if (!map.mode_hqs) return [fixed];
+    const owner = opposite[z.team];
+    if (!hqSlots(map, owner)[z.hq - 1]) return [];
+    return [{ ...fixed, ...hqArea(map, owner, z.hq) }];
+  });
 }
 
 function spawnBox(map, [x, y]) {

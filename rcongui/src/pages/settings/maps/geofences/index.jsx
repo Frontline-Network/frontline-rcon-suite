@@ -122,6 +122,7 @@ export default function Geofences() {
     sectors
   );
   const mapNight = activity.live ? activity.night : night;
+  const showReference = !activity.live || activity.gameMode === "warfare";
   const error = validationError(zones);
   const full = zones.length >= 32;
   const teams = ["allies", "axis"].map((id, i) => {
@@ -654,9 +655,11 @@ export default function Geofences() {
               <MapLegend
                 preview={preview}
                 showZones={!activity.live || activity.ready}
-                ownHQ={zones.some((z) => z.hq && z.team !== team)}
-                caps={showCaps && !!capturePoints[mapId]}
-                guns={showGuns && !!guns}
+                ownHQ={activity.displayedZones.some(
+                  (z) => z.hq && z.team !== team
+                )}
+                caps={showReference && showCaps && !!capturePoints[mapId]}
+                guns={showReference && showGuns && !!guns}
               />
               <MapViewport
                 key={mapId}
@@ -669,6 +672,7 @@ export default function Geofences() {
                   />
                 }
                 controls={
+                  showReference &&
                   capturePoints[mapId] && (
                     <Stack {...row}>
                       <FormControlLabel
@@ -730,13 +734,17 @@ export default function Geofences() {
               >
                 <ZoneMap
                   key={mapId + ":" + index + ":" + tool + ":" + night}
-                  showCaps={showCaps}
-                  guns={showGuns ? artillery(map, mapNight) : null}
+                  showCaps={showReference && showCaps}
+                  guns={
+                    showReference && showGuns ? artillery(map, mapNight) : null
+                  }
                   showNames={showNames}
-                  map={map}
+                  map={activity.modeMap}
                   plan={activity.plan}
                   night={mapNight}
-                  zones={zones.map((z) => displayedZone(z, mapNight))}
+                  zones={activity.displayedZones.map((z) =>
+                    displayedZone(z, mapNight)
+                  )}
                   context={activity.context}
                   players={activity.players}
                   heat={activity.cells}
@@ -961,7 +969,7 @@ export default function Geofences() {
                 </Typography>
               )}
               {preview
-                ? zones.map((z, i) => {
+                ? activity.displayedZones.map((z, i) => {
                     const state = !activity.score
                       ? "noData"
                       : z.hq && z.team !== team
