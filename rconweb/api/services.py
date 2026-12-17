@@ -21,6 +21,7 @@ from rcon.supervisor_runtime import (
     decode_service_state,
 )
 from rcon.system_usage import system_usage_sampler
+from rcon.instance_presentation import host_resources_enabled, customer_health
 from rcon.utils import get_server_number
 from rconweb.settings import TAG_VERSION
 
@@ -127,7 +128,7 @@ def _support_diagnostics_package():
         version=TAG_VERSION,
         game=game,
         server_number=int(get_server_number()),
-        system_usage=system_usage_sampler.get_snapshot(),
+        system_usage=system_usage_sampler.get_snapshot() if host_resources_enabled() else None,
         services=processes,
         known_service_names=SHARED_SERVICE_NAMES | {
             "frontline_runtime",
@@ -176,7 +177,7 @@ def _operational_health(window_minutes: int) -> dict:
         outbox = _delivery_summary()
     except Exception:
         outbox = {"state": "unknown", "pending_count": None}
-    return {
+    result = {
         "schema_version": 1,
         "generated_at": system["generated_at"],
         "window_minutes": window_minutes,
@@ -198,6 +199,36 @@ def _operational_health(window_minutes: int) -> dict:
         },
         "system_usage": system,
     }
+    if not host_resources_enabled():
+        result.pop('system_usage')
+        result['components'].pop('process', None)
+        result['overall_state'] = customer_health(result)['overall_state']
+    return result
+
+
+@login_required()
+@require_http_methods(["GET"])
+def get_instance_status(request):
+    """Authenticated installation health without host telemetry or game probes."""
+    from datetime import datetime, timezone
+    try:
+        redis_state = 'healthy' if get_redis_client().ping() else 'degraded'
+    except Exception:
+        redis_state = 'offline'
+    try:
+        processes = get_supervisor_client().supervisor.getAllProcessInfo()
+        states = [p.get('statename') for p in processes]
+        service_state = ('unknown' if not states else 'degraded'
+                         if any(state in {'FATAL', 'EXITED', 'BACKOFF'} for state in states)
+                         else 'healthy' if any(state == RUNNING for state in states) else 'offline')
+    except Exception:
+        service_state = 'unknown'
+    result = customer_health({'generated_at': datetime.now(timezone.utc).isoformat(),
+        'components': {'redis': {'state': redis_state}, 'services': {'state': service_state},
+                       'rcon': rcon_latency_tracker.snapshot(window_seconds=300)}})
+    response = api_response(result=result, command='get_instance_status', failed=False)
+    response['Cache-Control'] = 'private, no-store'
+    return response
 
 
 @csrf_exempt

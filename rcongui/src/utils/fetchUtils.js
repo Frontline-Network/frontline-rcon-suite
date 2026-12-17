@@ -599,6 +599,8 @@ export const cmd = {
       cmd: "retry_webhook_dead_letter",
       ...params,
     }),
+  GET_INSTANCE_STATUS: (params) =>
+    requestFactory({ method: "GET", cmd: "get_instance_status", ...params }),
   GET_SYSTEM_USAGE: (params) =>
     requestFactory({ method: "GET", cmd: "get_system_usage", ...params }),
   GET_VERSION: (params) =>
