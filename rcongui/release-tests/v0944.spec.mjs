@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 
 const version = process.env.RELEASE_VERSION;
-test.skip(!["v0.9.44", "v0.9.45", "v0.9.46", "v0.9.47", "v0.9.48"].includes(version), "published image-pair language contract");
+test.skip(!["v0.9.44", "v0.9.45", "v0.9.46", "v0.9.47", "v0.9.48", "v0.9.49"].includes(version), "published image-pair language contract");
 
 const labels = {
   en: {
@@ -39,7 +39,7 @@ async function expectCatalog(page, language) {
       de: "Warfare-Geofences für beide Spiele", setting: "HLL_OPERATOR_RESOURCES=true",
     },
   };
-  const titles = localized[version];
+  const titles = localized[version === "v0.9.49" ? "v0.9.48" : version];
   if (titles) {
     await expect(article.getByRole("heading", { name: titles[language], exact: true })).toBeVisible();
     await expect(article).not.toContainText(titles[language === "en" ? "fr" : "en"]);

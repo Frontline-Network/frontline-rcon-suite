@@ -102,7 +102,8 @@ def main():
             })
             if username in ("upgrade-seen", "upgrade-later"):
                 UserReleaseHighlightState.objects.create(
-                    user=user, release_version="v0.9.0", seen=username == "upgrade-seen",
+                    user=user, release_version="v0.9.48" if expected_version == "v0.9.49" else "v0.9.0",
+                    seen=username == "upgrade-seen",
                     snoozed_until=timezone.now() + timedelta(hours=12) if username == "upgrade-later" else None,
                 )
         if args.notes_file:

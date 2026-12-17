@@ -15,12 +15,11 @@ import { useTranslation } from "react-i18next";
 import { toast } from "react-toastify";
 import { cmd } from "@/utils/fetchUtils";
 import { useAuth } from "@/hooks/useAuth";
-import { isFakeMode } from "@/mirage/demo-data";
+import { demoGeofenceRound, isFakeMode } from "@/mirage/demo-data";
 import { canUse, liveMapRequest } from "@/pages/views/live-map/api";
-import { sampleAge, sampleIsStale } from "@/pages/views/live-map/polling.mjs";
-import { opposite, scores } from "./zones.mjs";
+import { opposite } from "./zones.mjs";
 import { displayedZone } from "./headquarters.mjs";
-import { previewPlayers } from "./features.mjs";
+import { livePreviewState, previewPlayers } from "./features.mjs";
 import { sectorPlan, previewSectors } from "./sectors.mjs";
 
 const now = () => performance.now() / 1000;
@@ -28,6 +27,7 @@ const now = () => performance.now() / 1000;
 async function snapshot(map) {
   const start = now();
   if (isFakeMode()) {
+    const round = demoGeofenceRound(map.id);
     const players = Array.from({ length: 44 }, (_, i) => {
       const x =
         map.playable.x1 +
@@ -50,13 +50,15 @@ async function snapshot(map) {
       };
     });
     return {
-      map: { id: map.id + "_warfare" },
+      map: { id: round.layer, game_mode: round.game_mode, map: { id: map.id } },
+      round_start: round.start,
       players,
       age_seconds: 0,
       received_at_monotonic: now(),
     };
   }
-  const { snapshot: frame } = await liveMapRequest("snapshot");
+  const { enabled, snapshot: frame } = await liveMapRequest("snapshot");
+  if (enabled === false) return { enabled: false };
   const end = now();
   return frame
     ? { ...frame, received_at_monotonic: end, transport_seconds: end - start }
@@ -123,15 +125,12 @@ export function useActivity(
   const currentScore = (
     team === "allies" ? data?.scores : data?.scores?.slice().reverse()
   )?.join(":");
-  const ready = !!(
-    live &&
-    !positions.isError &&
-    data?.round &&
-    data.layer === frame?.map?.id &&
-    frame.round_start === data.start &&
-    scores.includes(currentScore) &&
-    !sampleIsStale(sampleAge(frame, clock), frame.collector_interval)
-  );
+  const state =
+    live && !positions.isError
+      ? livePreviewState(frame, data, map.id, currentScore, clock)
+      : "noLive";
+  const ready = state === "warfare";
+  const showPlayers = ready || state === "offensiveOnly";
   const context = {
     role: live ? null : role,
     minute: live ? data?.elapsed : minute,
@@ -139,7 +138,7 @@ export function useActivity(
   };
   const night =
     live &&
-    ready &&
+    showPlayers &&
     (frame.map.environment === "night" ||
       frame.map.id.toLowerCase().endsWith("_night"));
   const shownScore = live ? (ready ? currentScore : null) : score;
@@ -147,11 +146,11 @@ export function useActivity(
   const previewZones = preview
     ? [...zones, ...previewSectors(plan, team, shownScore, t("sectorTitle"))]
     : zones;
-  const players = ready
+  const players = showPlayers
     ? previewPlayers(
         frame.players,
         map,
-        previewZones.map((z) => displayedZone(z, night)),
+        ready ? previewZones.map((z) => displayedZone(z, night)) : [],
         team,
         currentScore,
         context
@@ -177,6 +176,7 @@ export function useActivity(
     owner,
     context,
     ready,
+    state,
     night,
     players,
     score: shownScore,
@@ -194,20 +194,28 @@ export function useActivity(
 export function Activity({ activity: a, roles, map, teams, timed }) {
   const { t } = useTranslation(undefined, { keyPrefix: "geofences" });
   const [saving, setSaving] = useState(false);
+  const [selection, setSelection] = useState(null);
   const hits = a.players.filter((p) => p.zone);
   const objective = a.data?.objectives?.[a.owner];
-  const unknown = a.dynamic && a.score === "4:1" && !a.context.slot;
+  const canConfirm = a.dynamic && a.data?.round && (!a.live || a.ready);
+  const point = !a.live
+    ? a.target
+    : selection?.round === a.data?.round && selection?.owner === a.owner
+    ? selection.point
+    : objective || "";
   async function confirm() {
-    if (!window.confirm(t("confirmPoint", { point: a.target }))) return;
+    if (!canConfirm || !point || !window.confirm(t("confirmPoint", { point })))
+      return;
     setSaving(true);
     try {
       const res = await cmd.SET_GEOFENCE_OBJECTIVE({
         map_id: map.id,
         owner: a.owner,
         round_id: a.data.round,
-        objective: a.target,
+        objective: point,
       });
       if (res?.failed || res?.result !== true) throw Error();
+      setSelection(null);
       await a.status.refetch();
       toast.success(t("pointSaved"));
     } catch {
@@ -254,7 +262,12 @@ export function Activity({ activity: a, roles, map, teams, timed }) {
           <Alert severity="info">
             {a.positions.isPending || a.status.isPending
               ? t("loading")
-              : t("noLive")}
+              : t(a.state, {
+                  total: a.players.length,
+                  map:
+                    a.positions.data?.map?.map?.pretty_name ||
+                    a.positions.data?.map?.map?.id,
+                })}
           </Alert>
         ) : (
           <Stack gap={0.7}>
@@ -328,21 +341,41 @@ export function Activity({ activity: a, roles, map, teams, timed }) {
           )}
         </Stack>
       )}
-      {a.dynamic && (
-        <Stack gap={0.5}>
+      {canConfirm && (
+        <Stack gap={1}>
           <Typography variant="caption">
             {t("actual", {
               team: teams.find(([id]) => id === a.owner)?.[1],
               point: objective || "–",
             })}
           </Typography>
-          {!a.live && a.data?.round && a.target !== objective && (
-            <Button size="small" disabled={saving} onClick={confirm}>
-              {t("usePoint", { point: a.target })}
-            </Button>
+          {!objective && <Alert severity="warning">{t("unknownPoint")}</Alert>}
+          {a.live && (
+            <TextField
+              size="small"
+              select
+              label={t("roundPoint")}
+              value={point}
+              disabled={saving}
+              onChange={(e) =>
+                setSelection({
+                  round: a.data.round,
+                  owner: a.owner,
+                  point: e.target.value,
+                })
+              }
+            >
+              {Object.entries(a.options).map(([v, n]) => (
+                <MenuItem key={v} value={v}>
+                  {v} · HQ {n}
+                </MenuItem>
+              ))}
+            </TextField>
           )}
-          {(unknown || (!objective && !a.status.isPending)) && (
-            <Alert severity="warning">{t("unknownPoint")}</Alert>
+          {point && point !== objective && (
+            <Button size="small" disabled={saving} onClick={confirm}>
+              {t("usePoint", { point })}
+            </Button>
           )}
         </Stack>
       )}
