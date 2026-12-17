@@ -157,7 +157,7 @@ function CaptureMarkers({ markers, names }) {
 }
 
 function SpawnMarkers({ map, night }) {
-  // Khe Sanh already shows its four HQs on the tactical map.
+  // The illustrated Khe Sanh map already includes all four HQs.
   if (map.id === "wdev_g") return null;
   return ["allies", "axis"].flatMap((owner) =>
     hqSlots(map, owner, night).map(([x, y], i) => {

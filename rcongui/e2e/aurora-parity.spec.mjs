@@ -39,9 +39,10 @@ test.describe("RCON on touch screens", () => {
         const names = async () =>
           (await players.allTextContents()).map((name) => name.trim());
         await expect(players.first()).toBeVisible();
-        const list = await names();
+        // The picker closes before the table has necessarily rendered its new order.
+        const list = (await names()).sort();
         expect(list.length).toBeGreaterThan(1);
-        expect(list).toEqual([...list].sort());
+        await expect.poll(names).toEqual(list);
         await button(panel, /^Sortierreihenfolge umkehren · Aufsteigend/).tap();
         await expect.poll(names).toEqual([...list].reverse());
         await expectNoHorizontalPageOverflow(page);

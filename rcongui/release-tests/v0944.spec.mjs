@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 
 const version = process.env.RELEASE_VERSION;
-test.skip(!["v0.9.44", "v0.9.45", "v0.9.46", "v0.9.47"].includes(version), "published image-pair language contract");
+test.skip(!["v0.9.44", "v0.9.45", "v0.9.46", "v0.9.47", "v0.9.48"].includes(version), "published image-pair language contract");
 
 const labels = {
   en: {
@@ -29,12 +29,22 @@ async function expectCatalog(page, language) {
   await expect(page.getByText(text.installed, { exact: true })).toBeVisible();
   await expect(page.locator("#release-heading")).toContainText(version);
   const article = page.getByRole("article");
-  if (version === "v0.9.47") {
-    const titles = { en: "Aurora on desktop and mobile", fr: "Aurora sur ordinateur et mobile" };
+  const localized = {
+    "v0.9.47": {
+      en: "Aurora on desktop and mobile", fr: "Aurora sur ordinateur et mobile",
+      de: "Aurora auf Desktop und Smartphone", setting: "p261214scan01",
+    },
+    "v0.9.48": {
+      en: "Warfare geofences for both games", fr: "Zones de contrôle en mode Warfare pour les deux jeux",
+      de: "Warfare-Geofences für beide Spiele", setting: "HLL_OPERATOR_RESOURCES=true",
+    },
+  };
+  const titles = localized[version];
+  if (titles) {
     await expect(article.getByRole("heading", { name: titles[language], exact: true })).toBeVisible();
     await expect(article).not.toContainText(titles[language === "en" ? "fr" : "en"]);
-    await expect(article).not.toContainText("Aurora auf Desktop und Smartphone");
-    await expect(article).toContainText("p261214scan01");
+    await expect(article).not.toContainText(titles.de);
+    await expect(article).toContainText(titles.setting);
     await expect(page.getByRole("dialog")).toHaveCount(0);
     return;
   }

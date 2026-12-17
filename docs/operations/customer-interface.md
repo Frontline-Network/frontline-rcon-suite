@@ -12,7 +12,7 @@ unavailable quota and unavailable health have explicit states, never fabricated
 zero consumption or a successful status. Evidence remains disabled until its
 separate operator rollout; this UI change does not enable uploads or sales.
 
-`get_system_usage` returns403 on customer installations. Operational health and
+`get_system_usage` returns HTTP 403 on customer installations. Operational health and
 support diagnostics omit host telemetry there. `get_instance_status` is an
 authenticated, read-only allowlist of component states, with no game probes or
 host-resource sampling. The frontend does not poll host resource endpoints in

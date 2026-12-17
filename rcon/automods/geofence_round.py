@@ -7,6 +7,7 @@ from unicodedata import normalize
 
 from rcon.automods.warfare_objectives import OUTER_OBJECTIVES
 from rcon.cache_utils import get_redis_client
+from rcon.game_standby import GameServerPaused, check_game_access
 from rcon.utils import MapsHistory, get_server_number
 
 logger = logging.getLogger(__name__)
@@ -109,7 +110,12 @@ def activity(api, map_id):
         "heat": {k: int(v) for k, v in heat.items() if not k.startswith("kill:")},
         "kills": {k[5:]: int(v) for k, v in heat.items() if k.startswith("kill:")},
     }
-    game = api.get_gamestate()
+    try:
+        # A cached score must not make a paused round look active.
+        check_game_access()
+        game = api.get_gamestate()
+    except GameServerPaused:
+        return result
     layer = game.get("current_map") or {}
     if (
         str((layer.get("map") or {}).get("id", "")).lower() != map_id

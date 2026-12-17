@@ -336,6 +336,21 @@ def test_objective_confirmation_expires_on_round_change_and_heat_is_anonymous(
     assert "round" not in geofence_round.activity(api, "carentan")
 
 
+def test_standby_keeps_heat_but_never_exposes_cached_round_or_accepts_confirmation(monkeypatch):
+    from rcon.game_standby import GameServerPaused
+
+    api = Mock(config=Mock(game=GameEnum.HLL_WW2))
+    red = Mock()
+    red.hgetall.return_value = {"D5": "3", "kill:E5": "1"}
+    monkeypatch.setattr(geofence_round, "get_redis_client", lambda: red)
+    monkeypatch.setattr(geofence_round, "check_game_access", Mock(side_effect=GameServerPaused()))
+    assert geofence_round.activity(api, "carentan") == {"heat": {"D5": 3}, "kills": {"E5": 1}}
+    with pytest.raises(ValueError, match="Round changed"):
+        geofence_round.confirm_objective(api, "admin", "carentan", "old", "axis", "Canal Locks")
+    api.get_gamestate.assert_not_called()
+    red.pipeline.assert_not_called()
+
+
 def test_monitor_relocks_after_score_change_and_counts_once(game, monkeypatch):
     monkeypatch.setattr(
         map_zones,

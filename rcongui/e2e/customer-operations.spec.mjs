@@ -38,8 +38,10 @@ test('operator keeps CPU, RAM, SSD and resource details', async ({ page }) => {
 test('disabled evidence and degraded service have explicit states on mobile', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await openDemoPage(page, '/records/players', { query: { demo_host_resources: 'customer', demo_instance_state: 'degraded' } });
-  await page.getByRole('button', { name: 'Navigation öffnen', exact: true }).click();
-  await page.locator('button[aria-label="System"]:not([data-workspace-id]):visible').click();
+  await page.getByRole('button', { name: 'Mehr', exact: true }).click();
+  const menu = page.getByTestId('wardogs-navigation-panel');
+  await menu.getByRole('button', { name: 'System', exact: true })
+    .and(page.locator(':not([aria-expanded])')).click();
   await expect(page.getByTestId('customer-operations')).toContainText('Eingeschränkt');
   await expect(page.getByTestId('customer-operations')).toContainText('Noch nicht aktiviert');
   await expectNoHorizontalPageOverflow(page);
