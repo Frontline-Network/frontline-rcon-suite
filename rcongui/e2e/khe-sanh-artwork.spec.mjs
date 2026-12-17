@@ -9,9 +9,9 @@ import {
 
 const query = { demo_game: "hll_vietnam", demo_map: "wdevg_warfare_day" };
 const tacticalPath = "/tac-maps/wdev_g.webp";
-// The prepared v5 export includes two US and two NVA HQs. Check the actual
-// served bytes as well as browser decoding so a placeholder cannot pass.
+const livePath = "/live-maps/wdev_g.webp";
 const tacticalSha = "dbc5517ed02d7b2fd25cafbb883adb749bbd72eedebe6af42e1011f36246ef3e";
+const liveSha = "ce59c112bfcdf94f06a2b62ded60d9159e173c6e36ec7077b33b1408dd1a7733";
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
@@ -26,6 +26,14 @@ async function expectDecodedImage(page, path, width, height) {
     await image.decode();
     return [image.naturalWidth, image.naturalHeight];
   }, path)).toEqual([width, height]);
+}
+
+async function expectMapArtwork(page, path, sha) {
+  await expectDecodedImage(page, path, 4340, 4340);
+  const response = await page.request.get(path);
+  expect(response.status()).toBe(200);
+  expect(response.headers()["content-type"]).toContain("image/webp");
+  expect(createHash("sha256").update(await response.body()).digest("hex")).toBe(sha);
 }
 
 for (const viewportName of ["desktop", "mobile"]) {
@@ -70,27 +78,23 @@ for (const viewportName of ["desktop", "mobile"]) {
         await expect(cells.nth(index)).toHaveAccessibleName(/nicht verfügbar/);
       for (const index of [5, 9, 10, 14, 15, 19])
         await expect(cells.nth(index)).not.toHaveAccessibleName(/nicht verfügbar/);
-      await expectDecodedImage(page, tacticalPath, 4340, 4340);
-      const response = await page.request.get(tacticalPath);
-      expect(response.status()).toBe(200);
-      expect(response.headers()["content-type"]).toContain("image/webp");
-      expect(createHash("sha256").update(await response.body()).digest("hex")).toBe(tacticalSha);
+      await expectMapArtwork(page, tacticalPath, tacticalSha);
       await map.scrollIntoViewIfNeeded();
       await map.screenshot({ path: `test-results/khe-sanh-objectives-${viewportName}.png` });
       await expectNoHorizontalPageOverflow(page);
       expect(errors).toEqual([]);
     });
 
-    test("live view shows players on the original HQ image without enabling metric monitoring", async ({ page }) => {
+    test("live view uses the illustrated HQ map and keeps estimated player display", async ({ page }) => {
       const errors = collectRuntimeErrors(page);
       await openDemoPage(page, "/views/live-map", { query });
       const camera = page.getByTestId("map-camera");
       const image = camera.locator("image");
       await expect(image).toHaveCount(1);
-      await expect(image).toHaveAttribute("href", tacticalPath);
+      await expect(image).toHaveAttribute("href", livePath);
       for (const attr of ["x", "y"]) await expect(image).toHaveAttribute(attr, "0");
       for (const attr of ["width", "height"]) await expect(image).toHaveAttribute(attr, "1000");
-      await expectDecodedImage(page, tacticalPath, 4340, 4340);
+      await expectMapArtwork(page, livePath, liveSha);
       const markers = page.getByTestId("player-map-marker");
       await expect(markers).toHaveCount(100);
       await expect(markers.first()).toBeVisible();
