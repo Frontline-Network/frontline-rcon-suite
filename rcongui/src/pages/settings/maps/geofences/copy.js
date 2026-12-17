@@ -2,6 +2,46 @@ import i18n from "@/i18n";
 
 const copy = {
   de: {
+    sectorTitle: "Stufenweise Freigabe",
+    sectorShort: "Sektoren",
+    sectorMode: "Freigabe nach",
+    sectorModes: {
+      or: "Spielstand oder Zeit",
+      and: "Spielstand und Zeit",
+      score: "Nur Spielstand",
+      time: "Nur Zeit",
+    },
+    sectorNear: "Vorletzter gegnerischer Sektor",
+    sectorFar: "Gegnerischer HQ-Sektor",
+    sectorOwn:
+      "Die eigenen Punkte stehen links. Wähle alle Spielstände, bei denen die Stufe offen sein soll. Die Regeln gelten spiegelbildlich für beide Teams.",
+    sectorTimeOrder: "Stufe 2 darf frühestens mit Stufe 1 öffnen.",
+    sectorNeedScore: "Wähle mindestens einen Spielstand je Stufe.",
+    sectorScoreOrder: "Wähle die Spielstände von Stufe 2 auch in Stufe 1 aus.",
+    sectorAccess: "Zutritt",
+    westEast: "West → Ost",
+    northSouth: "Nord → Süd",
+    sharedSector: "Für beide Teams offen · {{range}}",
+    sectorSim: "Simulation · {{a}} gegen {{b}}",
+    neutral: "Neutral",
+    sectorHint:
+      "Die Karte zeigt den Besitz, die Balken den Zutritt. Bei 2:2 ist Punkt 3 neutral. HQ-Schutz und eigene Zonen gelten zusätzlich. Während des Seedings pausiert das Preset.",
+    sectorAll: "Alle {{total}} Karten dieses Spiels",
+    sectorDraft:
+      "Die Übernahme ändert nur den Entwurf. Speichern und Aktivieren erfolgen im Editor.",
+    sectorRemove: "Entfernen ({{total}})",
+    sectorConfirmRemove:
+      "Stufenweise Freigabe auf {{total}} Karte(n) aus dem Entwurf entfernen? Andere Zonen bleiben erhalten.",
+    sectorConfirmAll:
+      "Dabei werden {{total}} bestehende Sektor-Presets im Entwurf ersetzt. Andere Zonen bleiben erhalten. Fortfahren?",
+    sectorApply: "Für diese Karte übernehmen",
+    sectorApplyAll: "Für alle {{total}} Karten übernehmen",
+    cancelPreset: "Abbrechen",
+    sectorOnly:
+      "Die Sektoren werden über das Preset gesteuert. Weitere Zonen sind optional.",
+    sectorSummary: "Sektoren · {{mode}}",
+    legend: "Legende",
+    capLegend: "Cap-Punkt",
     killHeat: "HQ-Kills anzeigen",
     killHeatHint:
       "Heute (UTC) · {{count}} erkannte HQ-Kills nach Opferposition, inklusive Testmodus.",
@@ -157,6 +197,44 @@ const copy = {
     unconfigured: "Keine Zonen auf dieser Karte",
   },
   en: {
+    sectorTitle: "Staged sector access",
+    sectorShort: "Sectors",
+    sectorMode: "Unlock by",
+    sectorModes: {
+      or: "Score or time",
+      and: "Score and time",
+      score: "Score only",
+      time: "Time only",
+    },
+    sectorNear: "Second-to-last enemy sector",
+    sectorFar: "Enemy HQ sector",
+    sectorOwn:
+      "Your score comes first. Select every score that opens the stage. Both teams follow the same rules from their side.",
+    sectorTimeOrder: "Stage 2 cannot open before stage 1.",
+    sectorNeedScore: "Select at least one score per stage.",
+    sectorScoreOrder: "Select all stage 2 scores in stage 1 as well.",
+    sectorAccess: "Access",
+    westEast: "West → East",
+    northSouth: "North → South",
+    sharedSector: "Open to both teams · {{range}}",
+    sectorSim: "Simulation · {{a}} vs {{b}}",
+    neutral: "Neutral",
+    sectorHint:
+      "The map shows control and the bars show access. At 2:2 point 3 is neutral. HQ protection and custom zones still apply. The preset pauses during seeding.",
+    sectorAll: "All {{total}} maps for this game",
+    sectorDraft: "Apply to the draft, then save and enable in the editor.",
+    sectorRemove: "Remove ({{total}})",
+    sectorConfirmRemove:
+      "Remove staged access from {{total}} map(s) in the draft? Other zones are preserved.",
+    sectorConfirmAll:
+      "Replace {{total}} existing sector presets in the draft? Other zones are preserved.",
+    sectorApply: "Apply to this map",
+    sectorApplyAll: "Apply to all {{total}} maps",
+    cancelPreset: "Cancel",
+    sectorOnly: "The preset controls sector access. Other zones are optional.",
+    sectorSummary: "Sectors · {{mode}}",
+    legend: "Legend",
+    capLegend: "Capture point",
     killHeat: "Show HQ kills",
     killHeatHint:
       "Today (UTC) · {{count}} detected HQ kills by victim location, including dry runs.",
@@ -303,6 +381,47 @@ const copy = {
     unconfigured: "No zones on this map",
   },
   fr: {
+    sectorTitle: "Ouverture progressive",
+    sectorShort: "Secteurs",
+    sectorMode: "Condition d’ouverture",
+    sectorModes: {
+      or: "Score ou temps",
+      and: "Score et temps",
+      score: "Score uniquement",
+      time: "Temps uniquement",
+    },
+    sectorNear: "Avant-dernier secteur adverse",
+    sectorFar: "Secteur du QG adverse",
+    sectorOwn:
+      "Les points de votre équipe figurent à gauche. Sélectionnez chaque score ouvrant l’étape. Les règles sont symétriques.",
+    sectorTimeOrder: "L’étape 2 ne peut pas commencer avant l’étape 1.",
+    sectorNeedScore: "Choisissez au moins un score par étape.",
+    sectorScoreOrder:
+      "Sélectionnez aussi les scores de l’étape 2 dans l’étape 1.",
+    sectorAccess: "Accès",
+    westEast: "Ouest → Est",
+    northSouth: "Nord → Sud",
+    sharedSector: "Ouvert aux deux camps · {{range}}",
+    sectorSim: "Simulation · {{a}} contre {{b}}",
+    neutral: "Neutre",
+    sectorHint:
+      "La carte montre le contrôle et les barres indiquent l’accès. À 2:2, le point 3 est neutre. Les QG et les autres zones conservent leurs règles. La règle est suspendue pendant le seeding.",
+    sectorAll: "Les {{total}} cartes de ce jeu",
+    sectorDraft:
+      "Appliquez au brouillon, puis enregistrez et activez dans l’éditeur.",
+    sectorRemove: "Retirer ({{total}})",
+    sectorConfirmRemove:
+      "Retirer l’ouverture progressive de {{total}} carte(s) du brouillon ? Les autres zones restent intactes.",
+    sectorConfirmAll:
+      "Remplacer {{total}} réglages de secteurs du brouillon ? Les autres zones restent intactes.",
+    sectorApply: "Appliquer à cette carte",
+    sectorApplyAll: "Appliquer aux {{total}} cartes",
+    cancelPreset: "Annuler",
+    sectorOnly:
+      "Le préréglage gère les secteurs. Les autres zones sont facultatives.",
+    sectorSummary: "Secteurs · {{mode}}",
+    legend: "Légende",
+    capLegend: "Point de capture",
     killHeat: "Éliminations au QG",
     killHeatHint:
       "Aujourd’hui (UTC) · {{count}} éliminations au QG par position de victime, tests inclus.",

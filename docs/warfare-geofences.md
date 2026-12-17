@@ -14,6 +14,18 @@ Das Recht `api.can_manage_geofences` wird mit der Django-Migration `0043_geofenc
 
 Die Schraffur zeigt den Bereich außerhalb der Warfare-Sektoren. Auf Khe Sanh sind A4 bis J7 spielbar. Die anderen Karten verwenden je nach Ausrichtung A3 bis J8 oder C1 bis H10. Hindernisse im Gelände und vorübergehend gesperrte Sektoren sind davon unabhängig.
 
+## Stufenweise Freigabe
+
+Über **Stufenweise Freigabe** neben der Kartenwahl lässt sich das Spielfeld in fünf Doppelsektoren aufteilen. Bei horizontalen Karten sind das A–B, C–D, E–F, G–H und I–J, bei vertikalen Karten die Reihen 1–2, 3–4, 5–6, 7–8 und 9–10. Die Startseiten und die spielbare Breite kommen aus dem Kartenkatalog. Khe Sanh umfasst die Reihen 4–7.
+
+Bei 2:2 ist der dritte Punkt neutral. In der Grundeinstellung darf jedes Team seine beiden Startsektoren und den mittleren betreten. Auf Carentan ergibt das A–F für US und E–J für GER. Die Vorschau zeigt den Besitz auf der Karte. Die Balken zeigen den Zutritt für beide Teams, die Schraffur die noch gesperrten Sektoren. Mit den Spielständen und der Zeitleiste lässt sich die Freigabe vorab prüfen.
+
+1. **Stufe 1** öffnet den vorletzten gegnerischen Sektor. Voreingestellt sind 3:2 und 4:1 oder Minute 10.
+2. **Stufe 2** öffnet den gegnerischen HQ-Sektor. Voreingestellt sind 4:1 oder Minute 20. Separate HQ-, Artillerie- und andere Zonen bleiben wirksam.
+3. Wähle **Nur Spielstand**, **Nur Zeit**, **Spielstand oder Zeit** oder **Spielstand und Zeit**. Die Auswahl der Spielstände gilt exakt aus Sicht des jeweiligen Teams. Markiere für Stufe 1 auch alle Spielstände der zweiten Stufe. Die zweite Zeit darf gleich oder später sein. Einstellbar sind 1 bis 180 Minuten ab Rundenbeginn. Ohne gesicherten Rundenbeginn pausiert das zeitabhängige Preset.
+4. Ändert sich der Spielstand, prüft der Server die Freigabe erneut. Bei **oder** bleibt ein abgelaufener Timer ausreichend. Bei **und** müssen beide Bedingungen weiter zutreffen. Wenn eine Zone wieder sperrt, beginnt die Rückkehrfrist nach einer neuen Warnung.
+5. Übernimm das Preset nur für die gewählte Karte oder für alle Karten des aktuellen Spiels. Danach im Editor **Speichern**. Die gleichen Optionen erlauben das Entfernen. Die Anwendung ersetzt nur das Sektor-Preset der gewählten Karten und verändert weder andere Zonen noch die Schalter für Modul und Testmodus. Während des Seedings pausiert das Preset.
+
 ## Karten und Cap-Punkte
 
 Der Editor verwendet die Hintergründe der Live-Karte. **Cap-Punkte** zeigt alle möglichen Warfare-Ziele der gewählten Karte mit ihrem jeweiligen Radius. **Namen** blendet die Beschriftung ein oder aus. Im Raster zeigt der Mauszeiger über einem Feld die Namen und Radien der dort zentrierten Ziele. Die Anzeige lässt sich auch in der Vorschau umschalten. Sie verändert weder die gespeicherten Zonen noch die laufende Runde.

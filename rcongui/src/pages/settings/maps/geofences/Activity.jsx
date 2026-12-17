@@ -21,6 +21,7 @@ import { sampleAge, sampleIsStale } from "@/pages/views/live-map/polling.mjs";
 import { opposite, scores } from "./zones.mjs";
 import { displayedZone } from "./headquarters.mjs";
 import { previewPlayers } from "./features.mjs";
+import { sectorPlan, previewSectors } from "./sectors.mjs";
 
 const now = () => performance.now() / 1000;
 
@@ -62,7 +63,16 @@ async function snapshot(map) {
     : null;
 }
 
-export function useActivity(map, zones, preview, team, score, objectives) {
+export function useActivity(
+  map,
+  zones,
+  preview,
+  team,
+  score,
+  objectives,
+  preset
+) {
+  const { t } = useTranslation(undefined, { keyPrefix: "geofences" });
   const { permissions } = useAuth();
   const allowed = isFakeMode() || canUse(permissions, "can_view_live_map");
   const [mode, setMode] = useState("sim");
@@ -132,11 +142,16 @@ export function useActivity(map, zones, preview, team, score, objectives) {
     ready &&
     (frame.map.environment === "night" ||
       frame.map.id.toLowerCase().endsWith("_night"));
+  const shownScore = live ? (ready ? currentScore : null) : score;
+  const plan = sectorPlan(map, preset, team, shownScore, context.minute);
+  const previewZones = preview
+    ? [...zones, ...previewSectors(plan, team, shownScore, t("sectorTitle"))]
+    : zones;
   const players = ready
     ? previewPlayers(
         frame.players,
         map,
-        zones.map((z) => displayedZone(z, night)),
+        previewZones.map((z) => displayedZone(z, night)),
         team,
         currentScore,
         context
@@ -160,7 +175,9 @@ export function useActivity(map, zones, preview, team, score, objectives) {
     ready,
     night,
     players,
-    score: live ? (ready ? currentScore : null) : score,
+    score: shownScore,
+    plan,
+    previewZones,
     dynamic,
     data,
     status,

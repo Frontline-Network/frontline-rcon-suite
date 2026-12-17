@@ -11,7 +11,6 @@ import {
   Divider,
   FormControlLabel,
   IconButton,
-  MenuItem,
   Paper,
   Slider,
   Stack,
@@ -32,6 +31,7 @@ import Undo from "@mui/icons-material/Undo";
 import GridOn from "@mui/icons-material/GridOn";
 import CropFree from "@mui/icons-material/CropFree";
 import VisibilityOutlined from "@mui/icons-material/VisibilityOutlined";
+import LayersOutlined from "@mui/icons-material/LayersOutlined";
 import { cmd } from "@/utils/fetchUtils";
 import PageHeader from "@/components/shared/PageHeader";
 import useDraftNavigationGuard from "@/hooks/useDraftNavigationGuard";
@@ -40,11 +40,14 @@ import {
   newZone,
   opposite,
   restricted,
-  scores,
   uniqueName,
   validationError,
 } from "./zones.mjs";
-import ZoneMap from "./ZoneMap";
+import ZoneMap, { MapLegend } from "./ZoneMap";
+import { Dropdown, ScoreButtons } from "./Controls";
+import SectorPreset from "./SectorPreset";
+import { AccessBands } from "./SectorPreview";
+import { updateSectors } from "./sectors.mjs";
 import MapViewport from "./MapViewport";
 import { Activity, useActivity } from "./Activity";
 import { applyPreset } from "./features.mjs";
@@ -72,73 +75,22 @@ const panel = {
   sx: { p: { xs: 1.5, md: 2 }, minWidth: 0, borderRadius: 2 },
 };
 
-function ScoreButtons({ value, onChange, label, multiple = false }) {
-  return (
-    <Stack gap={0.7}>
-      <Typography variant="body2" fontWeight={650}>
-        {label}
-      </Typography>
-      <ToggleButtonGroup
-        aria-label={label}
-        size="small"
-        exclusive={!multiple}
-        value={value}
-        onChange={(_, v) => {
-          if (v !== null) onChange(v);
-        }}
-        fullWidth
-        color="primary"
-      >
-        {scores.map((score) => (
-          <ToggleButton
-            key={score}
-            value={score}
-            sx={{
-              px: 0.2,
-              fontWeight: 700,
-              fontVariantNumeric: "tabular-nums",
-            }}
-          >
-            {score}
-          </ToggleButton>
-        ))}
-      </ToggleButtonGroup>
-    </Stack>
-  );
-}
-
-function Dropdown({ label, value, onChange, options }) {
-  return (
-    <TextField
-      fullWidth
-      select
-      size="small"
-      label={label}
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-    >
-      {options.map(([id, text]) => (
-        <MenuItem key={id} value={id}>
-          {text}
-        </MenuItem>
-      ))}
-    </TextField>
-  );
-}
-
 export default function Geofences() {
   const { t } = useTranslation(undefined, { keyPrefix: "geofences" });
   const { config, maps, roles = {}, objectives = {} } = useLoaderData();
   const [preset, setPreset] = useState("public");
+  const [sectorOpen, setSectorOpen] = useState(false);
   const [saved, setSaved] = useState(config);
   const [draft, setDraft] = useState(config);
   const [mapId, setMapId] = useState(
-    () => maps.find((m) => config.maps[m.id])?.id || maps[0].id
+    () =>
+      maps.find((m) => config.maps[m.id] || config.sector_presets?.[m.id])
+        ?.id || maps[0].id
   );
   const [index, setIndex] = useState(0);
   const [tool, setTool] = useState("grid");
   const [team, setTeam] = useState("allies");
-  const [score, setScore] = useState("3:2");
+  const [score, setScore] = useState("2:2");
   const [night, setNight] = useState(false);
   const wide = useMediaQuery("(min-width: 1100px)", { noSsr: true });
   const [showCaps, setShowCaps] = useState(true);
@@ -153,7 +105,17 @@ export default function Geofences() {
   const guns = artillery(map);
   const zones = draft.maps[mapId] || [];
   const zone = zones[index];
-  const activity = useActivity(map, zones, preview, team, score, objectives);
+  const sectorPresets = draft.sector_presets || {};
+  const sectors = sectorPresets[mapId];
+  const activity = useActivity(
+    map,
+    zones,
+    preview,
+    team,
+    score,
+    objectives,
+    sectors
+  );
   const mapNight = activity.live ? activity.night : night;
   const error = validationError(zones);
   const full = zones.length >= 32;
@@ -176,6 +138,19 @@ export default function Geofences() {
     replaceZones(next);
     setIndex(zones.length);
     setTool("rect");
+  }
+
+  function applySectors(targets, value, simulation, minute) {
+    setDraft({
+      ...draft,
+      sector_presets: updateSectors(sectorPresets, targets, value),
+    });
+    setSectorOpen(false);
+    setTeam("allies");
+    activity.setMode("sim");
+    activity.setMinute(minute);
+    setScore(simulation);
+    setTool(value ? "preview" : "grid");
   }
 
   function replaceZones(next) {
@@ -298,7 +273,8 @@ export default function Geofences() {
                   m.name +
                     (draft.maps[m.id]?.length
                       ? " (" + draft.maps[m.id].length + ")"
-                      : ""),
+                      : "") +
+                    (sectorPresets[m.id] ? " · " + t("sectorShort") : ""),
                 ])}
                 onChange={(id) => {
                   if (error) {
@@ -314,6 +290,15 @@ export default function Geofences() {
                 }}
               />
             </Box>
+            <Button
+              data-testid="sector-preset"
+              startIcon={<LayersOutlined />}
+              variant={sectors ? "contained" : "outlined"}
+              onClick={() => setSectorOpen(true)}
+              disabled={!!error || saving}
+            >
+              {t("sectorTitle")}
+            </Button>
             <FormControlLabel
               control={
                 <Switch
@@ -440,8 +425,14 @@ export default function Geofences() {
                   roles={roles}
                   map={map}
                   teams={teams}
-                  timed={zones.some((z) => z.open_after_minutes != null)}
+                  timed={
+                    (!!sectors && sectors.mode !== "score") ||
+                    zones.some((z) => z.open_after_minutes != null)
+                  }
                 />
+              )}
+              {preview && activity.plan && (
+                <AccessBands plan={activity.plan} map={map} />
               )}
               {!zone && !preview && (
                 <Button
@@ -452,6 +443,12 @@ export default function Geofences() {
                   {t("new")}
                 </Button>
               )}
+              <MapLegend
+                preview={preview}
+                ownHQ={zones.some((z) => z.hq && z.team !== team)}
+                caps={showCaps && !!capturePoints[mapId]}
+                guns={showGuns && !!guns}
+              />
               <MapViewport
                 key={mapId}
                 controls={
@@ -521,7 +518,9 @@ export default function Geofences() {
                   showNames={showNames}
                   map={map}
                   night={mapNight}
-                  zones={zones.map((z) => displayedZone(z, mapNight))}
+                  zones={activity.previewZones.map((z) =>
+                    displayedZone(z, mapNight)
+                  )}
                   context={activity.context}
                   players={activity.players}
                   heat={activity.cells}
@@ -552,6 +551,39 @@ export default function Geofences() {
           </Paper>
           <Paper {...panel}>
             <Stack gap={2}>
+              {sectors && (
+                <Stack gap={0.75}>
+                  <Typography fontWeight={700} variant="subtitle2">
+                    {t("sectorSummary", {
+                      mode: t("sectorModes." + sectors.mode),
+                    })}
+                  </Typography>
+                  {["near", "far"].map((stage, i) => (
+                    <Typography key={stage} variant="body2">
+                      {i + 1} ·{" "}
+                      {t(stage === "near" ? "sectorNear" : "sectorFar")}
+                      <br />
+                      {[
+                        sectors.mode !== "time" &&
+                          sectors[stage].scores.join(", "),
+                        sectors.mode !== "score" &&
+                          sectors[stage].minute + " min",
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </Typography>
+                  ))}
+                  <Button
+                    variant="outlined"
+                    size="small"
+                    disabled={!!error}
+                    onClick={() => setSectorOpen(true)}
+                  >
+                    {t("sectorTitle")}
+                  </Button>
+                  <Divider />
+                </Stack>
+              )}
               {!preview && (
                 <>
                   <Stack gap={1} data-testid="hq-protection">
@@ -701,6 +733,16 @@ export default function Geofences() {
                         {t("presets")}
                       </Typography>
                       <Stack gap={1.2} mt={1.5}>
+                        <Button
+                          startIcon={<LayersOutlined />}
+                          variant="outlined"
+                          size="small"
+                          disabled={!!error}
+                          onClick={() => setSectorOpen(true)}
+                        >
+                          {t("sectorTitle")}
+                        </Button>
+                        <Divider />
                         <Dropdown
                           label={t("presets")}
                           value={preset}
@@ -748,7 +790,7 @@ export default function Geofences() {
               </Stack>
               {!zones.length && (
                 <Typography color="text.secondary" variant="body2">
-                  {t("unconfigured")}
+                  {t(sectors ? "sectorOnly" : "unconfigured")}
                 </Typography>
               )}
               {preview
@@ -1117,6 +1159,16 @@ export default function Geofences() {
           </Paper>
         </Box>
       </Stack>
+      {sectorOpen && (
+        <SectorPreset
+          map={map}
+          maps={maps}
+          night={night}
+          presets={sectorPresets}
+          onClose={() => setSectorOpen(false)}
+          onApply={applySectors}
+        />
+      )}
     </Box>
   );
 }

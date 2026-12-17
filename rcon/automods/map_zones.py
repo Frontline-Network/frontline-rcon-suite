@@ -23,7 +23,10 @@ from rcon.game.hllv.legacy_layers import HLLV_LEGACY_MAPS
 from rcon.maps import MAPS, Environment, GameMode
 from rcon.user_config.auto_mod_seeding import AutoModSeedingUserConfig
 from rcon.user_config.geofences import (
+    CELL,
     GeofenceUserConfig,
+    Rectangle,
+    SectorPreset,
     Zone,
     playable_bounds,
 )
@@ -31,6 +34,57 @@ from rcon.user_config.geofences import (
 logger = logging.getLogger(__name__)
 TEAMS = ("allies", "axis")
 SCORES = {(1, 4), (2, 3), (2, 2), (3, 2), (4, 1)}
+
+
+def allied_direction(map_id):
+    direction = _map_direction(map_id, "allies")
+    return (
+        direction.name
+        if direction
+        else {
+            "wdev_g": "LEFT_TO_RIGHT",
+            "lakebalaton": "BOTTOM_TO_TOP",
+        }.get(map_id.lower())
+    )
+
+
+def sector_restrictions(map_id, preset: SectorPreset, scores, elapsed):
+    """Merge contiguous closed sectors so the edge tolerance leaves no internal gap."""
+    direction = allied_direction(map_id)
+    if not direction:
+        return []
+    horizontal = direction in ("LEFT_TO_RIGHT", "RIGHT_TO_LEFT")
+    allies_first = direction in ("LEFT_TO_RIGHT", "TOP_TO_BOTTOM")
+    zones = []
+    for team in TEAMS:
+        own, other = scores if team == "allies" else scores[::-1]
+        score = f"{own}:{other}"
+        if preset.far.is_open(preset.mode, score, elapsed):
+            continue
+        closed = 1 if preset.near.is_open(preset.mode, score, elapsed) else 2
+        size = closed * 2 * CELL
+        x1, y1, x2, y2 = playable_bounds(map_id)
+        if (team == "allies") == allies_first:
+            if horizontal:
+                x1 = x2 - size
+            else:
+                y1 = y2 - size
+        elif horizontal:
+            x2 = x1 + size
+        else:
+            y2 = y1 + size
+        zones.append(
+            Zone(
+                name="Sektorsperre",
+                team=team,
+                cells=[],
+                rectangles=[Rectangle(x1=x1, y1=y1, x2=x2, y2=y2)],
+                open_at=[],
+                action=preset.action,
+                grace_seconds=preset.grace_seconds,
+            )
+        )
+    return zones
 
 
 def map_catalog(game):
@@ -41,7 +95,6 @@ def map_catalog(game):
         key = m.id.lower()
         if key == "unknown" or key in result:
             continue
-        direction = _map_direction(m.id, "allies")
         result[key] = {
             "id": key,
             "name": m.pretty_name,
@@ -50,13 +103,7 @@ def map_catalog(game):
             "playable": dict(zip(("x1", "y1", "x2", "y2"), playable_bounds(key))),
             "allies": m.allies.name,
             "axis": m.axis.name,
-            "direction": (
-                direction.name
-                if direction
-                else {"wdev_g": "LEFT_TO_RIGHT", "lakebalaton": "BOTTOM_TO_TOP"}.get(
-                    key
-                )
-            ),
+            "direction": allied_direction(m.id),
         }
     return sorted(result.values(), key=lambda m: m["name"])
 
@@ -119,7 +166,7 @@ class GeofenceMonitor:
             if config != self.config:
                 self.reset()
                 self.config = config
-            return config.enabled and bool(config.maps)
+            return config.enabled and bool(config.maps or config.sector_presets)
         except Exception:
             self.reset()
             logger.exception("Geofences paused: configuration unavailable")
@@ -139,11 +186,12 @@ class GeofenceMonitor:
         actions = PunitionsToApply()
         layer = game.get("current_map") or {}
         map_id = str((layer.get("map") or {}).get("id") or "").lower()
-        zones = self.config.maps.get(map_id)
+        zones = self.config.maps.get(map_id, [])
+        preset = self.config.sector_presets.get(map_id)
         scores = game.get("allied_score"), game.get("axis_score")
         if (
             not self.config.enabled
-            or not zones
+            or not (zones or preset)
             or game.get("game_mode") != GameMode.WARFARE
             or layer.get("game_mode", GameMode.WARFARE) != GameMode.WARFARE
             or not all(type(v) is int for v in scores)
@@ -191,13 +239,20 @@ class GeofenceMonitor:
         ):
             self.reset()
         self.layer, self.remaining = key, remaining
-        if any(z.dynamic_hq or z.open_after_minutes is not None for z in zones):
+        context = {}
+        if (preset and preset.mode != "score") or any(
+            z.dynamic_hq or z.open_after_minutes is not None for z in zones
+        ):
             context = round_context(map_id, layer.get("id"))
             if self.round_id != context.get("round"):
                 self.players.clear()
                 self.kills = HQKills()
                 self.round_id = context.get("round")
             zones = effective_zones(zones, map_id, scores, context)
+        if preset:
+            zones = zones + sector_restrictions(
+                map_id, preset, scores, context.get("elapsed")
+            )
         kill_zones = [z for z in zones if z.hq and z.punish_hq_kills]
         if kill_zones != self.kill_zones:
             self.kills = HQKills()

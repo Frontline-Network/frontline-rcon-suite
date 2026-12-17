@@ -8,6 +8,13 @@ import { captureMarkers } from "./capture-markers.mjs";
 import { artillery, artilleryZone, coversArtillery } from "./artillery.mjs";
 import { applyPreset, previewPlayers } from "./features.mjs";
 import {
+  defaultSectors,
+  sectorPlan,
+  sectorError,
+  previewSectors,
+  updateSectors,
+} from "./sectors.mjs";
+import {
   clipArea,
   draggedArea,
   indexOfPoint,
@@ -27,6 +34,90 @@ const data = JSON.parse(
     "utf8"
   )
 );
+
+test("Sector gates follow both teams' actual HQ edges on every map", () => {
+  for (const map of [...data.hll, ...data.hllv]) {
+    const plan = sectorPlan(map, defaultSectors, "allies", "2:2", 0);
+    assert.equal(plan.bands.length, 5);
+    assert.equal(plan.bands[2].owner, null);
+    assert.equal(plan.shared, plan.horizontal ? "E–F" : "5–6");
+    for (const side of ["allies", "axis"]) {
+      const enemy = opposite[side];
+      for (const [x, y] of hqSlots(map, side)) {
+        const point = {
+          x: 5000 + (x * 10000) / map.width_m,
+          y: 5000 + (y * 10000) / map.width_m,
+        };
+        assert.ok(inside(point, plan[side].allowed), map.id + " " + side);
+        assert.ok(inside(point, plan[enemy].blocked), map.id + " " + side);
+      }
+      const lead = sectorPlan(map, defaultSectors, side, "3:2", 0);
+      assert.equal(lead[side].end - lead[side].start, 4);
+      assert.equal(lead[enemy].end - lead[enemy].start, 3);
+      assert.deepEqual(lead, sectorPlan(map, defaultSectors, enemy, "2:3", 0));
+      assert.equal(
+        sectorPlan(map, defaultSectors, side, "4:1", 0)[side].blocked,
+        null
+      );
+      const blocks = previewSectors(plan, side, "2:2", "stage");
+      const [x, y] = hqSlots(map, enemy)[0];
+      const player = {
+        team: side,
+        position_valid: true,
+        position: { x: x * 100, y: y * 100, z: 1 },
+      };
+      assert.equal(
+        previewPlayers([player], map, blocks, side, "2:2", {})[0]?.zone,
+        "stage",
+        map.id
+      );
+    }
+  }
+});
+
+test("The preview distinguishes possession, time, score and combined rules", () => {
+  const map = data.hll.find((m) => m.id === "carentan");
+  const run = (mode, score, minute) =>
+    sectorPlan(map, { ...defaultSectors, mode }, "allies", score, minute);
+  assert.equal(run("or", "2:2", 9).shared, "E–F");
+  assert.equal(run("or", "2:2", 10).shared, "C–H");
+  assert.equal(run("or", "2:2", 20).shared, "A–J");
+  assert.equal(run("or", "2:2", 20).bands[2].owner, null);
+  assert.equal(run("time", "4:1", 9).allies.range, "A–F");
+  assert.equal(run("score", "3:2", 20).allies.range, "A–H");
+  assert.equal(run("and", "4:1", 10).allies.range, "A–H");
+  assert.equal(run("and", "4:1", 20).allies.range, "A–J");
+  assert.equal(run("and", "2:2", null).shared, "A–J");
+  assert.equal(run("score", null, 15), null);
+  const khe = sectorPlan(
+    data.hllv.find((m) => m.id === "wdev_g"),
+    defaultSectors,
+    "axis",
+    "2:2",
+    0
+  );
+  assert.deepEqual(khe.axis.blocked, { x1: 0, x2: 4000, y1: 3000, y2: 7000 });
+});
+
+test("Preset edits stay local to the selected scope and reject openings out of order", () => {
+  const all = updateSectors({}, data.hll, defaultSectors);
+  const custom = { ...defaultSectors, near: { minute: 7, scores: ["4:1"] } };
+  const one = updateSectors(all, [data.hll[0]], custom);
+  assert.equal(Object.keys(all).length, 21);
+  assert.equal(all.carentan.near.minute, 10);
+  assert.equal(one.carentan.near.minute, 7);
+  assert.equal(one.foy.near.minute, 10);
+  assert.equal(Object.keys(updateSectors(one, data.hll, null)).length, 0);
+  assert.equal(sectorError(custom), null);
+  assert.equal(
+    sectorError({ ...custom, near: { ...custom.near, minute: 24 } }),
+    "sectorTimeOrder"
+  );
+  assert.equal(
+    sectorError({ ...custom, far: { minute: 20, scores: ["3:2"] } }),
+    "sectorScoreOrder"
+  );
+});
 
 test("All fixed Warfare artillery roots are covered by their own team's preset on both variants", () => {
   let count = 0;

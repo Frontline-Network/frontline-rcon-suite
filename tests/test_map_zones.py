@@ -13,11 +13,16 @@ from rcon.api_commands import RconAPI
 from rcon.automods import map_zones
 from rcon.automods import geofence_round
 from rcon.automods.warfare_objectives import OUTER_OBJECTIVES
-from rcon.automods.map_zones import GeofenceMonitor, map_catalog
+from rcon.automods.map_zones import GeofenceMonitor, map_catalog, sector_restrictions
 from rcon.automods.zone_geometry import image_width_cm, restricted_zone
 from rcon.types import GameEnum
 from rcon.user_config.auto_mod_seeding import AutoModSeedingUserConfig
-from rcon.user_config.geofences import GeofenceUserConfig, Zone, playable_bounds
+from rcon.user_config.geofences import (
+    GeofenceUserConfig,
+    SectorPreset,
+    Zone,
+    playable_bounds,
+)
 from rcon.user_config import utils
 
 
@@ -42,10 +47,94 @@ def config(*zones, key="carentan", dry=False):
     return GeofenceUserConfig(enabled=True, dry_run=dry, maps={key: list(zones)})
 
 
+def staged(**changes):
+    return SectorPreset.model_validate(
+        dict(
+            {
+                "mode": "or",
+                "near": {"minute": 10, "scores": ["3:2", "4:1"]},
+                "far": {"minute": 20, "scores": ["4:1"]},
+                "action": "punish",
+                "grace_seconds": 60,
+            },
+            **changes,
+        )
+    )
+
+
+@pytest.mark.parametrize("game_id", ["hll", "hllv"])
+def test_stages_follow_the_starting_side_and_playable_bounds_of_each_map(game_id):
+    for m in map_catalog(game_id):
+        key = m["id"]
+        width = image_width_cm(key)
+        horizontal = m["orientation"] == "horizontal"
+        forward = m["direction"] in ("LEFT_TO_RIGHT", "TOP_TO_BOTTOM")
+        for side in ("allies", "axis"):
+            for score, count in [((2, 2), 3), ((3, 2), 4), ((4, 1), 5), ((1, 4), 3)]:
+                scores = score if side == "allies" else score[::-1]
+                restrictions = sector_restrictions(key, staged(), scores, 0)
+                for i in range(5):
+                    coord = (i - 2) * width / 5
+                    if forward != (side == "allies"):
+                        coord *= -1
+                    point = (coord, 0) if horizontal else (0, coord)
+                    blocked, _ = restricted_zone(restrictions, side, scores, point, key)
+                    assert bool(blocked) == (i >= count), (key, side, scores, i)
+                for z in restrictions:
+                    (r,) = z.rectangles
+                    x1, y1, x2, y2 = playable_bounds(key)
+                    assert x1 <= r.x1 < r.x2 <= x2 and y1 <= r.y1 < r.y2 <= y2
+
+
+@pytest.mark.parametrize(
+    "mode,score,elapsed,closed",
+    [
+        ("score", (2, 2), 30, 2),
+        ("score", (3, 2), None, 1),
+        ("time", (4, 1), 9, 2),
+        ("time", (2, 2), 10, 1),
+        ("time", (1, 4), 20, 0),
+        ("or", (4, 1), 0, 0),
+        ("or", (2, 3), 10, 1),
+        ("and", (4, 1), 9, 2),
+        ("and", (4, 1), 10, 1),
+        ("and", (3, 2), 20, 1),
+        ("and", (4, 1), 20, 0),
+        ("and", (1, 4), None, 0),
+    ],
+)
+def test_stage_transitions(mode, score, elapsed, closed):
+    zones = sector_restrictions("carentan", staged(mode=mode), score, elapsed)
+    home = [z for z in zones if z.team == "allies"]
+    assert len(home) == int(bool(closed))
+    if closed:
+        assert home[0].rectangles[0].x1 == 10000 - 2000 * closed
+
+
+def test_stage_validation_and_existing_config():
+    legacy = {"enabled": False, "dry_run": True, "maps": {}}
+    GeofenceUserConfig.save_to_db(legacy, dry_run=True)
+    with pytest.raises(ValidationError):
+        GeofenceUserConfig(sector_presets={"unknown": staged()})
+    for changes in [
+        {"mode": "bad"},
+        {"near": {"minute": 0, "scores": ["4:1"]}},
+        {"far": {"minute": 9, "scores": ["4:1"]}},
+        {"far": {"minute": 181, "scores": ["4:1"]}},
+        {"far": {"minute": 25, "scores": ["2:2"]}},
+        {"near": {"minute": 10, "scores": []}},
+        {"far": {"minute": 18, "scores": ["4:1", "4:1"]}},
+        {"far": {"minute": 15, "scores": ["5:0"]}},
+    ]:
+        with pytest.raises(ValidationError):
+            staged(**changes)
+
+
 def test_safe_defaults_and_mock_catalog_matches_server():
     assert GeofenceUserConfig().model_dump() == {
         "enabled": False,
         "dry_run": True,
+        "sector_presets": {},
         "maps": {},
     }
     demo = json.loads(
@@ -134,6 +223,9 @@ def test_persistence_audit_and_isolation(monkeypatch):
     data = config(
         zone(hq=2, buffer_m=25, punish_hq_kills=True), key="wdev_g"
     ).model_dump()
+    data["sector_presets"] = {
+        m["id"]: staged().model_dump() for m in map_catalog("hllv")
+    }
     with patch("rcon.api_commands.audit_user_config_differences") as audit:
         assert api.set_geofence_config("admin", data)
         assert audit.call_args.kwargs["author"] == "admin"
@@ -336,17 +428,26 @@ def test_objective_confirmation_expires_on_round_change_and_heat_is_anonymous(
     assert "round" not in geofence_round.activity(api, "carentan")
 
 
-def test_standby_keeps_heat_but_never_exposes_cached_round_or_accepts_confirmation(monkeypatch):
+def test_standby_keeps_heat_but_never_exposes_cached_round_or_accepts_confirmation(
+    monkeypatch,
+):
     from rcon.game_standby import GameServerPaused
 
     api = Mock(config=Mock(game=GameEnum.HLL_WW2))
     red = Mock()
     red.hgetall.return_value = {"D5": "3", "kill:E5": "1"}
     monkeypatch.setattr(geofence_round, "get_redis_client", lambda: red)
-    monkeypatch.setattr(geofence_round, "check_game_access", Mock(side_effect=GameServerPaused()))
-    assert geofence_round.activity(api, "carentan") == {"heat": {"D5": 3}, "kills": {"E5": 1}}
+    monkeypatch.setattr(
+        geofence_round, "check_game_access", Mock(side_effect=GameServerPaused())
+    )
+    assert geofence_round.activity(api, "carentan") == {
+        "heat": {"D5": 3},
+        "kills": {"E5": 1},
+    }
     with pytest.raises(ValueError, match="Round changed"):
-        geofence_round.confirm_objective(api, "admin", "carentan", "old", "axis", "Canal Locks")
+        geofence_round.confirm_objective(
+            api, "admin", "carentan", "old", "axis", "Canal Locks"
+        )
     api.get_gamestate.assert_not_called()
     red.pipeline.assert_not_called()
 
@@ -391,6 +492,49 @@ def test_warn_before_punishing_once_and_reset_on_exit(game, monkeypatch):
     assert not monitor.evaluate(
         roster(-88100, deaths=1), dict(game, axis_score=4, allied_score=1)
     )
+
+
+def test_staged_only_monitor_custom_timing_relock_and_seeding(game, monkeypatch):
+    preset = staged(near={"minute": 7, "scores": ["2:3", "3:2", "4:1"]})
+    cfg = GeofenceUserConfig(
+        enabled=True, dry_run=False, sector_presets={"carentan": preset}
+    )
+    monkeypatch.setattr(GeofenceUserConfig, "load_from_db", Mock(return_value=cfg))
+    clock = {"round": "r", "elapsed": 6}
+    monkeypatch.setattr(map_zones, "round_context", lambda *_: clock)
+    monitor = GeofenceMonitor()
+    assert monitor.enabled()
+    assert not monitor.evaluate(roster(-40000), game)
+    (warning,) = monitor.evaluate(roster(-39600), game).warning
+    assert "60 Sekunden" in warning.details.message
+    assert not monitor.evaluate(
+        roster(-39600), dict(game, allied_score=3, axis_score=2)
+    )
+    assert monitor.players["a"].zone is None
+    assert monitor.evaluate(roster(-39600), game).warning
+    clock["elapsed"] = 7
+    assert not monitor.evaluate(roster(-39600), game)
+    assert monitor.players["a"].zone is None
+    assert monitor.evaluate(roster(-85000), game).warning
+    seeding = AutoModSeedingUserConfig()
+    seeding.enabled = seeding.enforce_cap_fight.enabled = True
+    monkeypatch.setattr(
+        AutoModSeedingUserConfig, "load_from_db", Mock(return_value=seeding)
+    )
+    assert not monitor.evaluate(roster(-85000), game)
+    assert not monitor.players
+
+
+def test_open_sector_still_respects_custom_hq_and_its_kill_rule():
+    hq = zone(hq=1, open_at=[], punish_hq_kills=True)
+    zones = [hq, *sector_restrictions("carentan", staged(), (1, 4), 25)]
+    for kill in (True, False):
+        assert (
+            restricted_zone(
+                zones, "axis", (1, 4), (-90000, -30000), "carentan", hq_kill=kill
+            )[0]
+            == hq
+        )
 
 
 def test_dry_run_and_seeding_pause_all_actions(game, monkeypatch):

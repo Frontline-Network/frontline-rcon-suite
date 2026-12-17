@@ -255,6 +255,56 @@ function Overlay({ zone, kind, map }) {
   ));
 }
 
+export function MapLegend({ preview, ownHQ, caps, guns }) {
+  const { t } = useTranslation(undefined, { keyPrefix: "geofences" });
+  const keys = preview
+    ? ["free", "blocked", ...(ownHQ ? ["owner"] : [])]
+    : ["active", "other"];
+  const items = [...keys, "outside"].map((k) => [
+    k,
+    k === "outside"
+      ? { ...fills[k], backgroundColor: "#c1cbd9", border: "1px solid #8794a2" }
+      : fills[k],
+  ]);
+  if (caps)
+    items.push([
+      "capLegend",
+      { borderRadius: "50%", border: "2px solid currentColor" },
+    ]);
+  if (guns)
+    items.push([
+      "artillery",
+      {
+        transform: "rotate(45deg)",
+        bgcolor: "#ffce36",
+        width: 10,
+        height: 10,
+        mx: 0.3,
+        border: "1px solid #21180b",
+      },
+    ]);
+  return (
+    <Stack
+      direction="row"
+      data-testid="geofence-legend"
+      alignItems="center"
+      columnGap={1.8}
+      rowGap={0.5}
+      flexWrap="wrap"
+    >
+      <Typography variant="caption" fontWeight={700}>
+        {t("legend")}
+      </Typography>
+      {items.map(([key, style]) => (
+        <Stack direction="row" key={key} alignItems="center" gap={0.75}>
+          <Box sx={{ width: 14, height: 14, borderRadius: 0.5, ...style }} />
+          <Typography variant="caption">{t(key)}</Typography>
+        </Stack>
+      ))}
+    </Stack>
+  );
+}
+
 export default function ZoneMap({
   map,
   night,
@@ -403,213 +453,200 @@ export default function ZoneMap({
     setDraft(null);
   }
   return (
-    <Stack spacing={1}>
-      <Box
-        sx={{
-          position: "relative",
-          isolation: "isolate",
-          aspectRatio: "1/1",
-          overflow: "hidden",
-          borderRadius: 1.5,
-          bgcolor: "action.hover",
-          cursor: canEdit ? "crosshair" : "default",
-          userSelect: "none",
-          touchAction: canEdit ? "none" : "auto",
-          "& img": {
+    <Box
+      sx={{
+        position: "relative",
+        isolation: "isolate",
+        aspectRatio: "1/1",
+        overflow: "hidden",
+        borderRadius: 1.5,
+        bgcolor: "action.hover",
+        cursor: canEdit ? "crosshair" : "default",
+        userSelect: "none",
+        touchAction: canEdit ? "none" : "auto",
+        "& img": {
+          position: "absolute",
+          inset: 0,
+          width: "100%",
+          height: "100%",
+          transform: `scale(${artworkScale})`,
+          pointerEvents: "none",
+        },
+      }}
+      data-testid="geofence-map"
+      onPointerDown={start}
+      onPointerMove={(e) => paint(e)}
+      onPointerUp={(e) => paint(e, true)}
+      onPointerCancel={cancel}
+      onLostPointerCapture={cancel}
+    >
+      <img
+        alt={map.name}
+        src={image}
+        draggable={false}
+        onError={() => setFailed(true)}
+      />
+      {failed ? (
+        <Typography
+          role="alert"
+          sx={{
             position: "absolute",
-            inset: 0,
-            width: "100%",
-            height: "100%",
-            transform: `scale(${artworkScale})`,
-            pointerEvents: "none",
-          },
-        }}
-        data-testid="geofence-map"
-        onPointerDown={start}
-        onPointerMove={(e) => paint(e)}
-        onPointerUp={(e) => paint(e, true)}
-        onPointerCancel={cancel}
-        onLostPointerCapture={cancel}
-      >
-        <img
-          alt={map.name}
-          src={image}
-          draggable={false}
-          onError={() => setFailed(true)}
-        />
-        {failed ? (
-          <Typography
-            role="alert"
-            sx={{
-              position: "absolute",
-              inset: "46% 0 auto",
-              textAlign: "center",
-            }}
-          >
-            {t("missing")}
-          </Typography>
-        ) : (
-          <>
-            {kinds.map((kind) => (
-              <div key={kind} aria-hidden="true">
-                {overlays
-                  .filter((o) => o.kind === kind)
-                  .map((o, i) => (
-                    <Overlay key={i} {...o} map={map} />
-                  ))}
-              </div>
-            ))}
-            <Boundary bounds={bounds} />
-            {heat &&
-              Object.entries(heat).map(([id, count]) => (
-                <Box
-                  key={id}
-                  data-testid="entry-heat"
-                  sx={{
-                    position: "absolute",
-                    ...selectedArea(cellBox(id)),
-                    pointerEvents: "none",
-                    backgroundColor:
-                      "rgba(246,51,7," +
-                      (0.15 +
-                        (0.65 * count) / Math.max(...Object.values(heat))) +
-                      ")",
-                    display: "grid",
-                    placeItems: "center",
-                    fontWeight: 800,
-                    color: "white",
-                    textShadow: "0 1px 3px #000",
-                  }}
-                >
-                  {count}
-                </Box>
-              ))}
-            <Box
-              sx={{
-                position: "absolute",
-                inset: 0,
-                display: "grid",
-                gridTemplateColumns: "repeat(10,1fr)",
-                gridTemplateRows: "repeat(10,1fr)",
-                "& button": {
-                  appearance: "none",
-                  pointerEvents: tool === "grid" ? "auto" : "none",
-                  font: "600 clamp(9px,0.8vw,12px) system-ui",
-                  display: "flex",
-                  alignItems: "flex-start",
-                  minWidth: 0,
-                  p: "2px 3px",
-                  m: 0,
-                  cursor: "inherit",
-                  border: "0.5px solid #ffffff66",
-                  borderRadius: 0,
-                  background: "transparent",
-                  color: "#fff",
-                  textShadow: "0 1px 3px #000,0 0 3px #000",
-                  '&[data-outside="true"]': {
-                    color: "#ffffff66",
-                    textShadow: "none",
-                    borderColor: "#ffffff24",
-                    cursor: "not-allowed",
-                  },
-                  "&:focus-visible": {
-                    outline: "3px solid white",
-                    outlineOffset: -3,
-                  },
-                  "&:not(:disabled):hover": { backgroundColor: "#ffffff38" },
-                },
-              }}
-            >
-              {labels.map((cell) => (
-                <button
-                  type="button"
-                  key={cell}
-                  data-outside={!playableCell(cell, bounds)}
-                  disabled={
-                    !canEdit || tool !== "grid" || !playableCell(cell, bounds)
-                  }
-                  aria-label={cell}
-                  title={cellTitles[cell]}
-                  aria-pressed={zone?.cells.includes(cell) ?? false}
-                  onClick={(e) => {
-                    if (e.detail === 0)
-                      onChange({
-                        ...zone,
-                        cells: zone.cells.includes(cell)
-                          ? zone.cells.filter((c) => c !== cell)
-                          : [...zone.cells, cell],
-                      });
-                  }}
-                >
-                  {cell}
-                </button>
-              ))}
-            </Box>
-            {showCaps && <CaptureMarkers markers={markers} names={showNames} />}
-            <SpawnMarkers map={map} night={night} />
-            {guns &&
-              Object.entries(guns).flatMap(([owner, points]) =>
-                points.map(([x, y], i) => (
-                  <Box
-                    key={owner + i}
-                    data-testid="artillery-spawn"
-                    role="img"
-                    aria-label={
-                      map[owner].toUpperCase() +
-                      " " +
-                      t("artillery") +
-                      " " +
-                      (i + 1)
-                    }
-                    sx={{
-                      position: "absolute",
-                      left: 50 + (x * 100) / map.width_m + "%",
-                      top: 50 + (y * 100) / map.width_m + "%",
-                      transform: "translate(-50%,-50%) rotate(45deg)",
-                      width: 7,
-                      height: 7,
-                      bgcolor: "#ffce36",
-                      border: "1.5px solid #21180b",
-                      boxShadow: "0 0 0 1px #fff8",
-                      pointerEvents: "none",
-                    }}
-                  />
-                ))
-              )}
-            {players.map((p) => (
+            inset: "46% 0 auto",
+            textAlign: "center",
+          }}
+        >
+          {t("missing")}
+        </Typography>
+      ) : (
+        <>
+          {kinds.map((kind) => (
+            <div key={kind} aria-hidden="true">
+              {overlays
+                .filter((o) => o.kind === kind)
+                .map((o, i) => (
+                  <Overlay key={i} {...o} map={map} />
+                ))}
+            </div>
+          ))}
+          <Boundary bounds={bounds} />
+          {heat &&
+            Object.entries(heat).map(([id, count]) => (
               <Box
-                key={p.id}
-                data-testid="live-player"
-                role="img"
-                aria-label={p.name}
-                title={[p.name, p.zone].filter(Boolean).join(" · ")}
+                key={id}
+                data-testid="entry-heat"
                 sx={{
                   position: "absolute",
-                  left: p.x / 100 + "%",
-                  top: p.y / 100 + "%",
-                  transform: "translate(-50%,-50%)",
-                  width: p.zone ? 13 : 9,
-                  aspectRatio: "1",
-                  borderRadius: "50%",
-                  bgcolor: p.zone ? "#de2020" : "#0074b7",
-                  border: "2px solid white",
-                  boxShadow: "0 0 0 1px #111, 0 1px 4px #0008",
+                  ...selectedArea(cellBox(id)),
+                  pointerEvents: "none",
+                  backgroundColor:
+                    "rgba(246,51,7," +
+                    (0.15 + (0.65 * count) / Math.max(...Object.values(heat))) +
+                    ")",
+                  display: "grid",
+                  placeItems: "center",
+                  fontWeight: 800,
+                  color: "white",
+                  textShadow: "0 1px 3px #000",
                 }}
-              />
+              >
+                {count}
+              </Box>
             ))}
-          </>
-        )}
-      </Box>
-      <Stack direction="row" gap={2} flexWrap="wrap">
-        {["outside", ...kinds].map((k) => (
-          <Stack direction="row" key={k} alignItems="center" gap={0.75}>
+          <Box
+            sx={{
+              position: "absolute",
+              inset: 0,
+              display: "grid",
+              gridTemplateColumns: "repeat(10,1fr)",
+              gridTemplateRows: "repeat(10,1fr)",
+              "& button": {
+                appearance: "none",
+                pointerEvents: tool === "grid" ? "auto" : "none",
+                font: "600 clamp(9px,0.8vw,12px) system-ui",
+                display: "flex",
+                alignItems: "flex-start",
+                minWidth: 0,
+                p: "2px 3px",
+                m: 0,
+                cursor: "inherit",
+                border: "0.5px solid #ffffff66",
+                borderRadius: 0,
+                background: "transparent",
+                color: "#fff",
+                textShadow: "0 1px 3px #000,0 0 3px #000",
+                '&[data-outside="true"]': {
+                  color: "#ffffff66",
+                  textShadow: "none",
+                  borderColor: "#ffffff24",
+                  cursor: "not-allowed",
+                },
+                "&:focus-visible": {
+                  outline: "3px solid white",
+                  outlineOffset: -3,
+                },
+                "&:not(:disabled):hover": { backgroundColor: "#ffffff38" },
+              },
+            }}
+          >
+            {labels.map((cell) => (
+              <button
+                type="button"
+                key={cell}
+                data-outside={!playableCell(cell, bounds)}
+                disabled={
+                  !canEdit || tool !== "grid" || !playableCell(cell, bounds)
+                }
+                aria-label={cell}
+                title={cellTitles[cell]}
+                aria-pressed={zone?.cells.includes(cell) ?? false}
+                onClick={(e) => {
+                  if (e.detail === 0)
+                    onChange({
+                      ...zone,
+                      cells: zone.cells.includes(cell)
+                        ? zone.cells.filter((c) => c !== cell)
+                        : [...zone.cells, cell],
+                    });
+                }}
+              >
+                {cell}
+              </button>
+            ))}
+          </Box>
+          {showCaps && <CaptureMarkers markers={markers} names={showNames} />}
+          <SpawnMarkers map={map} night={night} />
+          {guns &&
+            Object.entries(guns).flatMap(([owner, points]) =>
+              points.map(([x, y], i) => (
+                <Box
+                  key={owner + i}
+                  data-testid="artillery-spawn"
+                  role="img"
+                  aria-label={
+                    map[owner].toUpperCase() +
+                    " " +
+                    t("artillery") +
+                    " " +
+                    (i + 1)
+                  }
+                  sx={{
+                    position: "absolute",
+                    left: 50 + (x * 100) / map.width_m + "%",
+                    top: 50 + (y * 100) / map.width_m + "%",
+                    transform: "translate(-50%,-50%) rotate(45deg)",
+                    width: 7,
+                    height: 7,
+                    bgcolor: "#ffce36",
+                    border: "1.5px solid #21180b",
+                    boxShadow: "0 0 0 1px #fff8",
+                    pointerEvents: "none",
+                  }}
+                />
+              ))
+            )}
+          {players.map((p) => (
             <Box
-              sx={{ ...fills[k], width: 15, height: 14, borderRadius: 0.5 }}
+              key={p.id}
+              data-testid="live-player"
+              role="img"
+              aria-label={p.name}
+              title={[p.name, p.zone].filter(Boolean).join(" · ")}
+              sx={{
+                position: "absolute",
+                left: p.x / 100 + "%",
+                top: p.y / 100 + "%",
+                transform: "translate(-50%,-50%)",
+                width: p.zone ? 13 : 9,
+                aspectRatio: "1",
+                borderRadius: "50%",
+                bgcolor: p.zone ? "#de2020" : "#0074b7",
+                border: "2px solid white",
+                boxShadow: "0 0 0 1px #111, 0 1px 4px #0008",
+              }}
             />
-            <Typography variant="caption">{t(k)}</Typography>
-          </Stack>
-        ))}
-      </Stack>
-    </Stack>
+          ))}
+        </>
+      )}
+    </Box>
   );
 }

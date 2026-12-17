@@ -102,17 +102,58 @@ class Zone(BaseModel):
         return self
 
 
+class SectorStage(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    minute: int = Field(ge=1, le=180)
+    scores: list[Score] = Field(max_length=5)
+
+    def is_open(self, mode, score, elapsed):
+        matched = score in self.scores
+        if mode == "score":
+            return matched
+        # A missing round clock cannot justify a time-dependent penalty.
+        if elapsed is None:
+            return True
+        reached = elapsed >= self.minute
+        if mode == "time":
+            return reached
+        return (matched and reached) if mode == "and" else (matched or reached)
+
+
+class SectorPreset(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    mode: Literal["score", "time", "and", "or"]
+    near: SectorStage
+    far: SectorStage
+    action: Literal["observe", "warn", "punish"]
+    grace_seconds: int = Field(ge=10, le=300)
+
+    @model_validator(mode="after")
+    def check_stages(self):
+        for stage in (self.near, self.far):
+            if len(set(stage.scores)) != len(stage.scores):
+                raise ValueError("Duplicate sector scores")
+            if self.mode != "time" and not stage.scores:
+                raise ValueError("Choose at least one score per stage")
+        if self.mode != "score" and self.far.minute < self.near.minute:
+            raise ValueError("The HQ sector cannot open before the preceding sector")
+        if self.mode != "time" and set(self.far.scores) - set(self.near.scores):
+            raise ValueError("HQ sector scores must also open the preceding sector")
+        return self
+
+
 class GeofenceUserConfig(BaseUserConfig):
     model_config = ConfigDict(extra="forbid", strict=True)
     enabled: bool = False
     dry_run: bool = True
+    sector_presets: dict[str, SectorPreset] = Field(default_factory=dict)
     maps: dict[str, Annotated[list[Zone], Field(min_length=1, max_length=32)]] = Field(
         default_factory=dict
     )
 
     @model_validator(mode="after")
     def check_maps(self):
-        if self.maps.keys() - WARFARE_MAPS.keys():
+        if (self.maps.keys() | self.sector_presets.keys()) - WARFARE_MAPS.keys():
             raise ValueError("Unknown Warfare map")
         for map_id, zones in self.maps.items():
             slots = set()
@@ -157,7 +198,11 @@ class GeofenceUserConfig(BaseUserConfig):
     @classmethod
     def save_to_db(cls, values, dry_run=False):
         if isinstance(values, dict):
-            key_check(frozenset(cls.model_fields), frozenset(), values.keys())
+            key_check(
+                frozenset({"enabled", "dry_run", "maps"}),
+                frozenset({"sector_presets"}),
+                values.keys(),
+            )
         config = cls.model_validate(values)
         if not dry_run:
             set_user_config(cls.KEY(), config)
