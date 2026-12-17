@@ -20,6 +20,8 @@ Die Schraffur zeigt den Bereich außerhalb der Warfare-Sektoren. Auf Khe Sanh si
 
 Bei 2:2 ist der dritte Punkt neutral. In der Grundeinstellung darf jedes Team seine beiden Startsektoren und den mittleren betreten. Auf Carentan ergibt das A–F für US und E–J für GER. Karte und Balken zeigen denselben Zutritt. Grün bedeutet gemeinsam zugänglich, die Teamfarben kennzeichnen exklusiven Zugang. Die Schraffur markiert die für das jeweilige Team gesperrten Sektoren. Die Zeile **Besitz** zeigt unabhängig davon, wer die Punkte hält.
 
+Bei einer Nord-Süd-Achse stehen die beiden Balken rechts neben der Karte. Sie folgen den Reihen von 1–2 oben bis 9–10 unten, auch wenn ein Team im Süden startet. Beim Zoomen und Verschieben bleiben die Abschnitte auf Höhe der Sektoren. Auf West-Ost-Karten verlaufen die Balken waagerecht von A–B bis I–J.
+
 Mit **Simulation** wechselst du den angezeigten Spielstand. Die Auswahl **Frei bei diesen Spielständen** legt dagegen die Regel fest. Markierst du dort bei Stufe 1 zusätzlich 2:2 und wählst **Spielstand oder Zeit**, können beide Teams auf Carentan schon ab Minute 0 nach C–H. E–F bleibt dabei neutral.
 
 1. **Stufe 1** öffnet den vorletzten gegnerischen Sektor. Voreingestellt sind 3:2 und 4:1 oder Minute 10.

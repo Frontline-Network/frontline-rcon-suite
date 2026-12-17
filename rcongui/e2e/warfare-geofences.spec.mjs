@@ -5,6 +5,76 @@ import {
   openDemoPage,
 } from "./helpers.mjs";
 
+async function checkAlignment(root) {
+  const rail = root.getByTestId("vertical-access");
+  await expect(rail).toBeVisible();
+  await expect(root.getByTestId("sector-band")).toHaveCount(5);
+  for (const team of ["allies", "axis"]) {
+    const parts = rail.getByTestId("access-" + team);
+    await expect(parts).toHaveCount(5);
+    await expect
+      .poll(async () => {
+        const rects = (locator) =>
+          locator.evaluateAll((items) =>
+            items.map((el) => {
+              const { top, bottom, left, right } = el.getBoundingClientRect();
+              return { top, bottom, left, right };
+            })
+          );
+        const bands = await rects(root.getByTestId("sector-band"));
+        const bars = await rects(parts);
+        return Math.max(
+          ...bars.map((r, i) =>
+            Math.max(
+              Math.abs(r.top - bands[i].top),
+              Math.abs(r.bottom - bands[i].bottom)
+            )
+          )
+        );
+      })
+      .toBeLessThan(1);
+  }
+}
+
+for (const [game, name, width] of [
+  ["hll", "Elsenborn Ridge", 1366],
+  ["hll_vietnam", "Huế Outskirts", 360],
+]) {
+  test(`Vertical access tracks align with the five sectors on ${name} through zoom and pan`, async ({
+    page,
+  }) => {
+    const errors = collectRuntimeErrors(page);
+    await page.setViewportSize({ width, height: 900 });
+    const main = await openDemoPage(page, "/settings/maps/geofences", {
+      query: { demo_game: game },
+    });
+    await main.getByRole("combobox").first().click();
+    await page.getByRole("option", { name, exact: true }).click();
+    await main.getByTestId("sector-preset").click();
+    const dialog = page.getByRole("dialog");
+    await checkAlignment(dialog);
+    await expect(dialog.getByTestId("sector-access")).toContainText("5–6");
+    await dialog.getByRole("button", { name: "10 min", exact: true }).click();
+    await expect(dialog.getByTestId("sector-access")).toContainText("3–8");
+    await checkAlignment(dialog);
+    await dialog.getByRole("button", { name: /übernehmen/ }).click();
+    await checkAlignment(main);
+    const viewport = main.getByTestId("map-viewport");
+    await main.getByRole("button", { name: "Vergrößern", exact: true }).click();
+    await checkAlignment(main);
+    await viewport.evaluate((el) => {
+      el.scrollTop = el.scrollHeight;
+      el.scrollLeft = el.scrollWidth;
+    });
+    await checkAlignment(main);
+    await main.getByTestId("preset-wizard").click();
+    await dialog.getByTestId("choose-public").click();
+    await checkAlignment(dialog);
+    await expectNoHorizontalPageOverflow(page);
+    expect(errors).toEqual([]);
+  });
+}
+
 for (const [game, map, caps, guns, hqs] of [
   ["hll", "carentan", 15, 6, 6],
   ["hll_vietnam", "wdev_g", 8, 0, 4],
@@ -220,6 +290,7 @@ for (const [game, map, caps, guns, hqs] of [
     await expect(shared(dialog)).toHaveCount(1);
     await expect(dialog.getByTestId("sector-draw-explanation")).toHaveCount(0);
     await expect(dialog.getByTestId("sector-band")).toHaveCount(5);
+    await expect(dialog.getByTestId("vertical-access")).toHaveCount(0);
     const us = dialog.getByTestId("sector-allies");
     const enemy = dialog.getByTestId("sector-axis");
     await expect(us).toContainText("A–F");

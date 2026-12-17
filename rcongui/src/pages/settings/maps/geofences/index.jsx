@@ -602,6 +602,8 @@ export default function Geofences() {
               />
               <MapViewport
                 key={mapId}
+                map={map}
+                plan={preview ? activity.plan : null}
                 badge={
                   <MapBadge
                     map={map}

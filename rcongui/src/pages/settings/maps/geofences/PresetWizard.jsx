@@ -25,7 +25,7 @@ import { artillery } from "./artillery.mjs";
 import { displayedZone } from "./headquarters.mjs";
 import { opposite } from "./zones.mjs";
 import { sectorPlan } from "./sectors.mjs";
-import { AccessBands } from "./SectorPreview";
+import { AccessBands, MapWithTracks } from "./SectorPreview";
 import {
   frontlines,
   protections,
@@ -154,21 +154,23 @@ function LayoutPreview({
       )}
       {plan && <AccessBands plan={plan} map={map} />}
       <MapLegend preview ownHQ={zones.some((z) => z.hq)} guns={!!guns} />
-      <Box sx={{ position: "relative" }} data-testid="preset-simulation">
-        <ZoneMap
-          map={map}
-          plan={plan}
-          night={night}
-          zones={zones.map((z) => displayedZone(z, night))}
-          team={team}
-          score={score}
-          tool="preview"
-          disabled
-          guns={guns}
-          context={{ minute, slot: options[target] }}
-        />
-        <MapBadge map={map} labels={[title]} />
-      </Box>
+      <MapWithTracks plan={plan} map={map}>
+        <Box sx={{ position: "relative" }} data-testid="preset-simulation">
+          <ZoneMap
+            map={map}
+            plan={plan}
+            night={night}
+            zones={zones.map((z) => displayedZone(z, night))}
+            team={team}
+            score={score}
+            tool="preview"
+            disabled
+            guns={guns}
+            context={{ minute, slot: options[target] }}
+          />
+          <MapBadge map={map} labels={[title]} />
+        </Box>
+      </MapWithTracks>
     </Stack>
   );
 }

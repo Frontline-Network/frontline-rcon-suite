@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef } from "react";
 import { Box, Stack, Typography } from "@mui/material";
 import { useTranslation } from "react-i18next";
 import { getLiveMapArtwork } from "@/utils/map-images.mjs";
@@ -83,6 +84,162 @@ export function SectorShading({ plan, team }) {
   });
 }
 
+function AccessTracks({ plan, map }) {
+  const vertical = !plan.horizontal;
+  return (
+    <Stack
+      direction={vertical ? "row" : "column"}
+      gap={0.65}
+      sx={{ height: vertical ? "100%" : "auto" }}
+    >
+      {sides.map((side) => {
+        const { start, end, range } = plan[side];
+        const offset = start * 20 + "%";
+        const length = (end - start) * 20 + "%";
+        return (
+          <Box
+            key={side}
+            sx={{
+              position: "relative",
+              background: hatch,
+              borderRadius: 1,
+              overflow: "hidden",
+              ...(vertical ? { flex: 1, minWidth: 0 } : { height: 28 }),
+            }}
+          >
+            {plan.bands.map(({ access, range }, i) => {
+              const allowed = access === side || access === "both";
+              return (
+                <Box
+                  key={range}
+                  aria-hidden="true"
+                  data-testid={"access-" + side}
+                  data-access={allowed ? access : "blocked"}
+                  sx={{
+                    position: "absolute",
+                    boxSizing: "border-box",
+                    ...(vertical
+                      ? {
+                          left: 0,
+                          width: "100%",
+                          top: i * 20 + "%",
+                          height: "20%",
+                          borderTop: i ? "1px solid #ffffff55" : 0,
+                        }
+                      : {
+                          top: 0,
+                          height: "100%",
+                          left: i * 20 + "%",
+                          width: "20%",
+                          borderLeft: i ? "1px solid #ffffff55" : 0,
+                        }),
+                    bgcolor: allowed ? colors[access] : "transparent",
+                  }}
+                />
+              );
+            })}
+            <Box
+              data-testid={"sector-" + side}
+              sx={{
+                position: "absolute",
+                display: "grid",
+                placeItems: "center",
+                whiteSpace: "nowrap",
+                ...(vertical
+                  ? {
+                      top: offset,
+                      height: length,
+                      width: "100%",
+                      writingMode: "vertical-rl",
+                    }
+                  : { left: offset, width: length, height: "100%" }),
+                color: "white",
+                textShadow: "0 1px 3px #000b",
+                fontWeight: 700,
+                fontSize: 13,
+              }}
+            >
+              {map[side].toUpperCase()} · {range}
+            </Box>
+          </Box>
+        );
+      })}
+    </Stack>
+  );
+}
+
+// Keep the tracks outside the pannable map. Follow its rendered height and
+// vertical scroll offset so the five boundaries remain aligned at any zoom.
+export function MapWithTracks({
+  map,
+  plan,
+  viewport,
+  compact = false,
+  children,
+}) {
+  const vertical = plan && !plan.horizontal;
+  const tracks = useRef(null);
+  useLayoutEffect(() => {
+    const view = viewport?.current,
+      rail = tracks.current;
+    if (!vertical || !view || !rail) return;
+    const content = view.firstElementChild;
+    function sync() {
+      rail.style.transform = "translateY(-" + view.scrollTop + "px)";
+    }
+    const observer = new ResizeObserver(() => {
+      rail.style.height = content.getBoundingClientRect().height + "px";
+      rail.parentElement.style.maxHeight = view.clientHeight + "px";
+      sync();
+    });
+    observer.observe(content);
+    view.addEventListener("scroll", sync, { passive: true });
+    return () => {
+      observer.disconnect();
+      view.removeEventListener("scroll", sync);
+    };
+  }, [vertical, viewport]);
+  return (
+    <Box
+      sx={{
+        display: "grid",
+        gridTemplateColumns: vertical
+          ? "minmax(0,1fr) clamp(48px, 10vw, 64px)"
+          : "minmax(0,1fr)",
+        gap: 1,
+        width: "100%",
+        maxWidth: compact && vertical ? 322 : "100%",
+        alignSelf: "center",
+      }}
+    >
+      <Box sx={{ position: "relative", minWidth: 0 }}>{children}</Box>
+      {vertical && (
+        <Box
+          sx={{
+            position: "relative",
+            overflow: "hidden",
+            alignSelf: "stretch",
+          }}
+          data-testid="vertical-access"
+        >
+          <Box
+            ref={tracks}
+            sx={{
+              position: "absolute",
+              top: 0,
+              left: 0,
+              width: "100%",
+              height: "100%",
+            }}
+          >
+            <AccessTracks plan={plan} map={map} />
+          </Box>
+        </Box>
+      )}
+    </Box>
+  );
+}
+
 export function AccessBands({ plan, map, compact = false }) {
   const { t } = useTranslation(undefined, { keyPrefix: "geofences" });
   if (!plan) return null;
@@ -106,57 +263,7 @@ export function AccessBands({ plan, map, compact = false }) {
           <Typography variant="caption">{t("blocked")}</Typography>
         </Stack>
       </Stack>
-      {sides.map((side) => {
-        const { start, end, range } = plan[side];
-        return (
-          <Box
-            key={side}
-            sx={{
-              position: "relative",
-              background: hatch,
-              borderRadius: 1,
-              overflow: "hidden",
-            }}
-          >
-            <Box
-              aria-hidden="true"
-              sx={{ display: "flex", position: "absolute", inset: 0 }}
-            >
-              {plan.bands.map(({ access, range }) => {
-                const allowed = access === side || access === "both";
-                return (
-                  <Box
-                    key={range}
-                    data-testid={"access-" + side}
-                    data-access={allowed ? access : "blocked"}
-                    sx={{
-                      flex: 1,
-                      bgcolor: allowed ? colors[access] : "transparent",
-                      "& + &": { borderLeft: "1px solid #ffffff44" },
-                    }}
-                  />
-                );
-              })}
-            </Box>
-            <Box
-              data-testid={"sector-" + side}
-              sx={{
-                ml: start * 20 + "%",
-                width: (end - start) * 20 + "%",
-                py: 0.5,
-                color: "white",
-                position: "relative",
-                textShadow: "0 1px 3px #000b",
-                textAlign: "center",
-                fontWeight: 700,
-                fontSize: 13,
-              }}
-            >
-              {map[side].toUpperCase()} · {range}
-            </Box>
-          </Box>
-        );
-      })}
+      {plan.horizontal && <AccessTracks plan={plan} map={map} />}
       <Typography variant="caption" fontWeight={700} align="center">
         {t("sharedSector", { range: plan.shared })}
       </Typography>
@@ -203,125 +310,126 @@ export function SectorField({ map, plan, night, title }) {
           </Stack>
         ))}
       </Stack>
-      <Box
-        role="img"
-        aria-label={description}
-        data-testid="sector-map"
-        sx={{
-          position: "relative",
-          alignSelf: "center",
-          width: "100%",
-          maxWidth: plan.horizontal ? "100%" : 250,
-          aspectRatio: w + "/" + h,
-          overflow: "hidden",
-          borderRadius: 1.5,
-          bgcolor: "action.hover",
-          isolation: "isolate",
-        }}
-      >
+      <MapWithTracks plan={plan} map={map} compact>
         <Box
-          component="img"
-          alt=""
-          src={image}
+          role="img"
+          aria-label={description}
+          data-testid="sector-map"
           sx={{
-            position: "absolute",
-            ...position(0, 0),
-            width: 1000000 / w + "%",
-            height: 1000000 / h + "%",
-            maxWidth: "none",
-            transform: "scale(" + fit + ")",
+            position: "relative",
+            alignSelf: "center",
+            width: "100%",
+            aspectRatio: w + "/" + h,
+            overflow: "hidden",
+            borderRadius: 1.5,
+            bgcolor: "action.hover",
+            isolation: "isolate",
           }}
-        />
-        <SectorShading plan={plan} />
-        {captureMarkers(map, night).map((m) => (
+        >
           <Box
-            key={m.name}
-            title={m.name}
+            component="img"
+            alt=""
+            src={image}
             sx={{
               position: "absolute",
-              ...position(m.left * 100, m.top * 100),
-              transform: "translate(-50%, -50%)",
-              width: (2 * m.r * 10000) / w + "%",
-              aspectRatio: "1",
-              border: "1.5px solid #1b2533",
-              boxShadow: "0 0 0 1px #fffd",
-              borderRadius: "50%",
-              bgcolor: "#ffffff42",
+              ...position(0, 0),
+              width: 1000000 / w + "%",
+              height: 1000000 / h + "%",
+              maxWidth: "none",
+              transform: "scale(" + fit + ")",
             }}
           />
-        ))}
-        {sides.flatMap((owner) =>
-          hqSlots(map, owner, night).map(([x, y], i) => (
+          <SectorShading plan={plan} />
+          {captureMarkers(map, night).map((m) => (
             <Box
-              key={owner + i}
+              key={m.name}
+              title={m.name}
               sx={{
                 position: "absolute",
-                ...position(
-                  5000 + (x * 10000) / map.width_m,
-                  5000 + (y * 10000) / map.width_m
-                ),
-                width: 9,
-                height: 9,
-                transform: "translate(-50%,-50%) rotate(45deg)",
-                bgcolor: colors[owner],
-                border: "1.5px solid white",
+                ...position(m.left * 100, m.top * 100),
+                transform: "translate(-50%, -50%)",
+                width: (2 * m.r * 10000) / w + "%",
+                aspectRatio: "1",
+                border: "1.5px solid #1b2533",
+                boxShadow: "0 0 0 1px #fffd",
+                borderRadius: "50%",
+                bgcolor: "#ffffff42",
               }}
             />
-          ))
-        )}
-        {plan.bands.map(({ access, range }, i) => (
-          <Box
-            key={range}
-            sx={{
-              position: "absolute",
-              ...(plan.horizontal
-                ? {
-                    left: i * 20 + 10 + "%",
-                    top: 5,
-                    transform: "translateX(-50%)",
-                  }
-                : {
-                    left: 4,
-                    top: i * 20 + 10 + "%",
-                    transform: "translateY(-50%)",
-                  }),
-              backgroundColor: colors[access],
-              borderRadius: 1,
-              px: 0.65,
-              py: 0.3,
-              color: "white",
-              textAlign: "center",
-              lineHeight: 1.25,
-              fontSize: 11,
-              fontWeight: 700,
-            }}
-          >
-            {range}
-            <br />
-            {access === "both" ? t("sectorBoth") : map[access].toUpperCase()}
-          </Box>
-        ))}
-        {title && (
-          <Box
-            sx={{
-              position: "absolute",
-              bottom: 3,
-              left: "50%",
-              transform: "translateX(-50%)",
-              fontSize: 11,
-              fontWeight: 700,
-              color: "#fff",
-              bgcolor: "#102338ed",
-              borderRadius: 1,
-              px: 1,
-              py: 0.3,
-              whiteSpace: "nowrap",
-            }}
-          >
-            {title}
-          </Box>
-        )}
-      </Box>
+          ))}
+          {sides.flatMap((owner) =>
+            hqSlots(map, owner, night).map(([x, y], i) => (
+              <Box
+                key={owner + i}
+                sx={{
+                  position: "absolute",
+                  ...position(
+                    5000 + (x * 10000) / map.width_m,
+                    5000 + (y * 10000) / map.width_m
+                  ),
+                  width: 9,
+                  height: 9,
+                  transform: "translate(-50%,-50%) rotate(45deg)",
+                  bgcolor: colors[owner],
+                  border: "1.5px solid white",
+                }}
+              />
+            ))
+          )}
+          {plan.bands.map(({ access, range }, i) => (
+            <Box
+              key={range}
+              sx={{
+                position: "absolute",
+                ...(plan.horizontal
+                  ? {
+                      left: i * 20 + 10 + "%",
+                      top: 5,
+                      transform: "translateX(-50%)",
+                    }
+                  : {
+                      left: 4,
+                      top: i * 20 + 10 + "%",
+                      transform: "translateY(-50%)",
+                    }),
+                backgroundColor: colors[access],
+                borderRadius: 1,
+                px: 0.65,
+                py: 0.3,
+                color: "white",
+                textAlign: "center",
+                lineHeight: 1.25,
+                fontSize: 11,
+                fontWeight: 700,
+              }}
+            >
+              {range}
+              <br />
+              {access === "both" ? t("sectorBoth") : map[access].toUpperCase()}
+            </Box>
+          ))}
+          {title && (
+            <Box
+              sx={{
+                position: "absolute",
+                bottom: 3,
+                left: "50%",
+                transform: "translateX(-50%)",
+                fontSize: 11,
+                fontWeight: 700,
+                color: "#fff",
+                bgcolor: "#102338ed",
+                borderRadius: 1,
+                px: 1,
+                py: 0.3,
+                whiteSpace: "nowrap",
+              }}
+            >
+              {title}
+            </Box>
+          )}
+        </Box>
+      </MapWithTracks>
       <AccessBands plan={plan} map={map} compact />
       <Control plan={plan} map={map} />
     </Stack>

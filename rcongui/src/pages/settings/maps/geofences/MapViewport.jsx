@@ -4,8 +4,9 @@ import { useTranslation } from "react-i18next";
 import Add from "@mui/icons-material/Add";
 import Remove from "@mui/icons-material/Remove";
 import PanToolOutlined from "@mui/icons-material/PanToolOutlined";
+import { MapWithTracks } from "./SectorPreview";
 
-export default function MapViewport({ children, controls, badge }) {
+export default function MapViewport({ children, controls, badge, map, plan }) {
   const { t } = useTranslation(undefined, { keyPrefix: "geofences" });
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState(false);
@@ -92,7 +93,7 @@ export default function MapViewport({ children, controls, badge }) {
           </IconButton>
         </Stack>
       </Stack>
-      <Box sx={{ position: "relative" }}>
+      <MapWithTracks plan={plan} map={map} viewport={viewport}>
         <Box
           ref={viewport}
           data-testid="map-viewport"
@@ -134,7 +135,7 @@ export default function MapViewport({ children, controls, badge }) {
           </Box>
         </Box>
         {badge}
-      </Box>
+      </MapWithTracks>
     </Box>
   );
 }
