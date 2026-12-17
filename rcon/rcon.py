@@ -25,6 +25,7 @@ from rcon.commands import (
 from rcon.connection import HLLCommandError
 from rcon.game.player_adapter import PlayerResponseAdapterError
 from rcon.game_standby import check_game_access
+from rcon.live_map.domain import list_only_position, position
 from rcon.maps import UNKNOWN_MAP_NAME, Layer, is_server_loading_map
 from rcon.models import GameLayout, PlayerID, PlayerName, PlayerSoldier, PlayerVIP, enter_session
 from rcon.perf_statistics import PerformanceStatistics
@@ -430,7 +431,10 @@ class Rcon(ServerCtl):
                 )
         return players
 
-    def still_in_leaderless_squad(self, player_id: str, team: str, squad: str) -> bool:
+    def still_in_leaderless_squad(
+        self, player_id: str, team: str, squad: str,
+        require_spawned: bool = False, observed_deaths: int | None = None,
+    ) -> bool:
         """Verify membership and leadership together against one uncached roster."""
         if not player_id or team not in {"allies", "axis"} or not squad or squad == UNASSIGNED:
             return False
@@ -443,6 +447,16 @@ class Rcon(ServerCtl):
             if player["player_id"] == player_id:
                 if not same_squad:
                     return False
+                if require_spawned:
+                    point = position(raw.get("worldPosition", raw.get("WorldPosition")))
+                    if point is None or list_only_position(player, point):
+                        return False
+                    stats = raw.get("stats") or raw.get("Stats") or {}
+                    deaths = stats.get("deaths", stats.get("Deaths"))
+                    if type(deaths) is not int or deaths < 0:
+                        return False
+                    if observed_deaths is not None and deaths != observed_deaths:
+                        return False
                 matches += 1
             if same_squad and (not player["role"] or player["role"] in leaders):
                 return False

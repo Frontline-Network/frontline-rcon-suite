@@ -6,7 +6,11 @@ import { displayedZone, hqSlots, hqZone, liveZones } from "./headquarters.mjs";
 import { capturePoints } from "./capture-points.mjs";
 import { captureMarkers } from "./capture-markers.mjs";
 import { artillery, artilleryZone, coversArtillery } from "./artillery.mjs";
-import { livePreviewState, previewPlayers } from "./features.mjs";
+import {
+  currentGeofenceMap,
+  livePreviewState,
+  previewPlayers,
+} from "./features.mjs";
 import {
   applyPreset,
   applyTemplate,
@@ -43,6 +47,23 @@ const data = JSON.parse(
     "utf8"
   )
 );
+
+test("Follow the server map across variants without guessing unknown layers", () => {
+  for (const [maps, id] of [
+    [data.hllv, "WDEV_D"],
+    [data.hll, "CARENTAN"],
+  ]) {
+    assert.equal(
+      currentGeofenceMap(maps, { map: { id } })?.id,
+      id.toLowerCase()
+    );
+    assert.equal(
+      currentGeofenceMap(maps, { map: { id: "unknown" } }),
+      undefined
+    );
+    assert.equal(currentGeofenceMap(maps, null), undefined);
+  }
+});
 
 test("Offensive shows positions only for a fresh matching map and round", () => {
   const layer = "wdevg_offensivenva_day";

@@ -399,7 +399,7 @@ export function makeServer({ environment = "development" } = {}) {
             ? getDemoGameState()
             : null;
           return ok({
-            current_map: currentLayer,
+            current_map: isVietnamDemo || update22 ? getDemoGameState().current_map : currentLayer,
             next_map: nextLayer,
             raw_time_remaining: "00:57:07",
             time_remaining: 3427,

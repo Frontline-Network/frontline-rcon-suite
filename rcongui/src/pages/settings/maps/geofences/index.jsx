@@ -1,4 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useGlobalStore } from "@/stores/global-state";
+import { currentGeofenceMap } from "./features.mjs";
 import { Link, useLoaderData } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { allowed } from "@/features/player-language/api";
@@ -85,16 +87,24 @@ export default function Geofences() {
   const [review, setReview] = useState(false);
   const [saved, setSaved] = useState(config);
   const [draft, setDraft] = useState(config);
+  const playing = useGlobalStore((state) => state.gameState?.current_map);
+  const current = currentGeofenceMap(maps, playing);
+  const enforced = saved.enabled && !saved.dry_run;
+  const [follow, setFollow] = useState(true);
   const [mapId, setMapId] = useState(
     () =>
+      (enforced && current?.id) ||
       maps.find((m) => config.maps[m.id] || config.sector_presets?.[m.id])
-        ?.id || maps[0].id
+        ?.id ||
+      maps[0].id
   );
   const [index, setIndex] = useState(0);
   const [tool, setTool] = useState("grid");
   const [team, setTeam] = useState("allies");
   const [score, setScore] = useState("2:2");
-  const [night, setNight] = useState(false);
+  const [night, setNight] = useState(
+    () => enforced && current?.id === mapId && playing?.environment === "night"
+  );
   const wide = useMediaQuery("(min-width: 1100px)", { noSsr: true });
   const [showCaps, setShowCaps] = useState(true);
   const [showGuns, setShowGuns] = useState(true);
@@ -124,6 +134,35 @@ export default function Geofences() {
   const mapNight = activity.live ? activity.night : night;
   const showReference = !activity.live || activity.gameMode === "warfare";
   const error = validationError(zones);
+  const currentId = current?.id;
+  const followLive = activity.live && enforced;
+  const { setRole } = activity;
+  // Follow the same server state as the match header. Hold the editor on
+  // unfinished drawings and keep every draft keyed by its original map.
+  useEffect(() => {
+    if (!currentId || !enforced || wizard || saving || error) return;
+    if (!followLive && (!follow || dirty || tool === "move")) return;
+    if (followLive && !follow) setFollow(true);
+    if (currentId === mapId) return;
+    setMapId(currentId);
+    setIndex(0);
+    setReview(false);
+    setRole("");
+    setNight(playing?.environment === "night");
+  }, [
+    currentId,
+    enforced,
+    wizard,
+    saving,
+    error,
+    followLive,
+    follow,
+    dirty,
+    tool,
+    mapId,
+    setRole,
+    playing?.environment,
+  ]);
   const full = zones.length >= 32;
   const teams = ["allies", "axis"].map((id, i) => {
     const direction = sides[map.direction]?.[i];
@@ -331,6 +370,7 @@ export default function Geofences() {
                     toast.error(t(error));
                     return;
                   }
+                  setFollow(id === currentId);
                   setMapId(id);
                   setReview(false);
                   activity.setRole("");
@@ -341,6 +381,31 @@ export default function Geofences() {
                 }}
               />
             </Box>
+            {enforced &&
+              current &&
+              (currentId === mapId ? (
+                <Chip
+                  size="small"
+                  color="success"
+                  variant="outlined"
+                  label={t("currentMap")}
+                />
+              ) : (
+                <Button
+                  disabled={saving || !!error}
+                  onClick={() => {
+                    setFollow(true);
+                    setMapId(currentId);
+                    setReview(false);
+                    setRole("");
+                    setNight(playing?.environment === "night");
+                    setIndex(0);
+                    if (tool === "move") setTool("grid");
+                  }}
+                >
+                  {t("goToMap", { map: current.name })}
+                </Button>
+              ))}
             <Button
               data-testid="preset-wizard"
               startIcon={<LayersOutlined />}

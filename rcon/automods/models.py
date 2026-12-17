@@ -149,6 +149,7 @@ class PunishDetails:
     message: str = ""
     discord_audit_url: Optional[HttpUrl] = field(repr=False, default=None)
     dry_run: bool = False
+    observed_deaths: int | None = field(default=None, repr=False, compare=False)
 
 
 @dataclass

@@ -155,6 +155,7 @@ def test_real_automod_path_blocks_repeat_after_redis_watch_expires(database, mon
     player = PunishPlayer(player_id="fake-console", name="Fake", team="allies", squad="Able", lvl=100,
                           role="rifleman", details=PunishDetails(author=mod.action_author, message="warning"))
     api = Mock()
+    api.still_in_leaderless_squad.return_value = True
     api.message_player.side_effect = TimeoutError("response lost")
     monkeypatch.setattr(automod, "get_server_number", lambda: "3")
     monkeypatch.setattr(automod, "audit", Mock())
@@ -231,6 +232,7 @@ def test_real_automod_retries_only_after_explicit_rejection(database, monkeypatc
     player = PunishPlayer(player_id="fake-console", name="Fake", team="allies", squad="Able", lvl=100,
                           role="rifleman", details=PunishDetails(author=mod.action_author, message="warning"))
     api = Mock()
+    api.still_in_leaderless_squad.return_value = True
     api.message_player.side_effect = [False, True]
     monkeypatch.setattr(automod, "get_server_number", lambda: "3")
     monkeypatch.setattr(automod, "audit", Mock())

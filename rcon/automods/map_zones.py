@@ -17,7 +17,7 @@ from rcon.automods.geofence import (
 from rcon.automods.get_team_count import get_team_count
 from rcon.automods.geofence_modes import mode_hqs, mode_zones, round_mode, round_scores
 from rcon.automods.geofence_round import effective_zones, round_context, log_entries
-from rcon.automods.hq_kills import HQKills
+from rcon.automods.hq_kills import HQKills, sample_players
 from rcon.automods.geofence_messages import render
 from rcon.automods.geofence_notices import GeofenceNotices, sector_labels
 from rcon.automods.models import PunishDetails, PunishPlayer, PunitionsToApply
@@ -140,6 +140,7 @@ class GeofenceMonitor:
         self.remaining = None
         self.kills = HQKills()
         self.kill_zones = []
+        self.active_zones = []
         self.sessions = {}
         self.events = []
 
@@ -272,6 +273,7 @@ class GeofenceMonitor:
         if kill_zones != self.kill_zones:
             self.kills = HQKills()
         self.kill_zones = kill_zones
+        self.active_zones = zones
         self.sessions, self.scores = {}, scores
         now = monotonic()
         previous, self.players = self.players, {}
@@ -368,6 +370,8 @@ class GeofenceMonitor:
                         target = actions.punish
                     else:
                         continue
+                    if zone.hq:
+                        template = "hq_" + template
                     label = zone.name
                     if zone in sectors:
                         _, closed = sector_labels(map_id, sectors, team)
@@ -394,6 +398,45 @@ class GeofenceMonitor:
             self.notices.pending.clear()
             logger.exception("Geofence notices paused for this sample")
         return actions
+
+    def entry_still_valid(self, api, player):
+        """Check the target again at dispatch, independently of HQ kill evidence."""
+        watch = self.players.get(player.player_id)
+        if not self.layer or not watch or not watch.zone or watch.attempted:
+            return False
+        map_id, layer_id, _, mode = self.layer
+        game = api.get_gamestate()
+        layer = game.get("current_map") or {}
+        remaining = game.get("time_remaining")
+        if hasattr(remaining, "total_seconds"):
+            remaining = remaining.total_seconds()
+        if (
+            layer.get("id") != layer_id
+            or str((layer.get("map") or {}).get("id")).lower() != map_id
+            or round_mode(game, map_id) != mode
+            or round_scores(game, mode) != self.scores
+            or (self.remaining is not None and
+                (remaining is None or remaining > self.remaining + 5))
+        ):
+            return False
+        sample = sample_players(
+            api, api.get_uncached_player_snapshot(), self.sessions
+        ).get(player.player_id)
+        if (
+            not sample
+            or not sample.position
+            or not is_spawned(sample.position)
+            or (sample.team, sample.deaths, sample.role)
+            != (watch.identity[0], watch.identity[2], watch.identity[4])
+            or dist(sample.position, watch.point) > 50_000
+            or not 0 <= monotonic() - watch.seen <= 15
+        ):
+            return False
+        zone, _ = restricted_zone(
+            self.active_zones, sample.team, self.scores, sample.position, map_id,
+            role=sample.role,
+        )
+        return zone == watch.zone
 
     def player_warning_succeeded(self, player):
         self.players[player.player_id].warned = monotonic()

@@ -226,6 +226,7 @@ class NoLeaderAutomod(WarningConfirmationMixin):
                     details=PunishDetails(
                         author=author,
                         dry_run=self.config.dry_run,
+                        observed_deaths=player.get("deaths"),
                         discord_audit_url=self.config.discord_webhook_url,
                     ),
                 )

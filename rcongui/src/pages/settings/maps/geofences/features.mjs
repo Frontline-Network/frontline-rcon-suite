@@ -1,6 +1,12 @@
 import { cellBox, inside, restricted, scale, scores } from "./zones.mjs";
 import { sampleAge, sampleIsStale } from "../../../views/live-map/polling.mjs";
 
+export function currentGeofenceMap(maps, layer) {
+  const id = layer?.map?.id;
+  if (typeof id !== "string") return undefined;
+  return maps.find((m) => m.id === id.toLowerCase());
+}
+
 export function livePreviewState(frame, data, mapId, score, clock) {
   if (frame?.enabled === false) return "collectorOff";
   if (

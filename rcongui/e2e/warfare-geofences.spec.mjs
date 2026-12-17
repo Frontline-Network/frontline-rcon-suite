@@ -5,6 +5,74 @@ import {
   openDemoPage,
 } from "./helpers.mjs";
 
+async function enableLiveGeofences(page, game) {
+  await page.addInitScript(
+    (game) =>
+      sessionStorage.setItem(
+        "crcon.demo.geofences." + game,
+        JSON.stringify({
+          enabled: true,
+          dry_run: false,
+          maps: {},
+          sector_presets: {},
+          templates: [],
+          notify_on_join: false,
+          notify_on_change: false,
+        })
+      ),
+    game
+  );
+}
+
+test("Live HLL geofences use the active Offensive map", async ({ page }) => {
+  await enableLiveGeofences(page, "hll");
+  const main = await openDemoPage(page, "/settings/maps/geofences", {
+    query: {
+      demo_game: "hll",
+      demo_hll_update22: "1",
+      demo_map: "lakebalaton_offensiveger_dusk",
+    },
+  });
+  await expect(
+    main.getByRole("heading", { name: "Lake Balaton", exact: true })
+  ).toBeVisible();
+  await expect(main.getByText("Laufende Karte", { exact: true })).toBeVisible();
+});
+
+test("Live geofences open on the server map and preserve edits on another map", async ({
+  page,
+}) => {
+  await enableLiveGeofences(page, "hllv");
+  const main = await openDemoPage(page, "/settings/maps/geofences", {
+    query: { demo_game: "hll_vietnam", demo_map: "wdevd_warfare_day" },
+  });
+  const heading = (name) => main.getByRole("heading", { name, exact: true });
+  await expect(heading("Đăk Tô Airfield")).toBeVisible();
+  await expect(main.getByText("Laufende Karte", { exact: true })).toBeVisible();
+  await main.getByRole("combobox").first().click();
+  await page.getByRole("option", { name: "Khe Sanh", exact: true }).click();
+  await main.getByRole("button", { name: "Alle HQs anlegen" }).click();
+  await expect(heading("Khe Sanh")).toBeVisible();
+  await main
+    .getByRole("button", { name: /Zur laufenden Karte · Đăk Tô Airfield/ })
+    .click();
+  await expect(heading("Đăk Tô Airfield")).toBeVisible();
+  await main.getByRole("combobox").first().click();
+  await page.getByRole("option", { name: "Khe Sanh (4)", exact: true }).click();
+  await expect(heading("Khe Sanh")).toBeVisible();
+  await main.getByRole("button", { name: "Vorschau", exact: true }).click();
+  const live = main.getByLabel("Live-Vorschau", { exact: true });
+  await live.check();
+  await expect(heading("Đăk Tô Airfield")).toBeVisible();
+  await page.evaluate(() => {
+    const url = new URL(location.href);
+    url.searchParams.set("demo_map", "wdevc_warfare_day");
+    history.replaceState(history.state, "", url);
+  });
+  await expect(heading("Huế Outskirts")).toBeVisible({ timeout: 16000 });
+  await expect(live).toBeChecked();
+});
+
 for (const mode of ["offensive", "domination", "conquest", "unconfirmed"]) {
   test(`Khe Sanh live preview separates positions and objectives in ${mode}`, async ({
     page,

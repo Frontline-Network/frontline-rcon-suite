@@ -169,6 +169,8 @@ const copy = {
     pointSaved: "Rundenziel bestätigt.",
     roundFailed: "Rundendaten nicht verfügbar. Bitte erneut prüfen.",
     livePreview: "Live-Vorschau",
+    currentMap: "Laufende Karte",
+    goToMap: "Zur laufenden Karte · {{map}}",
     heat: "Verstoß-Heatmap",
     demo: "Simulierte Daten",
     needPermission:
@@ -458,6 +460,8 @@ const copy = {
     pointSaved: "Round objective confirmed.",
     roundFailed: "Round data unavailable. Please check again.",
     livePreview: "Live preview",
+    currentMap: "Current map",
+    goToMap: "Go to current map · {{map}}",
     heat: "Violation heatmap",
     demo: "Simulated data",
     needPermission: "Player positions require live map access.",
@@ -758,6 +762,8 @@ const copy = {
     pointSaved: "Objectif confirmé.",
     roundFailed: "Données de manche indisponibles. Vérifiez à nouveau.",
     livePreview: "Aperçu en direct",
+    currentMap: "Carte en cours",
+    goToMap: "Voir la carte en cours · {{map}}",
     heat: "Carte des infractions",
     demo: "Données simulées",
     needPermission:

@@ -751,7 +751,8 @@ def test_immediate_hq_punishment_only_on_confirmed_violation(game, key):
     assert not actions.warning
     (punish,) = actions.punish
     assert punish.player_id == "a"
-    assert "Test (A4)" in punish.details.message
+    assert "Basecamping ist verboten" in punish.details.message
+    assert "Sekunden" not in punish.details.message
     assert monitor.players["a"].warned is None
     monitor.player_punish_started(punish)
     assert not monitor.evaluate(roster(-88900), game)
@@ -794,9 +795,69 @@ def test_hq_buffer_uses_selected_entry_action_but_never_kill_rule(
         [hq], "axis", (2, 2), (edge + 1500, -30000), key, hq_kill=True
     ) == (None, None)
     if result.warning:
+        message = result.warning[0].details.message
+        assert "Basecamping ist verboten" in message
+        assert ("10 Sekunden" in message) == (action == "punish")
         monitor.player_warning_succeeded(result.warning[0])
     clock.return_value = 11
-    assert bool(monitor.evaluate(player, game).punish) == (action == "punish")
+    delayed = monitor.evaluate(player, game).punish
+    assert bool(delayed) == (action == "punish")
+    if delayed:
+        assert "Basecamping ist verboten" in delayed[0].details.message
+        assert "Sekunden" not in delayed[0].details.message
+
+
+@pytest.mark.parametrize("key,profile,team", [
+    ("carentan", GameEnum.HLL_WW2, 0), ("wdev_g", GameEnum.HLL_VIETNAM, 6),
+])
+@pytest.mark.parametrize("action", ["immediate", "warn"])
+@pytest.mark.parametrize("change", ["none", "left", "dead", "unspawned", "outside", "score", "map", "restart"])
+def test_entry_dispatch_requires_current_target(game, monkeypatch, key, profile, team, action, change):
+    from rcon.automods import automod
+    from rcon.game import get_game_profile
+    from rcon.utils import parse_raw_player_info
+
+    monkeypatch.setattr(automod, "get_server_number", lambda: "3")
+    monkeypatch.setattr(automod.action_guard, "reserve", Mock(return_value="token"))
+    finish = Mock()
+    monkeypatch.setattr(automod.action_guard, "finish", finish)
+    monkeypatch.setattr(automod, "audit", Mock())
+    api = Mock()
+    api.config.game = profile
+    api.game_profile = get_game_profile(profile)
+    api.message_player.return_value = api.punish.return_value = True
+    game["current_map"].update(id=f"{key}_warfare", map={"id": key})
+    api.get_gamestate.return_value = game
+    raw = dict(iD="a", name="A", platoon="Able", role=10, team=team,
+               stats=dict(deaths=0), worldPosition=dict(x=-89200, y=-30000, z=1))
+    api.get_uncached_player_snapshot.return_value = {"players": [raw]}
+    monitor = GeofenceMonitor()
+    monitor.config = config(zone(action=action), key=key)
+    for x in (-90000, -89200):
+        players = roster(x)
+        info = parse_raw_player_info(api.game_profile.player_adapter.adapt_for_squad_check(raw), profile)
+        players["axis"]["squads"]["able"]["players"][0]["role"] = info["role"]
+        actions = monitor.evaluate(players, game)
+    assert actions
+    if change == "left":
+        api.get_uncached_player_snapshot.return_value["players"].clear()
+    elif change == "dead":
+        raw["stats"]["deaths"] += 1
+    elif change == "unspawned":
+        raw["worldPosition"] = dict(x=0, y=0, z=0)
+    elif change == "outside":
+        raw["worldPosition"]["x"] = -70000
+    elif change == "score":
+        game.update(axis_score=4, allied_score=1)
+    elif change == "map":
+        game["current_map"]["id"] = "other_layer"
+    elif change == "restart":
+        game["time_remaining"] = timedelta(minutes=90)
+    automod.do_punitions(api, actions, [monitor])
+    assert api.message_player.call_count == int(change == "none" and action == "warn")
+    assert api.punish.call_count == int(change == "none" and action == "immediate")
+    assert ("a" in monitor.players) == (change == "none")
+    assert finish.call_args.args[3] == ("confirmed" if change == "none" else "rejected")
 
 
 def test_immediate_staged_zone_does_not_repeat_when_front_moves(game):

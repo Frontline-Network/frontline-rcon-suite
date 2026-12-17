@@ -186,6 +186,28 @@ def get_punitions_to_apply(rcon, moderators, geofences=None) -> PunitionsToApply
     return punitions_to_apply
 
 
+def _stale_rule(rcon, method, player, origins):
+    """Revalidate only periodic rules that depend on the target's current state."""
+    for detail in [player.details, *player.related_details]:
+        try:
+            if detail.author == NoLeaderAutomod.action_author:
+                valid = rcon.still_in_leaderless_squad(
+                    player.player_id, player.team, player.squad,
+                    method == ActionMethod.PUNISH, detail.observed_deaths,
+                )
+            elif detail.author == GeofenceMonitor.action_author:
+                monitor = next((mod for mod in origins if isinstance(mod, GeofenceMonitor)), None)
+                valid = monitor and monitor.entry_still_valid(rcon, player)
+            else:
+                continue
+        except Exception:
+            logger.exception("Could not verify target for %s", detail.author)
+            valid = False
+        if valid is not True:
+            return detail.author
+    return None
+
+
 def _do_punitions(
     rcon: Rcon,
     method: ActionMethod,
@@ -253,6 +275,34 @@ def _do_punitions(
             except Exception:
                 logger.exception('Could not record the unsuccessful automod attempt')
 
+        if (event is None and not aplayer.details.dry_run
+                and method in {ActionMethod.MESSAGE, ActionMethod.PUNISH}):
+            stale = _stale_rule(rcon, method, aplayer, origins)
+            if stale:
+                logger.info("Skipping unverified %s action for %s", method.name, stale)
+                # No command was sent. Undo only the stale plan and let any
+                # independent rule reserve its own reason and watch callbacks.
+                if not settle_guard("rejected"):
+                    continue
+                for mod in origins:
+                    if mod.action_author != stale:
+                        continue
+                    if isinstance(mod, GeofenceMonitor):
+                        mod.players.pop(aplayer.player_id, None)
+                    elif method == ActionMethod.MESSAGE:
+                        mod.player_warning_failed(aplayer)
+                    else:
+                        mod.player_punish_failed(aplayer)
+                alternatives = [d for d in [aplayer.details, *aplayer.related_details]
+                                if d.author != stale]
+                if alternatives:
+                    remaining = copy(aplayer)
+                    remaining.details = alternatives[0]
+                    remaining.related_details = alternatives[1:]
+                    remaining.related_authors = [d.author for d in remaining.related_details]
+                    _do_punitions(rcon, method, [remaining], mods, event=event)
+                continue
+
         try:
             if method == ActionMethod.MESSAGE:
                 if not aplayer.details.dry_run:
@@ -279,31 +329,6 @@ def _do_punitions(
                 )
 
             if method == ActionMethod.PUNISH:
-                if not aplayer.details.dry_run and NoLeaderAutomod.action_author in guard_rules:
-                    try:
-                        still_eligible = rcon.still_in_leaderless_squad(
-                            aplayer.player_id, aplayer.team, aplayer.squad
-                        )
-                    except Exception:
-                        logger.exception("Could not verify the current squad for %s", aplayer.player_id)
-                        still_eligible = False
-                    if still_eligible is not True:
-                        logger.info("Skipping unverified No-Leader punishment for %s in %s/%s",
-                                    aplayer.player_id, aplayer.team, aplayer.squad)
-                        for mod in origins:
-                            if mod.action_author == NoLeaderAutomod.action_author:
-                                mod.player_punish_failed(aplayer)
-                        # No command was sent. Release the reservation, then dispatch
-                        # any independent rule with its own reason and watch callbacks.
-                        alternatives = [d for d in [aplayer.details, *aplayer.related_details]
-                                        if d.author != NoLeaderAutomod.action_author]
-                        if settle_guard("rejected") and alternatives:
-                            remaining = copy(aplayer)
-                            remaining.details = alternatives[0]
-                            remaining.related_details = alternatives[1:]
-                            remaining.related_authors = [d.author for d in remaining.related_details]
-                            _do_punitions(rcon, method, [remaining], mods, event=event)
-                        continue
                 for moderator in _originating_moderators(mods, aplayer):
                     moderator.player_punish_started(aplayer)
                 if not aplayer.details.dry_run:
@@ -371,9 +396,9 @@ def _do_punitions(
                 logger.warning("Automod action confirmed but follow-up failed", exc_info=True)
                 continue
             logger.warning(
-                "Couldn't confirm `%s` for player `%s`; warning delivery may be uncertain.",
-                repr(method),
-                repr(aplayer),
+                "Could not confirm %s for %s",
+                method.name,
+                guard_rules,
                 exc_info=True,
             )
             if method in {ActionMethod.MESSAGE, ActionMethod.PUNISH}:

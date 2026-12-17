@@ -36,7 +36,7 @@ def roster_player(player_id="target", team=0, squad="JIG", role=10):
     return {
         "iD": player_id, "team": team, "platoon": squad, "role": role,
         "name": "Same display name", "level": 60, "loadout": "", "clanTag": "",
-        "platform": "steam", "worldPosition": {},
+        "platform": "steam", "worldPosition": {"x": 400, "y": 120, "z": 20},
         "stats": dict.fromkeys(("teamKills", "vehicleKills", "vehiclesDestroyed",
                                 "infantryKills", "deaths"), 0),
         "scoreData": dict.fromkeys(("cOMBAT", "offense", "defense", "support"), 0),
@@ -47,6 +47,9 @@ def roster_player(player_id="target", team=0, squad="JIG", role=10):
     ([roster_player(), roster_player("other", squad="DOG", role=4)], True),
     ([roster_player(squad="DOG"), roster_player("other")], False),
     ([roster_player(team=1)], False),
+    ([dict(roster_player(), worldPosition={})], False),
+    ([dict(roster_player(), worldPosition=dict(x=0, y=0, z=0))], False),
+    ([dict(roster_player(), stats={**roster_player()["stats"], "deaths": 1})], False),
     ([roster_player("other")], False),
     ([roster_player(), roster_player()], False),
     ([roster_player(role=4)], False),
@@ -73,7 +76,7 @@ def test_no_leader_rechecks_uncached_roster_at_dispatch(rows, should_send):
     api.punish.return_value = True
     origin = Mock(action_author="AutoMod_NoLeaderWatch")
     player = PunishPlayer(player_id="target", name="Old display name", team="axis", squad="jig",
-                          details=PunishDetails(author=origin.action_author, message="missing leader"))
+                          details=PunishDetails(author=origin.action_author, message="missing leader", observed_deaths=0))
 
     _do_punitions(api, ActionMethod.PUNISH, [player], [origin])
 
@@ -86,6 +89,20 @@ def test_no_leader_rechecks_uncached_roster_at_dispatch(rows, should_send):
         api.punish.assert_not_called()
         origin.player_punish_started.assert_not_called()
         origin.player_punish_failed.assert_called_once_with(player)
+
+
+def test_disconnected_no_leader_warning_releases_only_the_unsent_attempt(monkeypatch):
+    api = Mock()
+    api.still_in_leaderless_squad.return_value = False
+    origin = Mock(action_author="AutoMod_NoLeaderWatch")
+    player = PunishPlayer(player_id="target", name="Player", team="axis", squad="jig",
+                          details=PunishDetails(author=origin.action_author))
+    finish = Mock()
+    monkeypatch.setattr(automod.action_guard, "finish", finish)
+    _do_punitions(api, ActionMethod.MESSAGE, [player], [origin])
+    api.message_player.assert_not_called()
+    origin.player_warning_failed.assert_called_once_with(player)
+    finish.assert_called_once_with(3, "target", "synthetic-token", "rejected", expected=1)
 
 
 @pytest.mark.parametrize("leader_first", [True, False])
@@ -164,6 +181,7 @@ def test_failed_warning_rolls_back_only_originating_rule(result):
     other = Mock()
     other.action_author = "AutoMod_SeedingRules"
     server = Mock()
+    server.still_in_leaderless_squad.return_value = True
     if isinstance(result, Exception):
         server.message_player.side_effect = result
     else:
@@ -205,6 +223,7 @@ def test_warning_progress_requires_confirmation(monkeypatch, result):
     assert mod.should_warn_player(state, "Able", player) == PunishStepState.APPLY
     assert state.warned[player.player_id] == [PENDING_WARNING]
     server = Mock()
+    server.still_in_leaderless_squad.return_value = True
     if isinstance(result, Exception):
         server.message_player.side_effect = result
     else:
