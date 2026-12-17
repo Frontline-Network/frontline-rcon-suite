@@ -815,27 +815,22 @@ export default function Geofences() {
                   </Stack>
                   <Divider />
                   <Stack gap={1}>
-                    <Typography variant="subtitle2">{t("special")}</Typography>
-                    <Stack {...row}>
-                      {["artillery", "exit"].map((kind) => (
-                        <Button
-                          variant="outlined"
-                          size="small"
-                          key={kind}
-                          disabled={!!error || full}
-                          onClick={() => {
-                            add({
-                              ...newZone(zones, t(kind)),
-                              kind,
-                              team: "axis",
-                            });
-                            setTool("rect");
-                          }}
-                        >
-                          {t(kind)}
-                        </Button>
-                      ))}
-                    </Stack>
+                    <Typography variant="subtitle2">{t("guns")}</Typography>
+                    <Button
+                      variant="outlined"
+                      size="small"
+                      disabled={!!error || full}
+                      onClick={() => {
+                        add({
+                          ...newZone(zones, t("artillery")),
+                          kind: "artillery",
+                          team: "axis",
+                        });
+                        setTool("rect");
+                      }}
+                    >
+                      {t("drawGuns")}
+                    </Button>
                     <Typography variant="caption" color="text.secondary">
                       {t("drawHint")}
                     </Typography>

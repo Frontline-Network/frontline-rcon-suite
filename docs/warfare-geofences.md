@@ -40,19 +40,21 @@ Auf 27 Karten gibt es je 15 mögliche Ziele. Auf Khe Sanh gibt es acht verschied
 
 Mit **+** und **−** lässt sich die Karte bis auf 400 % vergrößern. Das Handsymbol schaltet auf Verschieben um. Zum Zeichnen das Handsymbol erneut anklicken. Ein Klick auf die Prozentzahl setzt die Ansicht zurück.
 
-## Artillerie und HQ-Ausfahrten
+## Artillerie und eigene Zonen
 
 Goldene Rauten markieren die 154 Standorte der Artillerie-Spawner auf den 21 HLL-Warfare-Karten im Steam-Build 27246443. Die Zuordnung in `artillery.mjs` folgt der Startseite des Teams. Die Rauten zeigen mögliche Geschützstandorte. Der Editor kann den aktuellen Zustand eines Geschützes nicht abfragen.
 
-Unter **Schutzbereiche** legt die Schaltfläche für das jeweilige Team eine gegnerische Zutrittssperre mit einem Rechteck pro Geschütz an. Die Vorgabe umfasst 25 m pro Seite ab Geschützmitte und schließt kleine Nachtverschiebungen auf Charkow und Stalingrad ein. Auf Juno Beach und Lake Balaton sind es je neun Positionen pro Seite, auf Smolensk fünf und auf den übrigen Karten je drei. Die Schutzflächen lassen sich wie andere Zonen ändern.
+Unter **Artillerieschutz** legt die Schaltfläche für das jeweilige Team eine gegnerische Zutrittssperre mit einem Rechteck pro Geschütz an. Die Vorgabe umfasst 25 m pro Seite ab Geschützmitte und schließt kleine Nachtverschiebungen auf Charkow und Stalingrad ein. Auf Juno Beach und Lake Balaton sind es je neun Positionen pro Seite, auf Smolensk fünf und auf den übrigen Karten je drei. Die Schutzflächen lassen sich wie andere Zonen ändern.
 
-**Artillerie** und **HQ-Ausfahrt** beginnen mit einer leeren Zone zum Einzeichnen. So lassen sich auch Brücken und Straßen schützen. In den sieben Vietnam-Warfare-Karten im Build 27332835 fanden sich keine festen Artillerie- oder Mörser-Spawner. Die entsprechenden Spawner sind in Test- und Übungskarten referenziert. In Vietnam wird deshalb manuell gezeichnet.
+Mit **Artillerie einzeichnen** legst du den Bereich selbst fest. In den sieben Vietnam-Warfare-Karten im Build 27332835 fanden sich keine festen Artillerie- oder Mörser-Spawner. Die entsprechenden Spawner sind in Test- und Übungskarten referenziert. In Vietnam wird deshalb manuell gezeichnet.
+
+Für Straßen, Brücken oder andere Flächen wähle **Neue Zone** und markiere Rasterfelder oder Rechtecke auf der Karte. Bereits gespeicherte Zonen und ihre Regeln bleiben erhalten und lassen sich weiter bearbeiten.
 
 Unter **Ausgenommene Rollen** lassen sich für jede Zone die Rollen des jeweiligen Spiels auswählen. Die Ausnahme gilt für den Zutritt und für den Angreifer bei einer HQ-Kill-Regel. Bei einer fehlenden Rolle löst eine Zone mit Ausnahmen keine Strafe aus. Überlappende Zonen werden separat geprüft.
 
 ## Dynamische HQ-Freigabe
 
-**Dynamischer HQ-Schutz** ersetzt die manuellen Freigaben eines HQs. Führt das angreifende Team 4:1, öffnet das HQ am letzten gegnerischen Ziel. Die anderen dynamisch geschützten HQs bleiben gesperrt. Bei 3:2 schließt das HQ wieder. Für die Zutrittsmaßnahme mit Punish gilt ab der neuen Warnung die eingestellte Rückkehrfrist. Beim Aktivieren werden mindestens 60 Sekunden vorgeschlagen. Eine eigene Artillerie- oder Ausfahrtssperre gilt unabhängig davon weiter.
+**Dynamischer HQ-Schutz** ersetzt die manuellen Freigaben eines HQs. Führt das angreifende Team 4:1, öffnet das HQ am letzten gegnerischen Ziel. Die anderen dynamisch geschützten HQs bleiben gesperrt. Bei 3:2 schließt das HQ wieder. Für die Zutrittsmaßnahme mit Punish gilt ab der neuen Warnung die eingestellte Rückkehrfrist. Beim Aktivieren werden mindestens 60 Sekunden vorgeschlagen. Artillerieschutz und eigene Zonen gelten unabhängig davon weiter.
 
 Die Zuordnung in `warfare_objectives.py` verwendet den nächstgelegenen ursprünglichen HQ-Standort. Der Server verwendet eindeutig zuordenbare Zielnamen aus dem für die Runde gespeicherten Layout. Reine Nummern und die Liste der auswählbaren Ziele reichen dafür nicht aus. Auf Khe Sanh gibt es nur ein äußeres Ziel pro Seite.
 

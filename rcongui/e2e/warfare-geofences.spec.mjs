@@ -79,6 +79,66 @@ for (const [game, map, caps, guns, hqs] of [
   ["hll", "carentan", 15, 6, 6],
   ["hll_vietnam", "wdev_g", 8, 0, 4],
 ]) {
+  test(`Drawing a regular zone on ${map} preserves previously saved exit rules`, async ({
+    page,
+  }) => {
+    const key = "crcon.demo.geofences." + (game === "hll" ? "hll" : "hllv");
+    const legacy = {
+      name: "Brücke",
+      kind: "exit",
+      team: "axis",
+      cells: ["A5"],
+      rectangles: [],
+      open_at: ["4:1"],
+      action: "warn",
+      grace_seconds: 30,
+    };
+    await page.addInitScript(
+      ({ key, map, legacy }) => {
+        if (!sessionStorage.getItem(key))
+          sessionStorage.setItem(
+            key,
+            JSON.stringify({
+              enabled: false,
+              dry_run: true,
+              maps: { [map]: [legacy] },
+              sector_presets: {},
+              templates: [],
+            })
+          );
+      },
+      { key, map, legacy }
+    );
+    const main = await openDemoPage(page, "/settings/maps/geofences", {
+      query: { demo_game: game },
+    });
+    await expect(main.getByLabel("Zonenname", { exact: true })).toHaveValue(
+      legacy.name
+    );
+    await expect(main.getByText(/HQ-Ausfahrt/)).toHaveCount(0);
+    await main.getByRole("button", { name: "Neue Zone", exact: true }).click();
+    await main
+      .getByTestId("geofence-map")
+      .getByRole("button", { name: "D5", exact: true })
+      .press("Space");
+    await main.getByRole("button", { name: "Speichern", exact: true }).click();
+    await expect
+      .poll(() =>
+        page.evaluate(
+          ({ key, map }) => JSON.parse(sessionStorage.getItem(key)).maps[map],
+          { key, map }
+        )
+      )
+      .toEqual([
+        legacy,
+        expect.objectContaining({
+          cells: ["D5"],
+          rectangles: [],
+          team: "both",
+        }),
+      ]);
+  });
+
   test(`Warfare geofences on ${map} show map-specific markers and save protected HQs safely`, async ({
     page,
   }) => {
