@@ -5048,6 +5048,7 @@ const en = {
       changeMap: "Change map",
       rotation: "Rotation",
       objectives: "Objectives",
+      geofences: "Geofences",
       votemap: "Map voting",
       players: "Players",
       vips: "VIPs",

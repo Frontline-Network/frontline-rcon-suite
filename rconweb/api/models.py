@@ -191,6 +191,13 @@ class PopulationHistoryAccess(models.Model):
         )
 
 
+class GeofenceAccess(models.Model):
+    class Meta:
+        managed = False
+        default_permissions = ()
+        permissions = (("can_manage_geofences", "Can configure Warfare geofences and player actions"),)
+
+
 class LeadershipVoteAccess(models.Model):
     class Meta:
         managed = False

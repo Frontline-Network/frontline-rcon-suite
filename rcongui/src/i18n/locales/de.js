@@ -5094,6 +5094,7 @@ const de = {
       changeMap: "Karte wechseln",
       rotation: "Rotation",
       objectives: "Sektoren",
+      geofences: "Geofences",
       votemap: "Kartenabstimmung",
       players: "Spieler",
       vips: "VIPs",

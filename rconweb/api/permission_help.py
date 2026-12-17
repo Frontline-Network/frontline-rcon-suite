@@ -217,6 +217,7 @@ ACTIONS = {
     "reassign_admin_incidents": ("Mobile Meldung neu zuweisen", "Überträgt die Zuständigkeit für einen Admin-Vorfall.", "mobile"),
     "mark_seeding_sessions": ("Seeding-Versuch markieren", "Startet oder beendet die manuelle Erfassung eines Seeding-Versuchs.", "vip"),
     "manage_leadership_votes": ("Abstimmungen zur Truppführung verwalten", "Konfiguriert die Abstimmungen zur Truppführung.", "automation"),
+    "manage_geofences": ("Geofences verwalten", "Legt Sperrzonen, Freigaben nach Spielstand und Spielermaßnahmen für Warfare fest.", "maps"),
     "manage_live_map": ("Taktische Karte konfigurieren", "Ändert die Erfassung taktischer Daten und die geschützten Spieler.", "tactical"),
     "manage_live_map_archives": ("Taktische Archive verwalten", "Erstellt, verlängert oder löscht Archive taktischer Rundendaten.", "tactical"),
     "manage_discord_report_bot": ("Discord-Meldebot konfigurieren", "Ändert den Discord-Meldebot und seine KI-Moderationseinstellungen.", "integrations"),

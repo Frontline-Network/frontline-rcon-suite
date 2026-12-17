@@ -1886,11 +1886,12 @@ class Rcon(ServerCtl):
                     [c for c in obj_choices if c is not None] or obj_row
                 )
 
-        red = get_redis_client()
-        red.set(
+        result = super().set_game_layout(parsed_objs)
+        # A rejected request must never become the next round's layout.
+        get_redis_client().set(
             "GAME_LAYOUT", json.dumps(GameLayout(requested=objectives, set=parsed_objs))
         )
-        return super().set_game_layout(parsed_objs)
+        return result
 
     @staticmethod
     def parse_log_line(raw_line: str) -> StructuredLogLineType:

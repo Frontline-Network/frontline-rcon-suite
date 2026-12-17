@@ -499,6 +499,13 @@ const router = createBrowserRouter([
             ],
           },
           {
+            path: "geofences",
+            lazy: lazyPage(() => import("./pages/settings/maps/geofences"), {
+              loaderImport: () => import("./pages/settings/maps/geofences/loader"),
+            }),
+            errorElement: <RouteError />,
+          },
+          {
             path: "objectives",
             lazy: lazyPage(() => import("./pages/settings/maps/objectives"), {
               loaderImport: () =>

@@ -1,0 +1,67 @@
+# Warfare-Geofences
+
+Unter **Spielbetrieb → Geofences** lässt sich für jeden Server und jede Warfare-Karte ein eigener Satz von Regeln speichern. Tag-, Nacht- und Wettervarianten derselben Karte verwenden dieselben Zonen. Der Server stellt den Kartenkatalog für Hell Let Loose oder Hell Let Loose Vietnam bereit.
+
+Das Recht `api.can_manage_geofences` wird mit der Django-Migration `0043_geofence_access` angelegt. Es erlaubt das Lesen und Speichern der Regeln. Das Modul ist anfangs ausgeschaltet und der Testmodus eingeschaltet. Im Testmodus protokolliert der Automod Verstöße, ohne Befehle an Spieler zu senden. Während des Seedings pausiert das Modul und verwirft laufende Fristen.
+
+## Zonen und Spielstand
+
+1. Karte wählen und **Neue Zone** anklicken. Rasterfelder anklicken oder mit gedrückter Taste überstreichen. Für kleinere Flächen **Rechteck** wählen und aufziehen.
+2. Unter **Gesperrt für** das betroffene Team auswählen. Die eigenen Punkte des betroffenen Teams stehen immer links. Bei **Beide Teams** prüft der Server für jede Seite aus ihrer eigenen Sicht.
+3. Ein Spielstand wie 3:2 oder 4:1 öffnet die Zone für das führende Team. Bei **Nach Zeit freigeben** genügt entweder ein gewählter Spielstand oder der Ablauf der eingestellten Minuten seit dem protokollierten Rundenstart. Ohne Zeit und Spielstand bleibt die Zone gesperrt. Fehlt der bestätigte Rundenstart, pausieren zeitabhängige Regeln.
+4. Unter **Bei Zutritt** zwischen Protokollierung, Verwarnung und Verwarnung mit nachfolgendem Punish wählen. Die Frist von 10 bis 300 Sekunden beginnt nach erfolgreicher Warnung. Bei einem durchgehenden Verstoß gibt es höchstens einen Punish-Versuch.
+5. Mit **Vorschau** Team und Spielstand wechseln. Bei überlappenden Zonen bleibt jede noch aktive Sperre wirksam. Für den Zutritt gilt die strengste aktive Maßnahme. Ein konfiguriertes eigenes HQ bleibt zugänglich.
+
+Die Schraffur zeigt den Bereich außerhalb der Warfare-Sektoren. Auf Khe Sanh sind A4 bis J7 spielbar. Die anderen Karten verwenden je nach Ausrichtung A3 bis J8 oder C1 bis H10. Hindernisse im Gelände und vorübergehend gesperrte Sektoren sind davon unabhängig.
+
+## Karten und Cap-Punkte
+
+Der Editor verwendet die Hintergründe der Live-Karte. **Cap-Punkte** zeigt alle möglichen Warfare-Ziele der gewählten Karte mit ihrem jeweiligen Radius. **Namen** blendet die Beschriftung ein oder aus. Im Raster zeigt der Mauszeiger über einem Feld die Namen und Radien der dort zentrierten Ziele. Die Anzeige lässt sich auch in der Vorschau umschalten. Sie verändert weder die gespeicherten Zonen noch die laufende Runde.
+
+Die Positionen und Radien in `capture-points.mjs` stammen aus den installierten Steam-Builds 27246443 (HLL) und 27332835 (Vietnam). Die Namen folgen dem Kartenkatalog und den Warfare-Metadaten. Die Koordinaten sind in Metern relativ zur Kartenmitte angegeben. X wächst nach Osten, Y nach Süden. Bei Kartenänderungen müssen die Daten aktualisiert werden.
+
+Auf 27 Karten gibt es je 15 mögliche Ziele. Auf Khe Sanh gibt es acht verschiedene Warfare-Ziele, weil sich die beiden Reihen an beiden Enden jeweils ein Ziel teilen. Die Kreise sind Orientierungshilfen. Sie erzeugen keine Sperrzonen.
+
+Mit **+** und **−** lässt sich die Karte bis auf 400 % vergrößern. Das Handsymbol schaltet auf Verschieben um. Zum Zeichnen das Handsymbol erneut anklicken. Ein Klick auf die Prozentzahl setzt die Ansicht zurück.
+
+## Artillerie und HQ-Ausfahrten
+
+Goldene Rauten markieren die 154 Standorte der Artillerie-Spawner auf den 21 HLL-Warfare-Karten im Steam-Build 27246443. Die Zuordnung in `artillery.mjs` folgt der Startseite des Teams. Die Rauten zeigen mögliche Geschützstandorte. Der Editor kann den aktuellen Zustand eines Geschützes nicht abfragen.
+
+Unter **Schutzbereiche** legt die Schaltfläche für das jeweilige Team eine gegnerische Zutrittssperre mit einem Rechteck pro Geschütz an. Die Vorgabe umfasst 25 m pro Seite ab Geschützmitte und schließt kleine Nachtverschiebungen auf Charkow und Stalingrad ein. Auf Juno Beach und Lake Balaton sind es je neun Positionen pro Seite, auf Smolensk fünf und auf den übrigen Karten je drei. Die Schutzflächen lassen sich wie andere Zonen ändern.
+
+**Artillerie** und **HQ-Ausfahrt** beginnen mit einer leeren Zone zum Einzeichnen. So lassen sich auch Brücken und Straßen schützen. In den sieben Vietnam-Warfare-Karten im Build 27332835 fanden sich keine festen Artillerie- oder Mörser-Spawner. Die entsprechenden Spawner sind in Test- und Übungskarten referenziert. In Vietnam wird deshalb manuell gezeichnet.
+
+Unter **Ausgenommene Rollen** lassen sich für jede Zone die Rollen des jeweiligen Spiels auswählen. Die Ausnahme gilt für den Zutritt und für den Angreifer bei einer HQ-Kill-Regel. Bei einer fehlenden Rolle löst eine Zone mit Ausnahmen keine Strafe aus. Überlappende Zonen werden separat geprüft.
+
+## Dynamische HQ-Freigabe
+
+**Dynamischer HQ-Schutz** ersetzt die manuellen Freigaben eines HQs. Führt das angreifende Team 4:1, öffnet das HQ am letzten gegnerischen Ziel. Die anderen dynamisch geschützten HQs bleiben gesperrt. Bei 3:2 schließt das HQ wieder. Für die Zutrittsmaßnahme mit Punish gilt ab der neuen Warnung die eingestellte Rückkehrfrist. Beim Aktivieren werden mindestens 60 Sekunden vorgeschlagen. Eine eigene Artillerie- oder Ausfahrtssperre gilt unabhängig davon weiter.
+
+Die Zuordnung in `warfare_objectives.py` verwendet den nächstgelegenen ursprünglichen HQ-Standort. Der Server verwendet eindeutig zuordenbare Zielnamen aus dem für die Runde gespeicherten Layout. Reine Nummern und die Liste der auswählbaren Ziele reichen dafür nicht aus. Auf Khe Sanh gibt es nur ein äußeres Ziel pro Seite.
+
+Ist das Ziel unbekannt, pausiert bei 4:1 der dynamische Schutz dieser Seite einschließlich der HQ-Kill-Regel. Unter **Vorschau** das angreifende Team und das letzte gegnerische Ziel wählen. Das Ändern der Simulation bleibt lokal. Die gesonderte Bestätigung des Rundenziels greift sofort für die aktuelle Runde und ändert kein Ziel im Spiel. Sie verfällt beim Rundenwechsel.
+
+## Vorschau und Vorlagen
+
+**Regelvorlagen** ergänzt ausschließlich fehlende HQs. Public verwendet dynamischen Schutz mit 25 m Puffer und Warnung. Competitive protokolliert ohne Puffer und öffnet bei 4:1. Community-Event warnt mit 50 m Puffer während der ersten 15 Minuten. Keine Vorlage aktiviert den Automod oder ändert bestehende Regeln.
+
+**Vorschau** simuliert Spielstand, Rolle, Spielminute und letztes Ziel. Die **Live-Vorschau** benötigt zusätzlich das Recht `api.can_view_live_map` und einen laufenden Live-Kartenkollektor. Sie zeigt die Positionen des gewählten Teams aus aktuellen Daten derselben Karte und Runde. Rote Punkte zeigen mögliche Verstöße nach dem Entwurf. Die endgültige Prüfung berücksichtigt zusätzlich Bewegung, Fristen und den gespeicherten Serverzustand.
+
+Die **Verstoß-Heatmap** zeigt je Rasterfeld die erkannten Eintritte des laufenden UTC-Tags einschließlich Testmodus. Mit **HQ-Kills anzeigen** wechselt sie zu erkannten geschützten HQ-Kills am Ort des Opfers. Die Statistik speichert nur Zähler je Server, Karte, Tag und Feld in Redis. Die Zähler verfallen 24 Stunden nach dem letzten Eintrag. Es findet keine rückwirkende Auswertung früherer Runden statt.
+
+## HQ-Schutz
+
+**Alle HQs anlegen** ergänzt die fehlenden Standorte beider Seiten. Einzelne HQs lassen sich gezielt hinzufügen. Der Vorschlag umfasst 100 × 100 m um den Startpunkt, zugeschnitten auf das Spielfeld. Der Puffer vergrößert jede Seite standardmäßig um 25 m und ist zwischen 0 und 100 m einstellbar. Mit **HQ versetzen** und einem Klick auf die Karte lässt sich die Mitte neu setzen.
+
+Für die sieben Vietnam-Karten stammen die Startpunkte aus den vorhandenen Kartendaten. Für alle 21 HLL-Karten enthält `hll-spawns.mjs` die Positionen der `BaseLineSectorSpawn`-Objekte im Steam-Build 27246443. Die Zuordnung folgt dem Team und der aufsteigenden Gruppe innerhalb des Teams. Die Koordinaten beziehen sich auf den Mittelpunkt des jeweiligen HQs. Einzelne Spieler können in dessen Umgebung erscheinen.
+
+Auf Hürtgen Forest liegt das erste US-HQ nachts rund 43 m weiter südlich. Der Schalter **Tag / Nacht** wechselt die Ansicht. Bei einer aus den Spieldaten angelegten HQ-Fläche verwendet der Server für die Zutrittsregel und die Kill-Prüfung automatisch die passende Position. Spielstände und Puffer bleiben gleich.
+
+Bereits gespeicherte Flächen bleiben unverändert. **Originalposition wiederherstellen** ersetzt die gezeichnete Fläche des ausgewählten HQs durch die Standardfläche aus den Spieldaten und behält alle Regeln und den Puffer bei. Bei Hürtgen Forest stellt die Aktion beide Varianten wieder her.
+
+**Angreifer bei HQ-Kill bestrafen** ist pro HQ separat zuschaltbar und unabhängig von der Zutrittsmaßnahme. Die Regel gilt für gegnerische Kills im geschlossenen HQ-Kern, auch aus der Entfernung. Sie gilt weder für den Puffer noch für Teamkills. Das Modul kann den Zutritt und Schüsse technisch nicht blockieren.
+
+Das Kill-Log enthält keine genaue Opferposition. Der Automod prüft die letzte erfasste Position bis zu drei Sekunden vor dem Ereignis mit fünf Metern Abstand zur Kernkante. Er verlangt passende Spieler-IDs, stabile Teams, einen bestätigten Anstieg des Todeszählers und einen unveränderten Spielstand. Fehlende oder widersprüchliche Daten können dazu führen, dass ein Kill ungeahndet bleibt. Die Zuordnung ist eine Näherung. Die bestehende Automod-Sicherung verhindert die erneute Verarbeitung desselben bestätigten Ereignisses.
+
+Im lokalen Demo-Modus bleiben gespeicherte Entwürfe im jeweiligen Browser-Tab. Die Demo sendet keine Spieleraktionen.

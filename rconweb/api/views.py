@@ -564,6 +564,10 @@ ENDPOINT_PERMISSIONS: dict[Callable, list[str] | set[str] | str] = {
     rcon_api.get_auto_mod_level_config: "api.can_view_auto_mod_level_config",
     rcon_api.get_auto_mod_no_leader_config: "api.can_view_auto_mod_no_leader_config",
     rcon_api.get_auto_mod_seeding_config: "api.can_view_auto_mod_seeding_config",
+    rcon_api.get_geofence_config: "api.can_manage_geofences",
+    rcon_api.get_geofence_activity: "api.can_manage_geofences",
+    rcon_api.set_geofence_objective: "api.can_manage_geofences",
+    rcon_api.set_geofence_config: "api.can_manage_geofences",
     rcon_api.get_available_weapons: "api.can_view_auto_mod_seeding_config",
     # The catalogue contains only distinct flag labels and aggregate counts.
     # Every authenticated CRCON user may use it in the settings forms; no
@@ -876,6 +880,10 @@ RCON_ENDPOINT_HTTP_METHODS: dict[Callable, list[str]] = {
     rcon_api.get_auto_mod_level_config: ["GET"],
     rcon_api.get_auto_mod_no_leader_config: ["GET"],
     rcon_api.get_auto_mod_seeding_config: ["GET"],
+    rcon_api.get_geofence_config: ["GET"],
+    rcon_api.get_geofence_activity: ["GET"],
+    rcon_api.set_geofence_objective: ["POST"],
+    rcon_api.set_geofence_config: ["POST"],
     rcon_api.get_available_weapons: ["GET"],
     rcon_api.get_available_player_flags: ["GET"],
     rcon_api.get_auto_mod_solo_tank_config: ["GET"],

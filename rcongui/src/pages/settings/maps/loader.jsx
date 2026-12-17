@@ -7,7 +7,7 @@ export const loader = async ({ request }) => {
     pathname === "/settings/maps/votemap" ||
     pathname.startsWith("/settings/maps/votemap/");
 
-  if (votemapRouteWithoutCatalog) return { maps: [] };
+  if (votemapRouteWithoutCatalog || pathname === "/settings/maps/geofences") return { maps: [] };
 
   const maps = isFakeMode() ? getDemoMapLayers() : await cmd.GET_MAPS();
   return { maps };

@@ -154,6 +154,19 @@ class UpgradeRehearsalSafetyTests(unittest.TestCase):
                 self.assertIn("RuntimeError", process.stderr)
                 self.assertNotIn("ModuleNotFoundError", process.stderr)
 
+    def test_geofence_metadata_is_an_atomic_addition(self):
+        before = self.preservation()
+        after = deepcopy(before)
+        keys = rehearsal.GEOFENCE_METADATA_KEYS | rehearsal.EVIDENCE_METADATA_KEYS
+        after["schema_additions"] = {key: key + "-hash" for key in keys}
+        after["schema_heads"] = ["p261214scan01"]
+        rehearsal.verify_preservation(before, after, after["schema_heads"])
+        for key in rehearsal.GEOFENCE_METADATA_KEYS:
+            broken = deepcopy(after)
+            del broken["schema_additions"][key]
+            with self.assertRaises(RuntimeError):
+                rehearsal.verify_preservation(before, broken, after["schema_heads"])
+
     def test_round_revision_head_still_requires_all_private_evidence_metadata(self):
         before = self.preservation()
         after = deepcopy(before)

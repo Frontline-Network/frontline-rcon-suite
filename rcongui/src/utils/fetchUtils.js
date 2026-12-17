@@ -436,6 +436,14 @@ export const cmd = {
     requestFactory({ method: "GET", cmd: "get_map", ...params }),
   GET_MAPS: (params) =>
     requestFactory({ method: "GET", cmd: "get_maps", ...params }),
+  GET_GEOFENCES: (signal) =>
+    requestFactory({ method: "GET", cmd: "get_geofence_config", signal }),
+  GET_GEOFENCE_ACTIVITY: (map_id, signal) =>
+    requestFactory({ method: "GET", cmd: "get_geofence_activity", params: { map_id }, signal, throwRouteError: false }),
+  SET_GEOFENCE_OBJECTIVE: (payload) =>
+    requestFactory({ method: "POST", cmd: "set_geofence_objective", payload, throwRouteError: false }),
+  SET_GEOFENCES: (config) =>
+    requestFactory({ method: "POST", cmd: "set_geofence_config", payload: { user_config: config }, throwRouteError: false }),
   GET_MAP_ROTATION: (params) =>
     requestFactory({ method: "GET", cmd: "get_map_rotation", ...params }),
   GET_MAP_SEQUENCE: (params) =>
