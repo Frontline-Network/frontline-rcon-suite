@@ -3,11 +3,12 @@ import { useTranslation } from "react-i18next";
 import { getLiveMapArtwork } from "@/utils/map-images.mjs";
 import { hqSlots } from "./headquarters.mjs";
 import { captureMarkers } from "./capture-markers.mjs";
+import { selectedArea } from "./zones.mjs";
 
 const sides = ["allies", "axis"];
-const colors = { allies: "#1969b0", axis: "#a54315", neutral: "#43505d" };
+const colors = { allies: "#1969b0", axis: "#a54315", both: "#08774f" };
 const hatch =
-  "repeating-linear-gradient(135deg,#80899522 0 4px,#80899560 4px 6px)";
+  "repeating-linear-gradient(135deg,#41516a25 0 5px,#9ca8bd9c 5px 8px)";
 const line = {
   direction: "row",
   alignItems: "center",
@@ -16,11 +17,83 @@ const line = {
   rowGap: 0.5,
 };
 
-export function AccessBands({ plan, map }) {
+function accessName(t, map, key) {
+  return key === "both"
+    ? t("both")
+    : t("sectorOnlyTeam", { team: map[key].toUpperCase() });
+}
+
+function Control({ plan, map }) {
+  const { t } = useTranslation(undefined, { keyPrefix: "geofences" });
+  return (
+    <Typography
+      data-testid="sector-ownership"
+      variant="caption"
+      color="text.secondary"
+    >
+      <strong>{t("sectorControl")}</strong> ·{" "}
+      {plan.control
+        .map(
+          ({ side, range }) =>
+            range + " " + (side ? map[side].toUpperCase() : t("neutral"))
+        )
+        .join(" · ")}
+    </Typography>
+  );
+}
+
+export function SectorKey({ map }) {
+  const { t } = useTranslation(undefined, { keyPrefix: "geofences" });
+  return ["allies", "both", "axis"].map((key) => (
+    <Stack direction="row" gap={0.6} key={key} alignItems="center">
+      <Box
+        sx={{ width: 12, height: 12, bgcolor: colors[key], borderRadius: 0.5 }}
+      />
+      <Typography variant="caption">{accessName(t, map, key)}</Typography>
+    </Stack>
+  ));
+}
+
+// Both maps and the two access bars consume the same five physical bands.
+export function SectorShading({ plan, team }) {
+  return plan.bands.map(({ range, rect, access }, i) => {
+    const locked = !!team && access !== "both" && access !== team;
+    return (
+      <Box
+        key={range}
+        data-testid="sector-band"
+        data-access={access}
+        data-locked={locked}
+        sx={{
+          position: "absolute",
+          pointerEvents: "none",
+          ...(team
+            ? selectedArea(rect)
+            : plan.horizontal
+            ? { left: i * 20 + "%", top: 0, width: "20%", height: "100%" }
+            : { top: i * 20 + "%", left: 0, height: "20%", width: "100%" }),
+          bgcolor: colors[access] + (team ? "64" : "77"),
+          backgroundImage: locked ? hatch : "none",
+          ...(plan.horizontal
+            ? { borderLeft: i ? "2px solid #fff9" : 0 }
+            : { borderTop: i ? "2px solid #fff9" : 0 }),
+        }}
+      />
+    );
+  });
+}
+
+export function AccessBands({ plan, map, compact = false }) {
   const { t } = useTranslation(undefined, { keyPrefix: "geofences" });
   if (!plan) return null;
   return (
     <Stack gap={0.65} data-testid="sector-access" aria-live="polite">
+      {!compact && (
+        <Stack {...line}>
+          <SectorKey map={map} />
+          <Control map={map} plan={plan} />
+        </Stack>
+      )}
       <Stack {...line} justifyContent="space-between">
         <Typography variant="caption" fontWeight={700}>
           {t("sectorAccess")} ·{" "}
@@ -38,8 +111,33 @@ export function AccessBands({ plan, map }) {
         return (
           <Box
             key={side}
-            sx={{ background: hatch, borderRadius: 1, overflow: "hidden" }}
+            sx={{
+              position: "relative",
+              background: hatch,
+              borderRadius: 1,
+              overflow: "hidden",
+            }}
           >
+            <Box
+              aria-hidden="true"
+              sx={{ display: "flex", position: "absolute", inset: 0 }}
+            >
+              {plan.bands.map(({ access, range }) => {
+                const allowed = access === side || access === "both";
+                return (
+                  <Box
+                    key={range}
+                    data-testid={"access-" + side}
+                    data-access={allowed ? access : "blocked"}
+                    sx={{
+                      flex: 1,
+                      bgcolor: allowed ? colors[access] : "transparent",
+                      "& + &": { borderLeft: "1px solid #ffffff44" },
+                    }}
+                  />
+                );
+              })}
+            </Box>
             <Box
               data-testid={"sector-" + side}
               sx={{
@@ -47,7 +145,8 @@ export function AccessBands({ plan, map }) {
                 width: (end - start) * 20 + "%",
                 py: 0.5,
                 color: "white",
-                bgcolor: colors[side],
+                position: "relative",
+                textShadow: "0 1px 3px #000b",
                 textAlign: "center",
                 fontWeight: 700,
                 fontSize: 13,
@@ -58,7 +157,7 @@ export function AccessBands({ plan, map }) {
           </Box>
         );
       })}
-      <Typography variant="caption" align="center">
+      <Typography variant="caption" fontWeight={700} align="center">
         {t("sharedSector", { range: plan.shared })}
       </Typography>
     </Stack>
@@ -77,11 +176,8 @@ export function SectorField({ map, plan, night, title }) {
     top: (100 * (y - y1)) / h + "%",
   });
   const fit = /^wdev_[a-f]$/.test(map.id) ? 1985 / 2000 : 1;
-  const owners = plan.bands.map((b) =>
-    b.owner ? map[b.owner].toUpperCase() : t("neutral")
-  );
   const description = plan.bands
-    .map((b, i) => b.range + " " + owners[i])
+    .map((b) => b.range + " " + accessName(t, map, b.access))
     .join(", ");
   return (
     <Stack gap={0.8}>
@@ -89,25 +185,20 @@ export function SectorField({ map, plan, night, title }) {
         <Typography variant="caption" fontWeight={700}>
           {t("legend")}
         </Typography>
-        {[...sides, "neutral", "caps", "hq"].map((key) => (
+        <SectorKey map={map} />
+        {["caps", "hq"].map((key) => (
           <Stack direction="row" gap={0.6} key={key} alignItems="center">
             <Box
               sx={{
                 height: 11,
                 width: 11,
                 borderRadius: key === "caps" ? "50%" : 0.5,
-                backgroundColor: colors[key],
-                border: colors[key] ? undefined : "2px solid currentColor",
+                border: "2px solid currentColor",
                 transform: key === "hq" ? "rotate(45deg)" : undefined,
               }}
             />
             <Typography variant="caption">
-              {map[key]?.toUpperCase() ||
-                (key === "caps"
-                  ? t("capLegend")
-                  : key === "hq"
-                  ? "HQ"
-                  : t("neutral"))}
+              {key === "caps" ? t("capLegend") : "HQ"}
             </Typography>
           </Stack>
         ))}
@@ -141,40 +232,7 @@ export function SectorField({ map, plan, night, title }) {
             transform: "scale(" + fit + ")",
           }}
         />
-        {plan.bands.map(({ owner, range }, i) => {
-          const color = colors[owner || "neutral"];
-          return (
-            <Box
-              key={range}
-              data-testid="sector-band"
-              sx={{
-                position: "absolute",
-                ...(plan.horizontal
-                  ? {
-                      left: i * 20 + "%",
-                      top: 0,
-                      width: "20%",
-                      height: "100%",
-                      borderLeft: i ? "2px solid #fff9" : 0,
-                    }
-                  : {
-                      top: i * 20 + "%",
-                      left: 0,
-                      height: "20%",
-                      width: "100%",
-                      borderTop: i ? "2px solid #fff9" : 0,
-                    }),
-                bgcolor: owner ? color + "61" : "#ffffff45",
-                ...(owner
-                  ? {}
-                  : {
-                      outline: "2px dashed " + color,
-                      outlineOffset: -3,
-                    }),
-              }}
-            />
-          );
-        })}
+        <SectorShading plan={plan} />
         {captureMarkers(map, night).map((m) => (
           <Box
             key={m.name}
@@ -211,7 +269,7 @@ export function SectorField({ map, plan, night, title }) {
             />
           ))
         )}
-        {plan.bands.map(({ owner, range }, i) => (
+        {plan.bands.map(({ access, range }, i) => (
           <Box
             key={range}
             sx={{
@@ -227,7 +285,7 @@ export function SectorField({ map, plan, night, title }) {
                     top: i * 20 + 10 + "%",
                     transform: "translateY(-50%)",
                   }),
-              backgroundColor: colors[owner || "neutral"],
+              backgroundColor: colors[access],
               borderRadius: 1,
               px: 0.65,
               py: 0.3,
@@ -240,7 +298,7 @@ export function SectorField({ map, plan, night, title }) {
           >
             {range}
             <br />
-            {owners[i]}
+            {access === "both" ? t("sectorBoth") : map[access].toUpperCase()}
           </Box>
         ))}
         {title && (
@@ -264,7 +322,8 @@ export function SectorField({ map, plan, night, title }) {
           </Box>
         )}
       </Box>
-      <AccessBands plan={plan} map={map} />
+      <AccessBands plan={plan} map={map} compact />
+      <Control plan={plan} map={map} />
     </Stack>
   );
 }

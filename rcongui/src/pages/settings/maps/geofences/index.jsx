@@ -676,9 +676,7 @@ export default function Geofences() {
                   map={map}
                   plan={activity.plan}
                   night={mapNight}
-                  zones={activity.previewZones.map((z) =>
-                    displayedZone(z, mapNight)
-                  )}
+                  zones={zones.map((z) => displayedZone(z, mapNight))}
                   context={activity.context}
                   players={activity.players}
                   heat={activity.cells}

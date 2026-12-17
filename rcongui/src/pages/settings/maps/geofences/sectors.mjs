@@ -80,8 +80,11 @@ export function sectorPlan(map, preset, team, score, minute) {
     axis = access("axis");
   const last = first === "allies" ? "axis" : "allies";
   const sides = { allies, axis };
+  const sharedStart = Math.max(allies.start, axis.start);
+  const sharedEnd = Math.min(allies.end, axis.end);
   const bands = Array.from({ length: 5 }, (_, i) => ({
     range: range(i, i + 1),
+    access: i < sharedStart ? first : i >= sharedEnd ? last : "both",
     owner:
       i < sides[first].points
         ? first
@@ -95,10 +98,19 @@ export function sectorPlan(map, preset, team, score, minute) {
     axis,
     bands,
     horizontal,
-    shared: range(
-      Math.max(allies.start, axis.start),
-      Math.min(allies.end, axis.end)
-    ),
+    shared: range(sharedStart, sharedEnd),
+    control: [
+      { side: first, range: range(0, sides[first].points) },
+      ...(sides[first].points + sides[last].points < 5
+        ? [
+            {
+              side: null,
+              range: range(sides[first].points, 5 - sides[last].points),
+            },
+          ]
+        : []),
+      { side: last, range: range(5 - sides[last].points, 5) },
+    ],
   };
 }
 

@@ -24,7 +24,8 @@ import SectorPreset from "./SectorPreset";
 import { artillery } from "./artillery.mjs";
 import { displayedZone } from "./headquarters.mjs";
 import { opposite } from "./zones.mjs";
-import { sectorPlan, previewSectors } from "./sectors.mjs";
+import { sectorPlan } from "./sectors.mjs";
+import { AccessBands } from "./SectorPreview";
 import {
   frontlines,
   protections,
@@ -99,10 +100,6 @@ function LayoutPreview({
   const zones = config.maps[map.id] || [];
   const sectors = config.sector_presets?.[map.id];
   const plan = sectorPlan(map, sectors, team, score, minute);
-  const simulated = [
-    ...zones.map((z) => displayedZone(z, night)),
-    ...previewSectors(plan, team, score, t("sectorTitle")),
-  ];
   const guns = zones.some((z) => z.kind === "artillery")
     ? artillery(map, night)
     : null;
@@ -155,13 +152,14 @@ function LayoutPreview({
           />
         </Stack>
       )}
+      {plan && <AccessBands plan={plan} map={map} />}
       <MapLegend preview ownHQ={zones.some((z) => z.hq)} guns={!!guns} />
       <Box sx={{ position: "relative" }} data-testid="preset-simulation">
         <ZoneMap
           map={map}
           plan={plan}
           night={night}
-          zones={simulated}
+          zones={zones.map((z) => displayedZone(z, night))}
           team={team}
           score={score}
           tool="preview"

@@ -187,10 +187,38 @@ for (const [game, map, caps, guns, hqs] of [
     const open = main.getByTestId("sector-preset");
     await open.click();
     const dialog = page.getByRole("dialog");
-    await expect(dialog.getByTestId("sector-legend")).toContainText("Neutral");
-    await expect(dialog.getByTestId("sector-map")).toHaveAccessibleName(
-      /E–F Neutral/
+    await expect(dialog.getByTestId("sector-legend")).toContainText(
+      "Beide Teams"
     );
+    await expect(dialog.getByTestId("sector-ownership")).toContainText(
+      "E–F Neutral"
+    );
+    await expect(dialog.getByTestId("sector-map")).toHaveAccessibleName(
+      /E–F Beide Teams/
+    );
+    const shared = (root) =>
+      root.locator('[data-testid="sector-band"][data-access="both"]');
+    await expect(shared(dialog)).toHaveCount(1);
+    const early = dialog
+      .getByTestId("sector-stage-near")
+      .getByRole("button", { name: "2:2" });
+    await early.click();
+    await expect(shared(dialog)).toHaveCount(3);
+    await expect(dialog.getByTestId("sector-access")).toContainText("C–H");
+    await expect(dialog.getByTestId("sector-draw-explanation")).toContainText(
+      "Stufe 1"
+    );
+    await expect(dialog.getByTestId("sector-ownership")).toContainText(
+      "E–F Neutral"
+    );
+    for (const side of ["allies", "axis"]) {
+      await expect(
+        dialog.locator(`[data-testid="access-${side}"][data-access="both"]`)
+      ).toHaveCount(3);
+    }
+    await early.click();
+    await expect(shared(dialog)).toHaveCount(1);
+    await expect(dialog.getByTestId("sector-draw-explanation")).toHaveCount(0);
     await expect(dialog.getByTestId("sector-band")).toHaveCount(5);
     const us = dialog.getByTestId("sector-allies");
     const enemy = dialog.getByTestId("sector-axis");
@@ -221,6 +249,7 @@ for (const [game, map, caps, guns, hqs] of [
     await dialog.getByText("Alle " + count + " Karten dieses Spiels").click();
     await apply.click();
     await expect(main.getByTestId("sector-access")).toContainText("A–J");
+    await expect(shared(main)).toHaveCount(5);
     await expect(legend).toContainText("Gesperrt");
     await main.getByRole("button", { name: "Speichern", exact: true }).click();
     const saved = () =>

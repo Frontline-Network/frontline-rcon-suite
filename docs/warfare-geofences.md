@@ -18,7 +18,9 @@ Die Schraffur zeigt den Bereich außerhalb der Warfare-Sektoren. Auf Khe Sanh si
 
 Über **Stufenweise Freigabe** neben der Kartenwahl lässt sich das Spielfeld in fünf Doppelsektoren aufteilen. Bei horizontalen Karten sind das A–B, C–D, E–F, G–H und I–J, bei vertikalen Karten die Reihen 1–2, 3–4, 5–6, 7–8 und 9–10. Die Startseiten und die spielbare Breite kommen aus dem Kartenkatalog. Khe Sanh umfasst die Reihen 4–7.
 
-Bei 2:2 ist der dritte Punkt neutral. In der Grundeinstellung darf jedes Team seine beiden Startsektoren und den mittleren betreten. Auf Carentan ergibt das A–F für US und E–J für GER. Die Vorschau zeigt den Besitz auf der Karte. Die Balken zeigen den Zutritt für beide Teams, die Schraffur die noch gesperrten Sektoren. Mit den Spielständen und der Zeitleiste lässt sich die Freigabe vorab prüfen.
+Bei 2:2 ist der dritte Punkt neutral. In der Grundeinstellung darf jedes Team seine beiden Startsektoren und den mittleren betreten. Auf Carentan ergibt das A–F für US und E–J für GER. Karte und Balken zeigen denselben Zutritt. Grün bedeutet gemeinsam zugänglich, die Teamfarben kennzeichnen exklusiven Zugang. Die Schraffur markiert die für das jeweilige Team gesperrten Sektoren. Die Zeile **Besitz** zeigt unabhängig davon, wer die Punkte hält.
+
+Mit **Simulation** wechselst du den angezeigten Spielstand. Die Auswahl **Frei bei diesen Spielständen** legt dagegen die Regel fest. Markierst du dort bei Stufe 1 zusätzlich 2:2 und wählst **Spielstand oder Zeit**, können beide Teams auf Carentan schon ab Minute 0 nach C–H. E–F bleibt dabei neutral.
 
 1. **Stufe 1** öffnet den vorletzten gegnerischen Sektor. Voreingestellt sind 3:2 und 4:1 oder Minute 10.
 2. **Stufe 2** öffnet den gegnerischen HQ-Sektor. Voreingestellt sind 4:1 oder Minute 20. Separate HQ-, Artillerie- und andere Zonen bleiben wirksam.

@@ -139,6 +139,20 @@ export default function SectorPreset({
               value={score}
               onChange={setScore}
             />
+            {score === "2:2" &&
+              ["score", "or"].includes(draft.mode) &&
+              draft.near.scores.includes("2:2") && (
+                <Alert
+                  severity="info"
+                  icon={false}
+                  data-testid="sector-draw-explanation"
+                  sx={{ py: 0 }}
+                >
+                  {t("sectorEarly", {
+                    stage: draft.far.scores.includes("2:2") ? 2 : 1,
+                  })}
+                </Alert>
+              )}
             <SectorField
               map={map}
               plan={plan}

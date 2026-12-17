@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { hqSlots } from "./headquarters.mjs";
 import { getLiveMapArtwork } from "@/utils/map-images.mjs";
 import { captureMarkers } from "./capture-markers.mjs";
+import { SectorShading } from "./SectorPreview";
 import {
   cellBox,
   clipArea,
@@ -584,6 +585,7 @@ export default function ZoneMap({
         </Typography>
       ) : (
         <>
+          {preview && plan && <SectorShading plan={plan} team={team} />}
           {kinds.map((kind) => (
             <div key={kind} aria-hidden="true">
               {overlays

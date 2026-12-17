@@ -204,6 +204,53 @@ test("A grid cell added to a buffered HQ stays inside its exact boundaries", () 
   assert.equal(sample(-85000, 5000), zone.name);
 });
 
+test("Map colours and bars agree for each sector, including an explicit 2:2 release", () => {
+  for (const map of [...data.hll, ...data.hllv]) {
+    for (const mode of ["or", "and", "time", "score"]) {
+      for (const score of ["1:4", "2:3", "2:2", "3:2", "4:1"]) {
+        for (const minute of [0, 10, 20]) {
+          const plan = sectorPlan(
+            map,
+            { ...defaultSectors, mode },
+            "allies",
+            score,
+            minute
+          );
+          for (const [i, band] of plan.bands.entries()) {
+            for (const side of ["allies", "axis"]) {
+              assert.equal(
+                band.access === side || band.access === "both",
+                i >= plan[side].start && i < plan[side].end
+              );
+            }
+          }
+        }
+      }
+    }
+  }
+  const map = data.hll.find((m) => m.id === "carentan");
+  const start = sectorPlan(map, defaultSectors, "allies", "2:2", 0);
+  const early = sectorPlan(
+    map,
+    {
+      ...defaultSectors,
+      near: { ...defaultSectors.near, scores: ["2:2", "3:2", "4:1"] },
+    },
+    "allies",
+    "2:2",
+    0
+  );
+  assert.deepEqual(early.control, start.control);
+  assert.equal(early.control[1].range, "E–F");
+  assert.equal(early.control[1].side, null);
+  assert.equal(start.shared, "E–F");
+  assert.equal(early.shared, "C–H");
+  assert.deepEqual(
+    early.bands.map((b) => b.access),
+    ["allies", "both", "both", "both", "axis"]
+  );
+});
+
 test("Sector gates follow both teams' actual HQ edges on every map", () => {
   for (const map of [...data.hll, ...data.hllv]) {
     const plan = sectorPlan(map, defaultSectors, "allies", "2:2", 0);

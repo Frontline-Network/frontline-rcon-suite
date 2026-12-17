@@ -181,7 +181,6 @@ export function useActivity(
     players,
     score: shownScore,
     plan,
-    previewZones,
     dynamic,
     data,
     status,
