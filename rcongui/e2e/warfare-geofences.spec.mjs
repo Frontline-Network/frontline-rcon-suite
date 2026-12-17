@@ -283,7 +283,16 @@ for (const [game, map, caps, guns, hqs] of [
     });
     const panel = main.getByTestId("geofence-notices");
     const join = panel.getByLabel("Regeln beim Beitritt erklären");
-    const changes = panel.getByLabel("Freigaben und erneute Sperren melden");
+    const changes = panel.getByLabel(
+      "Spieler informieren, wenn sich ihr Zugang ändert"
+    );
+    await expect(changes).toHaveAccessibleDescription(
+      /Nur betroffene Spieler.*Spielzeit, Spielstand oder das letzte Ziel.*3:2.*2:2.*Verwarnungen bei Zutritt regelst du separat/
+    );
+    await expect(join).toHaveAccessibleDescription(
+      /Nach der Teamwahl.*Respawn/
+    );
+    await expect(panel.getByText(/Öffnet ein Sektor bei 3:2/)).toBeVisible();
     await expect(join).not.toBeChecked();
     await expect(changes).not.toBeChecked();
     await join.check();

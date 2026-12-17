@@ -460,35 +460,9 @@ export default function Geofences() {
               />
             )}
           </Stack>
-          <Stack gap={0.25} mt={1} data-testid="geofence-notices">
+          <Stack gap={0.75} mt={1} data-testid="geofence-notices">
             <Stack {...row}>
               <Typography variant="subtitle2">{t("messages")}</Typography>
-              <FormControlLabel
-                sx={{ ml: 0 }}
-                control={
-                  <Switch
-                    size="small"
-                    checked={!!draft.notify_on_join}
-                    onChange={(e) =>
-                      setDraft({ ...draft, notify_on_join: e.target.checked })
-                    }
-                  />
-                }
-                label={t("notifyJoin")}
-              />
-              <FormControlLabel
-                sx={{ ml: 0 }}
-                control={
-                  <Switch
-                    size="small"
-                    checked={!!draft.notify_on_change}
-                    onChange={(e) =>
-                      setDraft({ ...draft, notify_on_change: e.target.checked })
-                    }
-                  />
-                }
-                label={t("notifyChange")}
-              />
               {allowed(permissions, "can_view_message_templates") && (
                 <Button
                   component={Link}
@@ -501,6 +475,46 @@ export default function Geofences() {
                 </Button>
               )}
             </Stack>
+            <Box
+              sx={{
+                display: "grid",
+                gridTemplateColumns: { xs: "1fr", md: "2fr 3fr" },
+                columnGap: 3,
+                rowGap: 1.5,
+              }}
+            >
+              {[
+                ["notify_on_join", "notifyJoin", "notifyJoinHint"],
+                ["notify_on_change", "notifyChange", "notifyChangeHint"],
+              ].map(([field, label, hint]) => (
+                <Stack key={field} gap={0.25}>
+                  <FormControlLabel
+                    sx={{ m: 0, alignItems: "flex-start" }}
+                    control={
+                      <Switch
+                        size="small"
+                        inputProps={{ "aria-describedby": hint }}
+                        checked={!!draft[field]}
+                        onChange={(e) =>
+                          setDraft({ ...draft, [field]: e.target.checked })
+                        }
+                      />
+                    }
+                    label={t(label)}
+                  />
+                  <Box id={hint} sx={{ pl: 5 }}>
+                    <Typography variant="body2" color="text.secondary">
+                      {t(hint)}
+                    </Typography>
+                    {field === "notify_on_change" && (
+                      <Typography variant="body2" sx={{ mt: 0.5 }}>
+                        {t("notifyChangeExample")}
+                      </Typography>
+                    )}
+                  </Box>
+                </Stack>
+              ))}
+            </Box>
             <Typography variant="caption" color="text.secondary">
               {t("messageHint")}
             </Typography>

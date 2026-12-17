@@ -238,9 +238,15 @@ const copy = {
     messages: "Spielernachrichten",
     messageTemplates: "Texte und Übersetzungen",
     notifyJoin: "Regeln beim Beitritt erklären",
-    notifyChange: "Freigaben und erneute Sperren melden",
+    notifyJoinHint:
+      "Nach der Teamwahl erhält jeder Spieler seine Zonenregeln als private Nachricht. Beim Respawn wird sie nicht wiederholt.",
+    notifyChange: "Spieler informieren, wenn sich ihr Zugang ändert",
+    notifyChangeHint:
+      "Nur betroffene Spieler erhalten eine private Nachricht, wenn sich eine Zone, ein Sektor oder ein HQ für sie öffnet oder wieder schließt. Auslöser können Spielzeit, Spielstand oder das letzte Ziel sein.",
+    notifyChangeExample:
+      "Öffnet ein Sektor bei 3:2 und schließt bei 2:2, gibt es je eine Meldung. Verwarnungen bei Zutritt regelst du separat.",
     messageHint:
-      "Private Nachrichten für alle Karten dieses Servers. Nach der Teamwahl erhält jeder Spieler seine Regeln. Änderungen gehen nur an betroffene Spieler. Im Testmodus und beim Seeding werden keine Nachrichten gesendet.",
+      "Gilt für alle Karten dieses Servers. Im Testmodus und beim Seeding werden keine Nachrichten gesendet.",
     dryHint: "Nur protokollieren",
     liveHint: "Spieleraktionen aktiv",
     confirmLive:
@@ -526,9 +532,15 @@ const copy = {
     messages: "Player messages",
     messageTemplates: "Messages and translations",
     notifyJoin: "Explain rules on join",
-    notifyChange: "Announce openings and closures",
+    notifyJoinHint:
+      "Each player receives a private summary of their zone rules after choosing a team. Respawning does not repeat the message.",
+    notifyChange: "Notify players when their access changes",
+    notifyChangeHint:
+      "Only affected players get a private message when a zone, sector or HQ opens or closes for them. This can depend on elapsed time, the score or the final objective.",
+    notifyChangeExample:
+      "If a sector opens at 3:2 and closes at 2:2, players get one message each time. Entry warnings are configured separately.",
     messageHint:
-      "Private messages for all maps on this server. Each player gets their rules after choosing a team. Only affected players receive changes. Dry run and seeding suppress messages.",
+      "Applies to all maps on this server. No messages are sent during dry run or seeding.",
     dryHint: "Log only",
     liveHint: "Player actions enabled",
     confirmLive:
@@ -829,9 +841,15 @@ const copy = {
     messages: "Messages aux joueurs",
     messageTemplates: "Textes et traductions",
     notifyJoin: "Expliquer les règles à l’arrivée",
-    notifyChange: "Annoncer les ouvertures et les fermetures",
+    notifyJoinHint:
+      "Chaque joueur reçoit ses règles de zone par message privé après le choix de son équipe. Le message ne se répète pas à la réapparition.",
+    notifyChange: "Prévenir les joueurs quand leur accès change",
+    notifyChangeHint:
+      "Seuls les joueurs concernés reçoivent un message privé lorsqu’une zone, un secteur ou un QG leur est ouvert ou de nouveau interdit. Cela peut dépendre du temps écoulé, du score ou du dernier objectif.",
+    notifyChangeExample:
+      "Si un secteur ouvre à 3:2 et ferme à 2:2, les joueurs reçoivent un message à chaque fois. Les avertissements à l’entrée se règlent séparément.",
     messageHint:
-      "Messages privés pour toutes les cartes du serveur. Chaque joueur reçoit ses règles après avoir choisi une équipe. Seuls les joueurs concernés reçoivent les changements. Aucun envoi en mode test ou pendant le seeding.",
+      "Ces réglages s’appliquent à toutes les cartes du serveur. Aucun envoi en mode test ou pendant le seeding.",
     dryHint: "Journal seulement",
     liveHint: "Actions actives",
     confirmLive:

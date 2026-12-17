@@ -37,7 +37,9 @@ Die Schraffur zeigt den Bereich außerhalb der Warfare-Sektoren. Auf Khe Sanh si
 Unter **Spielernachrichten** kannst du zwei Optionen unabhängig voneinander für alle Karten eines Servers einschalten. Beide sind anfangs ausgeschaltet. Im Testmodus und beim Seeding bleiben die Nachrichten aus.
 
 - **Regeln beim Beitritt erklären** schickt nach der Teamwahl eine private Übersicht mit Spielstand, zugänglichen Sektoren, aktiven Sperren und den Folgen eines Verstoßes. Ein Respawn löst keine neue Begrüßung aus.
-- **Freigaben und erneute Sperren melden** informiert nur die betroffenen Spieler, wenn sich der Zugang für ihr Team ändert. Eine Freigabe durch den Spielstand kann bei einem Punktverlust wieder entfallen.
+- **Spieler informieren, wenn sich ihr Zugang ändert** schickt nur den betroffenen Spielern eine private Nachricht, wenn sich eine Zone, ein Sektor oder ein HQ für ihr Team und ihre Rolle öffnet oder wieder schließt. Auslöser können die Spielzeit, der Spielstand oder das letzte Ziel in Warfare sein. Ein neuer Spielstand allein löst keine Nachricht aus.
+
+Öffnet zum Beispiel auf Carentan der Sektor G–H für die US-Seite bei 3:2 und schließt bei 2:2 wieder, erhält die US-Seite bei beiden Änderungen eine Nachricht. Betritt jemand den gesperrten Bereich, gilt unabhängig von diesem Schalter die gewählte Zutrittsregel.
 
 Der angezeigte HQ-Puffer gehört zur Zutrittsregel. Ist die HQ-Kill-Regel für ein gesperrtes HQ aktiv, erklärt die Nachricht zusätzlich, dass ein tödlicher Schuss von außerhalb ins HQ bestraft wird. Liegt die Opferposition nur im Puffer, greift diese Kill-Regel nicht.
 
