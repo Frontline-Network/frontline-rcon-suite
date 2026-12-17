@@ -169,7 +169,11 @@ export function useActivity(
     setRole,
     options,
     target,
-    setTarget: (value) => setTargets((prev) => ({ ...prev, [key]: value })),
+    setTarget: (value, side = team) =>
+      setTargets((prev) => ({
+        ...prev,
+        [map.id + "-" + opposite[side]]: value,
+      })),
     owner,
     context,
     ready,

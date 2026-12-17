@@ -22,15 +22,9 @@ def grid_cell(x, y):
 
 
 def contains(zone, x, y, padding=0):
-    if padding and 0 <= x < SCALE and 0 <= y < SCALE:
-        for cell in zone.cells:
-            left = (ord(cell[0]) - 65) * CELL
-            top = (int(cell[1:]) - 1) * CELL
-            if (
-                left - padding <= x < left + CELL + padding
-                and top - padding <= y < top + CELL + padding
-            ):
-                return True
+    # Grid cells are always exact, including cells attached to an HQ.
+    if not zone.hq:
+        padding = 0
     return (
         0 <= x < SCALE
         and 0 <= y < SCALE

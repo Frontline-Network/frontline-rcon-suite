@@ -50,6 +50,123 @@ for (const [game, map, caps, guns, hqs] of [
     expect(errors).toEqual([]);
   });
 
+  test(`Rule wizard on ${game} updates existing HQs, labels the map and restores saved presets`, async ({
+    page,
+  }) => {
+    const errors = collectRuntimeErrors(page);
+    if (game !== "hll") await page.setViewportSize({ width: 375, height: 844 });
+    const main = await openDemoPage(page, "/settings/maps/geofences", {
+      query: { demo_game: game },
+    });
+    const dialog = page.getByRole("dialog");
+    const open = main.getByTestId("preset-wizard");
+    const badge = main.getByTestId("map-presets");
+    const choose = async (id) => {
+      await open.click();
+      await dialog.getByTestId("choose-" + id).click();
+    };
+    const apply = dialog.getByRole("button", { name: /übernehmen/ });
+    const save = main.getByRole("button", {
+      name: "Entwurf speichern",
+      exact: true,
+    });
+    const accept = () => page.once("dialog", (d) => d.accept());
+    await expect(main.getByTestId("setup-guide")).toContainText("1 von 3");
+    await main.getByRole("button", { name: "Alle HQs anlegen" }).click();
+    await choose("public");
+    await expect(dialog).toContainText("2 von 3");
+    await expect(dialog.getByTestId("hq-buffer")).toHaveCount(hqs);
+    await expect(dialog).toContainText(hqs + " geändert");
+    const onlyMissing = dialog.getByText("Nur fehlende Zonen ergänzen", {
+      exact: true,
+    });
+    await onlyMissing.click();
+    await expect(apply).toBeDisabled();
+    await expect(dialog).toContainText("Alle Standorte sind bereits angelegt");
+    await onlyMissing.click();
+    page.once("dialog", (d) => d.dismiss());
+    await apply.click();
+    await expect(dialog).toBeVisible();
+    accept();
+    await apply.click();
+    await expect(badge).toContainText("Public");
+    await expect(main.getByTestId("setup-guide")).toContainText("3 von 3");
+    await choose("competitive");
+    await expect(dialog.getByTestId("hq-buffer")).toHaveCount(0);
+    accept();
+    await apply.click();
+    await expect(badge).toContainText("Competitive");
+    await expect(main.getByTestId("hq-buffer")).toHaveCount(0);
+    await choose("and");
+    await expect(dialog.getByTestId("sector-map")).toContainText(
+      "Anti-Steamroll"
+    );
+    await apply.click();
+    await expect(badge).toContainText("Anti-Steamroll");
+    await expect(main.getByTestId("map-sector")).toHaveCount(5);
+    await choose("create");
+    await dialog.getByRole("textbox").fill("Weekend");
+    await dialog.getByRole("button", { name: "Als Vorlage sichern" }).click();
+    await save.click();
+    await expect(main.getByTestId("setup-guide")).toContainText("Gespeichert");
+    await page.reload();
+    await expect(badge).toContainText("Weekend");
+    await expect(main.getByTestId("map-sector")).toHaveCount(5);
+    await choose("event");
+    await dialog.getByRole("spinbutton").fill("12");
+    accept();
+    await apply.click();
+    await expect(badge).toContainText("Community-Event");
+    await expect(badge).not.toContainText("Weekend");
+    await choose("custom");
+    await dialog.getByText(/Alle \d+ Karten dieses Spiels/).click();
+    accept();
+    await apply.click();
+    await expect(badge).toContainText("Weekend");
+    await save.click();
+    await expect(main.getByTestId("setup-guide")).toContainText("Gespeichert");
+    const cfg = await page.evaluate(
+      (k) => JSON.parse(sessionStorage.getItem(k)),
+      "crcon.demo.geofences." + (game === "hll" ? "hll" : "hllv")
+    );
+    expect(cfg).toMatchObject({ enabled: false, dry_run: true });
+    expect(Object.keys(cfg.maps)).toHaveLength(game === "hll" ? 21 : 7);
+    expect(cfg.maps[map]).toHaveLength(hqs);
+    expect(cfg.maps[map][0]).toMatchObject({
+      buffer_m: 0,
+      open_at: ["4:1"],
+      action: "observe",
+      dynamic_hq: false,
+    });
+    expect(cfg.sector_presets[map].mode).toBe("and");
+    await main.getByRole("button", { name: "Testlauf vorbereiten" }).click();
+    await expect(main.getByTestId("setup-guide")).toContainText(
+      "Testmodus aktiv"
+    );
+    await expect(save).toBeEnabled();
+    accept();
+    await main.getByRole("button", { name: "Verwerfen", exact: true }).click();
+    await choose("guns");
+    if (guns) {
+      await expect(dialog.getByRole("slider")).toHaveCount(1); // Sector time only
+      await expect(dialog.getByText(/Puffer je Seite/)).toHaveCount(0);
+      await apply.click();
+      await expect(badge).toContainText("Artillerieschutz");
+    } else {
+      await expect(dialog).toHaveCount(0);
+      await expect(
+        main.getByText(/Markiere mindestens ein Feld/).first()
+      ).toBeVisible();
+      await expect(main.getByText(/Puffer je Seite/)).toHaveCount(0);
+      accept();
+      await open.click();
+      await expect(dialog.getByTestId("choose-permanent")).toBeVisible();
+      await dialog.getByRole("button", { name: "Abbrechen" }).click();
+    }
+    await expectNoHorizontalPageOverflow(page);
+    expect(errors).toEqual([]);
+  });
+
   test(`Staged access for ${game} previews both teams, preserves HQs and saves the map scope`, async ({
     page,
   }) => {

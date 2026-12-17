@@ -38,6 +38,15 @@ def playable_point(map_id, x, y):
 
 Score = Literal["1:4", "2:3", "2:2", "3:2", "4:1"]
 GridCell = Annotated[str, StringConstraints(pattern=r"^[A-J](10|[1-9])$")]
+LayoutName = Annotated[
+    str,
+    StringConstraints(
+        strip_whitespace=True,
+        min_length=1,
+        max_length=50,
+        pattern=r"^[^\x00-\x1f\x7f]+$",
+    ),
+]
 Coordinate = Annotated[int, Field(ge=0, le=SCALE)]
 
 
@@ -57,15 +66,7 @@ class Rectangle(BaseModel):
 
 class Zone(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
-    name: Annotated[
-        str,
-        StringConstraints(
-            strip_whitespace=True,
-            min_length=1,
-            max_length=50,
-            pattern=r"^[^\x00-\x1f\x7f]+$",
-        ),
-    ]
+    name: LayoutName
     team: Literal["allies", "axis", "both"]
     # HQ slots belong to the opposite of the restricted team.
     hq: int | None = Field(default=None, ge=1, le=3)
@@ -142,11 +143,22 @@ class SectorPreset(BaseModel):
         return self
 
 
+class ZoneTemplate(BaseModel):
+    """A saved map layout. Only applied copies participate in enforcement."""
+
+    model_config = ConfigDict(extra="forbid", strict=True)
+    name: LayoutName
+    map_id: str
+    zones: list[Zone] = Field(default_factory=list, max_length=32)
+    sectors: SectorPreset | None = None
+
+
 class GeofenceUserConfig(BaseUserConfig):
     model_config = ConfigDict(extra="forbid", strict=True)
     enabled: bool = False
     dry_run: bool = True
     sector_presets: dict[str, SectorPreset] = Field(default_factory=dict)
+    templates: list[ZoneTemplate] = Field(default_factory=list, max_length=32)
     maps: dict[str, Annotated[list[Zone], Field(min_length=1, max_length=32)]] = Field(
         default_factory=dict
     )
@@ -155,11 +167,21 @@ class GeofenceUserConfig(BaseUserConfig):
     def check_maps(self):
         if (self.maps.keys() | self.sector_presets.keys()) - WARFARE_MAPS.keys():
             raise ValueError("Unknown Warfare map")
-        for map_id, zones in self.maps.items():
+        names = set()
+        layouts = list(self.maps.items())
+        for item in self.templates:
+            if item.map_id not in WARFARE_MAPS or not (item.zones or item.sectors):
+                raise ValueError("A template needs a known map and rules")
+            key = (item.map_id.startswith("wdev_"), item.name.casefold())
+            if key in names:
+                raise ValueError("Template names must be unique within a game")
+            names.add(key)
+            layouts.append((item.map_id, item.zones))
+        for map_id, zones in layouts:
             slots = set()
             left, top, right, bottom = playable_bounds(map_id)
+            roles = HLLV_ROLES if map_id.startswith("wdev_") else HLL_ROLES
             for zone in zones:
-                roles = HLLV_ROLES if map_id.startswith("wdev_") else HLL_ROLES
                 if set(zone.exempt_roles) - roles:
                     raise ValueError("Unknown role for the selected game")
                 rectangles = zone.rectangles
@@ -200,7 +222,7 @@ class GeofenceUserConfig(BaseUserConfig):
         if isinstance(values, dict):
             key_check(
                 frozenset({"enabled", "dry_run", "maps"}),
-                frozenset({"sector_presets"}),
+                frozenset({"sector_presets", "templates"}),
                 values.keys(),
             )
         config = cls.model_validate(values)

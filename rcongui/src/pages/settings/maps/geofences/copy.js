@@ -2,6 +2,81 @@ import i18n from "@/i18n";
 
 const copy = {
   de: {
+    discardEmpty:
+      "Die Zone „{{name}}“ hat noch keine Fläche. Leere Zone verwerfen und Regelvorlagen öffnen?",
+    completeZones:
+      "Alle Standorte sind bereits angelegt. Schalte „Nur fehlende Zonen ergänzen“ aus, um bestehende Regeln anzupassen.",
+    eventHint:
+      "Beide Teams dürfen die gegnerischen HQs ab der gewählten Spielminute betreten.",
+    mandatoryScore:
+      "Wähle mindestens einen Spielstand oder nutze den dauerhaften HQ-Schutz.",
+    settingsBelow: "Zu den Einstellungen ↓",
+    goPreview: "Zur Kartenvorschau ↑",
+    saveDraft: "Entwurf speichern",
+    bufferHint:
+      "Nur HQ-Rechtecke haben einen Puffer. Rasterfelder enden an der eingezeichneten Linie.",
+    pickStep: "1 von 3 · Vorlage wählen",
+    reviewStep: "2 von 3 · Regeln prüfen",
+    finishStep: "3 von 3 · Entwurf speichern",
+    guideStart:
+      "Wähle eine Regelvorlage und prüfe sie auf der Karte. Du kannst auch direkt eigene Zonen zeichnen.",
+    guideReview:
+      "Prüfe die markierten Bereiche. Speichern übernimmt den Entwurf für den Server.",
+    guideOff:
+      "Das Modul ist aus. Für einen Probelauf aktiviere es im Testmodus und speichere die Einstellungen.",
+    prepareTest: "Testlauf vorbereiten",
+    guideDry: "Testmodus aktiv. Verstöße werden nur protokolliert.",
+    guideLive: "Modul aktiv. Gespeicherte Regeln wirken im laufenden Spiel.",
+    guideEdit: "Regeln anpassen",
+    guideSaved: "Gespeichert",
+    chooseGoal: "Was möchtest du regeln?",
+    chooseHint:
+      "Wähle eine Vorlage, um sie vor der Übernahme auf der Karte zu testen. Du kannst Sektoren, HQs und Artillerie kombinieren.",
+    frontline: {
+      or: "Stufenweise Freigabe",
+      score: "Klassische Frontlinie",
+      time: "Zeitgesteuerte Frontlinie",
+      and: "Anti-Steamroll",
+    },
+    orDesc: "Ein passender Spielstand oder die Spielminute reicht aus.",
+    timeDesc: "Beide Teams rücken nach 10 und 20 Minuten vor.",
+    scoreDesc: "Bei 3:2 öffnet der nächste Sektor, bei 4:1 der letzte.",
+    andDesc: "Der Spielstand muss stimmen und die Mindestzeit abgelaufen sein.",
+    permanent: "Dauerhafter HQ-Schutz",
+    permanentDesc:
+      "Sperrt die gegnerischen HQs mit Puffer während der gesamten Runde.",
+    guns: "Artillerieschutz",
+    gunsDesc: "Schützt die Geschütze beider Teams mit 25 m Abstand je Seite.",
+    drawGuns: "Artillerie einzeichnen",
+    updatedZones: "{{added}} neu · {{updated}} geändert",
+    remain:
+      "Andere Zonen und Sektoren bleiben erhalten. HQ-Positionen, Rollenausnahmen und HQ-Kill-Regeln bleiben unverändert.",
+    onlyMissing: "Nur fehlende Zonen ergänzen",
+    overwriteRules:
+      "Regeln von {{total}} bestehenden Zonen im Entwurf anpassen?",
+    identical:
+      "Diese Einstellungen sind bereits übernommen. Du kannst die Werte anpassen oder eine andere Vorlage wählen.",
+    ownPresets: "Eigene Vorlagen",
+    createTemplate: "Als Vorlage sichern",
+    templateHint:
+      "Sichere die Zonen und Sektoren dieser Karte unter einem eigenen Namen. Das Modul und der Testmodus bleiben unverändert.",
+    templateName: "Vorlagenname",
+    templateError: "Wähle einen eindeutigen Namen mit bis zu 50 Zeichen.",
+    needRules:
+      "Übernimm zuerst eine Vorlage oder zeichne eine Zone, um die Kombination zu sichern.",
+    templateLimit: "Bis zu 32 eigene Vorlagen pro Server.",
+    templateDelete: "Vorlage löschen",
+    deleteConfirm:
+      "„{{name}}“ aus den Vorlagen löschen? Bereits angewendete Regeln bleiben bestehen.",
+    templateOriginal:
+      "Kartenspezifische Flächen lassen sich auf {{name}} wiederherstellen.",
+    templateReplace:
+      "Diese Vorlage ersetzt alle Zonen und Sektorregeln auf den gewählten Karten im Entwurf.",
+    templateConfirm:
+      "Alle Zonen und Sektorregeln auf {{total}} Karte(n) im Entwurf ersetzen?",
+    currentRules: "Auf dieser Karte",
+    delay: "Freigabe ab Minute",
+    autoFit: "HQs und Geschütze werden an die jeweilige Karte angepasst.",
     sectorTitle: "Stufenweise Freigabe",
     sectorShort: "Sektoren",
     sectorMode: "Freigabe nach",
@@ -63,7 +138,6 @@ const copy = {
     competitiveDesc:
       "HQs ohne Puffer. Eintritte nur protokollieren, bei 4:1 freigeben.",
     eventDesc: "HQs mit 50 m Puffer und Warnung für die ersten 15 Minuten.",
-    applyPreset: "Fehlende HQs ergänzen ({{total}})",
     roles: "Ausgenommene Rollen",
     role: "Rolle",
     regular: "Ohne Ausnahme",
@@ -197,6 +271,75 @@ const copy = {
     unconfigured: "Keine Zonen auf dieser Karte",
   },
   en: {
+    discardEmpty:
+      "“{{name}}” has no area yet. Discard this empty zone and open rule presets?",
+    completeZones:
+      "All locations are already configured. Turn off “Only add missing zones” to edit the existing rules.",
+    eventHint: "Both teams can enter enemy HQs from the selected minute.",
+    mandatoryScore:
+      "Select at least one score or choose permanent HQ protection.",
+    settingsBelow: "Go to settings ↓",
+    goPreview: "Back to map preview ↑",
+    saveDraft: "Save draft",
+    bufferHint:
+      "Only HQ rectangles have a buffer. Grid cells end at the drawn line.",
+    pickStep: "1 of 3 · Choose a preset",
+    reviewStep: "2 of 3 · Review rules",
+    finishStep: "3 of 3 · Save draft",
+    guideStart:
+      "Choose a preset and check it on the map. You can also draw your own zones.",
+    guideReview:
+      "Check the highlighted areas. Saving applies the draft to the server.",
+    guideOff:
+      "The module is off. To test, enable the module with dry run on and save.",
+    prepareTest: "Prepare dry run",
+    guideDry: "Dry run is on. Violations are logged only.",
+    guideLive: "Module enabled. Saved rules apply to the live game.",
+    guideEdit: "Edit rules",
+    guideSaved: "Saved",
+    chooseGoal: "What would you like to control?",
+    chooseHint:
+      "Choose a preset to try it on the map before applying. You can combine sectors, HQs and artillery.",
+    frontline: {
+      or: "Staged sector access",
+      score: "Classic frontline",
+      time: "Timed frontline",
+      and: "Anti-steamroll",
+    },
+    orDesc: "Either the score or the time unlocks each stage.",
+    timeDesc: "Both teams advance after 10 and 20 minutes.",
+    scoreDesc: "At 3:2 the next sector opens, at 4:1 the last one.",
+    andDesc: "Both the score and minimum time must be met.",
+    permanent: "Permanent HQ protection",
+    permanentDesc: "Keep enemy HQs and their buffer restricted all round.",
+    guns: "Artillery protection",
+    gunsDesc: "Protect both teams’ guns with 25 m on each side.",
+    drawGuns: "Draw artillery area",
+    updatedZones: "{{added}} new · {{updated}} changed",
+    remain:
+      "Other zones and sectors are kept. HQ locations, role exceptions and HQ kill rules are preserved.",
+    onlyMissing: "Only add missing zones",
+    overwriteRules: "Update rules for {{total}} existing zones in the draft?",
+    identical:
+      "These settings are already applied. Adjust them or choose another preset.",
+    ownPresets: "Custom presets",
+    createTemplate: "Save as preset",
+    templateHint:
+      "Save the zones and sectors of this map under a new name. Module and dry run settings are unchanged.",
+    templateName: "Preset name",
+    templateError: "Choose a unique name up to 50 characters long.",
+    needRules: "Apply a preset or draw a zone first to save your layout.",
+    templateLimit: "Up to 32 custom presets per server.",
+    templateDelete: "Delete preset",
+    deleteConfirm: "Delete “{{name}}” from presets? Applied rules are kept.",
+    templateOriginal: "Map-specific areas can be restored on {{name}}.",
+    templateReplace:
+      "This preset replaces all zones and sector rules on the selected maps in the draft.",
+    templateConfirm:
+      "Replace all zones and sector rules on {{total}} map(s) in the draft?",
+    currentRules: "On this map",
+    delay: "Open from minute",
+    autoFit: "HQs and guns follow each map’s own locations.",
     sectorTitle: "Staged sector access",
     sectorShort: "Sectors",
     sectorMode: "Unlock by",
@@ -253,7 +396,6 @@ const copy = {
     publicDesc: "Dynamic HQ protection with a 25 m buffer and a warning.",
     competitiveDesc: "Log HQ entries without a buffer. Open at 4:1.",
     eventDesc: "Protect HQs with a 50 m buffer and warnings for 15 minutes.",
-    applyPreset: "Add missing HQs ({{total}})",
     roles: "Exempt roles",
     role: "Role",
     regular: "No exemption",
@@ -381,6 +523,82 @@ const copy = {
     unconfigured: "No zones on this map",
   },
   fr: {
+    discardEmpty:
+      "« {{name}} » ne contient aucune surface. Abandonner cette zone vide et ouvrir les modèles ?",
+    completeZones:
+      "Tous les emplacements sont configurés. Désactivez « Ajouter uniquement les zones manquantes » pour modifier les règles existantes.",
+    eventHint:
+      "Chaque équipe peut entrer dans les QG adverses à partir de la minute choisie.",
+    mandatoryScore:
+      "Choisissez au moins un score ou la protection permanente des QG.",
+    settingsBelow: "Accéder aux réglages ↓",
+    goPreview: "Revenir à la carte ↑",
+    saveDraft: "Enregistrer le brouillon",
+    bufferHint:
+      "La marge s’applique uniquement aux rectangles des QG. Les cases s’arrêtent au trait.",
+    pickStep: "1 sur 3 · Choisir un modèle",
+    reviewStep: "2 sur 3 · Vérifier les règles",
+    finishStep: "3 sur 3 · Enregistrer le brouillon",
+    guideStart:
+      "Choisissez un modèle et vérifiez-le sur la carte. Vous pouvez aussi tracer vos propres zones.",
+    guideReview:
+      "Vérifiez les zones indiquées. Enregistrez pour appliquer le brouillon au serveur.",
+    guideOff:
+      "Le module est désactivé. Pour tester, activez le module en mode simulation puis enregistrez.",
+    prepareTest: "Préparer une simulation",
+    guideDry:
+      "Simulation active. Les infractions sont uniquement journalisées.",
+    guideLive: "Module actif. Les règles enregistrées s’appliquent en jeu.",
+    guideEdit: "Modifier les règles",
+    guideSaved: "Enregistré",
+    chooseGoal: "Que souhaitez-vous gérer ?",
+    chooseHint:
+      "Choisissez un modèle à tester sur la carte. Vous pouvez combiner secteurs, QG et artillerie.",
+    frontline: {
+      or: "Ouverture progressive",
+      score: "Front classique",
+      time: "Front chronométré",
+      and: "Anti-déferlement",
+    },
+    orDesc: "Le score ou le temps suffit pour ouvrir chaque secteur.",
+    timeDesc: "Les deux équipes avancent après 10 et 20 minutes.",
+    scoreDesc: "À 3:2 le secteur suivant s’ouvre, à 4:1 le dernier.",
+    andDesc: "Le score et le temps minimum doivent être atteints.",
+    permanent: "Protection permanente des QG",
+    permanentDesc:
+      "Protège les QG ennemis et leur marge pendant toute la partie.",
+    guns: "Protection de l’artillerie",
+    gunsDesc: "Protège les canons des deux équipes avec 25 m de chaque côté.",
+    drawGuns: "Tracer la zone d’artillerie",
+    updatedZones: "{{added}} ajoutées · {{updated}} modifiées",
+    remain:
+      "Les autres zones et secteurs, les positions des QG, les exceptions de rôle et les règles de tirs sur QG restent inchangés.",
+    onlyMissing: "Ajouter uniquement les zones manquantes",
+    overwriteRules:
+      "Modifier les règles de {{total}} zones existantes dans le brouillon ?",
+    identical:
+      "Ces réglages sont déjà appliqués. Modifiez-les ou choisissez un autre modèle.",
+    ownPresets: "Modèles personnalisés",
+    createTemplate: "Créer un modèle",
+    templateHint:
+      "Enregistrez les zones et secteurs de cette carte sous un nom. Le module et la simulation restent inchangés.",
+    templateName: "Nom du modèle",
+    templateError: "Choisissez un nom unique de 50 caractères au maximum.",
+    needRules:
+      "Appliquez un modèle ou tracez une zone pour enregistrer votre configuration.",
+    templateLimit: "32 modèles personnalisés maximum par serveur.",
+    templateDelete: "Supprimer le modèle",
+    deleteConfirm:
+      "Supprimer « {{name}} » des modèles ? Les règles appliquées seront conservées.",
+    templateOriginal:
+      "Les zones propres à la carte peuvent être restaurées sur {{name}}.",
+    templateReplace:
+      "Ce modèle remplace toutes les zones et règles de secteur des cartes choisies dans le brouillon.",
+    templateConfirm:
+      "Remplacer toutes les zones et règles de secteur de {{total}} carte(s) dans le brouillon ?",
+    currentRules: "Sur cette carte",
+    delay: "Ouverture à la minute",
+    autoFit: "Les QG et les canons s’adaptent à chaque carte.",
     sectorTitle: "Ouverture progressive",
     sectorShort: "Secteurs",
     sectorMode: "Condition d’ouverture",
@@ -444,7 +662,6 @@ const copy = {
     competitiveDesc: "Journaliser les entrées sans marge. Ouvrir à 4:1.",
     eventDesc:
       "Protéger les QG avec une marge de 50 m et un avertissement pendant 15 minutes.",
-    applyPreset: "Ajouter les QG manquants ({{total}})",
     roles: "Rôles exemptés",
     role: "Rôle",
     regular: "Sans exemption",

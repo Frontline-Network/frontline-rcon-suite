@@ -130,11 +130,45 @@ def test_stage_validation_and_existing_config():
             staged(**changes)
 
 
+def test_upgrade_only_accepts_empty_geofence_defaults():
+    from scripts.upgrade_probe import safe_geofence_default
+
+    initial = GeofenceUserConfig().model_dump()
+    assert safe_geofence_default(initial)
+    for update in [
+        {"enabled": True},
+        {"dry_run": False},
+        {"maps": {"carentan": [zone()]}},
+        {"sector_presets": {"carentan": staged()}},
+        {"templates": [{}]},
+        {"additional": None},
+    ]:
+        assert not safe_geofence_default({**initial, **update})
+
+
+def test_templates_are_checked_like_live_layouts_but_remain_inactive():
+    item = {"map_id": "wdev_g", "name": "Friday", "zones": [zone(hq=1)]}
+    saved = GeofenceUserConfig(templates=[item])
+    assert not saved.maps and not saved.sector_presets
+    for update in [
+        {"zones": []},
+        {"name": " "},
+        {"map_id": "unknown"},
+        {"zones": [zone(cells=["A1"])]},
+        {"zones": [zone(hq=3)]},
+    ]:
+        with pytest.raises(ValidationError):
+            GeofenceUserConfig(templates=[{**item, **update}])
+    with pytest.raises(ValidationError):
+        GeofenceUserConfig(templates=[item, dict(item, name="friday")])
+
+
 def test_safe_defaults_and_mock_catalog_matches_server():
     assert GeofenceUserConfig().model_dump() == {
         "enabled": False,
         "dry_run": True,
         "sector_presets": {},
+        "templates": [],
         "maps": {},
     }
     demo = json.loads(
@@ -226,6 +260,14 @@ def test_persistence_audit_and_isolation(monkeypatch):
     data["sector_presets"] = {
         m["id"]: staged().model_dump() for m in map_catalog("hllv")
     }
+    data["templates"] = [
+        {
+            "map_id": "wdev_g",
+            "name": "Friday",
+            "sectors": data["sector_presets"]["wdev_g"],
+            "zones": data["maps"]["wdev_g"],
+        }
+    ]
     with patch("rcon.api_commands.audit_user_config_differences") as audit:
         assert api.set_geofence_config("admin", data)
         assert audit.call_args.kwargs["author"] == "admin"
@@ -263,6 +305,28 @@ def test_own_hq_access_priority_and_relative_score():
     assert hit("axis", (1, 4)) == sector
     assert hit("allies", (4, 1)) is None
     assert restricted_zone([hq], "axis", (1, 4), point, "carentan") == (None, None)
+
+
+def test_raster_cells_never_inherit_hq_padding():
+    hq = zone(
+        hq=1,
+        buffer_m=25,
+        punish_hq_kills=True,
+        cells=["A4"],
+        rectangles=[dict(x1=200, y1=5000, x2=700, y2=5500)],
+    )
+
+    def hit(x, y, kill=False):
+        return restricted_zone([hq], "axis", (2, 2), (x, y, 1), "wdev_g", hq_kill=kill)[
+            0
+        ]
+
+    assert hit(-79500, -30000) is None  # 5 m outside A4
+    assert hit(-80100, -30000) is None  # 1 m inside, still within leeway
+    assert hit(-80300, -30000) == hq
+    assert hit(-85000, 5000) == hq  # 10 m inside the HQ buffer
+    assert hit(-85000, 5000, kill=True) is None
+    assert hit(-90000, 5000, kill=True) == hq
 
 
 def test_buffer_and_edge_tolerance_never_extend_playable_bounds():

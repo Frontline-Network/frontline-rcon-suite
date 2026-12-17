@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   Alert,
@@ -32,10 +32,18 @@ export default function SectorPreset({
   onApply,
   onClose,
   night,
+  initialMode,
+  onBack,
 }) {
   const { t } = useTranslation(undefined, { keyPrefix: "geofences" });
-  const [draft, setDraft] = useState(presets[map.id] || defaultSectors);
+  const [draft, setDraft] = useState(
+    initialMode && initialMode !== presets[map.id]?.mode
+      ? { ...defaultSectors, mode: initialMode }
+      : presets[map.id] || defaultSectors
+  );
   const [all, setAll] = useState(false);
+  const settings = useRef(null);
+  const content = useRef(null);
   const [score, setScore] = useState("2:2");
   const [minute, setMinute] = useState(0);
   const targets = all ? maps : [map];
@@ -90,9 +98,24 @@ export default function SectorPreset({
       }}
     >
       <DialogTitle id="sector-title" sx={{ px: { xs: 1.75, sm: 3 }, py: 1.5 }}>
-        {t("sectorTitle")} · {map.name}
+        <Button size="small" onClick={onBack}>
+          ‹ {t("presets")}
+        </Button>
+        <Typography variant="caption" sx={{ ml: 1 }}>
+          {t("reviewStep")}
+        </Typography>
+        <Box>
+          {t("frontline." + draft.mode)} · {map.name}
+        </Box>
       </DialogTitle>
-      <DialogContent dividers sx={{ px: { xs: 1.75, sm: 3 } }}>
+      <DialogContent ref={content} dividers sx={{ px: { xs: 1.75, sm: 3 } }}>
+        <Button
+          size="small"
+          sx={{ display: { md: "none" }, mb: 1 }}
+          onClick={() => settings.current.scrollIntoView({ block: "start" })}
+        >
+          {t("settingsBelow")}
+        </Button>
         <Box
           sx={{
             display: "grid",
@@ -116,7 +139,12 @@ export default function SectorPreset({
               value={score}
               onChange={setScore}
             />
-            <SectorField map={map} plan={plan} night={night} />
+            <SectorField
+              map={map}
+              plan={plan}
+              night={night}
+              title={t("frontline." + draft.mode)}
+            />
             {timed && (
               <Box sx={{ px: 1 }}>
                 <Stack
@@ -164,7 +192,11 @@ export default function SectorPreset({
               {t("sectorHint")}
             </Typography>
           </Stack>
-          <Stack gap={1.75} sx={{ minWidth: 0 }}>
+          <Stack
+            ref={settings}
+            gap={1.75}
+            sx={{ minWidth: 0, scrollMarginTop: 2 }}
+          >
             <Dropdown
               label={t("sectorMode")}
               value={draft.mode}
@@ -254,6 +286,13 @@ export default function SectorPreset({
             <Typography variant="caption" color="text.secondary">
               {t("sectorDraft")}
             </Typography>
+            <Button
+              size="small"
+              sx={{ display: { md: "none" } }}
+              onClick={() => (content.current.scrollTop = 0)}
+            >
+              {t("goPreview")}
+            </Button>
           </Stack>
         </Box>
       </DialogContent>

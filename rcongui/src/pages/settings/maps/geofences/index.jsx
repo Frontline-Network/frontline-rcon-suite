@@ -43,14 +43,14 @@ import {
   uniqueName,
   validationError,
 } from "./zones.mjs";
-import ZoneMap, { MapLegend } from "./ZoneMap";
+import ZoneMap, { MapBadge, MapLegend } from "./ZoneMap";
 import { Dropdown, ScoreButtons } from "./Controls";
-import SectorPreset from "./SectorPreset";
+import PresetWizard from "./PresetWizard";
 import { AccessBands } from "./SectorPreview";
 import { updateSectors } from "./sectors.mjs";
 import MapViewport from "./MapViewport";
 import { Activity, useActivity } from "./Activity";
-import { applyPreset } from "./features.mjs";
+import { applyPreset, mapPresets, presetTitle, hqs } from "./presets.mjs";
 import { capturePoints } from "./capture-points.mjs";
 import { displayedZone, hqArea, hqSlots, hqZone } from "./headquarters.mjs";
 import { nightSpawns } from "./hll-spawns.mjs";
@@ -78,8 +78,8 @@ const panel = {
 export default function Geofences() {
   const { t } = useTranslation(undefined, { keyPrefix: "geofences" });
   const { config, maps, roles = {}, objectives = {} } = useLoaderData();
-  const [preset, setPreset] = useState("public");
-  const [sectorOpen, setSectorOpen] = useState(false);
+  const [wizard, setWizard] = useState(null);
+  const [review, setReview] = useState(false);
   const [saved, setSaved] = useState(config);
   const [draft, setDraft] = useState(config);
   const [mapId, setMapId] = useState(
@@ -88,7 +88,9 @@ export default function Geofences() {
         ?.id || maps[0].id
   );
   const [index, setIndex] = useState(0);
-  const [tool, setTool] = useState("grid");
+  const [tool, setTool] = useState(
+    config.sector_presets?.[mapId] ? "preview" : "grid"
+  );
   const [team, setTeam] = useState("allies");
   const [score, setScore] = useState("2:2");
   const [night, setNight] = useState(false);
@@ -107,6 +109,8 @@ export default function Geofences() {
   const zone = zones[index];
   const sectorPresets = draft.sector_presets || {};
   const sectors = sectorPresets[mapId];
+  const labels = mapPresets(draft, map, maps, t("artillery"));
+  const showGuide = review || (!zones.length && !sectors);
   const activity = useActivity(
     map,
     zones,
@@ -126,31 +130,72 @@ export default function Geofences() {
       map[id].toUpperCase() + (direction ? " · " + t(direction) : ""),
     ];
   });
-  const missingHQs = teams.flatMap(([owner]) =>
-    hqSlots(map, owner).flatMap((_, i) =>
-      zones.some((z) => z.team === opposite[owner] && z.hq === i + 1)
-        ? []
-        : [[owner, i + 1]]
-    )
+  const missingHQs = hqs(map).filter(
+    ([owner, n]) => !zones.some((z) => z.team === opposite[owner] && z.hq === n)
   );
-  function addAllHQs(template) {
-    const next = applyPreset(zones, map, missingHQs, template);
+  function addAllHQs() {
+    const next = applyPreset(zones, map, missingHQs);
     replaceZones(next);
     setIndex(zones.length);
     setTool("rect");
   }
 
-  function applySectors(targets, value, simulation, minute) {
-    setDraft({
-      ...draft,
-      sector_presets: updateSectors(sectorPresets, targets, value),
-    });
-    setSectorOpen(false);
-    setTeam("allies");
+  function openWizard(step) {
+    if (
+      error === "empty" &&
+      zone &&
+      !zone.cells.length &&
+      !zone.rectangles.length
+    ) {
+      if (!window.confirm(t("discardEmpty", { name: zone.name }))) return;
+      replaceZones(zones.filter((_, i) => i !== index));
+      setIndex(0);
+      setTool("grid");
+    } else if (error) {
+      toast.error(t(error));
+      return;
+    }
+    setWizard(step);
+  }
+
+  function applyLayout(
+    next,
+    libraryOnly = false,
+    {
+      team: side = "allies",
+      score: simulation = "2:2",
+      minute = 0,
+      objective = "",
+    } = {}
+  ) {
+    setDraft(next);
+    setWizard(null);
+    setReview(true);
+    if (libraryOnly) return;
+    setIndex(0);
+    setTeam(side);
+    activity.setTarget(objective, side);
+    activity.setRole("");
     activity.setMode("sim");
+    activity.setHeat(false);
     activity.setMinute(minute);
     setScore(simulation);
-    setTool(value ? "preview" : "grid");
+    setTool(
+      next.maps[mapId]?.length || next.sector_presets?.[mapId]
+        ? "preview"
+        : "grid"
+    );
+  }
+
+  function applySectors(targets, value, simulation, minute) {
+    applyLayout(
+      {
+        ...draft,
+        sector_presets: updateSectors(sectorPresets, targets, value),
+      },
+      false,
+      { score: simulation, minute }
+    );
   }
 
   function replaceZones(next) {
@@ -179,6 +224,7 @@ export default function Geofences() {
   function discard() {
     if (!window.confirm(t("confirm"))) return;
     setDraft(saved);
+    setReview(false);
     setIndex(0);
     setTool("grid");
   }
@@ -282,20 +328,36 @@ export default function Geofences() {
                     return;
                   }
                   setMapId(id);
+                  setReview(false);
                   activity.setRole("");
                   activity.setMode("sim");
                   setNight(false);
                   setIndex(0);
-                  if (tool === "move") setTool("grid");
+                  if (sectorPresets[id]) setTool("preview");
+                  else if (tool === "move") setTool("grid");
                 }}
               />
             </Box>
             <Button
-              data-testid="sector-preset"
+              data-testid="preset-wizard"
               startIcon={<LayersOutlined />}
-              variant={sectors ? "contained" : "outlined"}
-              onClick={() => setSectorOpen(true)}
-              disabled={!!error || saving}
+              variant="contained"
+              sx={{
+                backgroundColor: "primary.main",
+                color: "primary.contrastText",
+                fontWeight: 700,
+                "&:hover": { backgroundColor: "primary.light" },
+              }}
+              onClick={() => openWizard("choose")}
+              disabled={saving}
+            >
+              {t("presets")}
+            </Button>
+            <Button
+              data-testid="sector-preset"
+              variant="outlined"
+              onClick={() => openWizard("sector")}
+              disabled={saving}
             >
               {t("sectorTitle")}
             </Button>
@@ -330,6 +392,95 @@ export default function Geofences() {
               />
             )}
           </Stack>
+          {error && (
+            <Alert severity="info" sx={{ mt: 1 }}>
+              {t(error)}
+            </Alert>
+          )}
+          {showGuide && (
+            <Stack
+              mt={1.5}
+              gap={0.75}
+              data-testid="setup-guide"
+              sx={{
+                borderLeft: 3,
+                borderColor: "primary.main",
+                pl: 1.5,
+                py: 0.5,
+              }}
+            >
+              <Stack {...row}>
+                <Typography variant="subtitle2" fontWeight={750}>
+                  {t(
+                    review ? (dirty ? "finishStep" : "guideSaved") : "pickStep"
+                  )}
+                </Typography>
+                <Typography variant="body2" color="text.secondary">
+                  {t(
+                    !review
+                      ? "guideStart"
+                      : dirty
+                      ? "guideReview"
+                      : !draft.enabled
+                      ? "guideOff"
+                      : draft.dry_run
+                      ? "guideDry"
+                      : "guideLive"
+                  )}
+                </Typography>
+                {review && (
+                  <Button
+                    size="small"
+                    onClick={() => {
+                      setTool("grid");
+                      setReview(false);
+                    }}
+                  >
+                    {t("guideEdit")}
+                  </Button>
+                )}
+                {review && dirty && (
+                  <Button
+                    size="small"
+                    variant="contained"
+                    disabled={!!error || saving}
+                    onClick={save}
+                  >
+                    {t("saveDraft")}
+                  </Button>
+                )}
+                {review && !dirty && !draft.enabled && (
+                  <Button
+                    size="small"
+                    variant="outlined"
+                    onClick={() =>
+                      setDraft({ ...draft, enabled: true, dry_run: true })
+                    }
+                  >
+                    {t("prepareTest")}
+                  </Button>
+                )}
+              </Stack>
+              {review && dirty && (
+                <Typography
+                  variant="caption"
+                  color={
+                    draft.enabled && !draft.dry_run
+                      ? "warning.main"
+                      : "text.secondary"
+                  }
+                >
+                  {t(
+                    !draft.enabled
+                      ? "guideOff"
+                      : draft.dry_run
+                      ? "guideDry"
+                      : "guideLive"
+                  )}
+                </Typography>
+              )}
+            </Stack>
+          )}
         </Paper>
         <Box
           sx={{
@@ -451,6 +602,12 @@ export default function Geofences() {
               />
               <MapViewport
                 key={mapId}
+                badge={
+                  <MapBadge
+                    map={map}
+                    labels={labels.map((l) => l.name || presetTitle(t, l.key))}
+                  />
+                }
                 controls={
                   capturePoints[mapId] && (
                     <Stack {...row}>
@@ -517,6 +674,7 @@ export default function Geofences() {
                   guns={showGuns ? artillery(map, mapNight) : null}
                   showNames={showNames}
                   map={map}
+                  plan={activity.plan}
                   night={mapNight}
                   zones={activity.previewZones.map((z) =>
                     displayedZone(z, mapNight)
@@ -576,8 +734,8 @@ export default function Geofences() {
                   <Button
                     variant="outlined"
                     size="small"
-                    disabled={!!error}
-                    onClick={() => setSectorOpen(true)}
+                    disabled={saving}
+                    onClick={() => openWizard("sector")}
                   >
                     {t("sectorTitle")}
                   </Button>
@@ -724,50 +882,6 @@ export default function Geofences() {
                         {t("noGuns")}
                       </Typography>
                     )}
-                    <Box component="details">
-                      <Typography
-                        component="summary"
-                        variant="subtitle2"
-                        sx={{ cursor: "pointer" }}
-                      >
-                        {t("presets")}
-                      </Typography>
-                      <Stack gap={1.2} mt={1.5}>
-                        <Button
-                          startIcon={<LayersOutlined />}
-                          variant="outlined"
-                          size="small"
-                          disabled={!!error}
-                          onClick={() => setSectorOpen(true)}
-                        >
-                          {t("sectorTitle")}
-                        </Button>
-                        <Divider />
-                        <Dropdown
-                          label={t("presets")}
-                          value={preset}
-                          onChange={setPreset}
-                          options={["public", "competitive", "event"].map(
-                            (k) => [k, t(k)]
-                          )}
-                        />
-                        <Typography variant="caption">
-                          {t(preset + "Desc")}
-                        </Typography>
-                        <Button
-                          variant="outlined"
-                          size="small"
-                          disabled={
-                            !missingHQs.length ||
-                            !!error ||
-                            missingHQs.length + zones.length > 32
-                          }
-                          onClick={() => addAllHQs(preset)}
-                        >
-                          {t("applyPreset", { total: missingHQs.length })}
-                        </Button>
-                      </Stack>
-                    </Box>
                   </Stack>
                   <Divider />
                 </>
@@ -906,6 +1020,7 @@ export default function Geofences() {
                               </Button>
                             </Stack>
                             <Slider
+                              disabled={!zone.rectangles.length}
                               min={0}
                               max={100}
                               step={5}
@@ -915,6 +1030,12 @@ export default function Geofences() {
                               })}
                               onChange={(_, buffer_m) => change({ buffer_m })}
                             />
+                            <Typography
+                              variant="caption"
+                              color="text.secondary"
+                            >
+                              {t("bufferHint")}
+                            </Typography>
                             <Button
                               size="small"
                               sx={{ alignSelf: "flex-start" }}
@@ -1159,14 +1280,27 @@ export default function Geofences() {
           </Paper>
         </Box>
       </Stack>
-      {sectorOpen && (
-        <SectorPreset
+      {wizard && (
+        <PresetWizard
           map={map}
           maps={maps}
           night={night}
-          presets={sectorPresets}
-          onClose={() => setSectorOpen(false)}
-          onApply={applySectors}
+          labels={labels}
+          shortcut={wizard === "sector"}
+          config={draft}
+          objectives={objectives}
+          onClose={() => setWizard(null)}
+          onSector={applySectors}
+          onApply={applyLayout}
+          onDraw={() => {
+            setWizard(null);
+            if (full || error) return toast.error(t(error || "zoneLimit"));
+            add({
+              ...newZone(zones, t("artillery")),
+              kind: "artillery",
+              team: "axis",
+            });
+          }}
         />
       )}
     </Box>

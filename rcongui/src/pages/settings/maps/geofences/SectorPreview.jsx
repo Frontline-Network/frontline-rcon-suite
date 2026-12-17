@@ -66,7 +66,7 @@ export function AccessBands({ plan, map }) {
 }
 
 // Crop only the unused margins. All positions use the same frame as the editor.
-export function SectorField({ map, plan, night }) {
+export function SectorField({ map, plan, night, title }) {
   const { t } = useTranslation(undefined, { keyPrefix: "geofences" });
   const { image } = getLiveMapArtwork({ map, game_mode: "warfare" });
   const { x1, y1, x2, y2 } = map.playable;
@@ -243,6 +243,26 @@ export function SectorField({ map, plan, night }) {
             {owners[i]}
           </Box>
         ))}
+        {title && (
+          <Box
+            sx={{
+              position: "absolute",
+              bottom: 3,
+              left: "50%",
+              transform: "translateX(-50%)",
+              fontSize: 11,
+              fontWeight: 700,
+              color: "#fff",
+              bgcolor: "#102338ed",
+              borderRadius: 1,
+              px: 1,
+              py: 0.3,
+              whiteSpace: "nowrap",
+            }}
+          >
+            {title}
+          </Box>
+        )}
       </Box>
       <AccessBands plan={plan} map={map} />
     </Stack>

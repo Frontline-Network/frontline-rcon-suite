@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from "react";
 import { Box, Stack, Typography } from "@mui/material";
+import LayersOutlined from "@mui/icons-material/LayersOutlined";
 import { useTranslation } from "react-i18next";
 import { hqSlots } from "./headquarters.mjs";
 import { getLiveMapArtwork } from "@/utils/map-images.mjs";
@@ -215,12 +216,95 @@ function SpawnMarkers({ map, night }) {
   );
 }
 
+export function MapBadge({ map, labels }) {
+  if (!labels.length) return null;
+  const vertical = map.orientation === "vertical";
+  return (
+    <Box
+      data-testid="map-presets"
+      role="status"
+      sx={{
+        position: "absolute",
+        top: "2%",
+        left: "2%",
+        display: "flex",
+        gap: 0.75,
+        alignItems: "center",
+        pointerEvents: "none",
+        color: "#fff",
+        bgcolor: "#102338ed",
+        border: "1px solid #9ed5ff9c",
+        borderRadius: 1.5,
+        py: 0.6,
+        px: 1,
+        boxShadow: "0 2px 6px #0005",
+        fontSize: { xs: 11, sm: 13 },
+        fontWeight: 700,
+        lineHeight: 1.35,
+        maxWidth: vertical ? "16%" : "96%",
+        maxHeight: vertical ? "96%" : "16%",
+        overflow: "hidden",
+        overflowWrap: "anywhere",
+        writingMode: vertical ? "vertical-rl" : "horizontal-tb",
+      }}
+    >
+      <LayersOutlined sx={{ fontSize: 17, color: "#87d6ff" }} />
+      {labels.join("  ·  ")}
+    </Box>
+  );
+}
+
+function SectorLines({ plan }) {
+  return plan.bands.map(({ range, rect }) => (
+    <Box
+      key={range}
+      data-testid="map-sector"
+      aria-hidden="true"
+      sx={{
+        position: "absolute",
+        pointerEvents: "none",
+        ...selectedArea(rect),
+        boxShadow: "inset 0 0 0 1px #fff9",
+        ...(plan.horizontal
+          ? { borderLeft: "2px solid #122e4ccc" }
+          : { borderTop: "2px solid #122e4ccc" }),
+      }}
+    >
+      <Box
+        sx={{
+          position: "absolute",
+          bgcolor: "#16243aec",
+          color: "white",
+          px: 0.75,
+          fontWeight: 700,
+          fontSize: { xs: 10, sm: 12 },
+          borderRadius: 0.7,
+          ...(plan.horizontal
+            ? {
+                bottom: "calc(100% + 2px)",
+                left: "50%",
+                transform: "translateX(-50%)",
+              }
+            : {
+                left: "calc(100% + 2px)",
+                top: "50%",
+                transform: "translateY(-50%)",
+              }),
+        }}
+      >
+        {range}
+      </Box>
+    </Box>
+  ));
+}
+
 function Overlay({ zone, kind, map }) {
   const p = ((zone.buffer_m || 0) * scale) / map.width_m;
   return [...zone.cells.map(cellBox), ...zone.rectangles].map((r, i) => (
-    <div key={i}>
-      {p > 0 && (
+    <div key={i} data-zone-state={kind}>
+      {zone.hq && i >= zone.cells.length && p > 0 && (
         <div
+          data-testid="hq-buffer"
           style={{
             position: "absolute",
             boxSizing: "border-box",
@@ -307,6 +391,7 @@ export function MapLegend({ preview, ownHQ, caps, guns }) {
 
 export default function ZoneMap({
   map,
+  plan,
   night,
   showCaps,
   guns,
@@ -509,6 +594,7 @@ export default function ZoneMap({
             </div>
           ))}
           <Boundary bounds={bounds} />
+          {plan && <SectorLines plan={plan} />}
           {heat &&
             Object.entries(heat).map(([id, count]) => (
               <Box

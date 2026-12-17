@@ -6,7 +6,15 @@ import { displayedZone, hqSlots, hqZone } from "./headquarters.mjs";
 import { capturePoints } from "./capture-points.mjs";
 import { captureMarkers } from "./capture-markers.mjs";
 import { artillery, artilleryZone, coversArtillery } from "./artillery.mjs";
-import { applyPreset, previewPlayers } from "./features.mjs";
+import { previewPlayers } from "./features.mjs";
+import {
+  applyPreset,
+  applyTemplate,
+  buildProtection,
+  protectionDefaults,
+  templateLayout,
+  mapPresets,
+} from "./presets.mjs";
 import {
   defaultSectors,
   sectorPlan,
@@ -34,6 +42,167 @@ const data = JSON.parse(
     "utf8"
   )
 );
+
+test("Changing preset on fully configured maps keeps positions, exceptions, kill rules and manual zones", () => {
+  for (const maps of [data.hll, data.hllv]) {
+    const empty = {
+      enabled: false,
+      dry_run: true,
+      maps: {},
+      sector_presets: { [maps[0].id]: defaultSectors },
+    };
+    const first = buildProtection(
+      empty,
+      maps,
+      "public",
+      protectionDefaults("public")
+    );
+    const id = maps[0].id;
+    const zones = first.config.maps[id];
+    zones[0] = {
+      ...zones[0],
+      name: "Custom",
+      punish_hq_kills: true,
+      exempt_roles: ["sniper"],
+      rectangles: [{ x1: 3000, y1: 3000, x2: 4000, y2: 4000 }],
+    };
+    const other = { ...newZone(zones, "Manual"), cells: ["D4"] };
+    zones.push(other);
+    const old = structuredClone(first.config);
+    const rules = protectionDefaults("competitive");
+    const skipped = buildProtection(
+      first.config,
+      maps,
+      "competitive",
+      rules,
+      "",
+      true
+    );
+    assert.deepEqual(skipped.config, old);
+    assert.equal(skipped.updated, 0);
+    const changed = buildProtection(first.config, maps, "competitive", rules);
+    assert.equal(changed.updated, first.added);
+    assert.equal(changed.added, 0);
+    assert.deepEqual(changed.config.maps[id][0], { ...zones[0], ...rules });
+    assert.deepEqual(changed.config.maps[id].at(-1), other);
+    assert.deepEqual(changed.config.sector_presets, empty.sector_presets);
+    assert.deepEqual(first.config, old);
+    assert.equal(
+      buildProtection(changed.config, maps, "competitive", rules).updated,
+      0
+    );
+    for (const m of maps) {
+      assert.ok(
+        mapPresets(changed.config, m, maps, "").some(
+          (l) => l.key === "competitive"
+        )
+      );
+    }
+    const full = {
+      maps: {
+        [id]: Array.from({ length: 32 }, (_, i) => ({
+          ...other,
+          name: String(i),
+        })),
+      },
+    };
+    assert.equal(
+      buildProtection(full, maps, "public", protectionDefaults("public")).error,
+      "zoneLimit"
+    );
+  }
+});
+
+test("Named layouts follow native HQs and guns, never transplant drawn positions", () => {
+  for (const maps of [data.hll, data.hllv]) {
+    const source = maps[0];
+    const empty = {
+      maps: {},
+      sector_presets: {},
+      enabled: false,
+      dry_run: true,
+    };
+    const defaults = buildProtection(
+      empty,
+      [source],
+      "event",
+      protectionDefaults("event")
+    );
+    const guns = buildProtection(
+      defaults.config,
+      [source],
+      "guns",
+      protectionDefaults("guns"),
+      "Guns"
+    );
+    if (maps === data.hllv) assert.equal(guns.error, "noGuns");
+    const zones = (guns.config || defaults.config).maps[source.id];
+    const item = {
+      map_id: source.id,
+      name: "Weekend",
+      zones,
+      sectors: defaultSectors,
+    };
+    const cfg = applyTemplate(
+      { ...empty, templates: [item] },
+      item,
+      source,
+      maps,
+      "Guns"
+    );
+    for (const map of maps) {
+      assert.equal(mapPresets(cfg, map, maps, "Guns")[0].name, "Weekend");
+      for (const owner of ["allies", "axis"]) {
+        const bases = cfg.maps[map.id].filter(
+          (z) => z.hq && z.team === opposite[owner]
+        );
+        assert.equal(bases.length, hqSlots(map, owner).length);
+        for (const z of bases) {
+          assert.deepEqual(
+            z.rectangles,
+            hqZone([], map, owner, z.hq).rectangles
+          );
+          assert.equal(z.open_after_minutes, 15);
+        }
+        if (maps === data.hll)
+          assert.ok(
+            cfg.maps[map.id].some((z) => coversArtillery(z, map, owner))
+          );
+      }
+    }
+    const manual = {
+      ...item,
+      zones: [{ ...newZone([], "Exit"), cells: ["D4"] }],
+    };
+    assert.equal(templateLayout(manual, source, maps[1], "Guns"), null);
+    assert.deepEqual(
+      templateLayout(manual, source, source, "Guns").zones,
+      manual.zones
+    );
+  }
+});
+
+test("A grid cell added to a buffered HQ stays inside its exact boundaries", () => {
+  const map = data.hllv.find((m) => m.id === "wdev_g");
+  const zone = {
+    ...hqZone([], map, "allies", 1),
+    cells: ["A4"],
+    rectangles: [{ x1: 200, y1: 5000, x2: 700, y2: 5500 }],
+  };
+  const sample = (x, y) =>
+    previewPlayers(
+      [{ team: "axis", position_valid: true, position: { x, y, z: 1 } }],
+      map,
+      [zone],
+      "axis",
+      "2:2",
+      {}
+    )[0].zone;
+  assert.equal(sample(-79500, -30000), undefined);
+  assert.equal(sample(-80100, -30000), undefined);
+  assert.equal(sample(-80300, -30000), zone.name);
+  assert.equal(sample(-85000, 5000), zone.name);
+});
 
 test("Sector gates follow both teams' actual HQ edges on every map", () => {
   for (const map of [...data.hll, ...data.hllv]) {
@@ -205,7 +374,7 @@ test("Presets keep existing areas and preview release conditions use the visitin
       ["axis", 1],
       ["axis", 2],
     ],
-    "public"
+    protectionDefaults("public")
   );
   assert.equal(zones[0], z);
   assert.ok(restricted(zones[1], "allies", "4:1", { slot: 2 }));
@@ -213,11 +382,13 @@ test("Presets keep existing areas and preview release conditions use the visitin
   assert.ok(!restricted(zones[1], "allies", "4:1", {}));
   assert.ok(restricted(zones[2], "allies", "3:2", { slot: 2 }));
   assert.equal(
-    applyPreset([], map, [["axis", 1]], "competitive")[0].action,
+    applyPreset([], map, [["axis", 1]], protectionDefaults("competitive"))[0]
+      .action,
     "observe"
   );
   assert.equal(
-    applyPreset([], map, [["axis", 1]], "event")[0].open_after_minutes,
+    applyPreset([], map, [["axis", 1]], protectionDefaults("event"))[0]
+      .open_after_minutes,
     15
   );
   const p = {

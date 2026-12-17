@@ -56,7 +56,15 @@ Ist das Ziel unbekannt, pausiert bei 4:1 der dynamische Schutz dieser Seite eins
 
 ## Vorschau und Vorlagen
 
-**Regelvorlagen** ergänzt ausschließlich fehlende HQs. Public verwendet dynamischen Schutz mit 25 m Puffer und Warnung. Competitive protokolliert ohne Puffer und öffnet bei 4:1. Community-Event warnt mit 50 m Puffer während der ersten 15 Minuten. Keine Vorlage aktiviert den Automod oder ändert bestehende Regeln.
+Über **Regelvorlagen** neben der Kartenwahl führt der Editor in drei Schritten durch die Einrichtung.
+
+1. Wähle eine Vorlage. **Public** warnt mit dynamischem HQ-Schutz und 25 m Puffer. **Competitive** protokolliert ohne Puffer und öffnet bei 4:1. **Community-Event** warnt mit 50 m Puffer für die ersten 15 Minuten. **Dauerhafter HQ-Schutz** sperrt die gegnerischen HQs für die ganze Runde. **Artillerieschutz** verwendet in HLL die Geschützstandorte beider Teams. In Vietnam zeichnest du den Bereich selbst ein.
+2. Prüfe die farbigen Flächen aus Sicht beider Teams und passe die Regeln an. **Klassische Frontlinie** öffnet nach Spielstand, **Zeitgesteuerte Frontlinie** nach Minuten. Bei **Anti-Steamroll** müssen beide Bedingungen zutreffen. Bei **Stufenweise Freigabe** genügt eine der beiden. Die genannten Werte sind einstellbare Vorgaben.
+3. Übernimm die Regeln für diese Karte oder alle Karten des Spiels und kontrolliere das Ergebnis. Die Karte zeigt die passenden Vorlagennamen und Flächen. Erst **Entwurf speichern** schreibt die Regeln auf den Server. Modul und Testmodus bleiben unverändert.
+
+HQ-Vorlagen aktualisieren nach Bestätigung auch vorhandene HQ-Regeln. Standorte, Rollenausnahmen und HQ-Kill-Regeln bleiben erhalten. **Nur fehlende Zonen ergänzen** lässt bestehende Regeln unberührt. Puffer gelten ausschließlich für HQ-Rechtecke. Auch ein Rasterfeld, das du einem HQ hinzufügst, endet an der Feldgrenze. Die HQ-Kill-Prüfung berücksichtigt keinen Puffer.
+
+Mit **Als Vorlage sichern** speicherst du Zonen und Sektoren der aktuellen Karte unter einem Namen. Bis zu 32 Vorlagen je Server sind möglich. Eine eigene Vorlage ersetzt nach Bestätigung das gesamte Layout der gewählten Karten. Standardstandorte für HQs und Geschütze folgen dabei der Zielkarte. Eigene Zeichnungen und verschobene Standorte bleiben an die Ursprungskarte gebunden. Das Löschen einer Vorlage lässt angewendete Regeln bestehen.
 
 **Vorschau** simuliert Spielstand, Rolle, Spielminute und letztes Ziel. Die **Live-Vorschau** benötigt zusätzlich das Recht `api.can_view_live_map` und einen laufenden Live-Kartenkollektor. Sie zeigt die Positionen des gewählten Teams aus aktuellen Daten derselben Karte und Runde. Rote Punkte zeigen mögliche Verstöße nach dem Entwurf. Die endgültige Prüfung berücksichtigt zusätzlich Bewegung, Fristen und den gespeicherten Serverzustand.
 

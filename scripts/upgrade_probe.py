@@ -10,6 +10,18 @@ from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 
+def safe_geofence_default(value):
+    return (
+        isinstance(value, dict)
+        and set(value) == {"enabled", "dry_run", "maps", "sector_presets", "templates"}
+        and value["enabled"] is False
+        and value["dry_run"] is True
+        and value["maps"] == {}
+        and value["sector_presets"] == {}
+        and value["templates"] == []
+    )
+
+
 def require_fixture_environment():
     if os.getenv("CRCON_UPGRADE_REHEARSAL") != "isolated":
         raise RuntimeError("This probe is only for the isolated upgrade rehearsal")
@@ -132,9 +144,7 @@ def snapshot():
             result["configuration"][key] = hashlib.sha256(
                 json.dumps(value, sort_keys=True, separators=(",", ":")).encode()
             ).hexdigest()
-            if (key.endswith("_GeofenceUserConfig") and isinstance(value, dict)
-                    and set(value) == {"enabled", "dry_run", "maps"}
-                    and value["enabled"] is False and value["dry_run"] is True and value["maps"] == {}):
+            if key.endswith("_GeofenceUserConfig") and safe_geofence_default(value):
                 result["safe_new_configs"].append(key)
             if (
                 key.endswith("_VipRewardsUserConfig")

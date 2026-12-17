@@ -5,7 +5,7 @@ import Add from "@mui/icons-material/Add";
 import Remove from "@mui/icons-material/Remove";
 import PanToolOutlined from "@mui/icons-material/PanToolOutlined";
 
-export default function MapViewport({ children, controls }) {
+export default function MapViewport({ children, controls, badge }) {
   const { t } = useTranslation(undefined, { keyPrefix: "geofences" });
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState(false);
@@ -92,45 +92,48 @@ export default function MapViewport({ children, controls }) {
           </IconButton>
         </Stack>
       </Stack>
-      <Box
-        ref={viewport}
-        data-testid="map-viewport"
-        sx={{
-          aspectRatio: "1",
-          overflow: zoom > 1 ? "auto" : "hidden",
-          borderRadius: 1.5,
-          position: "relative",
-        }}
-      >
-        <Box sx={{ width: zoom * 100 + "%", position: "relative" }}>
-          {children}
-          {pan && (
-            <Box
-              sx={{
-                position: "absolute",
-                inset: 0,
-                touchAction: "none",
-                cursor: "grab",
-                "&:active": { cursor: "grabbing" },
-              }}
-              onPointerDown={(e) => {
-                if (!e.isPrimary || e.button !== 0) return;
-                e.currentTarget.setPointerCapture(e.pointerId);
-                drag.current = {
-                  id: e.pointerId,
-                  x: e.clientX + viewport.current.scrollLeft,
-                  y: e.clientY + viewport.current.scrollTop,
-                };
-              }}
-              onPointerMove={(e) => {
-                if (drag.current?.id !== e.pointerId) return;
-                viewport.current.scrollLeft = drag.current.x - e.clientX;
-                viewport.current.scrollTop = drag.current.y - e.clientY;
-              }}
-              onLostPointerCapture={() => (drag.current = null)}
-            />
-          )}
+      <Box sx={{ position: "relative" }}>
+        <Box
+          ref={viewport}
+          data-testid="map-viewport"
+          sx={{
+            aspectRatio: "1",
+            overflow: zoom > 1 ? "auto" : "hidden",
+            borderRadius: 1.5,
+            position: "relative",
+          }}
+        >
+          <Box sx={{ width: zoom * 100 + "%", position: "relative" }}>
+            {children}
+            {pan && (
+              <Box
+                sx={{
+                  position: "absolute",
+                  inset: 0,
+                  touchAction: "none",
+                  cursor: "grab",
+                  "&:active": { cursor: "grabbing" },
+                }}
+                onPointerDown={(e) => {
+                  if (!e.isPrimary || e.button !== 0) return;
+                  e.currentTarget.setPointerCapture(e.pointerId);
+                  drag.current = {
+                    id: e.pointerId,
+                    x: e.clientX + viewport.current.scrollLeft,
+                    y: e.clientY + viewport.current.scrollTop,
+                  };
+                }}
+                onPointerMove={(e) => {
+                  if (drag.current?.id !== e.pointerId) return;
+                  viewport.current.scrollLeft = drag.current.x - e.clientX;
+                  viewport.current.scrollTop = drag.current.y - e.clientY;
+                }}
+                onLostPointerCapture={() => (drag.current = null)}
+              />
+            )}
+          </Box>
         </Box>
+        {badge}
       </Box>
     </Box>
   );
