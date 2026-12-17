@@ -78,6 +78,10 @@ class ServerCtl:
     set password not implemented on purpose
     """
 
+    # Only the combined runtime attaches a monitor to its controller.
+    # Lightweight clients can also use the response handlers on their own.
+    outage: Outage | None = None
+
     def __init__(
         self, config: ServerInfo, perf_stats: PerformanceStatistics, auto_retry=1
     ) -> None:
@@ -92,7 +96,6 @@ class ServerCtl:
         self._connection_threads: dict[int, threading.Thread] = {}
         self._retry_gates: dict[str, CommandRetryGate] = {}
         self._retry_gates_mu = threading.Lock()
-        self.outage: Outage | None = None
 
     @contextmanager
     def without_retries(self):
