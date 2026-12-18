@@ -335,9 +335,10 @@ test("unknown projections keep the map unobstructed and explain missing markers 
   const quality = page.getByTestId("map-projection-details");
   await expect(quality).not.toHaveAttribute("open", "");
   await quality.locator("summary").click();
-  await expect(quality).toContainText(
-    "fehlt noch eine passende Positionsabbildung"
-  );
+  await expect(quality).toContainText("Keine Spielerpositionen auf der Karte");
+  await expect(quality).toContainText("In den Spielerdetails");
+  await expect(page.getByText("Kartenabbildung prüfen (Einrichtung)")).toHaveCount(0);
+  await expect(page.getByLabel("World X")).toHaveCount(0);
   await expect(page.locator('svg g[role="button"]')).toHaveCount(0);
 });
 
@@ -418,7 +419,8 @@ test("enabled display renders players without warning banners or unavailable obj
   await expect(quality).not.toHaveAttribute("open", "");
   await quality.locator("summary").click();
   await expect(quality).toHaveAttribute("open", "");
-  await expect(quality).toContainText("Gegenprüfung");
+  await expect(quality).toContainText("Positionen sind geschätzt");
+  await expect(page.getByLabel("World X")).toHaveCount(0);
   await expect(
     page.getByText("Garnisonen / Outposts", { exact: true })
   ).toHaveCount(0);

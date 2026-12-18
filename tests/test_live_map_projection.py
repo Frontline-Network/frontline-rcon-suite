@@ -106,8 +106,10 @@ def test_hll_display_enabled_but_does_not_invent_metric_verification(map_id):
     assert p["units_per_meter"] is None and p["max_error_m"] is None
     assert p["map_id"] == map_id and "assumed" in p["source"]
     assert project({"x": 0, "y": 0}, p) == {"x": .5, "y": .5}
-    assert project({"x": -100000, "y": 100000}, p) == {"x": 0, "y": 1}
-    assert project({"x": 100001, "y": 0}, p) is None
+    half = {"carentan": 100800, "elsenbornridge": 100000, "junobeach": 100000,
+            "mortain": 100000, "smolensk": 100000, "tobruk": 100000}.get(map_id, 99200)
+    assert project({"x": -half, "y": half}, p) == {"x": 0, "y": 1}
+    assert project({"x": half + 1, "y": 0}, p) is None
     assert display_projection("hllv", map_id, {}) is None
     assert display_projection("other", map_id, {}) is None
     for custom in ({"verified": False}, {"verified": True, "matrix": [1, 0, 0, 0, 1, 0]}):

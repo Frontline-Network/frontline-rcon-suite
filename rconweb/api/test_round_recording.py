@@ -4,7 +4,47 @@ from unittest.mock import MagicMock, patch
 
 from django.test import SimpleTestCase, RequestFactory
 from api import scoreboards
+from rcon.game.registry import HLL_PROFILE, HLLV_PROFILE
+from rcon.models import Maps
 from rcon.round_stats_state import recording_complete
+from rcon.types import GameIntEnum
+
+
+class HistoricalLayerTests(SimpleTestCase):
+    def test_list_and_details_resolve_each_recorded_game(self):
+        examples = [
+            (GameIntEnum.HLL_VIETNAM, "wdevb_offensiveus_day", HLLV_PROFILE),
+            (GameIntEnum.HLL_VIETNAM, "wdevb_offensivenva_day", HLLV_PROFILE),
+            (GameIntEnum.HLL_VIETNAM, "wdevg_domination_day", HLLV_PROFILE),
+            (GameIntEnum.HLL_VIETNAM, "wdevc_warfare_day", HLLV_PROFILE),
+            (GameIntEnum.HLL_WW2, "carentan_warfare", HLL_PROFILE),
+            # A server switch can leave a final round tagged with the new game.
+            (GameIntEnum.HLL_VIETNAM, "mortain_skirmish_overcast", HLL_PROFILE),
+            (GameIntEnum.HLL_VIETNAM, "unknown", HLLV_PROFILE),
+        ]
+        rows = [
+            Maps(id=i, server_number=3, map_name=name, game=game.value,
+                 start=datetime(2026, 12, 17), end=datetime(2026, 12, 18))
+            for i, (game, name, _) in enumerate(examples, 1)
+        ]
+        session = MagicMock()
+        query = session.query.return_value.filter.return_value
+        query.count.return_value = len(rows)
+        query.options.return_value.order_by.return_value.limit.return_value.offset.return_value = rows
+        page = scoreboards._scoreboard_page(session, 3, 1, len(rows))
+        self.assertEqual(len(page["maps"]), len(rows))
+        with patch.object(scoreboards, "enter_session") as enter:
+            enter.return_value.__enter__.return_value = session
+            locked = query.with_for_update.return_value.options.return_value
+            for row, header, (_, name, profile) in zip(rows, page["maps"], examples):
+                with self.subTest(layer=name):
+                    locked.one_or_none.return_value = row
+                    detail = scoreboards._build_map_scoreboard(row.id)
+                    expected = profile.parse_layer(name)
+                    self.assertEqual(detail["map_name"], name)
+                    self.assertNotIn("map_name", header)
+                    for entry in (header, detail):
+                        self.assertEqual(entry["map"].model_dump(), expected.model_dump())
 
 
 class RoundRecordingTests(SimpleTestCase):

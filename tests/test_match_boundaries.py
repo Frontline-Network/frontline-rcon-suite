@@ -57,6 +57,8 @@ def rcon_for(profile=HLL_PROFILE):
         (HLL_PROFILE, "UTAH BEACH Warfare", "utahbeach_warfare"),
         (HLL_PROFILE, "CARENTAN Conquest", "car_l_1944_conquest_day"),
         (HLLV_PROFILE, "VẠN TƯỜNG US Offensive", "wdeva_offensiveus_day"),
+        (HLLV_PROFILE, "QUẢNG NGÃI US & Allies Offensive", "wdevb_offensiveus_day"),
+        (HLLV_PROFILE, "QUẢNG NGÃI NVA & Allies Offensive", "wdevb_offensivenva_day"),
         (HLLV_PROFILE, "CAM RANH PORT Warfare", "wdeve_warfare_day"),
     ],
 )
@@ -367,6 +369,7 @@ def test_cache_cleanup_preserves_active_and_nonmatching_rounds(state):
         (HLL_PROFILE, "CARENTAN Warfare", "carentan_warfare_night"),
         (HLL_PROFILE, "CARENTAN Conquest", "car_l_1944_conquest_day"),
         (HLLV_PROFILE, "VẠN TƯỜNG Offensive", "wdeva_offensivenva_day"),
+        (HLLV_PROFILE, "QUẢNG NGÃI US & Allies Offensive", "wdevb_offensiveus_day"),
     ],
 )
 def test_polling_recovers_precise_layer_after_outage(state, profile, title, map_id):
@@ -374,6 +377,9 @@ def test_polling_recovers_precise_layer_after_outage(state, profile, title, map_
     rcon = rcon_for(profile)
     hooks.handle_new_match_start(rcon, event(title, 1_000))
     layer = profile.parse_layer(map_id)
+    if "& Allies" in title:
+        # A previous collector may already have stored this start as unknown.
+        history.update(0, {**history[0], "name": "unknown"})
     loop = object.__new__(LogLoop)
     loop.rcon = rcon
     loop.ACTIVE_MAP_INDEX = 0
@@ -410,6 +416,9 @@ def test_polling_recovers_precise_layer_after_outage(state, profile, title, map_
         (HLL_PROFILE, "carentan_warfare", "CARENTAN Conquest", False),
         (HLL_PROFILE, "carentan_warfare", "UTAH BEACH Warfare", False),
         (HLLV_PROFILE, "wdeva_offensivenva_day", "VẠN TƯỜNG US Offensive", False),
+        (HLLV_PROFILE, "wdevb_offensivenva_day", "QUẢNG NGÃI US & Allies Offensive", False),
+        (HLLV_PROFILE, "wdevb_offensiveus_day", "QUẢNG NGÃI NVA & Allies Offensive", False),
+        (HLL_PROFILE, "utahbeach_offensive_us", "UTAH BEACH US & Allies Offensive", False),
         (HLLV_PROFILE, "wdeva_offensivenva_day", "VẠN TƯỜNG Offensive", True),
         (HLL_PROFILE, "unknown", "UNKNOWN Warfare", False),
     ],

@@ -7,12 +7,13 @@ from django_ratelimit.decorators import ratelimit
 from sqlalchemy.orm import joinedload, load_only, selectinload
 
 from rcon.cache_utils import ttl_cache
+from rcon.game.registry import HLL_PROFILE, HLLV_PROFILE
 from rcon.log_queries import scoreboard_encounters
 from rcon.map_history_payloads import build_map_history_summary
-from rcon.maps import parse_layer
 from rcon.models import Maps, PlayerID, PlayerSoldier, PlayerStats, enter_session
 from rcon.player_stats import LiveStats, get_cached_live_game_stats
 from rcon.round_stats_state import recording_complete
+from rcon.types import GameIntEnum
 from rcon.user_config.rcon_server_settings import RconServerSettingsUserConfig
 from rcon.utils import MapsHistory
 
@@ -26,6 +27,19 @@ logger = logging.getLogger("rconweb")
 HISTORICAL_SCOREBOARD_CACHE_SECONDS = max(
     60, int(os.getenv("HLL_HISTORICAL_SCOREBOARD_CACHE_SECONDS", str(6 * 60 * 60)))
 )
+
+
+def _recorded_layer(row: Maps):
+    """Resolve historical rows independently of the server's current game."""
+    profile, other = HLL_PROFILE, HLLV_PROFILE
+    if row.game == GameIntEnum.HLL_VIETNAM:
+        profile, other = HLLV_PROFILE, HLL_PROFILE
+    # Older imports can carry the wrong game at a server switchover.
+    # Only an exact, unambiguous catalogue ID can override the recorded game.
+    key = row.map_name.lower()
+    if key not in profile.layers and key in other.layers:
+        profile = other
+    return profile.parse_layer_or_unknown(row.map_name)
 
 
 def _build_map_scoreboard(map_id: int, *, stats_revision: str | None = None):
@@ -51,8 +65,8 @@ def _build_map_scoreboard(map_id: int, *, stats_revision: str | None = None):
         if stats_revision is not None and stored_game.stats_revision != stats_revision:
             return None
         game = stored_game.to_dict(with_stats=True)
+        game["map"] = _recorded_layer(stored_game)
 
-    game["map"] = parse_layer(game["map_name"])
     if game["player_stats"]:
         _add_encounters(game)
     return game
@@ -87,7 +101,7 @@ def _add_encounters(game):
     ttl=HISTORICAL_SCOREBOARD_CACHE_SECONDS,
     is_method=False,
     cache_falsy=False,
-    cache_version="recorded-v1",
+    cache_version="recorded-v2",
 )
 def _get_historical_scoreboard(map_id: int, stats_revision: str):
     """Build immutable match details once and share them across API workers."""
@@ -144,7 +158,7 @@ def _scoreboard_page(sess, server_number, page, page_size):
     rows = (
         query.options(load_only(
             Maps.id, Maps.map_name, Maps.creation_time, Maps.start, Maps.end,
-            Maps.server_number, Maps.result,
+            Maps.server_number, Maps.result, Maps.game,
         ))
         .order_by(Maps.start.desc())
         .limit(page_size)
@@ -153,7 +167,8 @@ def _scoreboard_page(sess, server_number, page, page_size):
     maps = []
     for row in rows:
         header = row.scoreboard_header()
-        header["map"] = parse_layer(header.pop("map_name"))
+        del header["map_name"]
+        header["map"] = _recorded_layer(row)
         header["player_stats"] = []
         maps.append(header)
     return {"page": page, "page_size": page_size, "total": total, "maps": maps}

@@ -19,6 +19,20 @@ def test_missing_player_details_are_reported_as_incomplete(monkeypatch):
     assert result["fail_count"] == 1
 
 
+def test_new_players_are_rechecked_in_one_bulk_request(monkeypatch):
+    monkeypatch.setattr("rcon.rcon.MapsHistory", lambda: [{"start": 1}])
+    fake = SimpleNamespace(
+        get_players=Mock(return_value=[{"player_id": k, "profile": None} for k in ("a", "b", "c")]),
+        get_all_player_info=Mock(side_effect=[[{"iD": "a"}], [{"iD": "b"}, {"iD": "c"}]]),
+        _get_detailed_player_info=Mock(side_effect=lambda *_: {}),
+    )
+    result = Rcon.get_detailed_players.__wrapped__(fake)
+    assert set(result["players"]) == {"a", "b", "c"}
+    assert result["fail_count"] == 0
+    assert fake.get_all_player_info.call_count == 2
+    fake.get_all_player_info.assert_called_with(fresh=True)
+
+
 def test_missing_session_profile_does_not_invent_round_playtime(monkeypatch):
     from rcon.end_match_stats import score
 

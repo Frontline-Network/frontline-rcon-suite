@@ -73,8 +73,8 @@ test("Khe Sanh shows two certain sites and three unresolved sectors at 2:2", () 
   assert.equal(result.caps[2].group.length, 2);
   assert.equal(result.summary.allies.range, "A–F");
   assert.equal(result.summary.axis.range, "E–J");
-  assert.equal(draw("axis").shapes.length, 1);
-  assert.equal(result.shapes.length, 2);
+  assert.equal(draw("axis").shapes.length, 2);
+  assert.equal(result.shapes.length, 1);
   assert.equal(result.hqs.length, 4);
   frame.players = [
     {
@@ -191,4 +191,49 @@ test("layer labels match all UI languages", () => {
       Object.keys(boardCopy[language]).sort(),
       Object.keys(boardCopy.en).sort()
     );
+});
+
+test("All combines the protected HQs without duplicating other rules or alerts", () => {
+  for (const area of [...maps.hll, ...maps.hllv]) {
+    const { frame, activity, config, draw } = fixture(area.id);
+    const zones = config.maps[area.id];
+    zones.push(hqZone(zones, area, "allies", 1));
+    for (const side of ["axis", "allies"]) {
+      const both = battlefield(frame, { config }, activity, side, { showBothHQs: true });
+      const single = draw(side);
+      assert.deepEqual(both.summary, single.summary);
+      assert.equal(both.shapes.length, single.shapes.length + 1);
+      const hqs = both.shapes.filter((s) => s.hqOwner);
+      assert.deepEqual(hqs.map((s) => s.hqOwner).sort(), ["allies", "axis"]);
+      assert.ok(hqs.every((s) => s.buffer > 0));
+      assert.equal(single.shapes.filter((s) => s.hqOwner).length, 1);
+      assert.equal(single.shapes.find((s) => s.hqOwner).hqOwner, side);
+    }
+    zones.pop();
+    const partial = battlefield(frame, { config }, activity, "axis", { showBothHQs: true });
+    assert.deepEqual(partial.shapes.filter((s) => s.hqOwner).map((s) => s.hqOwner), ["axis"]);
+    activity.seeding = true;
+    assert.equal(battlefield(frame, { config }, activity, "axis", { showBothHQs: true }).shapes.length, 0);
+  }
+});
+
+test("Khe Sanh keeps US HQ 2 visible when Drop Zone opens at 1:4", () => {
+  const { frame, activity, config } = fixture("wdev_g");
+  const area = frame.battlefield.area;
+  const settings = { config, objectives: { wdev_g: { allies: { "Drop Zone": 2 } } } };
+  config.maps.wdev_g.push({ ...hqZone([], area, "allies", 2), dynamic_hq: true });
+  const us = () => battlefield(frame, settings, activity, "allies");
+  const north = () => battlefield(frame, settings, activity, "axis");
+  assert.equal(us().hqProtection[0].status, "hqProtected");
+  assert.equal(us().hqProtection[0].owner, "allies");
+  frame.battlefield.scores = activity.scores = [1, 4];
+  assert.equal(us().hqProtection[0].status, "hqPaused");
+  activity.objectives.allies = "Drop Zone";
+  assert.equal(us().hqProtection[0].status, "hqOpen");
+  assert.equal(us().shapes.some((s) => s.hqOwner), false);
+  assert.equal(north().hqProtection[0].status, "hqProtected");
+  assert.equal(north().hqProtection[0].owner, "axis");
+  frame.battlefield.scores = activity.scores = [2, 3];
+  assert.equal(us().hqProtection[0].status, "hqProtected");
+  assert.equal(us().shapes.find((s) => s.hqOwner).hqOwner, "allies");
 });

@@ -656,6 +656,22 @@ class MapsHistory(FixedLenList[MapInfo]):
                     continue
 
 
+def _match_log_names(layer: Layer) -> set[str]:
+    """Names accepted by both the event recorder and live round confirmation."""
+    area = layer.map
+    names = {area.name.casefold()}
+    if layer.game_mode == GameMode.OFFENSIVE:
+        for faction in (area.allies, area.axis):
+            if faction.team != layer.attackers:
+                continue
+            title = f"{area.name} {faction.name}".casefold()
+            names.add(title)
+            # HLL Vietnam can append "& Allies" to either attacking faction.
+            if (area.allies.name.casefold(), area.axis.name.casefold()) == ("us", "nva"):
+                names.add(f"{title} & allies")
+    return names
+
+
 def layer_matches_match_log(layer: Layer, raw: str) -> bool:
     """Match what the log actually specifies, without guessing weather/attacker."""
     if layer.id == UNKNOWN_MAP_NAME:
@@ -668,15 +684,12 @@ def layer_matches_match_log(layer: Layer, raw: str) -> bool:
         environment is not None and environment != layer.environment
     ):
         return False
-    names = {layer.map.name.casefold()}
-    if mode == GameMode.OFFENSIVE:
-        for faction in (layer.map.allies, layer.map.axis):
-            if faction.team == layer.attackers:
-                names.add(f"{layer.map.name} {faction.name}".casefold())
-    return name.casefold() in names
+    return name.casefold() in _match_log_names(layer)
 
 
 class ApiKey:
+    LEASE_SECONDS = 180
+
     def __init__(self):
         num = os.getenv("SERVER_NUMBER")
         if not num:
@@ -703,8 +716,20 @@ class ApiKey:
 
     def generate_key(self):
         api_key = secrets.token_urlsafe(64)
-        self.red.set(self.key, api_key)
+        self.red.set(self.key, api_key, ex=self.LEASE_SECONDS)
         return api_key
+
+    def renew_key(self, registration: str) -> bool:
+        """Recover after a Redis restart, but never replace a newer owner."""
+        return bool(self.red.eval(
+            """
+            local current = redis.call('get', KEYS[1])
+            if current and current ~= ARGV[1] then return 0 end
+            redis.call('set', KEYS[1], ARGV[1], 'EX', ARGV[2])
+            return 1
+            """,
+            1, self.key, registration, self.LEASE_SECONDS,
+        ))
 
     def get_key(self):
         key = self.red.get(self.key)
@@ -738,9 +763,14 @@ class ApiKey:
         return bool(deleted)
 
     def get_all_keys(self) -> dict[str, str]:
+        keys = self.red.keys(f"{self.key_prefix}*")
+        if not keys:
+            return {}
+        # A registration may expire between enumeration and lookup.
         return {
-            k.decode(): self.red.get(k.decode()).decode()
-            for k in self.red.keys(f"{self.key_prefix}*")
+            k.decode(): value.decode()
+            for k, value in zip(keys, self.red.mget(keys))
+            if value and k.removeprefix(self.key_prefix.encode()).isdigit()
         }
 
 
@@ -1181,16 +1211,7 @@ def guess_map_from_log(
         for layer in layers.values():
             if layer.game_mode != game_mode:
                 continue
-            names = {layer.map.name.casefold()}
-            if game_mode == GameMode.OFFENSIVE:
-                # HLLV logs include the attacking faction before "Offensive",
-                # e.g. "VẠN TƯỜNG US Offensive". Match against the catalogue
-                # instead of treating US/NVA as part of the map name or losing
-                # the attacking side. Legacy logs without a faction still work.
-                for faction in (layer.map.allies, layer.map.axis):
-                    if faction.team == layer.attackers:
-                        names.add(f"{layer.map.name} {faction.name}".casefold())
-            if name.casefold() in names:
+            if name.casefold() in _match_log_names(layer):
                 maps.append(layer)
         env_to_maps = {l.environment: l for l in maps}
         if not env:

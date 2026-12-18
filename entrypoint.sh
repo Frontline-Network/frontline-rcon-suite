@@ -104,6 +104,7 @@ then
   fi
   SERVER_NUMBER=${SERVER_NUMBER} LOGGING_PATH=/logs/ LOGGING_FILENAME=api_${SERVER_NUMBER}.log python -m rcon.cli clear_maps_cache
   ./manage.py register_api
+  export CRCON_RENEW_API_REGISTRATION=1
   cd rconweb
   ./manage.py collectstatic --noinput
   # If DONT_SEED_ADMIN_USER is not set to any value

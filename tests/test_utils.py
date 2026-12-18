@@ -4,7 +4,12 @@ import pytest
 
 from rcon.game.hllv.maps import HLLV_LAYERS
 from rcon.maps import LAYERS, Environment, GameMode, Team, UNKNOWN_MAP_NAME
-from rcon.utils import FixedLenList, exception_in_chain, guess_map_from_log
+from rcon.utils import (
+    FixedLenList,
+    exception_in_chain,
+    guess_map_from_log,
+    layer_matches_match_log,
+)
 
 
 class FakeException(Exception):
@@ -26,6 +31,26 @@ def test_guess_map_from_log_uses_game_specific_layers():
     )
 
     assert layer.id == "wdeve_warfare_day"
+
+
+@pytest.mark.parametrize("event", ["start", "end"])
+@pytest.mark.parametrize("attacker", ["US", "NVA"])
+def test_vietnam_offensive_allies_suffix_preserves_attacker(event, attacker):
+    for layer in HLLV_LAYERS.values():
+        if layer.game_mode != GameMode.OFFENSIVE:
+            continue
+        title = f"{layer.map.name} {attacker} & Allies {layer.environment.value} Offensive"
+        raw = (
+            f"MATCH START {title}"
+            if event == "start"
+            else f"MATCH ENDED `{title}` ALLIED (3 - 2) AXIS"
+        )
+        expected = Team.ALLIES if attacker == "US" else Team.AXIS
+        actual = guess_map_from_log({"raw": raw}, HLLV_LAYERS)
+        assert actual.map == layer.map
+        assert actual.attackers == expected
+        assert actual.environment == layer.environment
+        assert layer_matches_match_log(layer, raw) == (expected == layer.attackers)
 
 
 @pytest.mark.parametrize("event", ["start", "end"])

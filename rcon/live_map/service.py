@@ -7,6 +7,8 @@ import time
 from rcon.live_map import storage
 from rcon.live_map.domain import (
     WINDOW_SECONDS,
+    SelectionPositions,
+    unassigned,
     evaluate_encounters,
     evaluate_gameplay_patterns,
     list_only_position,
@@ -66,6 +68,10 @@ def round_summary(state, history, round_start, game):
     area = next((item for item in map_catalog(game) if item["id"] == map_id), None)
     if not area:
         return None
+    # The Skirmish artwork has a different extent from the full-size map.
+    if map_id == "lakebalaton" and mode.value == "skirmish":
+        from rcon.live_map.projections import BALATON_WIDTHS
+        area = {**area, "width_m": BALATON_WIDTHS["lakebalaton-skirmish"] / 100}
     remaining = state.get("time_remaining")
     if hasattr(remaining, "total_seconds"):
         remaining = int(remaining.total_seconds())
@@ -83,7 +89,7 @@ def round_summary(state, history, round_start, game):
     }
 
 
-def capture(api, server, previous, settings):
+def capture(api, server, previous, settings, selection=None):
     from rcon.utils import MapsHistory, parse_raw_player_info
     state = api.get_gamestate()
     map_data = state["current_map"]
@@ -103,6 +109,8 @@ def capture(api, server, previous, settings):
         game, map_data["map"]["id"], settings["calibrations"], game_mode=map_data.get("game_mode")
     )
     scale = calibration["units_per_meter"] if calibration and calibration.get("verified") else None
+    selection = selection if selection is not None else SelectionPositions()
+    selection.begin(round_id)
     adapted = []
     for raw in raw_sample["players"][:200]:
         try:
@@ -110,7 +118,13 @@ def capture(api, server, previous, settings):
             detailed = parse_raw_player_info(p, api.config.game)
             lowered = {k.lower(): v for k, v in raw.items()}
             vector = position(lowered.get("worldposition"))
-            if list_only_position(detailed, vector):
+            # A stale squad label may outlive membership in the spawn menu.
+            # Commanders legitimately have no platoon index.
+            if (unassigned(detailed) or lowered.get("team") is None
+                    or (p["platoonIndex"] < 0 and detailed["unit_name"] != "command")):
+                selection.observe(vector)
+                vector = None
+            elif list_only_position(detailed, vector, map_data["map"]["id"]):
                 vector = None
             raw_stats = lowered.get("stats") or {}
             raw_deaths = {k.lower(): v for k, v in raw_stats.items()}.get("deaths")
@@ -118,14 +132,20 @@ def capture(api, server, previous, settings):
             adapted.append({"player_id": detailed["player_id"], "name": detailed["name"],
                             "team": detailed["team"], "unit_name": detailed["unit_name"],
                             "role": detailed["role"], "deaths": detailed["deaths"], "deaths_valid": deaths_valid,
-                            "position": vector, "position_valid": vector is not None,
-                            "map_position": project(vector, calibration),
-                            "position_m": {k: v / scale for k, v in vector.items()} if vector and scale else None})
+                            "position": vector})
         except (ValueError, KeyError, TypeError):
             logger.warning("Invalid player payload in tactical sample")
     sessions = session_ids(server, [p["player_id"] for p in adapted])
     old = {p["player_id"]: p for p in (previous or {}).get("players", [])}
+    # Process the whole sample before projecting. A player already assigned
+    # to a squad may still report the same menu transform as a later row.
     for p in adapted:
+        vector = p["position"]
+        if selection.contains(vector):
+            vector = p["position"] = None
+        p["position_valid"] = vector is not None
+        p["map_position"] = project(vector, calibration)
+        p["position_m"] = {k: v / scale for k, v in vector.items()} if vector and scale else None
         p["session_id"] = sessions.get(p["player_id"])
         prior = old.get(p["player_id"])
         broken = (not previous or previous["round_id"] != round_id
@@ -243,6 +263,7 @@ def run(stop_event=None):
     red, api, server = get_redis_client(), get_rcon(), int(get_server_number())
     lease = None
     restore_required = True
+    selection = SelectionPositions()
     pending, events, recent, first_seen = [], {}, PlayerWindow(), {}
     previous, cleanup_at, interval = None, 0, 2
     while not stop.is_set():
@@ -274,13 +295,14 @@ def run(stop_event=None):
                     pending = []
                 red.delete(key(server, "snapshot"), key(server, "pending"))
                 previous = None
+                selection.begin(None)
                 restore_required = True
                 recent.clear()
                 events.clear()
                 first_seen.clear()
                 stop.wait(5)
                 continue
-            frame = capture(api, server, previous, settings)
+            frame = capture(api, server, previous, settings, selection)
             if restore_required:
                 # Defer the database read while disabled. If collection resumes
                 # without a snapshot, use the confirmed live round for continuity.

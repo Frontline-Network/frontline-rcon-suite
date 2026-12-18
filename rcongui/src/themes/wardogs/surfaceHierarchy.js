@@ -25,7 +25,7 @@ export function surfaceHierarchy(theme) {
       backgroundColor: "transparent",
       padding: 0,
     },
-    "& .wardogs-joined-table > :first-child": {
+    "& .wardogs-joined-table > :first-of-type:not(* + *)": {
       borderRadius: "12px 12px 0 0 !important",
     },
     "& .wardogs-joined-table > :last-child": {

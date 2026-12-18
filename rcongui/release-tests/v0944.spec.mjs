@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 
 const version = process.env.RELEASE_VERSION;
-test.skip(!["v0.9.44", "v0.9.45", "v0.9.46", "v0.9.47", "v0.9.48", "v0.9.49", "v0.9.50", "v0.9.51"].includes(version), "published image-pair language contract");
+test.skip(!["v0.9.44", "v0.9.45", "v0.9.46", "v0.9.47", "v0.9.48", "v0.9.49", "v0.9.50", "v0.9.51", "v0.9.52"].includes(version), "published image-pair language contract");
 
 const labels = {
   en: {
@@ -41,6 +41,10 @@ async function expectCatalog(page, language) {
     "v0.9.50": {
       en: "Geofences in all game modes", fr: "Zones de contrôle dans tous les modes de jeu",
       de: "Geofences in allen Spielmodi", setting: "Domination",
+    },
+    "v0.9.52": {
+      en: "Both HQs on the live map", fr: "Les deux QG sur la carte en direct",
+      de: "Beide HQs auf der Live-Karte", setting: "Skirmish",
     },
     "v0.9.51": {
       en: "Live map for HLL and HLL Vietnam", fr: "Carte en direct pour HLL et HLL Vietnam",

@@ -500,6 +500,16 @@ class Rcon(ServerCtl):
         players_by_id: dict[str, GetDetailedPlayer] = {}
 
         all_player_info = {p["iD"]: p for p in self.get_all_player_info()}
+        missing = {p[PLAYER_ID] for p in players} - all_player_info.keys()
+        if missing:
+            # Profile and bulk caches have different lifetimes. Recheck all
+            # missing IDs in one fresh sample, never once per player.
+            try:
+                fresh = self.get_all_player_info(fresh=True)
+            except Exception:
+                logger.warning("Could not refresh incomplete player details", exc_info=True)
+            else:
+                all_player_info.update((p["iD"], p) for p in fresh if p["iD"] in missing)
 
         for player in players:
             player_id = player[PLAYER_ID]

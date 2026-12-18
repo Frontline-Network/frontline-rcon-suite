@@ -192,7 +192,7 @@ export function mobileSurfaces(theme) {
           },
         "& .wardogs-template-workspace > aside .MuiList-root": { padding: 0 },
         "& .wardogs-control-header": { padding: "12px 14px", borderRadius: 12 },
-        "& .wardogs-control-row > div:first-child > .MuiTypography-body2": {
+        "& .wardogs-control-row > div:first-of-type:not(* + *) > .MuiTypography-body2": {
           fontSize: 17,
           fontWeight: 700,
         },
@@ -272,7 +272,7 @@ export function mobileSurfaces(theme) {
         "& .wardogs-app-catalog .MuiCard-root > .MuiCardContent-root": {
           padding: 16,
           "& > .MuiStack-root > :last-child": { marginTop: 12, width: "100%" },
-          "& > .MuiStack-root > .MuiStack-root:first-child > .MuiBox-root:first-child":
+          "& > .MuiStack-root > .MuiStack-root:first-of-type:not(* + *) > .MuiBox-root:first-of-type:not(* + *)":
             { flexShrink: 0 },
         },
         "& [data-profile-body] > section.MuiCard-root > .MuiCardContent-root": {
@@ -396,7 +396,7 @@ export function mobileSurfaces(theme) {
       },
       "& [data-mobile-aurora] .wardogs-page-content": {
         overflowWrap: "anywhere",
-        "& > :first-child": { marginTop: 0 },
+        "& > :first-of-type:not(* + *)": { marginTop: 0 },
         "& h1": {
           fontSize: "clamp(24px, 7.5vw, 30px)",
           lineHeight: 1.16,
@@ -410,7 +410,7 @@ export function mobileSurfaces(theme) {
           gap: 12,
           flexWrap: "wrap",
           "& > *": { minWidth: 0, maxWidth: "100%" },
-          "& > :first-child": { flex: "1 1 auto" },
+          "& > :first-of-type:not(* + *)": { flex: "1 1 auto" },
           "& h1 + .MuiTypography-root": { marginTop: 6, lineHeight: 1.45 },
         },
         "& header[data-phone-heading], & .wardogs-workbench > header:has(h1)": {

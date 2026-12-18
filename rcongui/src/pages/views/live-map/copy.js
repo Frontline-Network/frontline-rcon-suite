@@ -6,27 +6,16 @@ export const copy = {
     receiving: "Live-Daten werden aktualisiert.",
     connectionDelayed:
       "Verbindung verzögert – letzter Messstand bleibt sichtbar.",
-    projectionDetails: "Datenqualität & Kartenabbildung",
+    projectionDetails: "Positionen sind geschätzt",
+    projectionMissing: "Keine Spielerpositionen auf der Karte",
     projectionHelp:
-      "Die Spielerpositionen stammen aus den Live-Koordinaten des Gameservers. Die Kartendarstellung ist freigeschaltet; eine unabhängige Gegenprüfung der metergenauen Abbildung steht noch aus. Meterbasierte Monitorbewertungen bleiben davon getrennt deaktiviert.",
+      "Die Positionen basieren auf den Live-Daten des Servers. Die Darstellung kann um einige Meter abweichen. Der Monitor wertet deshalb keine Entfernungen aus.",
+    showEveryone: "Alle Spieler einblenden",
+    noSpawn: "Keine verlässliche Position. Vor dem Spawn und ohne Trupp bleiben Spieler in der Liste.",
+    offMap: "Die gemeldete Position liegt außerhalb der Karte.",
     mapped: "Auf der Karte",
     viewEncounter: "Ort im Rückblick ansehen",
     gapBetween: "Abstand",
-    calibrationTitle: "Kartenabbildung prüfen (Einrichtung)",
-    calibrationSource: "Quelle und Datum der Referenzmessung",
-    unitsPerMeter: "Welteinheiten pro Meter (bestätigter Maßstab)",
-    anchor: "Referenzpunkt",
-    checkPoint: "Unabhängiger Prüfpunkt",
-    imageX: "Bild X (%)",
-    imageY: "Bild Y (%)",
-    calibrationHelp:
-      "Nur mit vor Ort bestätigten Referenzen einrichten. Drei weit verteilte Referenzpunkte und zwei zusätzliche, unabhängige Prüfpunkte verwenden. Keine Standardkoordinaten erraten.",
-    calibrationCoordinates:
-      "World X/Y stammen vom Gameserver. Bild X/Y beziehen sich auf das gesamte Kartenbild: links/oben 0 %, rechts/unten 100 %. Maßstab nicht aus dem Bildformat ableiten.",
-    calibrationCheck: "Referenzen prüfen",
-    calibrationConfirm:
-      "Ich habe diese Punkte unabhängig im Spiel geprüft. Diese Abbildung gilt für die angezeigte Karte.",
-    calibrationSave: "Abbildung prüfen und speichern",
     allies: "Alliierte",
     axis: "Achsenmächte",
     south: "Süd",
@@ -75,7 +64,7 @@ export const copy = {
     noSignals: "Keine wiederholten Begegnungen im aktuellen Zeitfenster.",
     unknown: "Position unbekannt",
     uncalibratedHelp:
-      "Für diese Karte fehlt noch eine passende Positionsabbildung. Live-Koordinaten bleiben in den Spielerdetails verfügbar.",
+      "Wir können die Koordinaten für diese Karte noch nicht zuordnen. In den Spielerdetails siehst du die Werte des Servers.",
     unavailable: "Vom Gameserver nicht verfügbar",
     garrisons: "Garnisonen / Outposts",
     objectHelp:
@@ -208,27 +197,16 @@ export const copy = {
   en: {
     receiving: "Live data is updating.",
     connectionDelayed: "Connection delayed — the last sample remains visible.",
-    projectionDetails: "Data quality & map projection",
+    projectionDetails: "Positions are approximate",
+    projectionMissing: "Player positions unavailable on the map",
     projectionHelp:
-      "Player positions use live coordinates from the game server. Map display is enabled; an independent check of metre-level accuracy is still pending. Metre-based monitor assessments remain separately disabled.",
+      "Positions use live server data. Markers may be offset by several metres, so the monitor skips distance checks.",
+    showEveryone: "Show all players",
+    noSpawn: "No reliable position. Players waiting to spawn or join a squad stay on the roster.",
+    offMap: "The reported position is outside the map.",
     mapped: "On the map",
     viewEncounter: "View location in replay",
     gapBetween: "apart",
-    calibrationTitle: "Verify map projection (setup)",
-    calibrationSource: "Reference measurement source and date",
-    unitsPerMeter: "World units per metre (verified scale)",
-    anchor: "Reference point",
-    checkPoint: "Independent check",
-    imageX: "Image X (%)",
-    imageY: "Image Y (%)",
-    calibrationHelp:
-      "Use verified in-game references only: three widely distributed anchors and two additional independent checks. Do not guess default coordinates.",
-    calibrationCoordinates:
-      "World X/Y come from the game server. Image X/Y cover the entire image: top/left 0%, bottom/right 100%. Do not infer world scale from image dimensions.",
-    calibrationCheck: "Review references",
-    calibrationConfirm:
-      "I have independently verified these points in-game. This projection applies to the displayed map.",
-    calibrationSave: "Validate and save projection",
     allies: "Allies",
     axis: "Axis",
     south: "South",
@@ -276,7 +254,7 @@ export const copy = {
     noSignals: "No repeated encounters in the current window.",
     unknown: "Position unknown",
     uncalibratedHelp:
-      "A suitable projection is still missing for this map. Live coordinates remain available in player details.",
+      "We cannot place coordinates on this map yet. You can still see the server coordinates in player details.",
     unavailable: "Unavailable from game server",
     garrisons: "Garrisons / outposts",
     objectHelp:

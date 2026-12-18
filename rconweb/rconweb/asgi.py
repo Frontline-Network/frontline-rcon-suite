@@ -26,3 +26,9 @@ application = ProtocolTypeRouter(
         ),
     }
 )
+
+# One Daphne process serves both unified and split installations.
+if os.environ.get("CRCON_RENEW_API_REGISTRATION") == "1":
+    from rcon.api_registration import start_renewal
+
+    start_renewal()

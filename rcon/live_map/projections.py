@@ -7,10 +7,8 @@ confirming alignment of the tactical images with the game maps. Applying the
 same world frame to the other four maps remains an unvalidated assumption.
 This is NOT decoded map metadata, a measured metre scale, or a <=10 m claim.
 
-The operator also enabled the shipped HLL tactical images. Their display uses
-the same centred XY frame as an explicit display assumption, NOT as a verified
-calibration. Keep this allowlist separate from HLLV and from metric evidence;
-an operator's measured per-map calibration always takes precedence.
+The HLL display uses the same grid widths as the sector and HQ overlays.
+These are still display estimates. A measured per-map calibration wins.
 """
 from copy import deepcopy
 
@@ -69,9 +67,11 @@ def display_projection(game, map_id, calibrations, *, game_mode=None):
         source = DISPLAY_PREVIEWS[map_id]
         revision = "hllv-display-preview-20260905-v2"
     elif game == "hll" and map_id in HLL_DISPLAY_MAPS:
-        source = (f"{map_id}: operator-enabled HLL tactical image; centred XY "
-                  "display frame assumed, metric calibration not supplied, 2026-09-05")
-        revision = "hll-display-20260905-v1"
+        from rcon.automods.zone_geometry import image_width_cm
+
+        width = image_width_cm(map_id)
+        source = f"{map_id} · shared sector grid · centred XY display frame assumed"
+        revision = "hll-sector-grid-v2"
     else:
         return None
     return {

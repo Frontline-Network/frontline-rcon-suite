@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        version: [v0.9.0, v0.9.1, v0.9.2, v0.9.3-rc.1, v0.9.3, v0.9.4-rc.1, v0.9.4, v0.9.5, v0.9.41, v0.9.42, v0.9.43, v0.9.44, v0.9.45, v0.9.46, v0.9.47, v0.9.48, v0.9.49, v0.9.50, v0.9.51]
+        version: [v0.9.0, v0.9.1, v0.9.2, v0.9.3-rc.1, v0.9.3, v0.9.4-rc.1, v0.9.4, v0.9.5, v0.9.41, v0.9.42, v0.9.43, v0.9.44, v0.9.45, v0.9.46, v0.9.47, v0.9.48, v0.9.49, v0.9.50, v0.9.51, v0.9.52]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -48,6 +48,7 @@ jobs:
           if [ "$RELEASE_VERSION" = v0.9.49 ]; then history_args+=(--history-notes-file docs/releases/v0.9.48.md); fi
           if [ "$RELEASE_VERSION" = v0.9.50 ]; then history_args+=(--history-notes-file docs/releases/v0.9.49.md); fi
           if [ "$RELEASE_VERSION" = v0.9.51 ]; then history_args+=(--history-notes-file docs/releases/v0.9.50.md); fi
+          if [ "$RELEASE_VERSION" = v0.9.52 ]; then history_args+=(--history-notes-file docs/releases/v0.9.51.md); fi
           python scripts/release_smoke_server.py --frontend rcongui/dist --notes-file "docs/releases/$RELEASE_VERSION.md" "${history_args[@]}" > "$RUNNER_TEMP/release-smoke.log" 2>&1 &
           smoke_pid=$!
           trap 'kill "$smoke_pid" 2>/dev/null || true; cat "$RUNNER_TEMP/release-smoke.log"' EXIT
@@ -164,7 +165,7 @@ jobs:
       - run: node --test src/components/layout/navigation/wardogs-shortcuts.test.mjs src/pages/account/password-client.test.mjs src/pages/documentation/api-reference.test.mjs src/features/updates/highlight-release.test.mjs
       - run: npm run check:live-balance
       - name: Check map artwork and projection geometry
-        run: node --test src/utils/map-images.test.mjs src/pages/views/live-map/geometry.test.mjs src/pages/settings/maps/geofences/zones.test.mjs
+        run: node --test src/utils/map-images.test.mjs src/pages/views/live-map/geometry.test.mjs src/pages/views/live-map/battlefield.test.mjs src/pages/settings/maps/geofences/zones.test.mjs
       - run: npx playwright install --with-deps chromium
       - run: npm run copy-assets
       - run: npm run test:offline
@@ -318,6 +319,8 @@ jobs:
           TEST_POSTGRES_DSN: postgresql+psycopg2://rcon:rcon_dev@localhost:5432/rcon
           TEST_REDIS_URL: redis://localhost:6379/15
         run: |
+          HLL_MAINTENANCE_CONTAINER=1 HLL_REDIS_URL="$TEST_REDIS_URL" PYTHONPATH=. \
+            pytest -v tests/test_repair_hllv_history.py tests/test_api_registration.py
           PYTHONPATH=. pytest -v --junitxml=test-results/round-recording.xml tests/test_round_recording_postgres.py
           python - <<'PY'
           import xml.etree.ElementTree as ET

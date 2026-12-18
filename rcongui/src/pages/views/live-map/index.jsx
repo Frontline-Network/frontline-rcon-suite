@@ -34,7 +34,6 @@ import TacticalMap from "./TacticalMap";
 import { railHeight, railWidth } from "./SectorRails";
 import { fullView, playableView } from "./interaction.mjs";
 import { RoundPanel, Score, useBattlefield } from "./RoundBoard";
-import CalibrationPanel from "./CalibrationPanel";
 import ArchiveDialog from "./ArchiveDialog";
 import DetectionPanel from "./DetectionPanel";
 import DetectionSettings from "./DetectionSettings";
@@ -424,6 +423,17 @@ export default function LiveMapPage() {
       ? null
       : frameAt(frames, replay);
   const players = frame?.players || [];
+  const previousRound = useRef(null);
+  useEffect(() => {
+    if (replay !== null || !current?.quality?.round_confirmed) return;
+    if (previousRound.current && previousRound.current !== current.round_id) {
+      // Squad names and selections belong to a round. A stale squad filter
+      // can otherwise hide every player on the next map.
+      setSquad("all");
+      stopFollowing();
+    }
+    previousRound.current = current.round_id;
+  }, [current?.round_id, current?.quality?.round_confirmed, replay, stopFollowing]);
   const visible = useMemo(
     () => filterPlayers(players, search, team, squad),
     [players, search, team, squad]
@@ -1254,14 +1264,6 @@ export default function LiveMapPage() {
             showPlayers={showPlayers}
             t={t}
           />
-          {canManage && replay === null && current && (
-            <CalibrationPanel
-              key={current.map?.id ?? current.map?.map?.id}
-              frame={current}
-              mutation={mutation}
-              t={t}
-            />
-          )}
           <Box data-theme-surface="panel" sx={{ ...panel, mt: 1 }}>
             <ReplayControls
               t={t}
@@ -1369,8 +1371,10 @@ export default function LiveMapPage() {
                 <Typography color="text.secondary" variant="body2">
                   {selectedPlayer.role} · {selectedPlayer.unit_name || "–"}
                 </Typography>
-                {!selectedPlayer.position_valid && (
-                  <Typography color="warning.main">{t("unknown")}</Typography>
+                {!selectedPlayer.map_position && (
+                  <Typography color="warning.main">
+                    {t(!selectedPlayer.position_valid ? "noSpawn" : projectionReady(frame.calibration) ? "offMap" : "projectionMissing")}
+                  </Typography>
                 )}
                 {canManage && selectedPlayer.position && (
                   <Typography variant="caption" display="block">
@@ -1447,6 +1451,16 @@ export default function LiveMapPage() {
               {t("mapped")}: {visible.filter((p) => p.map_position).length}/
               {visible.length}
             </Typography>
+            {frame && (!showPlayers || (!visible.length && players.length > 0)) && (
+              <Button size="small" onClick={() => {
+                setShowPlayers(true);
+                setSearch("");
+                setTeam("all");
+                setSquad("all");
+              }}>
+                {t("showEveryone")}
+              </Button>
+            )}
             {frame && frame.calibration?.verified !== true && (
               <Box
                 component="details"
@@ -1458,7 +1472,7 @@ export default function LiveMapPage() {
                   variant="caption"
                   sx={{ cursor: "pointer" }}
                 >
-                  {t("projectionDetails")}
+                  {t(projectionReady(frame.calibration) ? "projectionDetails" : "projectionMissing")}
                 </Typography>
                 <Typography variant="caption" color="text.secondary">
                   {t(

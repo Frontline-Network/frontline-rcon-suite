@@ -102,8 +102,8 @@ for (const viewportName of ["desktop", "mobile"]) {
       if (viewportName === "mobile") await page.getByRole("button", { name: "Details & Monitor", exact: true }).click();
       const quality = page.getByTestId("map-projection-details");
       await quality.locator("summary").click();
-      await expect(quality).toContainText("Die Kartendarstellung ist freigeschaltet");
-      await expect(quality).toContainText("Monitorbewertungen bleiben davon getrennt deaktiviert");
+      await expect(quality).toContainText("Positionen sind geschätzt");
+      await expect(quality).toContainText("Der Monitor wertet deshalb keine Entfernungen aus");
       if (viewportName === "mobile") await page.getByRole("button", { name: "Karte", exact: true }).click();
       const canvas = camera.locator("..");
       await canvas.scrollIntoViewIfNeeded();
