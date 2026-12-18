@@ -7,6 +7,8 @@ import { registerPlayerEvidence } from './routes/player-evidence';
 // Used only by the fake preview; production always requests its own backend.
 import apiDocumentation from "./data/api-documentation.json";
 import geofenceMaps from "./data/geofence-maps.json";
+import { hqSlots, hqZone } from "../pages/settings/maps/geofences/headquarters.mjs";
+import { defaultSectors } from "../pages/settings/maps/geofences/sectors.mjs";
 import geofenceOptions from "./data/geofence-options.json";
 import { updateChannelPreview } from "./data/update-channel";
 import { previewHighlightState, updatePreviewHighlightState } from "./data/highlight-state";
@@ -983,7 +985,15 @@ export function makeServer({ environment = "development" } = {}) {
       }));
 
       const geofenceKey = "crcon.demo.geofences." + (isVietnamDemo ? "hllv" : "hll");
+      const boardDemo = new URLSearchParams(location.search).get("demo_board")==="1";
+      const boardMap = boardDemo && (isVietnamDemo ? geofenceMaps.hllv : geofenceMaps.hll).find(m=>m.id===currentLayer.map?.id?.toLowerCase());
       let geofences = JSON.parse(sessionStorage.getItem(geofenceKey) || "null") || { enabled: false, dry_run: true, notify_on_join: false, notify_on_change: false, maps: {}, sector_presets: {}, templates: [] };
+      if(boardDemo && boardMap && !sessionStorage.getItem(geofenceKey)){
+        geofences.enabled = true;
+        geofences.dry_run = false;
+        geofences.sector_presets[boardMap.id] = {...defaultSectors, mode:"score"};
+        geofences.maps[boardMap.id] = ["allies","axis"].flatMap(side=>hqSlots(boardMap,side).map((_,i)=>hqZone([],boardMap,side,i+1)));
+      }
       this.get("/get_geofence_config", () => ok({
         config: geofences,
         roles: geofenceOptions.roles[isVietnamDemo ? "hllv" : "hll"],
@@ -994,6 +1004,11 @@ export function makeServer({ environment = "development" } = {}) {
       this.get("/get_geofence_activity", (_, request) => {
         const id = request.queryParams.map_id;
         const round = demoGeofenceRound(id);
+        if (boardDemo && id === boardMap?.id) return ok({
+          game_mode: currentLayer.game_mode, layer:currentLayer.id, start:1, round:"demo-"+id,
+          elapsed:8, seeding:false, scores:isVietnamDemo?[2,2]:[3,2], objectives:{},
+          heat:{D5:3,E6:6,F6:2,G5:10},kills:{A4:2,J6:4},
+        });
         if (round.game_mode !== "warfare") {
           const small = round.game_mode === "skirmish";
           return ok({

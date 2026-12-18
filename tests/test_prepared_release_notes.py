@@ -102,6 +102,30 @@ def test_geofence_notes_show_upgrade_steps_in_each_language_and_publish_highligh
         assert all(item["title"][language] and item["description"][language] for item in content["items"])
 
 
+def test_live_map_and_campaign_notes_replace_the_previous_spotlight_only_after_publish():
+    version = "v0.9.51"
+    previous = sync.prepare_reviewed_notes([], "v0.9.50", NOW)
+    current = sync.prepare_reviewed_notes([], version, NOW)
+    releases = [release("v0.9.50", body=previous["body"])]
+    snapshot = {"checked_at": NOW, "releases": releases, "prepared_release": current}
+    pending = channel.select_bundled_releases(snapshot, version)[0]
+    assert pending["prepared"] and pending["highlights"] is None
+    releases.insert(0, release(version, body=current["body"]))
+    published = channel.select_bundled_releases(snapshot, version)[0]
+    assert published["body"] == pending["body"]
+    content = published["highlights"]
+    assert content != channel.extract_highlights(previous["body"])[1]
+    for locale, heading, points, variants in (
+        ("de", "Deutsch", "Mögliche Caps", "Sprachvarianten"),
+        ("en", "English", "Possible points", "Language variants"),
+        ("fr", "Français", "Points possibles", "Variantes linguistiques"),
+    ):
+        section = published["body"].split(f"## {heading}\n", 1)[1].split("\n## ", 1)[0]
+        assert all(term in section for term in ("HLL Vietnam", "Warfare", points, variants))
+        assert points in content["items"][0]["description"][locale]
+        assert variants in content["items"][1]["description"][locale]
+
+
 def test_published_notes_take_priority_and_drafts_never_enter_history():
     snapshot = prepared_snapshot()
     snapshot["releases"] += [release(VERSION, body="Published"), release("v0.9.38", draft=True)]

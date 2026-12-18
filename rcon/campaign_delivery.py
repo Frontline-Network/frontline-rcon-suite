@@ -15,6 +15,8 @@ from rcon.models import (
     enter_session,
 )
 from rcon.service_runtime import stopping, wait
+from rcon.player_language import preferred_language
+from rcon.player_messages import LocalizedText, routing_enabled, select_variant
 from rcon.user_config.auto_broadcast import (
     AutoBroadcastMessage,
     AutoBroadcastUserConfig,
@@ -391,6 +393,7 @@ def claim_next_delivery(
                     "id": delivery.id,
                     "campaign_id": delivery.campaign_id,
                     "campaign_title": campaign.title,
+                    "translations": campaign.translations,
                     "player_id": player_id,
                     "player_name": player["player_name"],
                     "message": delivery.message,
@@ -406,6 +409,7 @@ def finish_delivery(
     now: datetime,
     error: str | None = None,
     uncertain: bool = False,
+    sent_message: str | None = None,
 ) -> None:
     with enter_session() as sess:
         delivery = sess.get(CampaignDelivery, delivery_id, with_for_update=True)
@@ -417,6 +421,8 @@ def finish_delivery(
             return
         delivery.updated_at = now
         if success:
+            if sent_message is not None:
+                delivery.message = sent_message
             delivery.status = SENT
             delivery.sent_at = now
             delivery.next_attempt_at = None
@@ -504,7 +510,24 @@ def get_delivery_status(limit: int = 20) -> dict[str, Any]:
                     ],
                 }
             )
-    return {"generated_at": now, "campaigns": result}
+    return {"generated_at": now, "campaigns": result, "language_routing": routing_enabled()}
+
+
+def format_direct_message(ctl, *, campaign_id, source, translations, player_id, player_name):
+    """Resolve at send time, outside the queue lock, including for test sends."""
+    text = source
+    language = None
+    if translations and routing_enabled():
+        text, language = select_variant(preferred_language(player_id), translations, source)
+    body = format_message(
+        ctl, text, player_id=player_id,
+        context={"player_id": player_id, "player_name": player_name},
+    )
+    if language is None:
+        return body
+    # Keep the campaign attribution for the language audit. A manual template
+    # with identical text must never translate the selected message a second time.
+    return LocalizedText(body, original=source, key=f"campaign.{campaign_id}", language=language)
 
 
 def send_test_message(ctl, campaign: AutoBroadcastMessage, player_id: str) -> str:
@@ -517,11 +540,9 @@ def send_test_message(ctl, campaign: AutoBroadcastMessage, player_id: str) -> st
     )
     if player_name is None:
         raise ValueError("The selected player is no longer online")
-    formatted = format_message(
-        ctl,
-        campaign.message,
-        player_id=player_id,
-        context={"player_id": player_id, "player_name": player_name},
+    formatted = format_direct_message(
+        ctl, campaign_id=campaign.id, source=campaign.message,
+        translations=campaign.translations, player_id=player_id, player_name=player_name,
     )
     try:
         accepted = ctl.message_player(
@@ -535,7 +556,7 @@ def send_test_message(ctl, campaign: AutoBroadcastMessage, player_id: str) -> st
         raise HLLCommandFailedError("RCON rejected the player message")
     if accepted is not True:
         raise HLLCommandFailedError("Message delivery could not be confirmed; it may have been delivered")
-    return formatted
+    return str(formatted)
 
 
 def _lifecycle_turn_due(server_number: int, *, test_mode: bool = False) -> bool:
@@ -632,14 +653,10 @@ def run(stop_event=None) -> None:
                 )
             if delivery:
                 try:
-                    formatted = format_message(
-                        ctl,
-                        delivery["message"],
-                        player_id=delivery["player_id"],
-                        context={
-                            "player_id": delivery["player_id"],
-                            "player_name": delivery["player_name"],
-                        },
+                    formatted = format_direct_message(
+                        ctl, campaign_id=delivery["campaign_id"], source=delivery["message"],
+                        translations=delivery.get("translations"), player_id=delivery["player_id"],
+                        player_name=delivery["player_name"],
                     )
                     success = ctl.message_player_info(
                         delivery["player_id"],
@@ -665,7 +682,10 @@ def run(stop_event=None) -> None:
                         uncertain=not isinstance(exc, MessageRejected),
                     )
                 else:
-                    finish_delivery(delivery["id"], success=True, now=datetime.utcnow())
+                    finish_delivery(
+                        delivery["id"], success=True, now=datetime.utcnow(),
+                        sent_message=str(formatted),
+                    )
             elif lifecycle_enabled and not lifecycle_processed:
                 # When a direct slot is unused, VIP may use it immediately.
                 process_vip_lifecycle(

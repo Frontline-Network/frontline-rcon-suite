@@ -205,6 +205,7 @@ class AutoBroadcastMessageType(TypedDict, total=False):
     enabled: bool
     time_sec: int
     message: str
+    translations: dict[str, str]
     min_players: int
     max_players: int
     pause_during_seeding: bool
@@ -227,6 +228,7 @@ class AutoBroadcastMessage(BaseModel):
     enabled: bool = Field(default=True, strict=True)
     time_sec: int = Field(ge=1)
     message: str
+    translations: dict[str, str] = Field(default_factory=dict)
     min_players: int = Field(default=0, ge=0, le=100)
     max_players: int = Field(default=100, ge=0, le=100)
     pause_during_seeding: bool = Field(default=False, strict=True)
@@ -238,6 +240,11 @@ class AutoBroadcastMessage(BaseModel):
     def validate_player_range(self):
         if self.max_players < self.min_players:
             raise ValueError("max_players must be greater than or equal to min_players")
+        if self.translations:
+            from rcon.player_messages import validate_translations
+
+            variants = {k: v for k, v in self.translations.items() if v.strip()}
+            self.translations = validate_translations(self.message, variants) if variants else {}
         return self
 
 

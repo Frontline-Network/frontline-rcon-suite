@@ -69,6 +69,37 @@ def insert(conn, ident, campaign, status, when, *, last_attempt=None):
          "attempt": last_attempt.strftime("%Y-%m-%d %H:%M:%S.%f") if last_attempt else None})
 
 
+def test_queued_campaign_uses_recipient_language_once_at_dispatch(store, monkeypatch):
+    now = datetime.utcnow()
+    with store.begin() as conn:
+        insert(conn, 1, "retired", "queued", now - timedelta(minutes=2))
+        insert(conn, 2, "kept", "queued", now - timedelta(minutes=1))
+    campaign = AutoBroadcastMessage(id="kept", time_sec=60, message="Hallo {player_name}",
+        translations={"en": "Hello {player_name}"}, delivery_mode="player_message")
+    config = AutoBroadcastUserConfig(enabled=True, messages=[campaign])
+    ctl = Mock()
+    ctl.message_player_info.return_value = True
+    monkeypatch.setattr("rcon.rcon.get_rcon", lambda: ctl)
+    monkeypatch.setattr("rcon.vip_lifecycle.feature_enabled", lambda: False)
+    monkeypatch.setattr(cd, "get_server_number", lambda: 1)
+    monkeypatch.setattr(cd, "routing_enabled", lambda: True)
+    monkeypatch.setattr(cd, "preferred_language", lambda pid: "en")
+    monkeypatch.setattr(cd.AutoBroadcastUserConfig, "load_from_db", lambda: config)
+    monkeypatch.setattr(cd, "_online_players", lambda _: {"p1": {"player_name": "Alice", "is_vip": False}})
+    monkeypatch.setattr(cd, "_active_sessions", lambda *_: {"p1": {
+        "session_id": 1, "player_db_id": 1, "start": now - timedelta(hours=1),
+    }})
+    monkeypatch.setattr(cd, "wait", lambda *_: True)
+    cd.run()
+    cd.run()
+    ctl.message_player_info.assert_called_once()
+    assert ctl.message_player_info.call_args.args == ("p1", "Hello Alice")
+    with Session(store) as session:
+        assert session.get(CampaignDelivery, 1).status == "expired"
+        assert session.get(CampaignDelivery, 2).message == "Hello Alice"
+        assert session.get(CampaignDelivery, 2).status == "sent"
+
+
 def test_paused_pages_do_not_hide_later_active_campaign(store):
     now = datetime(2026, 1, 1, 12)
     with store.begin() as conn:

@@ -181,6 +181,53 @@ def test_direct_test_formats_player_context_without_consuming_delivery():
     )
 
 
+@pytest.mark.parametrize("locale,expected,resolved", [
+    ("de", "Hallo Alice", "de"), ("en", "Hello Alice", "en"),
+    ("fr", "Bonjour Alice", "fr"), ("es", "Hello Alice", "en"),
+    ("de+en", "Hallo Alice / Hello Alice", "de+en"),
+])
+def test_campaign_test_localizes_once(monkeypatch, locale, expected, resolved):
+    from rcon import campaign_delivery as cd
+    from rcon.player_messages import localize_payload
+
+    ctl = Mock()
+    ctl.get_player_ids.return_value = [("Alice", "p1")]
+    ctl.message_player.return_value = True
+    monkeypatch.setattr(cd, "routing_enabled", lambda: True)
+    monkeypatch.setattr(cd, "preferred_language", lambda pid: locale)
+    item = campaign(message="Default {player_name}", translations={
+        "de": "Hallo {player_name}", "en": "Hello {player_name}", "fr": "Bonjour {player_name}",
+    })
+    assert send_test_message(ctl, item, "p1") == expected
+    ctl.message_player.assert_called_once()
+    body = ctl.message_player.call_args.args[1]
+    assert localize_payload("p1", body, ["MESSAGE"]) is body
+    assert (body.language, body.template_key) == (resolved, "campaign.direct-campaign")
+
+
+def test_campaign_source_if_routing_disabled_or_english_missing(monkeypatch):
+    from rcon import campaign_delivery as cd
+
+    ctl = Mock()
+    ctl.get_player_ids.return_value = [("Alice", "p1")]
+    ctl.message_player.return_value = True
+    item = campaign(message="Original", translations={"fr": "Bonjour"})
+    monkeypatch.setattr(cd, "routing_enabled", lambda: False)
+    monkeypatch.setattr(cd, "preferred_language", lambda pid: pytest.fail("No lookup expected"))
+    assert send_test_message(ctl, item, "p1") == "Original"
+    monkeypatch.setattr(cd, "routing_enabled", lambda: True)
+    monkeypatch.setattr(cd, "preferred_language", lambda pid: "es")
+    assert send_test_message(ctl, item, "p1") == "Original"
+
+
+def test_campaign_variants_roundtrip_and_validate_placeholders():
+    item = campaign(message="Hi {player_name}", translations={"en": "  ", "de": "Hallo {player_name}"})
+    assert AutoBroadcastMessage.model_validate(item.model_dump()).translations == {"de": "Hallo {player_name}"}
+    for bad in [{"de": "Hi"}, {"fr": "{player_id}"}, {"de+en": "Hello {player_name}"}]:
+        with pytest.raises(ValueError):
+            campaign(message="Hi {player_name}", translations=bad)
+
+
 @pytest.mark.parametrize("reply,expected", [(False, "rejected"), (None, "may have been delivered"),
                                              (TimeoutError("lost response"), "may have been delivered")])
 def test_direct_test_does_not_report_unconfirmed_delivery_as_success(reply, expected):

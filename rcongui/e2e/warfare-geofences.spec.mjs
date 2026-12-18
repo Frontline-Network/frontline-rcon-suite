@@ -61,7 +61,9 @@ test("Live geofences open on the server map and preserve edits on another map", 
   await page.getByRole("option", { name: "Khe Sanh (4)", exact: true }).click();
   await expect(heading("Khe Sanh")).toBeVisible();
   await main.getByRole("button", { name: "Vorschau", exact: true }).click();
-  const live = main.getByLabel("Live-Vorschau", { exact: true });
+  const live = main.getByLabel("Entwurf mit Live-Positionen prüfen", {
+    exact: true,
+  });
   await live.check();
   await expect(heading("Đăk Tô Airfield")).toBeVisible();
   await page.evaluate(() => {
@@ -84,7 +86,9 @@ for (const mode of ["offensive", "domination", "conquest", "unconfirmed"]) {
     await main.getByRole("button", { name: "Alle HQs anlegen" }).click();
     await main.getByLabel("Dynamischer HQ-Schutz", { exact: true }).check();
     await main.getByRole("button", { name: "Vorschau", exact: true }).click();
-    await main.getByLabel("Live-Vorschau", { exact: true }).check();
+    await main
+      .getByLabel("Entwurf mit Live-Positionen prüfen", { exact: true })
+      .check();
     await expect(main.getByTestId("live-player")).toHaveCount(22);
     const warning = main.getByText(/Das letzte Ziel ist unbekannt/);
     const select = main.getByRole("combobox", {
@@ -128,7 +132,9 @@ test("Carentan switches from six saved HQs to four Skirmish spawns in live previ
   await main.getByRole("button", { name: "Alle HQs anlegen" }).click();
   await expect(field.getByTestId("hq-spawn")).toHaveCount(6);
   await main.getByRole("button", { name: "Vorschau", exact: true }).click();
-  const live = main.getByLabel("Live-Vorschau", { exact: true });
+  const live = main.getByLabel("Entwurf mit Live-Positionen prüfen", {
+    exact: true,
+  });
   await live.check();
   await expect(main).toContainText("Skirmish · 0:0");
   await expect(field.getByTestId("hq-spawn")).toHaveCount(4);

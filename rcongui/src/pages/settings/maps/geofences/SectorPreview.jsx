@@ -5,9 +5,9 @@ import { getLiveMapArtwork } from "@/utils/map-images.mjs";
 import { hqSlots } from "./headquarters.mjs";
 import { captureMarkers } from "./capture-markers.mjs";
 import { selectedArea } from "./zones.mjs";
+import { sectorColors as colors } from "./sectors.mjs";
 
 const sides = ["allies", "axis"];
-const colors = { allies: "#1969b0", axis: "#a54315", both: "#08774f" };
 const hatch =
   "repeating-linear-gradient(135deg,#41516a25 0 5px,#9ca8bd9c 5px 8px)";
 const line = {
