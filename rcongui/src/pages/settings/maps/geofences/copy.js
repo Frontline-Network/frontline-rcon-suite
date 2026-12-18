@@ -155,14 +155,15 @@ const copy = {
       "Ab dieser Minute oder bei einem gewählten Spielstand ist der Bereich frei.",
     dynamicHQ: "Dynamischer HQ-Schutz",
     dynamicHint:
-      "In Warfare öffnet bei 4:1 nur das HQ am letzten Ziel. In anderen Modi bleiben dynamisch geschützte HQs gesperrt.",
+      "In Warfare öffnet bei 4:1 nur das HQ am eindeutig bekannten letzten Ziel. Bei unbekanntem Ziel und in anderen Modi bleibt der Schutz bestehen.",
     replaceRelease:
       "Die bisherigen Zeit- und Spielstandfreigaben durch dynamischen HQ-Schutz ersetzen?",
     outer: "Letztes Ziel · Simulation",
     roundPoint: "Letztes Ziel dieser Warfare-Runde",
     actual: "Aktuelles Ziel für {{team}} · {{point}}",
+    unknownTarget: "Unbekannt · HQ-Schutz bleibt aktiv",
     unknownPoint:
-      "Das letzte Ziel ist unbekannt. Bei 4:1 pausiert der dynamische HQ-Schutz dieser Seite. Wähle das tatsächliche Ziel und bestätige es für diese Runde.",
+      "Das letzte Ziel ist unbekannt. Alle dynamisch geschützten HQs bleiben gesperrt. Bestätige das Ziel nur, wenn du es für diese Runde sicher kennst.",
     usePoint: "{{point}} für diese Runde bestätigen",
     confirmPoint:
       "{{point}} sofort für die HQ-Prüfung dieser Runde übernehmen? Die Spielkarte bleibt unverändert.",
@@ -459,14 +460,15 @@ const copy = {
     timeHint: "Opens at this minute or at any selected score.",
     dynamicHQ: "Dynamic HQ protection",
     dynamicHint:
-      "In Warfare at 4:1, only the HQ nearest the final objective opens. In other modes, dynamic HQs stay protected.",
+      "In Warfare at 4:1, only the HQ nearest the confirmed final objective opens. Protection stays active if the objective is unknown or the mode is different.",
     replaceRelease:
       "Replace the current release rules with dynamic HQ protection?",
     outer: "Final objective · simulation",
     roundPoint: "Final objective for this Warfare round",
     actual: "Current objective for {{team}} · {{point}}",
+    unknownTarget: "Unknown · HQ protection stays active",
     unknownPoint:
-      "The final objective is unknown. At 4:1 dynamic HQ protection pauses for this side. Select the actual objective and confirm it for this round.",
+      "The final objective is unknown. All dynamically protected HQs remain restricted. Only confirm the objective if you know it for this round.",
     usePoint: "Confirm {{point}} for this round",
     confirmPoint:
       "Immediately use {{point}} for this round’s HQ checks? The game map stays unchanged.",
@@ -774,14 +776,15 @@ const copy = {
     timeHint: "Ouverture à cette minute ou à l’un des scores choisis.",
     dynamicHQ: "Protection dynamique du QG",
     dynamicHint:
-      "En mode Warfare, à 4:1, seul le QG le plus proche du dernier objectif ouvre. Dans les autres modes, les QG dynamiques restent protégés.",
+      "En mode Warfare, à 4:1, seul le QG le plus proche du dernier objectif confirmé ouvre. La protection reste active si l’objectif est inconnu ou dans les autres modes.",
     replaceRelease:
       "Remplacer les règles d’ouverture par la protection dynamique du QG ?",
     outer: "Dernier objectif · simulation",
     roundPoint: "Dernier objectif de cette manche Warfare",
     actual: "Objectif actuel pour {{team}} · {{point}}",
+    unknownTarget: "Inconnu · protection des QG active",
     unknownPoint:
-      "Le dernier objectif est inconnu. À 4:1, la protection dynamique des QG de ce camp est suspendue. Sélectionnez l’objectif réel et confirmez-le pour cette manche.",
+      "Le dernier objectif est inconnu. Tous les QG à protection dynamique restent protégés. Ne confirmez l’objectif que si vous le connaissez pour cette manche.",
     usePoint: "Confirmer {{point}} pour cette manche",
     confirmPoint:
       "Utiliser immédiatement {{point}} pour les contrôles de cette manche ? La carte reste inchangée.",

@@ -373,8 +373,8 @@ export function RoundPanel({ board: b, team, onTeam, onFocus, playerLayers }) {
                   {b.hqProtection.length > 0 && " " + t.hqLegend}
                 </Typography>
               )}
-              {b.hqProtection.some(({ status }) => status === "hqPaused") && (
-                <Typography variant="body2" color="warning.main">
+              {b.hqProtection.some((hq) => hq.awaitingObjective) && (
+                <Typography variant="body2" color="text.secondary">
                   {t.unclear}
                 </Typography>
               )}

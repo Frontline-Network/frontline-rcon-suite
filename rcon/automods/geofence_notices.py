@@ -126,13 +126,6 @@ def access_for(map_id, team, role, scores, zones, preset, sectors, context):
         # A safety pause for missing data is not a confirmed opening.
         if z.open_after_minutes is not None and clock_missing:
             return None
-        owner = "axis" if team == "allies" else "allies"
-        if (
-            z.dynamic_hq
-            and score == "4:1"
-            and not context.get("objectives", {}).get(owner)
-        ):
-            return None
         if score not in z.open_at:
             blocked["nodes" if role in z.node_roles else "zone", z.name] = z
     return Access(score, free, blocked)

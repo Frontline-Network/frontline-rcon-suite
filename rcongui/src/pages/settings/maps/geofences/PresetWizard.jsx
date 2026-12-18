@@ -25,7 +25,7 @@ import SectorPreset from "./SectorPreset";
 import NodeAccess from "./NodeAccess";
 import { artillery } from "./artillery.mjs";
 import { displayedZone } from "./headquarters.mjs";
-import { opposite } from "./zones.mjs";
+import { opposite, simulationTarget } from "./zones.mjs";
 import { sectorPlan } from "./sectors.mjs";
 import { AccessBands, MapWithTracks } from "./SectorPreview";
 import {
@@ -99,7 +99,9 @@ function LayoutPreview({
   const { t } = useTranslation(undefined, { keyPrefix: "geofences" });
   const { team, score, minute, objective } = simulation;
   const options = objectives[map.id]?.[opposite[team]] || {};
-  const target = objective || Object.keys(options)[0] || "";
+  const target = simulationTarget(options, objective);
+  const choices = Object.keys(options).map((o) => [o, o]);
+  if (choices.length > 1) choices.unshift(["unknown", t("unknownTarget")]);
   const zones = config.maps[map.id] || [];
   const sectors = config.sector_presets?.[map.id];
   const plan = sectorPlan(map, sectors, team, score, minute);
@@ -127,11 +129,11 @@ function LayoutPreview({
         value={score}
         onChange={(score) => setSimulation({ ...simulation, score })}
       />
-      {score === "4:1" && zones.some((z) => z.dynamic_hq) && target && (
+      {score === "4:1" && zones.some((z) => z.dynamic_hq) && choices.length > 0 && (
         <Dropdown
           label={t("outer")}
-          value={target}
-          options={Object.keys(options).map((o) => [o, o])}
+          value={target || "unknown"}
+          options={choices}
           onChange={(objective) => setSimulation({ ...simulation, objective })}
         />
       )}

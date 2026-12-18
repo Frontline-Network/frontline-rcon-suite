@@ -988,6 +988,8 @@ export function makeServer({ environment = "development" } = {}) {
       const boardDemo = new URLSearchParams(location.search).get("demo_board")==="1";
       const showHqRelease = new URLSearchParams(location.search).get("tacticalScenario") === "hq-release"
         && currentLayer.map?.id?.toLowerCase() === "wdev_g";
+      const unknownHq = new URLSearchParams(location.search).get("tacticalScenario") === "hq-unknown"
+        && currentLayer.map?.id?.toLowerCase() === "wdev_a";
       const boardMap = boardDemo && (isVietnamDemo ? geofenceMaps.hllv : geofenceMaps.hll).find(m=>m.id===currentLayer.map?.id?.toLowerCase());
       let geofences = JSON.parse(sessionStorage.getItem(geofenceKey) || "null") || { enabled: false, dry_run: true, notify_on_join: false, notify_on_change: false, maps: {}, sector_presets: {}, templates: [] };
       if(boardDemo && boardMap && !sessionStorage.getItem(geofenceKey)){
@@ -997,6 +999,12 @@ export function makeServer({ environment = "development" } = {}) {
         geofences.maps[boardMap.id] = ["allies","axis"].flatMap(side=>hqSlots(boardMap,side).map((_,i)=>hqZone([],boardMap,side,i+1)));
         if (showHqRelease) {
           geofences.maps[boardMap.id].find(z => z.team === "axis" && z.hq === 2).dynamic_hq = true;
+        }
+        if (unknownHq) {
+          for (const zone of geofences.maps[boardMap.id]) {
+            zone.dynamic_hq = true;
+            zone.open_at = [];
+          }
         }
       }
       this.get("/get_geofence_config", () => ok({
@@ -1011,7 +1019,7 @@ export function makeServer({ environment = "development" } = {}) {
         const round = demoGeofenceRound(id);
         if (boardDemo && id === boardMap?.id) return ok({
           game_mode: currentLayer.game_mode, layer:currentLayer.id, start:1, round:"demo-"+id,
-          elapsed:8, seeding:false, scores:showHqRelease?[1,4]:isVietnamDemo?[2,2]:[3,2], objectives:showHqRelease?{allies:"Drop Zone"}:{},
+          elapsed:8, seeding:false, scores:showHqRelease || unknownHq?[1,4]:isVietnamDemo?[2,2]:[3,2], objectives:showHqRelease?{allies:"Drop Zone"}:{},
           heat:{D5:3,E6:6,F6:2,G5:10},kills:{A4:2,J6:4},
         });
         if (round.game_mode !== "warfare") {

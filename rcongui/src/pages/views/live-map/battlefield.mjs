@@ -152,12 +152,12 @@ export function battlefield(frame, settings, activity, side, { role, showBothHQs
     const relevant = zones.filter(
       (z) => [team, "both"].includes(z.team) && !z.exempt_roles?.includes(role)
     );
-    const pending = (z) => z.dynamic_hq && score === "4:1" && slot == null;
     const blocked = [];
     for (const zone of relevant) {
-      const uncertain = pending(zone);
-      const active = !uncertain && restricted(zone, team, score, {
-        role, minute: data?.elapsed, slot,
+      const active = restricted(zone, team, score, {
+        role,
+        minute: data?.elapsed,
+        slot,
       });
       const z = displayedZone(zone, night);
       if (active) blocked.push(z);
@@ -167,7 +167,8 @@ export function battlefield(frame, settings, activity, side, { role, showBothHQs
         hqProtection.push({
           zone: z,
           owner,
-          status: uncertain ? "hqPaused" : active ? "hqProtected" : "hqOpen",
+          status: active ? "hqProtected" : "hqOpen",
+          awaitingObjective: z.dynamic_hq && score === "4:1" && slot == null,
         });
       }
     }
@@ -202,7 +203,6 @@ export function battlefield(frame, settings, activity, side, { role, showBothHQs
       range: plan?.[team]?.range,
       blocked,
       shapes,
-      uncertain: relevant.some(pending),
       count: frame.players.filter((p) => p.team === team).length,
     };
   }

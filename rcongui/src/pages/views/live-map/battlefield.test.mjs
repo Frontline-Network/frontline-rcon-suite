@@ -227,8 +227,11 @@ test("Khe Sanh keeps US HQ 2 visible when Drop Zone opens at 1:4", () => {
   assert.equal(us().hqProtection[0].status, "hqProtected");
   assert.equal(us().hqProtection[0].owner, "allies");
   frame.battlefield.scores = activity.scores = [1, 4];
-  assert.equal(us().hqProtection[0].status, "hqPaused");
+  assert.equal(us().hqProtection[0].status, "hqProtected");
+  assert.equal(us().hqProtection[0].awaitingObjective, true);
+  assert.ok(us().shapes.some((s) => s.hqOwner === "allies" && s.buffer > 0));
   activity.objectives.allies = "Drop Zone";
+  assert.equal(us().hqProtection[0].awaitingObjective, false);
   assert.equal(us().hqProtection[0].status, "hqOpen");
   assert.equal(us().shapes.some((s) => s.hqOwner), false);
   assert.equal(north().hqProtection[0].status, "hqProtected");

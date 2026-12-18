@@ -93,11 +93,17 @@ export function cellBox(id) {
   return { x1, y1, x2: x1 + 1000, y2: y1 + 1000 };
 }
 
+export function simulationTarget(options, selected) {
+  const names = Object.keys(options);
+  if (names.length === 1) return names[0];
+  return names.includes(selected) ? selected : "";
+}
+
 export function zoneAccess(z, team, score, { role, minute, slot } = {}) {
   if (![team, "both"].includes(z.team) || z.exempt_roles?.includes(role))
     return "free";
   const open = z.dynamic_hq
-    ? score === "4:1" && (slot == null || slot === z.hq)
+    ? score === "4:1" && slot != null && slot === z.hq
     : z.open_at.includes(score) ||
       (z.open_after_minutes != null &&
         (minute == null || minute >= z.open_after_minutes));

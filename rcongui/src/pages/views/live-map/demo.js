@@ -41,6 +41,9 @@ function frame(time) {
   const width = hllLayer?.game_mode === "skirmish" ? 139264 : 200000;
   const vietnamLayer = demoVietnamMapLayers.find((layer) => layer.id === params.get("demo_map"));
   const kheSanh = !hllMap && vietnamLayer?.map.id === "WDEV_G";
+  const finalAttack =
+    (kheSanh && params.get("tacticalScenario") === "hq-release") ||
+    (vietnamLayer?.map.id === "WDEV_A" && params.get("tacticalScenario") === "hq-unknown");
   const layer = hllLayer || vietnamLayer;
   const area = (hllMap ? geofenceMaps.hll : geofenceMaps.hllv).find(m=>m.id===layer?.map.id.toLowerCase());
   const board = area && params.get("demo_board")==="1";
@@ -81,7 +84,7 @@ function frame(time) {
     game: hllMap ? "hll" : "hllv",
     round_id: roundId,
     ...(board && {round_start:1,battlefield:{
-      area,mode:layer.game_mode,scores:hllMap?[3,2]:kheSanh && params.get("tacticalScenario")==="hq-release"?[1,4]:[2,2],remaining:3427,
+      area,mode:layer.game_mode,scores:hllMap?[3,2]:finalAttack?[1,4]:[2,2],remaining:3427,
       configured:hllMap && area.id==="lakebalaton" ? capturePoints[area.id].filter((_,i)=>i%3===1).map(p=>p[0]):[],
     }}),
     captured_at: time,
