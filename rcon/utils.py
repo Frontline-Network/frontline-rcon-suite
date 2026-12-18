@@ -656,6 +656,22 @@ class MapsHistory(FixedLenList[MapInfo]):
                     continue
 
 
+def _match_log_names(layer: Layer) -> set[str]:
+    """Names accepted by both the event recorder and live round confirmation."""
+    area = layer.map
+    names = {area.name.casefold()}
+    if layer.game_mode == GameMode.OFFENSIVE:
+        for faction in (area.allies, area.axis):
+            if faction.team != layer.attackers:
+                continue
+            title = f"{area.name} {faction.name}".casefold()
+            names.add(title)
+            # HLL Vietnam can append "& Allies" to either attacking faction.
+            if (area.allies.name.casefold(), area.axis.name.casefold()) == ("us", "nva"):
+                names.add(f"{title} & allies")
+    return names
+
+
 def layer_matches_match_log(layer: Layer, raw: str) -> bool:
     """Match what the log actually specifies, without guessing weather/attacker."""
     if layer.id == UNKNOWN_MAP_NAME:
@@ -668,12 +684,7 @@ def layer_matches_match_log(layer: Layer, raw: str) -> bool:
         environment is not None and environment != layer.environment
     ):
         return False
-    names = {layer.map.name.casefold()}
-    if mode == GameMode.OFFENSIVE:
-        for faction in (layer.map.allies, layer.map.axis):
-            if faction.team == layer.attackers:
-                names.add(f"{layer.map.name} {faction.name}".casefold())
-    return name.casefold() in names
+    return name.casefold() in _match_log_names(layer)
 
 
 class ApiKey:
@@ -1181,16 +1192,7 @@ def guess_map_from_log(
         for layer in layers.values():
             if layer.game_mode != game_mode:
                 continue
-            names = {layer.map.name.casefold()}
-            if game_mode == GameMode.OFFENSIVE:
-                # HLLV logs include the attacking faction before "Offensive",
-                # e.g. "VẠN TƯỜNG US Offensive". Match against the catalogue
-                # instead of treating US/NVA as part of the map name or losing
-                # the attacking side. Legacy logs without a faction still work.
-                for faction in (layer.map.allies, layer.map.axis):
-                    if faction.team == layer.attackers:
-                        names.add(f"{layer.map.name} {faction.name}".casefold())
-            if name.casefold() in names:
+            if name.casefold() in _match_log_names(layer):
                 maps.append(layer)
         env_to_maps = {l.environment: l for l in maps}
         if not env:
