@@ -197,13 +197,9 @@ export function battlefield(
     const blocked = [];
     for (const zone of relevant) {
       const uncertain = pending(zone);
-      const active =
-        !uncertain &&
-        restricted(zone, team, score, {
-          role,
-          minute: data?.elapsed,
-          slot,
-        });
+      const active = !uncertain && restricted(zone, team, score, {
+        role, minute: data?.elapsed, slot,
+      });
       const z = displayedZone(zone, night);
       if (active) blocked.push(z);
       // A rule addresses the visitor. The protected HQ belongs to the
