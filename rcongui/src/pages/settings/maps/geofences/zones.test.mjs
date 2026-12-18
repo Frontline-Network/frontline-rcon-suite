@@ -19,6 +19,7 @@ import {
   templateLayout,
   mapPresets,
   withHQKills,
+  withNodeAccess,
 } from "./presets.mjs";
 import {
   defaultSectors,
@@ -38,6 +39,7 @@ import {
   opposite,
   playableCell,
   restricted,
+  zoneAccess,
   validationError,
 } from "./zones.mjs";
 
@@ -47,6 +49,62 @@ const data = JSON.parse(
     "utf8"
   )
 );
+
+test("Vietnam node access follows roles, buffers, release and changes to mixed presets", () => {
+  const map = data.hllv.find((m) => m.id === "wdev_g");
+  const base = hqZone([], map, "allies", 1);
+  const hq = withNodeAccess(
+    { ...base, exempt_roles: ["spotter", "rifleman"], open_at: ["4:1"] },
+    { spotter: true }
+  );
+  assert.deepEqual(hq.exempt_roles, ["rifleman"]);
+  assert.deepEqual(hq.node_roles, ["spotter"]);
+  assert.equal(zoneAccess(hq, "axis", "2:2", { role: "spotter" }), "nodeOnly");
+  assert.equal(zoneAccess(hq, "axis", "4:1", { role: "spotter" }), "free");
+  assert.equal(restricted(hq, "axis", "2:2", { role: "sniper" }), true);
+  const players = ["spotter", "sniper"].map((role) => ({
+    player_id: role,
+    team: "axis",
+    role,
+    position_valid: true,
+    position: { x: -85500, y: -24500, z: 1 },
+  }));
+  const marks = previewPlayers(players, map, [hq], "axis", "2:2", {});
+  assert.deepEqual(
+    marks.map((p) => p.zone),
+    [undefined, hq.name]
+  );
+  const maps = { [map.id]: [hq] };
+  const rules = protectionDefaults("permanent");
+  const changed = buildProtection(
+    { maps },
+    data.hllv,
+    "permanent",
+    rules,
+    "",
+    false,
+    { sniper: true }
+  );
+  const all = Object.values(changed.config.maps).flat();
+  assert.equal(all.length, 40);
+  assert.ok(all.every((z) => z.node_roles.includes("sniper")));
+  assert.deepEqual(changed.config.maps[map.id][0].node_roles, [
+    "sniper",
+    "spotter",
+  ]);
+  const again = buildProtection(
+    changed.config,
+    data.hllv,
+    "permanent",
+    rules,
+    "",
+    false,
+    { sniper: false }
+  );
+  assert.equal(again.updated, 40);
+  assert.deepEqual(again.config.maps[map.id][0].node_roles, ["spotter"]);
+  assert.deepEqual(hq.node_roles, ["spotter"]);
+});
 
 test("Follow the server map across variants without guessing unknown layers", () => {
   for (const [maps, id] of [

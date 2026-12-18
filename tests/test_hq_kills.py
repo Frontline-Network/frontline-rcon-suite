@@ -74,19 +74,24 @@ def run_match(request, monkeypatch):
         duplicate=False,
         delay=5,
         exempt_roles=(),
+        node_roles=(),
+        attacker_x=75000,
+        role=0,
+        next_role=None,
     ):
         zone = dict(
             name="US HQ 1",
             team="axis",
             hq=1,
             buffer_m=25,
-            cells=["A4"],
-            rectangles=[],
+            cells=[] if node_roles else ["A4"],
+            rectangles=[dict(x1=0, x2=1000, y1=3000, y2=4000)] if node_roles else [],
             open_at=["4:1"],
             action="observe",
             grace_seconds=30,
             punish_hq_kills=enabled,
             exempt_roles=list(exempt_roles),
+            node_roles=list(node_roles),
         )
         settings = GeofenceUserConfig(enabled=True, dry_run=dry_run, maps={key: [zone]})
         monkeypatch.setattr(
@@ -95,7 +100,10 @@ def run_match(request, monkeypatch):
         state.update(allied_score=score[0], axis_score=score[1])
 
         def tick(stamp, x, count, joined, logs):
-            current = [raw(game, "att", 75000, 0), raw(game, "vic", x, count)]
+            current = [raw(game, "att", attacker_x, 0), raw(game, "vic", x, count)]
+            current[0]["Role"] = (
+                role if stamp == 100 or next_role is None else next_role
+            )
             if swap and stamp > 100:
                 current[0]["Team"] = 1
             if duplicate:
@@ -184,3 +192,48 @@ def test_no_punish_from_open_or_uncertain_hq_kills(run_match, opts):
     api.punish.assert_not_called()
     if opts.get("enabled") is False:
         api.get_raw_player_snapshot.assert_not_called()
+
+
+@pytest.mark.parametrize("run_match", [GameEnum.HLL_VIETNAM], indirect=True)
+@pytest.mark.parametrize("role,selected", [(10, "sniper"), (4, "spotter")])
+@pytest.mark.parametrize(
+    "attacker,victim",
+    [(-90000, 30000), (-78500, 30000), (30000, -90000), (-90000, -90000)],
+)
+def test_vietnam_node_kills_are_independent_of_general_kill_toggle(
+    run_match, role, selected, attacker, victim
+):
+    api = run_match(
+        enabled=False, role=role, node_roles=[selected], attacker_x=attacker, pos=victim
+    )
+    api.punish.assert_called_once()
+    assert api.punish.call_args.kwargs["by"] == "AutoMod_HQKill"
+    assert "Node-Abbau" in api.punish.call_args.kwargs["reason"]
+    assert automod.action_guard.reserve.call_args.kwargs["event"] == identity(KILL)
+
+
+@pytest.mark.parametrize("run_match", [GameEnum.HLL_VIETNAM], indirect=True)
+@pytest.mark.parametrize(
+    "changes",
+    [
+        dict(role=4),
+        dict(next_role=4),
+        dict(attacker_x=-77600),
+        dict(attacker_x=-77000),
+        dict(attacker_x=30000, pos=-78500),
+        dict(dry_run=True),
+        dict(opened=True),
+        dict(score=(1, 4)),
+        dict(deaths=0),
+        dict(session=2),
+        dict(line={**KILL, "action": "TEAM KILL"}),
+    ],
+)
+def test_node_access_does_not_infer_an_unconfirmed_or_unrelated_kill(
+    run_match, changes
+):
+    opts = dict(
+        enabled=False, role=10, node_roles=["sniper"], attacker_x=-78500, pos=30000
+    )
+    api = run_match(**{**opts, **changes})
+    api.punish.assert_not_called()

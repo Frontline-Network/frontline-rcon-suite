@@ -72,7 +72,7 @@ export function previewPlayers(players, map, zones, team, score, context) {
       zones.find(
         (z) =>
           restricted(z, team, score, { ...context, role: p.role }) &&
-          (!z.exempt_roles?.length || p.role) &&
+          ((!z.exempt_roles?.length && !z.node_roles?.length) || p.role) &&
           [
             [x, y],
             [x - edge, y],

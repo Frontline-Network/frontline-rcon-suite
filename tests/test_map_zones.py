@@ -875,6 +875,89 @@ def test_immediate_staged_zone_does_not_repeat_when_front_moves(game):
     assert monitor.evaluate(roster(), game).punish
 
 
+def test_node_access_requires_a_vietnam_hq_and_distinct_partial_exemptions():
+    for fields in (
+        dict(node_roles=["sniper"]),
+        dict(hq=1, node_roles=["commander"]),
+        dict(hq=1, node_roles=["spotter", "spotter"]),
+        dict(hq=1, node_roles=["sniper"], exempt_roles=["sniper"]),
+    ):
+        with pytest.raises(ValidationError):
+            zone(**fields)
+    hq = zone(hq=1, node_roles=["sniper", "spotter"])
+    with pytest.raises(ValidationError):
+        config(hq)
+    with pytest.raises(ValidationError):
+        GeofenceUserConfig(templates=[dict(map_id="carentan", name="WW2", zones=[hq])])
+    assert config(hq, key="wdev_g").maps["wdev_g"][0] == hq
+    grid = hq.model_copy(update={"buffer_m": 25})
+    assert restricted_zone(
+        [grid],
+        "axis",
+        (2, 2),
+        (-78500, -30000),
+        "wdev_g",
+        role="sniper",
+        node_access=True,
+    ) == (None, None)
+
+
+@pytest.mark.parametrize(
+    "allowed,other", [("sniper", "spotter"), ("spotter", "sniper")]
+)
+def test_node_access_includes_buffer_and_one_notice_per_visit(game, allowed, other):
+    game["current_map"].update(id="wdevg_warfare_day", map={"id": "wdev_g"})
+    hq = zone(
+        name="US HQ 1",
+        hq=1,
+        cells=[],
+        buffer_m=25,
+        action="immediate",
+        rectangles=[dict(x1=0, x2=1000, y1=3000, y2=4000)],
+        node_roles=[allowed],
+    )
+    monitor = GeofenceMonitor()
+    monitor.config = config(hq, key="wdev_g")
+    api = Mock()
+
+    def tick(x, role=allowed, busy=False):
+        players = roster(x)
+        players["axis"]["squads"]["able"]["players"][0]["role"] = role
+        actions = monitor.evaluate(players, game)
+        monitor.notices.send(api, {"a"} if busy else set())
+        return actions
+
+    assert not tick(-75000)
+    assert not tick(-78500)
+    assert not tick(-90000)
+    api.message_player_info.assert_called_once()
+    assert "Node-Abbau" in api.message_player_info.call_args.kwargs["message"]
+    assert not tick(-75000)
+    assert not tick(-90000, busy=True)
+    assert not tick(-75000)
+    assert not tick(-78500, busy=True)
+    api.message_player_info.assert_called_once()
+    assert not tick(-90000)
+    assert api.message_player_info.call_count == 2
+    assert not tick(-75000, other)
+    assert tick(-90000, other).punish
+    assert api.message_player_info.call_count == 2
+    monitor.config.dry_run = True
+    assert not tick(-75000)
+    assert not tick(-90000)
+    assert api.message_player_info.call_count == 2
+    assert not restricted_zone(
+        [hq], "axis", (2, 2), (-90000, -30000), "wdev_g", role=allowed
+    )[0]
+    blocked = zone(name="Other", open_at=[])
+    assert (
+        restricted_zone(
+            [hq, blocked], "axis", (2, 2), (-90000, -30000), "wdev_g", role=allowed
+        )[0]
+        == blocked
+    )
+
+
 def test_join_rules_and_openings_use_visitor_score_and_active_hq_only(game):
     monitor = GeofenceMonitor()
     monitor.config = GeofenceUserConfig(

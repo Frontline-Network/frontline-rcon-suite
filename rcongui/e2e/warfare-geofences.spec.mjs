@@ -24,6 +24,49 @@ async function enableLiveGeofences(page, game) {
   );
 }
 
+test("Vietnam node access is saved per role and simulated per HQ", async ({
+  page,
+}) => {
+  const main = await openDemoPage(page, "/settings/maps/geofences", {
+    query: { demo_game: "hll_vietnam" },
+  });
+  await main.getByTestId("preset-wizard").click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByTestId("choose-permanent").click();
+  const preset = dialog.getByTestId("node-access");
+  await preset.getByLabel(/Sniper/).check();
+  await expect(preset.getByLabel(/Spotter/)).not.toBeChecked();
+  await dialog.getByRole("button", { name: /übernehmen/ }).click();
+  const controls = main.getByTestId("node-access");
+  await expect(controls.getByLabel("Sniper")).toBeChecked();
+  await controls.getByLabel("Spotter").check();
+  await controls.getByLabel("Sniper").uncheck();
+  await main.getByRole("button", { name: "Speichern", exact: true }).click();
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          JSON.parse(sessionStorage.getItem("crcon.demo.geofences.hllv"))?.maps
+            .wdev_g?.[0].node_roles
+      )
+    )
+    .toEqual(["spotter"]);
+  await expect(
+    main.getByRole("button", { name: "Speichern", exact: true })
+  ).toBeDisabled();
+  await page.reload();
+  await expect(controls.getByLabel("Spotter")).toBeChecked();
+  await expect(controls.getByLabel("Sniper")).not.toBeChecked();
+  await main.getByRole("button", { name: "Vorschau", exact: true }).click();
+  await main.getByRole("combobox", { name: /^Rolle/ }).click();
+  await page.getByRole("option", { name: "Sniper", exact: true }).click();
+  await expect(main.getByTestId("geofence-legend")).toContainText(
+    "Nur Node-Abbau"
+  );
+  await expect(main.locator('[data-zone-state="nodeOnly"]')).toHaveCount(2);
+  await expectNoHorizontalPageOverflow(page);
+});
+
 test("Live HLL geofences use the active Offensive map", async ({ page }) => {
   await enableLiveGeofences(page, "hll");
   const main = await openDemoPage(page, "/settings/maps/geofences", {
@@ -351,6 +394,9 @@ for (const [game, map, caps, guns, hqs] of [
     });
     await main.getByRole("button", { name: "Alle HQs anlegen" }).click();
     const action = main.getByRole("combobox", { name: "Bei Zutritt" });
+    await expect(main.getByTestId("node-access")).toHaveCount(
+      game === "hll" ? 0 : 1
+    );
     await expect(action).toHaveText("Verwarnen");
     await action.click();
     await page

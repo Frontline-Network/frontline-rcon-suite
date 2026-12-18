@@ -22,6 +22,7 @@ import ChevronRight from "@mui/icons-material/ChevronRight";
 import { Dropdown, EntryAction, ScoreButtons } from "./Controls";
 import ZoneMap, { MapBadge, MapLegend } from "./ZoneMap";
 import SectorPreset from "./SectorPreset";
+import NodeAccess from "./NodeAccess";
 import { artillery } from "./artillery.mjs";
 import { displayedZone } from "./headquarters.mjs";
 import { opposite } from "./zones.mjs";
@@ -198,6 +199,7 @@ export default function PresetWizard({
   const [all, setAll] = useState(false);
   const [onlyMissing, setMissing] = useState(false);
   const [killOverride, setKillOverride] = useState(undefined);
+  const [nodeOverrides, setNodeOverrides] = useState({});
   const [name, setName] = useState("");
   const [simulation, setSimulation] = useState(start);
   const settings = useRef(null);
@@ -213,6 +215,7 @@ export default function PresetWizard({
     setAll(false);
     setMissing(false);
     setKillOverride(undefined);
+    setNodeOverrides({});
   };
   if (!choice)
     return (
@@ -332,7 +335,10 @@ export default function PresetWizard({
     !own.some((p) => p.name.toUpperCase() === clean.toUpperCase());
   const gunTitle = t("artillery");
   const template = custom
-    ? { ...choice, zones: withHQKills(choice.zones, killOverride) }
+    ? {
+        ...choice,
+        zones: withHQKills(choice.zones, killOverride, nodeOverrides),
+      }
     : null;
   const portable =
     custom && !!applyTemplate(config, template, source, maps, gunTitle);
@@ -352,11 +358,12 @@ export default function PresetWizard({
         choice,
         appliedRules,
         gunTitle,
-        onlyMissing
+        onlyMissing,
+        nodeOverrides
       );
   const blocked = custom && !changes.config;
   const savedZones = creating
-    ? withHQKills(config.maps[map.id] || [], killOverride)
+    ? withHQKills(config.maps[map.id] || [], killOverride, nodeOverrides)
     : [];
   const affectedHQs = creating
     ? savedZones.filter((z) => z.hq)
@@ -624,6 +631,14 @@ export default function PresetWizard({
                   >
                     {t("resetKills")}
                   </Button>
+                )}
+                {map.id.startsWith("wdev_") && (
+                  <NodeAccess
+                    zones={affectedHQs}
+                    onChange={(role, value) =>
+                      setNodeOverrides({ ...nodeOverrides, [role]: value })
+                    }
+                  />
                 )}
               </Stack>
             )}

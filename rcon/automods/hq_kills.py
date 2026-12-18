@@ -30,7 +30,7 @@ class Sample:
     role: str | None = None
 
 
-def sample_players(api, snapshot, sessions):
+def sample_players(api, snapshot, sessions, map_id=None):
     """Keep the original sample time, even if the roster is cached separately."""
     players = {}
     seen = set()
@@ -57,7 +57,9 @@ def sample_players(api, snapshot, sessions):
         # death increment establish the death, independently of the entry watch.
         point = position(raw.get("worldPosition", raw.get("WorldPosition")))
         pos = (
-            None if list_only_position(info, point) else normalize_world_position(point)
+            None
+            if list_only_position(info, point, map_id)
+            else normalize_world_position(point)
         )
         players[pid] = Sample(
             info["name"],
@@ -76,7 +78,7 @@ class HQKills:
         self.frames = deque(maxlen=9)
         self.seen = {}
 
-    def capture(self, api, sessions, scores):
+    def capture(self, api, sessions, scores, map_id=None):
         raw = api.get_raw_player_snapshot()
         stamp = raw["captured_at"]
         if not 0 <= time() - stamp <= 3:
@@ -84,7 +86,9 @@ class HQKills:
         if self.frames and (stamp < self.frames[-1][0] or scores != self.frames[-1][1]):
             self.frames.clear()
         if not self.frames or stamp > self.frames[-1][0]:
-            self.frames.append((stamp, scores, sample_players(api, raw, sessions)))
+            self.frames.append(
+                (stamp, scores, sample_players(api, raw, sessions, map_id))
+            )
         return True
 
     def review(self, map_id, zones, dry_run, counts=None):
@@ -117,8 +121,7 @@ class HQKills:
                 continue
             a, v = before[attacker], before[victim]
             if (
-                not v.position
-                or a.team == v.team
+                a.team == v.team
                 or players[victim].deaths != v.deaths + 1
                 or any(
                     p not in frame
@@ -130,11 +133,25 @@ class HQKills:
                 )
             ):
                 continue
-            zone, cell = restricted_zone(
-                zones, a.team, scores, v.position, map_id, hq_kill=True, role=a.role
-            )
+            # The visitor may be shooting OUT of the HQ or its buffer. Only
+            # use the pre-kill position, never a later spawn or a new role.
+            zone, cell = None, None
+            if a.position and any(a.role in z.node_roles for z in zones):
+                zone, cell = restricted_zone(
+                    zones,
+                    a.team,
+                    scores,
+                    a.position,
+                    map_id,
+                    node_access=True,
+                    role=a.role,
+                )
+            if not zone and v.position:
+                zone, cell = restricted_zone(
+                    zones, a.team, scores, v.position, map_id, hq_kill=True, role=a.role
+                )
             if not zone or (
-                zone.exempt_roles
+                (zone.exempt_roles or zone.node_roles)
                 and any(
                     frame[attacker].role != a.role
                     for t, _, frame in self.frames
@@ -161,7 +178,11 @@ class HQKills:
                     squad="",
                     details=PunishDetails(
                         author="AutoMod_HQKill",
-                        message=render("hq_kill", attacker, zone=zone.name),
+                        message=render(
+                            "node_kill" if a.role in zone.node_roles else "hq_kill",
+                            attacker,
+                            zone=zone.name,
+                        ),
                     ),
                 )
                 planned.append((event, PunitionsToApply(punish=[player])))

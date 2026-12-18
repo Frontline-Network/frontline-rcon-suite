@@ -51,8 +51,12 @@ class Access:
         if self.sectors:
             parts.append(render("rule_sectors", pid, sectors=self.sectors))
         groups = defaultdict(list)
-        for (_, name), z in self.blocked.items():
+        nodes = []
+        for (kind, name), z in self.blocked.items():
             label = name + (f" (+{z.buffer_m} m)" if z.buffer_m else "")
+            if kind == "nodes":
+                nodes.append(label)
+                continue
             groups[z.action, z.grace_seconds if z.action == "punish" else 0].append(
                 label
             )
@@ -65,9 +69,14 @@ class Access:
                     seconds=seconds,
                 )
             )
-        if not groups:
+        if nodes:
+            parts.append(render("node_rules", pid, zones=short_list(nodes)))
+        if not groups and not nodes:
             parts.append(render("rule_clear", pid))
-        if any(z.punish_hq_kills for z in self.blocked.values()):
+        if any(
+            z.punish_hq_kills and kind != "nodes"
+            for (kind, _), z in self.blocked.items()
+        ):
             parts.append(render("hq_protection", pid))
 
         kind = "join"
@@ -112,7 +121,7 @@ def access_for(map_id, team, role, scores, zones, preset, sectors, context):
     for z in zones:
         if z.team not in (team, "both") or role in z.exempt_roles:
             continue
-        if z.exempt_roles and not role:
+        if (z.exempt_roles or z.node_roles) and not role:
             return None
         # A safety pause for missing data is not a confirmed opening.
         if z.open_after_minutes is not None and clock_missing:
@@ -125,7 +134,7 @@ def access_for(map_id, team, role, scores, zones, preset, sectors, context):
         ):
             return None
         if score not in z.open_at:
-            blocked["zone", z.name] = z
+            blocked["nodes" if role in z.node_roles else "zone", z.name] = z
     return Access(score, free, blocked)
 
 
@@ -135,6 +144,7 @@ class GeofenceNotices:
     def __init__(self):
         self.seen = {}
         self.pending = {}
+        self.node_entries = {}
         self.round = None
 
     def update(self, roster, config, layer, scores, zones, sectors, context, preset=None):
@@ -205,6 +215,26 @@ class GeofenceNotices:
         # Keep a burst of private messages from stalling gameplay checks.
         deadline = monotonic() + 0.75
         sent = 0
+        # A node entry is an informational message, independent of optional
+        # join/change notices. Do not send a second message on the same tick.
+        for pid, name in list(self.node_entries.items()):
+            if sent >= 10 or monotonic() >= deadline:
+                break
+            if pid in busy:
+                continue
+            del self.node_entries[pid]
+            pending = self.pending.pop(pid, None)
+            if pending:
+                self.seen[pid] = pending[0]
+            sent += 1
+            try:
+                api.message_player_info(
+                    player_id=pid,
+                    message=render("node_entry", pid, zone=name),
+                    by="AutoMod_Geofences",
+                )
+            except Exception:
+                logger.warning("Node access information delivery failed", exc_info=True)
         for pid, (snapshot, access, previous) in self.pending.items():
             if sent >= 10 or monotonic() >= deadline:
                 break
