@@ -4,7 +4,6 @@ import logging
 import os
 import sys
 from datetime import datetime, timedelta
-from pathlib import Path
 from typing import Any, Set, Type
 
 import click
@@ -38,12 +37,11 @@ from rcon.user_config.webhooks import (
     BaseUserConfig,
     BaseWebhookUserConfig,
 )
+from rcon.api_registration import API_REGISTRATION_FILE
 from rcon.utils import ApiKey
 from rcon.vote_map import VoteMap
 
 logger = logging.getLogger(__name__)
-
-API_REGISTRATION_FILE = Path("/tmp/crcon_api_registration")
 
 
 @click.group()

@@ -688,6 +688,8 @@ def layer_matches_match_log(layer: Layer, raw: str) -> bool:
 
 
 class ApiKey:
+    LEASE_SECONDS = 180
+
     def __init__(self):
         num = os.getenv("SERVER_NUMBER")
         if not num:
@@ -714,8 +716,20 @@ class ApiKey:
 
     def generate_key(self):
         api_key = secrets.token_urlsafe(64)
-        self.red.set(self.key, api_key)
+        self.red.set(self.key, api_key, ex=self.LEASE_SECONDS)
         return api_key
+
+    def renew_key(self, registration: str) -> bool:
+        """Recover after a Redis restart, but never replace a newer owner."""
+        return bool(self.red.eval(
+            """
+            local current = redis.call('get', KEYS[1])
+            if current and current ~= ARGV[1] then return 0 end
+            redis.call('set', KEYS[1], ARGV[1], 'EX', ARGV[2])
+            return 1
+            """,
+            1, self.key, registration, self.LEASE_SECONDS,
+        ))
 
     def get_key(self):
         key = self.red.get(self.key)
@@ -749,9 +763,14 @@ class ApiKey:
         return bool(deleted)
 
     def get_all_keys(self) -> dict[str, str]:
+        keys = self.red.keys(f"{self.key_prefix}*")
+        if not keys:
+            return {}
+        # A registration may expire between enumeration and lookup.
         return {
-            k.decode(): self.red.get(k.decode()).decode()
-            for k in self.red.keys(f"{self.key_prefix}*")
+            k.decode(): value.decode()
+            for k, value in zip(keys, self.red.mget(keys))
+            if value and k.removeprefix(self.key_prefix.encode()).isdigit()
         }
 
 
