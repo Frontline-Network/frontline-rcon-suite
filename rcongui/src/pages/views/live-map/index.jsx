@@ -34,6 +34,7 @@ import TacticalMap from "./TacticalMap";
 import { railHeight, railWidth } from "./SectorRails";
 import { fullView, playableView } from "./interaction.mjs";
 import { RoundPanel, Score, useBattlefield } from "./RoundBoard";
+import { withMapGeometry } from "./battlefield.mjs";
 import ArchiveDialog from "./ArchiveDialog";
 import DetectionPanel from "./DetectionPanel";
 import DetectionSettings from "./DetectionSettings";
@@ -350,12 +351,15 @@ export default function LiveMapPage() {
   }, [forbidden]);
   // Keep the last dated sample during a temporary empty response. This keeps
   // the camera and selection stable; age/action guards still disable actions.
-  const current = capabilities.data?.enabled
-    ? live.data?.snapshot ?? liveFrames.at(-1) ?? null
-    : null;
+  const collecting = capabilities.data?.enabled && live.data?.enabled !== false;
+  const previous = liveFrames.at(-1);
+  const current =
+    collecting && !forbidden
+      ? withMapGeometry(live.data?.snapshot, previous) ?? previous ?? null
+      : null;
   useEffect(() => {
-    if (capabilities.data?.enabled === false) setLiveFrames([]);
-  }, [capabilities.data?.enabled]);
+    if (!collecting) setLiveFrames([]);
+  }, [collecting]);
   useEffect(() => {
     if (
       capabilities.data?.permissions.cases === false ||
@@ -381,7 +385,7 @@ export default function LiveMapPage() {
         current,
       ].slice(-150)
     );
-  }, [current?.captured_at, forbidden]);
+  }, [current?.captured_at, current?.round_id, current?.map?.id, forbidden]);
   useEffect(() => {
     if (!playing || replay === null || !replayRange) return;
     const timer = setInterval(
@@ -505,19 +509,21 @@ export default function LiveMapPage() {
     Boolean(current) &&
     sampleIsStale(age, current.collector_interval, wasStale);
   useEffect(() => setWasStale(stale), [stale]);
-  const board = useBattlefield(
+  const fresh = Boolean(
     current &&
-      live.data?.enabled &&
+      live.data?.snapshot &&
       replay === null &&
-      !forbidden &&
       !stale &&
+      !current.stale &&
       !live.error &&
       !capabilities.error
-      ? live.data?.snapshot
-      : null,
+  );
+  const board = useBattlefield(
+    replay === null ? current : null,
     canUse(permissions, "can_manage_geofences"),
     language,
-    team
+    team,
+    fresh
   );
   const { x1, x2, y1, y2 } = (!board?.small && board?.map.playable) || {};
   const field = useMemo(
@@ -525,9 +531,13 @@ export default function LiveMapPage() {
     [x1, x2, y1, y2]
   );
   const view = wholeMap ? fullView : field;
+  const receiving =
+    fresh &&
+    current.quality?.round_confirmed !== false &&
+    board?.ready !== false;
   const actionable =
-    replay === null &&
-    current &&
+    receiving &&
+    current.quality?.round_confirmed === true &&
     age <= Math.max(6, current.collector_interval * 3);
   const observation =
     selectedPlayer &&
@@ -789,14 +799,22 @@ export default function LiveMapPage() {
       ]}
     />
   ) : null;
-  const receiving =
-    !capabilities.error &&
-    !live.error &&
-    replay === null &&
-    capabilities.data?.enabled &&
-    current &&
-    !stale &&
-    current.quality?.round_confirmed !== false;
+  const status =
+    capabilities.error || live.error
+      ? t("connectionDelayed")
+      : replay !== null
+      ? t("replay")
+      : !collecting
+      ? t("disabled")
+      : !current
+      ? t("collecting")
+      : !fresh
+      ? t("stale")
+      : current.quality?.round_confirmed === false
+      ? t("roundUnknown")
+      : board?.ready === false
+      ? board.t.waiting
+      : t("receiving");
 
   const integrated = Boolean(board && !mobile);
   const filters = (
@@ -1047,7 +1065,8 @@ export default function LiveMapPage() {
           {frame?.map?.pretty_name || "–"}
         </Typography>
         <Typography
-          color={replay === null ? "success.main" : "warning.main"}
+          color={receiving ? "success.main" : "warning.main"}
+          title={status}
           fontWeight={800}
           sx={
             board && {
@@ -1065,7 +1084,11 @@ export default function LiveMapPage() {
             }
           }
         >
-          {t(replay === null ? "live" : "replay")}
+          {board && !receiving
+            ? fresh
+              ? board.t.pending
+              : board.t.delayed
+            : t(replay === null ? "live" : "replay")}
         </Typography>
         {board && <Score board={board} />}
         <Typography
@@ -1136,15 +1159,14 @@ export default function LiveMapPage() {
         sx={{
           ...panel,
           minHeight: phone ? 32 : 44,
-          ...(((phone && tab === 0) || board) &&
-            receiving && {
-              position: "absolute",
-              clipPath: "inset(50%)",
-              width: 1,
-              height: 1,
-              minHeight: 0,
-              p: 0,
-            }),
+          ...((board || (phone && tab === 0 && receiving)) && {
+            position: "absolute",
+            clipPath: "inset(50%)",
+            width: 1,
+            height: 1,
+            minHeight: 0,
+            p: 0,
+          }),
           boxSizing: "border-box",
           px: 1.5,
           mb: 1.5,
@@ -1170,19 +1192,7 @@ export default function LiveMapPage() {
               : undefined
           }
         >
-          {capabilities.error || live.error
-            ? t("connectionDelayed")
-            : replay !== null
-            ? t("replay")
-            : !capabilities.data?.enabled
-            ? t("disabled")
-            : !current
-            ? t("collecting")
-            : stale
-            ? t("stale")
-            : current.quality?.round_confirmed === false
-            ? t("roundUnknown")
-            : t("receiving")}
+          {status}
         </Typography>
       </Box>
       {phone

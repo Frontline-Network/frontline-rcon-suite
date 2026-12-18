@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { battlefield, sectorCounts } from "./battlefield.mjs";
+import { battlefield, sectorCounts, withMapGeometry } from "./battlefield.mjs";
 import { boardCopy } from "./board-copy.js";
 import { defaultSectors } from "../../settings/maps/geofences/sectors.mjs";
 import { hqZone } from "../../settings/maps/geofences/headquarters.mjs";
@@ -136,11 +136,93 @@ test("no restrictions on stale, unrelated, paused or unconfirmed samples", () =>
     assert.equal(board.shapes.length, 0);
     assert.ok(["waiting", "seeding"].includes(board.state));
   }
-  frame.stale = true;
-  assert.equal(draw(), null);
-  frame.stale = false;
-  frame.quality.round_confirmed = false;
-  assert.equal(draw(), null);
+  const normal = draw();
+  for (const partial of [
+    { stale: true },
+    { quality: { round_confirmed: false } },
+    { battlefield: { ...frame.battlefield, scores: null } },
+    { battlefield: { ...frame.battlefield, scores: [5, 0] } },
+    { battlefield: { ...frame.battlefield, scores: [null, 2] } },
+    { fresh: false },
+  ]) {
+    const board = battlefield(
+      { ...frame, ...partial },
+      { config: { enabled: true } },
+      activity,
+      "allies",
+      { fresh: partial.fresh }
+    );
+    assert.equal(board.ready, false);
+    assert.equal(board.state, "waiting");
+    assert.equal(board.scores, null);
+    assert.equal(board.remaining, null);
+    assert.equal(board.data, null);
+    assert.equal(board.plan, null);
+    assert.deepEqual(board.caps, []);
+    assert.deepEqual(board.shapes, []);
+    assert.deepEqual(board.hqProtection, []);
+    assert.deepEqual(board.hqs, normal.hqs);
+    assert.deepEqual(
+      board.sectors,
+      normal.sectors.map(({ range, rect }) => ({ range, rect }))
+    );
+  }
+});
+
+test("Only geometry from the same server, game and layer survives a missing summary", () => {
+  const { frame, config, activity } = fixture("wdev_g");
+  frame.battlefield.configured = ["old point"];
+  const next = { ...frame, battlefield: null, round_start: null };
+  const shown = withMapGeometry(next, frame);
+  const b = battlefield(shown, { config }, activity, "axis");
+  assert.equal(b.ready, false);
+  assert.equal(b.sectors.length, 5);
+  assert.equal(b.caps.length, 0);
+  assert.equal(b.shapes.length, 0);
+  assert.equal(shown.battlefield.configured, undefined);
+  assert.equal(withMapGeometry(frame, shown), frame);
+  for (const change of [
+    { server_number: 4 },
+    { game: "hll" },
+    { map: { ...frame.map, id: "another_layer" } },
+    { map: { ...frame.map, game_mode: "domination" } },
+    { map: { ...frame.map, map: { id: "wdev_a" } } },
+  ]) {
+    const other = { ...next, ...change };
+    assert.equal(withMapGeometry(other, frame), other);
+  }
+});
+
+test("Every map keeps its external grid with no geofence permissions or preset", () => {
+  for (const area of [...maps.hll, ...maps.hllv]) {
+    const modes = area.id.startsWith("wdev_")
+      ? ["warfare", "offensive", "domination", "conquest"]
+      : ["warfare", "offensive", "skirmish", "phased", "majority"];
+    for (const mode of modes) {
+      const { frame } = fixture(area.id, mode);
+      const b = battlefield(frame, null, null, "allies");
+      const horizontal = area.orientation === "horizontal";
+      assert.deepEqual(
+        b.sectors.map((s) => s.range),
+        horizontal
+          ? ["A–B", "C–D", "E–F", "G–H", "I–J"]
+          : ["1–2", "3–4", "5–6", "7–8", "9–10"]
+      );
+      if (mode !== "warfare") {
+        assert.deepEqual(b.caps, []);
+        assert.ok(b.sectors.every((s) => !s.owner && !s.access));
+      }
+      assert.equal(b.plan, null);
+      const counts = sectorCounts(
+        [{ team: "axis", map_position: { x: 0.5, y: 0.5 } }],
+        b.sectors
+      );
+      assert.deepEqual(
+        counts.map((s) => s.axis),
+        [0, 0, 1, 0, 0]
+      );
+    }
+  }
 });
 test("Domination never presents the Warfare objectives or opens a dynamic HQ at 4:1", () => {
   const { draw, frame, activity, config } = fixture("wdev_g", "domination");

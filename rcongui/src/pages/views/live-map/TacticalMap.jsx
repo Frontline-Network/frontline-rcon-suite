@@ -223,7 +223,7 @@ export default function TacticalMap({
         ...mapGrid(
           hasSectors && board.map.orientation === "vertical",
           hasSectors,
-          showPlayers && calibrated,
+          showPlayers,
           phone
         ),
         border: 1,
@@ -363,7 +363,8 @@ export default function TacticalMap({
           board={board}
           camera={camera}
           view={view}
-          players={showPlayers && calibrated ? players : null}
+          players={showPlayers ? players : null}
+          unavailable={calibrated ? null : t("projectionMissing")}
         />
       )}
       <svg

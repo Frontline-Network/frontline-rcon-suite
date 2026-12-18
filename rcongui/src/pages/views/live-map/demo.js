@@ -222,6 +222,21 @@ export async function demoRequest(path, data, method) {
         ? ages[Math.min(snapshotCount++, ages.length - 1)]
         : 0;
     const f = frame(time - age);
+    if (scenario === "empty-sample") return { enabled: true, snapshot: null };
+    if (scenario === "round-pending") {
+      f.quality.round_confirmed = false;
+      f.round_start = null;
+      f.battlefield = null;
+    }
+    if (scenario === "domination" && f.battlefield?.area.id === "wdev_g") {
+      f.map = {
+        ...f.map,
+        id: "wdevg_domination_day",
+        game_mode: "domination",
+        pretty_name: "Khe Sanh · Domination",
+      };
+      f.battlefield.mode = "domination";
+    }
     f.age_seconds = age;
     f.signals = config.monitor_enabled && monitors.length ? [signal(time)] : [];
     f.detections = config.detection_enabled ? [detection(time)] : [];

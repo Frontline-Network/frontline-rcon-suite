@@ -35,7 +35,10 @@ def test_live_positions_follow_the_sector_grid_on_every_layer(
         "axis_score": 2,
         "time_remaining": 300,
     }
-    area = service.round_summary(state, history, 900, profile.game.value)["area"]
+    summary = service.round_summary(state, history, 900, profile.game.value)
+    pending = service.round_summary(state, history, None, profile.game.value)
+    assert pending == {**summary, "scores": None, "remaining": None, "configured": []}
+    area = summary["area"]
     assert area["id"] == layer.map.id.lower()
     width = area["width_m"] * 100
     bounds = area["playable"]
