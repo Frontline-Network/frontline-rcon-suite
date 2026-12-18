@@ -84,6 +84,29 @@ for (const [viewportName, viewport] of Object.entries(VIEWPORTS)) {
   });
 }
 
+test("direct campaign translations survive saving and stay out of public broadcasts", async ({ page }) => {
+  const shell = (await openDemoPage(page, path)).getByTestId("campaign-workbench");
+  await shell.getByRole("navigation", { name: "Kampagnenbereiche" })
+    .getByRole("button", { name: /^Kampagnen/ }).click();
+  await expect(shell.getByText(/^Sprachvarianten/)).toHaveCount(0);
+  await shell.getByRole("combobox", { name: "Auslieferungskanal" }).click();
+  await page.getByRole("option", { name: "Direkte Spielernachricht" }).click();
+  await shell.getByText("Sprachvarianten", { exact: true }).click();
+  await shell.getByLabel("Englisch", { exact: true }).fill("Please use your microphone");
+  await shell.getByLabel("Deutsch", { exact: true }).fill("Bitte nutze dein Mikrofon");
+  await shell.getByLabel("Französisch", { exact: true }).fill("Merci d’utiliser votre micro");
+  await shell.getByRole("button", { name: "Speichern", exact: true }).click();
+  await expect(shell.getByTestId("config-dirty-indicator")).toHaveCount(0);
+  await shell.getByText("Discord-Community", { exact: true }).first().click();
+  await expect(shell.getByText(/^Sprachvarianten/)).toHaveCount(0);
+  await shell.getByText("VIP-Zugang", { exact: true }).first().click();
+  await shell.getByText(/^Sprachvarianten/).click();
+  await expect(shell.getByLabel("Englisch", { exact: true })).toHaveValue("Please use your microphone");
+  await expect(shell.getByLabel("Deutsch", { exact: true })).toHaveValue("Bitte nutze dein Mikrofon");
+  await expect(shell.getByLabel("Französisch", { exact: true })).toHaveValue("Merci d’utiliser votre micro");
+  await expectNoHorizontalPageOverflow(page);
+});
+
 test("campaign list keeps one focused editor and confirms deletion", async ({
   page,
 }) => {

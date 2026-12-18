@@ -10,6 +10,7 @@ export default function LanguageSelect({
   disabled,
   helperText,
   label: fieldLabel,
+  exclude = [],
 }) {
   const { t, i18n } = useTranslation();
   const names = new Intl.DisplayNames([i18n.resolvedLanguage || "en"], {
@@ -23,7 +24,7 @@ export default function LanguageSelect({
         Boolean
       )
     ),
-  ];
+  ].filter((code) => !exclude.includes(code));
   const phone = useAuroraPhone();
   if (phone)
     return (

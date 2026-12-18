@@ -49,6 +49,7 @@ import { TEMPLATE_CATEGORY, unpackBroadcastMessage } from "@/utils/lib";
 import { cmd } from "@/utils/fetchUtils";
 import BroadcastCampaignWorkbench from "./BroadcastCampaignWorkbench";
 import VipLifecyclePanel from "./VipLifecyclePanel";
+import CampaignTranslations from "./CampaignTranslations";
 
 const createCampaign = (index = 0) => ({
   id: `campaign-${Date.now()}-${index}`,
@@ -56,6 +57,7 @@ const createCampaign = (index = 0) => ({
   enabled: true,
   time_sec: 900,
   message: "",
+  translations: {},
   min_players: 0,
   max_players: 100,
   pause_during_seeding: false,
@@ -174,7 +176,7 @@ export const loader = async () => {
     return defer({
       config: fakeCampaignConfig,
       templates: Promise.resolve([]),
-      deliveryStatus: { campaigns: [] },
+      deliveryStatus: { campaigns: [], language_routing: true },
       vipLifecycleStatus: { available: true, deliveries: [] },
     });
   }
@@ -211,6 +213,7 @@ const CampaignCard = ({
   onTest,
   testing,
   deliveryStatus,
+  languageRouting,
   testResult,
 }) => {
   const { t } = useTranslation();
@@ -375,6 +378,15 @@ const CampaignCard = ({
                   )
             }
           />
+
+          {isPlayerMessage && (
+            <CampaignTranslations
+              key={campaign.id}
+              translations={campaign.translations}
+              enabled={languageRouting}
+              onChange={(variants) => update("translations", variants)}
+            />
+          )}
 
           <Stack
             className="wardogs-campaign-fields"
@@ -919,6 +931,7 @@ const BroadcastCampaignPage = () => {
       onTest={handleTest}
       testing={testingId === selectedCampaign.id}
       deliveryStatus={selectedDeliveryStatus}
+      languageRouting={deliveryStatus?.language_routing}
       testResult={testResult}
     />
   ) : (

@@ -92,6 +92,19 @@ def matching_translations(row, key, source, binding_hash, defaults):
     return None
 
 
+def select_variant(language, variants, original):
+    """Resolve an exact preference, explicit bilingual choice, or fallback."""
+    if language in variants:
+        return variants[language], language
+    if language == "de+en":
+        available = [code for code in ("de", "en") if code in variants]
+        if available:
+            return " / ".join(dict.fromkeys(variants[code] for code in available)), "+".join(available)
+    elif "en" in variants:
+        return variants["en"], "en"
+    return original, "legacy"
+
+
 def render(key, source, *, player_id, variables=None, defaults=None, enabled=None, binding_hash=None, locale_variables=None, draft=None):
     variables = variables or {}
     original = _format(source, {k:getattr(v, "original", v) for k,v in variables.items()})
@@ -108,15 +121,7 @@ def render(key, source, *, player_id, variables=None, defaults=None, enabled=Non
         formatted = {locale:_format(text, {k:(v.variants.get(locale, v.original) if isinstance(v, LocalizedText) else v)
                                                    for k,v in {**variables, **(locale_variables or {}).get(locale,{})}.items()})
                      for locale,text in variants.items()}
-        if language in formatted:
-            selected = formatted[language]
-            resolved = language
-        elif language == "de+en":
-            selected = " / ".join(dict.fromkeys(formatted[l] for l in ("de", "en") if l in formatted)) or original
-            resolved = "de+en" if "de" in formatted and "en" in formatted else next((l for l in ("de", "en") if l in formatted), "legacy")
-        else:
-            selected = formatted.get("en", original)
-            resolved = "en" if "en" in formatted else "legacy"
+        selected, resolved = select_variant(language, formatted, original)
         return LocalizedText(selected, original=original, key=key, language=resolved, variants=formatted)
     except Exception:
         # Language routing must not turn a working moderation command into an
