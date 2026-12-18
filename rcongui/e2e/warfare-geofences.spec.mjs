@@ -5,7 +5,75 @@ import {
   openDemoPage,
 } from "./helpers.mjs";
 
-for (const mode of ["offensive", "unconfirmed"]) {
+async function enableLiveGeofences(page, game) {
+  await page.addInitScript(
+    (game) =>
+      sessionStorage.setItem(
+        "crcon.demo.geofences." + game,
+        JSON.stringify({
+          enabled: true,
+          dry_run: false,
+          maps: {},
+          sector_presets: {},
+          templates: [],
+          notify_on_join: false,
+          notify_on_change: false,
+        })
+      ),
+    game
+  );
+}
+
+test("Live HLL geofences use the active Offensive map", async ({ page }) => {
+  await enableLiveGeofences(page, "hll");
+  const main = await openDemoPage(page, "/settings/maps/geofences", {
+    query: {
+      demo_game: "hll",
+      demo_hll_update22: "1",
+      demo_map: "lakebalaton_offensiveger_dusk",
+    },
+  });
+  await expect(
+    main.getByRole("heading", { name: "Lake Balaton", exact: true })
+  ).toBeVisible();
+  await expect(main.getByText("Laufende Karte", { exact: true })).toBeVisible();
+});
+
+test("Live geofences open on the server map and preserve edits on another map", async ({
+  page,
+}) => {
+  await enableLiveGeofences(page, "hllv");
+  const main = await openDemoPage(page, "/settings/maps/geofences", {
+    query: { demo_game: "hll_vietnam", demo_map: "wdevd_warfare_day" },
+  });
+  const heading = (name) => main.getByRole("heading", { name, exact: true });
+  await expect(heading("Đăk Tô Airfield")).toBeVisible();
+  await expect(main.getByText("Laufende Karte", { exact: true })).toBeVisible();
+  await main.getByRole("combobox").first().click();
+  await page.getByRole("option", { name: "Khe Sanh", exact: true }).click();
+  await main.getByRole("button", { name: "Alle HQs anlegen" }).click();
+  await expect(heading("Khe Sanh")).toBeVisible();
+  await main
+    .getByRole("button", { name: /Zur laufenden Karte · Đăk Tô Airfield/ })
+    .click();
+  await expect(heading("Đăk Tô Airfield")).toBeVisible();
+  await main.getByRole("combobox").first().click();
+  await page.getByRole("option", { name: "Khe Sanh (4)", exact: true }).click();
+  await expect(heading("Khe Sanh")).toBeVisible();
+  await main.getByRole("button", { name: "Vorschau", exact: true }).click();
+  const live = main.getByLabel("Live-Vorschau", { exact: true });
+  await live.check();
+  await expect(heading("Đăk Tô Airfield")).toBeVisible();
+  await page.evaluate(() => {
+    const url = new URL(location.href);
+    url.searchParams.set("demo_map", "wdevc_warfare_day");
+    history.replaceState(history.state, "", url);
+  });
+  await expect(heading("Huế Outskirts")).toBeVisible({ timeout: 16000 });
+  await expect(live).toBeChecked();
+});
+
+for (const mode of ["offensive", "domination", "conquest", "unconfirmed"]) {
   test(`Khe Sanh live preview separates positions and objectives in ${mode}`, async ({
     page,
   }) => {
@@ -22,14 +90,19 @@ for (const mode of ["offensive", "unconfirmed"]) {
     const select = main.getByRole("combobox", {
       name: "Letztes Ziel dieser Warfare-Runde",
     });
-    if (mode === "offensive") {
-      await expect(main).toContainText("Offensive · 22 Spieler");
-      await expect(main.getByTestId("geofence-legend")).not.toContainText(
+    if (mode !== "unconfirmed") {
+      await expect(main).toContainText(
+        mode === "offensive"
+          ? "Offensive · 0:5"
+          : mode === "domination"
+          ? "Domination · 4:1"
+          : "Conquest · 4:1"
+      );
+      await expect(main).toContainText("auch bei 4:1 gesperrt");
+      await expect(main.getByTestId("geofence-legend")).toContainText(
         "Gesperrt"
       );
-      await expect(
-        main.locator('[data-testid="live-player"][title*=" · "]')
-      ).toHaveCount(0);
+      await expect(main.getByTestId("capture-point")).toHaveCount(0);
       await expect(select).toHaveCount(0);
       await expect(warning).toHaveCount(0);
       return;
@@ -44,6 +117,26 @@ for (const mode of ["offensive", "unconfirmed"]) {
     await expect(warning).toHaveCount(0);
   });
 }
+
+test("Carentan switches from six saved HQs to four Skirmish spawns in live preview", async ({
+  page,
+}) => {
+  const main = await openDemoPage(page, "/settings/maps/geofences", {
+    query: { demo_game: "hll", demo_geofence: "skirmish" },
+  });
+  const field = main.getByTestId("geofence-map");
+  await main.getByRole("button", { name: "Alle HQs anlegen" }).click();
+  await expect(field.getByTestId("hq-spawn")).toHaveCount(6);
+  await main.getByRole("button", { name: "Vorschau", exact: true }).click();
+  const live = main.getByLabel("Live-Vorschau", { exact: true });
+  await live.check();
+  await expect(main).toContainText("Skirmish · 0:0");
+  await expect(field.getByTestId("hq-spawn")).toHaveCount(4);
+  await expect(field.getByTestId("live-player")).toHaveCount(22);
+  await expect(field.getByTestId("capture-point")).toHaveCount(0);
+  await live.uncheck();
+  await expect(field.getByTestId("hq-spawn")).toHaveCount(6);
+});
 
 async function checkAlignment(root) {
   const rail = root.getByTestId("vertical-access");
@@ -190,7 +283,16 @@ for (const [game, map, caps, guns, hqs] of [
     });
     const panel = main.getByTestId("geofence-notices");
     const join = panel.getByLabel("Regeln beim Beitritt erklären");
-    const changes = panel.getByLabel("Freigaben und erneute Sperren melden");
+    const changes = panel.getByLabel(
+      "Spieler informieren, wenn sich ihr Zugang ändert"
+    );
+    await expect(changes).toHaveAccessibleDescription(
+      /Nur betroffene Spieler.*Spielzeit, Spielstand oder das letzte Ziel.*3:2.*2:2.*Verwarnungen bei Zutritt regelst du separat/
+    );
+    await expect(join).toHaveAccessibleDescription(
+      /Nach der Teamwahl.*Respawn/
+    );
+    await expect(panel.getByText(/Öffnet ein Sektor bei 3:2/)).toBeVisible();
     await expect(join).not.toBeChecked();
     await expect(changes).not.toBeChecked();
     await join.check();

@@ -43,6 +43,7 @@ def test_warning_state_survives_worker_restart(monkeypatch, mod_type, config_typ
         assert state.warned[mod.progress_key(player)] == [PENDING_WARNING]
 
     api = Mock()
+    api.still_in_leaderless_squad.return_value = True
     api.message_player.return_value = outcome == "confirmed"
     if outcome == "timeout":
         api.message_player.side_effect = TimeoutError("fake lost response")

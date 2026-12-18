@@ -1054,25 +1054,35 @@ def _save_player_id(sess, player_id: str) -> PlayerID:
 
 
 def _save_player_alias(sess, player: PlayerID, player_name: str, timestamp=None):
-    name = (
+    aliases = (
         sess.query(PlayerName)
         .filter(PlayerName.name == player_name, PlayerName.player == player)
-        .one_or_none()
     )
-
-    if timestamp:
-        dt = datetime.datetime.fromtimestamp(timestamp)
-    else:
-        dt = datetime.datetime.now()
-    if not name:
-        name = PlayerName(name=player_name, player=player, last_seen=dt)
-        sess.add(name)
-        logger.info("Adding player %s with new name %s", player.player_id, player_name)
-        sess.commit()
-    else:
-        name.last_seen = dt
-        sess.commit()
-
+    dt = datetime.datetime.fromtimestamp(timestamp) if timestamp is not None else datetime.datetime.now()
+    name = aliases.one_or_none()
+    if name is None:
+        # CONNECTED and the log recorder can both see the first use of a
+        # name. Roll back only our insert if the other worker won the race.
+        try:
+            with sess.begin_nested():
+                name = PlayerName(name=player_name, player=player, last_seen=dt)
+                sess.add(name)
+                sess.flush()
+        except IntegrityError as exc:
+            constraint = getattr(getattr(exc.orig, "diag", None), "constraint_name", None)
+            if not sess.is_active or (constraint and constraint != "unique_name_steamid"):
+                raise
+            name = aliases.one_or_none()
+            if name is None:
+                raise
+        else:
+            sess.commit()
+            return name
+    # A late log must not overwrite a newer observation from another worker.
+    aliases.filter(PlayerName.last_seen < dt).update(
+        {PlayerName.last_seen: dt}, synchronize_session="fetch"
+    )
+    sess.commit()
     return name
 
 

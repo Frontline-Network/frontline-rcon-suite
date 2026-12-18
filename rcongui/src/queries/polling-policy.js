@@ -3,7 +3,11 @@ export const GAME_STATE_POLLING = Object.freeze({
   liveOperationsIntervalMs: 10_000,
 });
 
-const LIVE_GAME_STATE_ROUTES = new Set(["/views/live", "/views/team"]);
+const LIVE_GAME_STATE_ROUTES = new Set([
+  "/views/live",
+  "/views/team",
+  "/settings/maps/geofences",
+]);
 
 // Each discovery request can in turn contact every other RCON backend.
 // The local connection heartbeat keeps its independent 30-second cadence.

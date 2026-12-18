@@ -26,6 +26,7 @@ function accessName(t, map, key) {
 
 function Control({ plan, map }) {
   const { t } = useTranslation(undefined, { keyPrefix: "geofences" });
+  if (!plan.control.length) return null;
   return (
     <Typography
       data-testid="sector-ownership"

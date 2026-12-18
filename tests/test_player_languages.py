@@ -117,6 +117,39 @@ def test_geofences_route_every_message_and_custom_hq_explanation(database):
     assert "Nicht ins geschützte HQ" in notice.original
 
 
+def test_basecamping_messages_and_previous_custom_translations(database):
+    from rcon.automods.geofence_messages import TEMPLATES, render
+
+    key = "automod.geofences.warning_timed"
+    defaults = TEMPLATES["warning_timed"]
+    previous = "Geofence · " + defaults["de"]
+    custom = "Bitte {zone} ({cell}) in {seconds} Sekunden verlassen."
+    with database() as session:
+        session.add(PlayerMessageTranslation(
+            key=messages.stored_key(key), source_content=previous,
+            source_hash=messages.source_hash(previous), updated_by="test",
+            translations={"de": custom, "en": "Geofence · " + defaults["en"]},
+        ))
+    item = next(t for t in catalog.catalog() if t["key"] == key)
+    assert not item["needs_review"]
+    assert item["translations"]["de"] == custom
+    assert item["translations"]["en"] == defaults["en"]
+    languages.set_language(EOS, "de")
+    assert render("warning_timed", EOS, zone="Nord", cell="J8", seconds=30) == (
+        "Bitte Nord (J8) in 30 Sekunden verlassen."
+    )
+    languages.set_language(EOS, "en")
+    assert render("hq_warning_timed", EOS, zone="NVA HQ 3", cell="J8", seconds=30) == (
+        "Basecamping is not allowed – Leave the restricted area within 30 seconds."
+    )
+    assert "Nord (J8)" in render("warning_timed", EOS, zone="Nord", cell="J8", seconds=30)
+    assert all("Geofence" not in s for variants in TEMPLATES.values() for s in variants.values())
+    item = next(t for t in catalog.catalog() if t["key"] == "automod.geofences.hq_warning_timed")
+    messages.save_translation(key=item["key"], source=item["source"], translations={"en":"Leave in {seconds}s."},
+                              expected_revision=item["revision"], by="test")
+    assert render("hq_warning_timed", EOS, seconds=17) == "Leave in 17s."
+
+
 def test_save_preview_stale_edit_and_original_change(database):
     with database() as s:
         s.add(MessageTemplate(title='Voice rule',content='Please use squad voice.',category='REASON',updated_by='test'))

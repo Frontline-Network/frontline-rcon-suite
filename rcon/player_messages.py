@@ -74,6 +74,24 @@ def _format(text, variables):
         return text
 
 
+def matching_translations(row, key, source, binding_hash, defaults):
+    """Keep the editor and dispatch on the same saved template revision."""
+    if row is None:
+        return None
+    if row.source_hash == (binding_hash or source_hash(source)) and row.source_content == source:
+        return row.translations
+    # v0.9.49 saved all languages, including unmodified defaults. Only accept
+    # the exact previous source when the sole change is the removed prefix.
+    prefix = "Geofence · "
+    if (key in {"automod.geofences." + action for action in
+                ("warning", "warning_timed", "punish", "immediate", "hq_kill")}
+            and row.source_content == prefix + source
+            and row.source_hash == source_hash(row.source_content)):
+        return {locale: text for locale, text in row.translations.items()
+                if locale not in ("de", "en") or text != prefix + defaults.get(locale, "")}
+    return None
+
+
 def render(key, source, *, player_id, variables=None, defaults=None, enabled=None, binding_hash=None, locale_variables=None, draft=None):
     variables = variables or {}
     original = _format(source, {k:getattr(v, "original", v) for k,v in variables.items()})
@@ -83,8 +101,7 @@ def render(key, source, *, player_id, variables=None, defaults=None, enabled=Non
         variants = dict(defaults or {})
         with enter_session() as sess:
             row = sess.get(PlayerMessageTranslation, stored_key(key))
-            if row and row.source_hash == (binding_hash or source_hash(source)) and row.source_content == source:
-                variants.update(row.translations)
+            variants.update(matching_translations(row, key, source, binding_hash, variants) or {})
         if draft is not None:
             variants = {**(defaults or {}), **validate_translations(source,draft)}
         language = preferred_language(player_id)

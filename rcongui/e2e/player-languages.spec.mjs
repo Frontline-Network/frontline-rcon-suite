@@ -94,7 +94,12 @@ test("language management fits a console player's phone-sized viewport", async (
 test('template search uses readable names and preserves the original binding when saved', async ({ page }) => {
   await openDemoPage(page, '/settings/player-languages');
   const picker = page.getByRole('combobox', { name: 'Vorlage suchen', exact: true });
+  // Wait for the initial selection to reach the autocomplete input before
+  // typing. The catalog and the initial input label load in separate renders.
+  await expect(picker).toHaveValue('Serverregeln');
+  await picker.click();
   await picker.fill('Squad');
+  await expect(picker).toHaveValue('Squad');
   await page.getByRole('option', { name: /^Squad ohne Führung · Warnung/ }).click();
   await expect(page.getByRole('heading', { name: 'Squad ohne Führung · Warnung', exact: true })).toBeVisible();
   await expect(page.getByRole('textbox', { name: 'Originaltext', exact: true })).toHaveValue('Warning {player_name}: no squad leader.');
@@ -107,6 +112,8 @@ test('template search uses readable names and preserves the original binding whe
   await page.getByRole('button', { name: 'Neu laden', exact: true }).click();
   await expect(page.getByLabel('Übersetzung · de', { exact: true })).toHaveValue('Bitte stelle einen Squadleader, {player_name}.');
   await expect(page.getByRole('textbox', { name: 'Originaltext', exact: true })).toHaveValue('Warning {player_name}: no squad leader.');
+  await expect(picker).toHaveValue('Squad ohne Führung · Warnung');
+  await picker.click();
   await picker.fill('Serverregeln');
   await page.getByRole('option', { name: /^Serverregeln/ }).click();
   await expect(page.getByLabel('Übersetzung · de', { exact: true })).toHaveValue('Bitte beachte die Serverregeln.');

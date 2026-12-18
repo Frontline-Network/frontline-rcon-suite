@@ -2,7 +2,7 @@
 import json
 from sqlalchemy import select
 from rcon.models import enter_session, MessageTemplate, PlayerMessageTranslation
-from rcon.player_messages import source_hash, stored_key, template_revision, fields
+from rcon.player_messages import matching_translations, source_hash, stored_key, template_revision, fields
 
 TRANSLATIONS = {
     'no_leader.warning': (
@@ -141,10 +141,10 @@ def catalog():
         for item in definitions:
             saved = rows.get(stored_key(item['key']))
             item.setdefault('source_hash',source_hash(item['source']))
-            matches = bool(saved and saved.source_hash==item['source_hash'] and saved.source_content==item['source'])
-            item['translations'] = {**item['defaults'], **(saved.translations if matches else {})}
+            custom = matching_translations(saved, item['key'], item['source'], item['source_hash'], item['defaults'])
+            item['translations'] = {**item['defaults'], **(custom or {})}
             item['saved_translations'] = saved.translations if saved else {}
-            item['needs_review'] = bool(saved and not matches)
+            item['needs_review'] = bool(saved and custom is None)
             item['revision'] = template_revision(item['source'],saved,item['source_hash'])
             try: item['placeholders'] = sorted(name for name,_,_ in fields(item['source']))
             except ValueError: item['placeholders'] = []

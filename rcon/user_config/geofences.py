@@ -1,4 +1,4 @@
-"""Per-server Warfare zones. Coordinates are ten-thousandths of the map image."""
+"""Per-server map zones. Coordinates are ten-thousandths of the map image."""
 
 from functools import lru_cache
 from typing import Annotated, Literal

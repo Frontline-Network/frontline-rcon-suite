@@ -149,7 +149,7 @@ def test_outside_attacker_punished_once_for_stationary_victim(run_match):
         player_name="att",
         player_id="att",
         by="AutoMod_HQKill",
-        reason="Geofence · Du hast einen Gegner im geschützten HQ (US HQ 1) getötet. Das gilt auch für Schüsse von außerhalb.",
+        reason="Du hast einen Gegner im geschützten HQ (US HQ 1) getötet. Das gilt auch für Schüsse von außerhalb.",
     )
     assert automod.action_guard.reserve.call_args.kwargs["event"] == identity(KILL)
     api.message_player.assert_not_called()

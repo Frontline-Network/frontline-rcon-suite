@@ -41,8 +41,9 @@ function released(stage, mode, score, minute) {
 }
 
 // All intervals are half-open, in physical order from west or north.
-export function sectorPlan(map, preset, team, score, minute) {
-  if (!preset || !scores.includes(score) || !map.direction) return null;
+export function sectorPlan(map, preset, team, score, minute, warfare = true) {
+  if (!preset || !score || !map.direction || map.small) return null;
+  if (warfare && !scores.includes(score)) return null;
   const horizontal = map.orientation === "horizontal";
   const first = ["LEFT_TO_RIGHT", "TOP_TO_BOTTOM"].includes(map.direction)
     ? "allies"
@@ -71,7 +72,7 @@ export function sectorPlan(map, preset, team, score, minute) {
       start,
       end,
       range: range(start, end),
-      points: Number(own[0]),
+      points: warfare ? Number(own[0]) : 0,
       allowed: rect(start, end),
       blocked: count === 5 ? null : start ? rect(0, start) : rect(end, 5),
     };
@@ -99,18 +100,20 @@ export function sectorPlan(map, preset, team, score, minute) {
     bands,
     horizontal,
     shared: range(sharedStart, sharedEnd),
-    control: [
-      { side: first, range: range(0, sides[first].points) },
-      ...(sides[first].points + sides[last].points < 5
-        ? [
-            {
-              side: null,
-              range: range(sides[first].points, 5 - sides[last].points),
-            },
-          ]
-        : []),
-      { side: last, range: range(5 - sides[last].points, 5) },
-    ],
+    control: warfare
+      ? [
+          { side: first, range: range(0, sides[first].points) },
+          ...(sides[first].points + sides[last].points < 5
+            ? [
+                {
+                  side: null,
+                  range: range(sides[first].points, 5 - sides[last].points),
+                },
+              ]
+            : []),
+          { side: last, range: range(5 - sides[last].points, 5) },
+        ]
+      : [],
   };
 }
 

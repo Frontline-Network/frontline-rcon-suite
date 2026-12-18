@@ -399,7 +399,7 @@ export function makeServer({ environment = "development" } = {}) {
             ? getDemoGameState()
             : null;
           return ok({
-            current_map: currentLayer,
+            current_map: isVietnamDemo || update22 ? getDemoGameState().current_map : currentLayer,
             next_map: nextLayer,
             raw_time_remaining: "00:57:07",
             time_remaining: 3427,
@@ -994,7 +994,16 @@ export function makeServer({ environment = "development" } = {}) {
       this.get("/get_geofence_activity", (_, request) => {
         const id = request.queryParams.map_id;
         const round = demoGeofenceRound(id);
-        if (round.game_mode === "offensive") return ok({ ...round, heat: {}, kills: {} });
+        if (round.game_mode !== "warfare") {
+          const small = round.game_mode === "skirmish";
+          return ok({
+            ...round, heat: {}, kills: {}, elapsed: 8, seeding: false,
+            scores: round.game_mode === "offensive" ? [0,5] : small ? [0,0] : [4,1],
+            ...(small && { small, mode_hqs: id === "carentan"
+              ? { allies: [[-574.7,-345.7],[-574.7,460.7]], axis: [[604.2,-345.7],[604.2,460.7]] }
+              : { allies: [], axis: [] } }),
+          });
+        }
         const map = geofenceOptions.objectives[id];
         if (new URLSearchParams(window.location.search).get("demo_geofence") === "unconfirmed") demoObjectives[id] ??= {};
         demoObjectives[id] ??= Object.fromEntries(Object.entries(map).map(([owner, options]) => {

@@ -1,6 +1,12 @@
 import { cellBox, inside, restricted, scale, scores } from "./zones.mjs";
 import { sampleAge, sampleIsStale } from "../../../views/live-map/polling.mjs";
 
+export function currentGeofenceMap(maps, layer) {
+  const id = layer?.map?.id;
+  if (typeof id !== "string") return undefined;
+  return maps.find((m) => m.id === id.toLowerCase());
+}
+
 export function livePreviewState(frame, data, mapId, score, clock) {
   if (frame?.enabled === false) return "collectorOff";
   if (
@@ -18,15 +24,12 @@ export function livePreviewState(frame, data, mapId, score, clock) {
     frame.round_start !== data.start
   )
     return "waitingRound";
-  if (frame.map.game_mode === "offensive" && data.game_mode === "offensive")
-    return "offensiveOnly";
-  if (
-    frame.map.game_mode !== "warfare" ||
-    !data.round ||
-    !scores.includes(score)
-  )
+  if (!map?.id || !data.game_mode || frame.map.game_mode !== data.game_mode)
     return "waitingRound";
-  return "warfare";
+  if (!/^\d+:\d+$/.test(score)) return "noScore";
+  if (data.game_mode === "warfare" && (!data.round || !scores.includes(score)))
+    return "noScore";
+  return "active";
 }
 
 function contains(zone, x, y, padding) {

@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 
 const version = process.env.RELEASE_VERSION;
-test.skip(!["v0.9.44", "v0.9.45", "v0.9.46", "v0.9.47", "v0.9.48", "v0.9.49"].includes(version), "published image-pair language contract");
+test.skip(!["v0.9.44", "v0.9.45", "v0.9.46", "v0.9.47", "v0.9.48", "v0.9.49", "v0.9.50"].includes(version), "published image-pair language contract");
 
 const labels = {
   en: {
@@ -37,6 +37,10 @@ async function expectCatalog(page, language) {
     "v0.9.48": {
       en: "Warfare geofences for both games", fr: "Zones de contrôle en mode Warfare pour les deux jeux",
       de: "Warfare-Geofences für beide Spiele", setting: "HLL_OPERATOR_RESOURCES=true",
+    },
+    "v0.9.50": {
+      en: "Geofences in all game modes", fr: "Zones de contrôle dans tous les modes de jeu",
+      de: "Geofences in allen Spielmodi", setting: "Domination",
     },
   };
   const titles = localized[version === "v0.9.49" ? "v0.9.48" : version];

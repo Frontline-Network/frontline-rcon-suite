@@ -155,7 +155,7 @@ const copy = {
       "Ab dieser Minute oder bei einem gewählten Spielstand ist der Bereich frei.",
     dynamicHQ: "Dynamischer HQ-Schutz",
     dynamicHint:
-      "Bei 4:1 öffnet nur das HQ am letzten Ziel. Die übrigen HQs bleiben gesperrt, wenn diese Regel für sie aktiv ist.",
+      "In Warfare öffnet bei 4:1 nur das HQ am letzten Ziel. In anderen Modi bleiben dynamisch geschützte HQs gesperrt.",
     replaceRelease:
       "Die bisherigen Zeit- und Spielstandfreigaben durch dynamischen HQ-Schutz ersetzen?",
     outer: "Letztes Ziel · Simulation",
@@ -169,6 +169,8 @@ const copy = {
     pointSaved: "Rundenziel bestätigt.",
     roundFailed: "Rundendaten nicht verfügbar. Bitte erneut prüfen.",
     livePreview: "Live-Vorschau",
+    currentMap: "Laufende Karte",
+    goToMap: "Zur laufenden Karte · {{map}}",
     heat: "Verstoß-Heatmap",
     demo: "Simulierte Daten",
     needPermission:
@@ -182,8 +184,14 @@ const copy = {
       "Auf dem Server läuft {{map}}. Wähle diese Karte für die Live-Vorschau.",
     waitingRound:
       "Die aktuelle Runde konnte noch nicht bestätigt werden. Die Vorschau aktualisiert sich automatisch.",
-    offensiveOnly:
-      "Offensive · {{total}} Spieler des gewählten Teams in Blau. Die Zonenprüfung läuft nur in Warfare.",
+    noScore:
+      "{{total}} Spieler sichtbar. Ohne gültigen Spielstand pausiert die Zonenprüfung.",
+    fixedProtection:
+      "Dynamisch geschützte HQs bleiben in diesem Modus auch bei 4:1 gesperrt. Nur Warfare ordnet das letzte Ziel einem HQ zu.",
+    smallMode:
+      "Kleine Karte mit zwei HQs je Team. Es gelten die Regeln von HQ 1 und 2 an den hiesigen Spawns. Die fünf Sektorstufen entfallen.",
+    noSmallHqs:
+      "Für diese kleine Karte fehlen bestätigte HQs. Es gelten nur selbst eingezeichnete Zonen.",
     noData: "Unbekannt",
     seen: "{{total}} Spieler · {{hits}} in Sperrzonen",
     paused: "Seeding aktiv. Die Prüfung pausiert.",
@@ -218,7 +226,7 @@ const copy = {
       "Nur für {{team}} gesperrt. Die Freigabe richtet sich nach deren Spielstand.",
     title: "Geofences",
     subtitle:
-      "Sperrzonen für Warfare festlegen. Während des Seedings pausiert das Modul.",
+      "Sperrzonen für alle Spielmodi festlegen. Während des Seedings pausiert das Modul.",
     save: "Speichern",
     saved: "Geofences gespeichert",
     failed: "Speichern fehlgeschlagen. Dein Entwurf bleibt erhalten.",
@@ -230,9 +238,15 @@ const copy = {
     messages: "Spielernachrichten",
     messageTemplates: "Texte und Übersetzungen",
     notifyJoin: "Regeln beim Beitritt erklären",
-    notifyChange: "Freigaben und erneute Sperren melden",
+    notifyJoinHint:
+      "Nach der Teamwahl erhält jeder Spieler seine Zonenregeln als private Nachricht. Beim Respawn wird sie nicht wiederholt.",
+    notifyChange: "Spieler informieren, wenn sich ihr Zugang ändert",
+    notifyChangeHint:
+      "Nur betroffene Spieler erhalten eine private Nachricht, wenn sich eine Zone, ein Sektor oder ein HQ für sie öffnet oder wieder schließt. Auslöser können Spielzeit, Spielstand oder das letzte Ziel sein.",
+    notifyChangeExample:
+      "Öffnet ein Sektor bei 3:2 und schließt bei 2:2, gibt es je eine Meldung. Verwarnungen bei Zutritt regelst du separat.",
     messageHint:
-      "Private Nachrichten für alle Karten dieses Servers. Nach der Teamwahl erhält jeder Spieler seine Regeln. Änderungen gehen nur an betroffene Spieler. Im Testmodus und beim Seeding werden keine Nachrichten gesendet.",
+      "Gilt für alle Karten dieses Servers. Im Testmodus und beim Seeding werden keine Nachrichten gesendet.",
     dryHint: "Nur protokollieren",
     liveHint: "Spieleraktionen aktiv",
     confirmLive:
@@ -438,7 +452,7 @@ const copy = {
     timeHint: "Opens at this minute or at any selected score.",
     dynamicHQ: "Dynamic HQ protection",
     dynamicHint:
-      "At 4:1 only the HQ nearest the final objective opens. Other HQs with this rule stay closed.",
+      "In Warfare at 4:1, only the HQ nearest the final objective opens. In other modes, dynamic HQs stay protected.",
     replaceRelease:
       "Replace the current release rules with dynamic HQ protection?",
     outer: "Final objective · simulation",
@@ -452,6 +466,8 @@ const copy = {
     pointSaved: "Round objective confirmed.",
     roundFailed: "Round data unavailable. Please check again.",
     livePreview: "Live preview",
+    currentMap: "Current map",
+    goToMap: "Go to current map · {{map}}",
     heat: "Violation heatmap",
     demo: "Simulated data",
     needPermission: "Player positions require live map access.",
@@ -463,8 +479,14 @@ const copy = {
       "The server is running {{map}}. Select that map for the live preview.",
     waitingRound:
       "The current round is not yet confirmed. The preview refreshes automatically.",
-    offensiveOnly:
-      "Offensive · {{total}} players on the selected team shown in blue. Zone checks only run in Warfare.",
+    noScore:
+      "{{total}} players visible. Zone checks pause until a valid score is available.",
+    fixedProtection:
+      "Dynamic HQs stay protected even at 4:1 in this mode. Only Warfare links a final objective to an HQ.",
+    smallMode:
+      "Small map with two HQs per team. HQ 1 and 2 rules follow the local spawns. Five-sector presets are inactive.",
+    noSmallHqs:
+      "No confirmed HQs for this small map. Only manually drawn zones apply.",
     noData: "Unknown",
     seen: "{{total}} players · {{hits}} inside restricted zones",
     paused: "Seeding active. Checks are paused.",
@@ -498,7 +520,7 @@ const copy = {
       "Restricted only for {{team}}. Unlock scores are relative to that team.",
     title: "Geofences",
     subtitle:
-      "Set restricted areas for Warfare. The module pauses during seeding.",
+      "Set restricted areas for all game modes. The module pauses during seeding.",
     save: "Save changes",
     saved: "Geofences saved",
     failed: "Could not save. Your draft is still available.",
@@ -510,9 +532,15 @@ const copy = {
     messages: "Player messages",
     messageTemplates: "Messages and translations",
     notifyJoin: "Explain rules on join",
-    notifyChange: "Announce openings and closures",
+    notifyJoinHint:
+      "Each player receives a private summary of their zone rules after choosing a team. Respawning does not repeat the message.",
+    notifyChange: "Notify players when their access changes",
+    notifyChangeHint:
+      "Only affected players get a private message when a zone, sector or HQ opens or closes for them. This can depend on elapsed time, the score or the final objective.",
+    notifyChangeExample:
+      "If a sector opens at 3:2 and closes at 2:2, players get one message each time. Entry warnings are configured separately.",
     messageHint:
-      "Private messages for all maps on this server. Each player gets their rules after choosing a team. Only affected players receive changes. Dry run and seeding suppress messages.",
+      "Applies to all maps on this server. No messages are sent during dry run or seeding.",
     dryHint: "Log only",
     liveHint: "Player actions enabled",
     confirmLive:
@@ -732,7 +760,7 @@ const copy = {
     timeHint: "Ouverture à cette minute ou à l’un des scores choisis.",
     dynamicHQ: "Protection dynamique du QG",
     dynamicHint:
-      "À 4:1, seul le QG le plus proche du dernier objectif ouvre. Les autres QG avec cette règle restent fermés.",
+      "En mode Warfare, à 4:1, seul le QG le plus proche du dernier objectif ouvre. Dans les autres modes, les QG dynamiques restent protégés.",
     replaceRelease:
       "Remplacer les règles d’ouverture par la protection dynamique du QG ?",
     outer: "Dernier objectif · simulation",
@@ -746,6 +774,8 @@ const copy = {
     pointSaved: "Objectif confirmé.",
     roundFailed: "Données de manche indisponibles. Vérifiez à nouveau.",
     livePreview: "Aperçu en direct",
+    currentMap: "Carte en cours",
+    goToMap: "Voir la carte en cours · {{map}}",
     heat: "Carte des infractions",
     demo: "Données simulées",
     needPermission:
@@ -758,8 +788,14 @@ const copy = {
       "La carte en cours est {{map}}. Sélectionnez-la pour l’aperçu en direct.",
     waitingRound:
       "La manche en cours reste à confirmer. L’aperçu s’actualise automatiquement.",
-    offensiveOnly:
-      "Offensive · {{total}} joueurs de l’équipe sélectionnée en bleu. Le contrôle des zones s’applique uniquement en mode Warfare.",
+    noScore:
+      "{{total}} joueurs visibles. Le contrôle des zones attend un score valide.",
+    fixedProtection:
+      "Les QG dynamiques restent protégés même à 4:1 dans ce mode. Seul Warfare associe le dernier objectif à un QG.",
+    smallMode:
+      "Petite carte avec deux QG par équipe. Les règles des QG 1 et 2 suivent les points de déploiement locaux. Les cinq secteurs sont désactivés.",
+    noSmallHqs:
+      "Aucun QG confirmé sur cette petite carte. Seules les zones dessinées manuellement sont prises en compte.",
     noData: "Inconnu",
     seen: "{{total}} joueurs · {{hits}} en zone interdite",
     paused: "Remplissage en cours. Contrôles suspendus.",
@@ -793,7 +829,7 @@ const copy = {
       "Restriction pour {{team}} uniquement. Les scores sont ceux de cette équipe.",
     title: "Zones de jeu",
     subtitle:
-      "Définissez les zones interdites en mode Warfare. Le module se met en pause pendant le remplissage.",
+      "Définissez les zones interdites pour tous les modes. Le module se met en pause pendant le remplissage.",
     save: "Enregistrer",
     saved: "Zones enregistrées",
     failed: "Échec de l’enregistrement. Votre brouillon est conservé.",
@@ -805,9 +841,15 @@ const copy = {
     messages: "Messages aux joueurs",
     messageTemplates: "Textes et traductions",
     notifyJoin: "Expliquer les règles à l’arrivée",
-    notifyChange: "Annoncer les ouvertures et les fermetures",
+    notifyJoinHint:
+      "Chaque joueur reçoit ses règles de zone par message privé après le choix de son équipe. Le message ne se répète pas à la réapparition.",
+    notifyChange: "Prévenir les joueurs quand leur accès change",
+    notifyChangeHint:
+      "Seuls les joueurs concernés reçoivent un message privé lorsqu’une zone, un secteur ou un QG leur est ouvert ou de nouveau interdit. Cela peut dépendre du temps écoulé, du score ou du dernier objectif.",
+    notifyChangeExample:
+      "Si un secteur ouvre à 3:2 et ferme à 2:2, les joueurs reçoivent un message à chaque fois. Les avertissements à l’entrée se règlent séparément.",
     messageHint:
-      "Messages privés pour toutes les cartes du serveur. Chaque joueur reçoit ses règles après avoir choisi une équipe. Seuls les joueurs concernés reçoivent les changements. Aucun envoi en mode test ou pendant le seeding.",
+      "Ces réglages s’appliquent à toutes les cartes du serveur. Aucun envoi en mode test ou pendant le seeding.",
     dryHint: "Journal seulement",
     liveHint: "Actions actives",
     confirmLive:

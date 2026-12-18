@@ -12,6 +12,7 @@ from sqlalchemy.orm import sessionmaker
 from rcon.api_commands import RconAPI
 from rcon.automods import map_zones
 from rcon.automods import geofence_round
+from rcon.automods.geofence_modes import mode_hqs, mode_zones
 from rcon.automods.warfare_objectives import OUTER_OBJECTIVES
 from rcon.automods.map_zones import GeofenceMonitor, map_catalog, sector_restrictions
 from rcon.automods.zone_geometry import image_width_cm, restricted_zone
@@ -505,7 +506,7 @@ def test_objective_confirmation_expires_on_round_change_and_heat_is_anonymous(
         (GameEnum.HLL_VIETNAM, "wdev_g", "wdevg_offensivenva_day"),
     ],
 )
-def test_offensive_preview_only_confirms_the_active_layer_and_start(
+def test_offensive_preview_includes_score_but_no_warfare_objective_token(
     game, monkeypatch, profile, map_id, layer
 ):
     import fakeredis
@@ -520,12 +521,24 @@ def test_offensive_preview_only_confirms_the_active_layer_and_start(
     api = Mock(config=Mock(game=profile))
     game.update(
         game_mode="offensive",
-        current_map={"id": layer, "map": {"id": map_id.upper()}, "game_mode": "offensive"},
+        allied_score=0,
+        axis_score=5,
+        current_map={
+            "id": layer,
+            "map": {"id": map_id.upper()},
+            "game_mode": "offensive",
+        },
     )
     api.get_gamestate.return_value = game
     empty = {"heat": {}, "kills": {}}
     assert geofence_round.activity(api, map_id) == {
-        **empty, "layer": layer, "start": 100, "game_mode": "offensive"
+        **empty,
+        "layer": layer,
+        "start": 100,
+        "game_mode": "offensive",
+        "elapsed": 10,
+        "scores": [0, 5],
+        "seeding": False,
     }
     with pytest.raises(ValueError, match="Round changed"):
         geofence_round.confirm_objective(api, "admin", map_id, layer, "axis", "HQ")
@@ -533,6 +546,155 @@ def test_offensive_preview_only_confirms_the_active_layer_and_start(
     assert geofence_round.activity(api, map_id) == empty
     history.update(name="another_layer", end=None)
     assert geofence_round.activity(api, map_id) == empty
+
+
+@pytest.mark.parametrize(
+    "key,mode,scores",
+    [
+        ("carentan", "warfare", (2, 2)),
+        ("carentan", "offensive", (5, 0)),
+        ("carentan", "conquest", (0, 0)),
+        ("carentan", "skirmish", (0, 1)),
+        ("carentan", "phased", (1, 0)),
+        ("carentan", "majority", (0, 0)),
+        ("wdev_a", "warfare", (3, 2)),
+        ("wdev_a", "domination", (1, 1)),
+        ("wdev_a", "domination", (3, 1)),
+        ("wdev_a", "domination", (1, 4)),
+        ("wdev_a", "offensive", (0, 5)),
+        ("wdev_a", "conquest", (4, 1)),
+    ],
+)
+def test_modes_keep_real_scores_and_require_fresh_movement(game, key, mode, scores):
+    game.update(game_mode=mode, allied_score=scores[0], axis_score=scores[1])
+    game["current_map"].update(map={"id": key}, game_mode=mode, id=f"{key}_{mode}")
+    monitor = GeofenceMonitor()
+    monitor.config = config(zone(open_at=[]), key=key)
+    assert not monitor.evaluate(roster(), game)
+    assert not monitor.evaluate(roster(), game)
+    assert len(monitor.evaluate(roster(-89200), game).warning) == 1
+    assert monitor.scores == scores
+    assert monitor.entries == {"A4": 1}
+    for bad in (None, True, -1, "2", 1.5):
+        assert not monitor.evaluate(roster(), {**game, "axis_score": bad})
+        assert not monitor.players
+
+
+@pytest.mark.parametrize(
+    "key,mode",
+    [
+        ("carentan", "domination"),
+        ("wdev_a", "skirmish"),
+        ("wdev_a", "unknown"),
+        ("carentan", None),
+    ],
+)
+def test_cross_game_or_unknown_modes_never_arm_rules(game, key, mode):
+    game.update(game_mode=mode)
+    game["current_map"].update(map={"id": key}, game_mode=mode)
+    monitor = GeofenceMonitor()
+    monitor.config = config(zone(open_at=[]), key=key)
+    for x in (-90000, -89200):
+        assert not monitor.evaluate(roster(x), game)
+        assert not monitor.players
+
+
+def test_domination_hq_at_four_one_uses_no_warfare_objective(game, monkeypatch):
+    game.update(game_mode="domination", allied_score=1, axis_score=4)
+    game["current_map"].update(
+        map={"id": "WDEV_A"}, game_mode="domination", id="wdeva_domination_day"
+    )
+    monitor = GeofenceMonitor()
+    hq = zone(hq=1, cells=["J4"], open_at=[], dynamic_hq=True, punish_hq_kills=True)
+    monitor.config = config(hq, key="wdev_a")
+    monkeypatch.setattr(map_zones, "round_context", Mock(side_effect=AssertionError))
+    assert not monitor.evaluate(roster(90000), game)
+    assert len(monitor.evaluate(roster(89200), game).warning) == 1
+    assert restricted_zone(
+        monitor.kill_zones, "axis", (1, 4), (90000, -30000), "wdev_a", hq_kill=True
+    )[0]
+    assert hq.dynamic_hq
+    game.update(game_mode="conquest")
+    game["current_map"]["game_mode"] = "conquest"
+    assert not monitor.evaluate(roster(90000), game)
+    assert not monitor.players["a"].moving
+
+
+def test_non_warfare_clock_releases_both_teams_without_assuming_a_score():
+    timed = zone(team="both", open_after_minutes=5, open_at=[])
+    for scores in [(3, 1), (0, 0), (0, 5)]:
+        for elapsed in (4, 5, None):
+            zones = geofence_round.effective_zones(
+                [timed], "carentan", scores, {"elapsed": elapsed}
+            )
+            for side in ("allies", "axis"):
+                hit, _ = restricted_zone(
+                    zones, side, scores, (-90000, -30000), "carentan"
+                )
+                assert bool(hit) == (elapsed == 4)
+
+
+def test_small_hqs_use_real_roots_and_never_fall_back_to_large_hqs():
+    zones = [
+        zone(team=side, hq=n, open_at=[], punish_hq_kills=True)
+        for side in ("allies", "axis")
+        for n in (1, 2, 3)
+    ]
+    layouts = 0
+    for m in map_catalog("hll"):
+        key = m["id"]
+        slots = mode_hqs(key, "skirmish", "")
+        adjusted = mode_zones(key, zones, slots)
+        if not slots["allies"]:
+            assert not adjusted
+            continue
+        layouts += 1
+        assert len(adjusted) == 4
+        for owner, points in slots.items():
+            visitor = "axis" if owner == "allies" else "allies"
+            for slot, (x, y) in enumerate(points, 1):
+                point = x * 100, y * 100
+                assert not restricted_zone(adjusted, owner, (0, 0), point, key)[0]
+                for kill in (True, False):
+                    hit, _ = restricted_zone(
+                        adjusted, visitor, (0, 0), point, key, hq_kill=kill
+                    )
+                    assert hit and hit.hq == slot, (key, owner, slot)
+    assert layouts == 15
+    assert all(z.cells == ["A4"] for z in zones)
+
+
+@pytest.mark.parametrize(
+    "layer,x,y",
+    [
+        ("hurtgenforest_offensive_US", -950, -400),
+        ("kursk_offensive_rus", -416.56, -809.50),
+        ("utahbeach_offensive_us", 921.59, -446.02),
+        ("omahabeach_offensive_ger", 921.59, -446.02),
+    ],
+)
+def test_offensive_spawns_follow_attacking_variant(layer, x, y):
+    key = layer.split("_")[0]
+    hq = zone(hq=1, open_at=[], punish_hq_kills=True)
+    zones = mode_zones(key, [hq], mode_hqs(key, "offensive", layer))
+    assert restricted_zone(
+        zones, "axis", (0, 5), (100 * x, 100 * y), key, hq_kill=True
+    )[0]
+    assert mode_hqs(key, "warfare", layer) is None
+    assert mode_hqs("utahbeach", "offensive", "utahbeach_offensive_ger") is None
+
+
+def test_skirmish_drops_large_sectors_but_keeps_hq_rules(game):
+    game.update(game_mode="skirmish", allied_score=0, axis_score=0)
+    game["current_map"].update(game_mode="skirmish", id="CAR_S_1944_Day_P_Skirmish")
+    monitor = GeofenceMonitor()
+    monitor.config = config(zone(hq=1, open_at=[], punish_hq_kills=True))
+    monitor.config.sector_presets["carentan"] = staged(mode="score")
+    assert not monitor.evaluate(roster(), game)
+    assert not monitor.evaluate(roster(-89200), game)
+    assert len(monitor.evaluate(roster(-57470), game).warning) == 1
+    assert not monitor.evaluate(roster(-57170), game)
+    assert len(monitor.kill_zones) == 1
 
 
 def test_standby_keeps_heat_but_never_exposes_cached_round_or_accepts_confirmation(
@@ -589,7 +751,8 @@ def test_immediate_hq_punishment_only_on_confirmed_violation(game, key):
     assert not actions.warning
     (punish,) = actions.punish
     assert punish.player_id == "a"
-    assert "Test (A4)" in punish.details.message
+    assert "Basecamping ist verboten" in punish.details.message
+    assert "Sekunden" not in punish.details.message
     assert monitor.players["a"].warned is None
     monitor.player_punish_started(punish)
     assert not monitor.evaluate(roster(-88900), game)
@@ -632,9 +795,69 @@ def test_hq_buffer_uses_selected_entry_action_but_never_kill_rule(
         [hq], "axis", (2, 2), (edge + 1500, -30000), key, hq_kill=True
     ) == (None, None)
     if result.warning:
+        message = result.warning[0].details.message
+        assert "Basecamping ist verboten" in message
+        assert ("10 Sekunden" in message) == (action == "punish")
         monitor.player_warning_succeeded(result.warning[0])
     clock.return_value = 11
-    assert bool(monitor.evaluate(player, game).punish) == (action == "punish")
+    delayed = monitor.evaluate(player, game).punish
+    assert bool(delayed) == (action == "punish")
+    if delayed:
+        assert "Basecamping ist verboten" in delayed[0].details.message
+        assert "Sekunden" not in delayed[0].details.message
+
+
+@pytest.mark.parametrize("key,profile,team", [
+    ("carentan", GameEnum.HLL_WW2, 0), ("wdev_g", GameEnum.HLL_VIETNAM, 6),
+])
+@pytest.mark.parametrize("action", ["immediate", "warn"])
+@pytest.mark.parametrize("change", ["none", "left", "dead", "unspawned", "outside", "score", "map", "restart"])
+def test_entry_dispatch_requires_current_target(game, monkeypatch, key, profile, team, action, change):
+    from rcon.automods import automod
+    from rcon.game import get_game_profile
+    from rcon.utils import parse_raw_player_info
+
+    monkeypatch.setattr(automod, "get_server_number", lambda: "3")
+    monkeypatch.setattr(automod.action_guard, "reserve", Mock(return_value="token"))
+    finish = Mock()
+    monkeypatch.setattr(automod.action_guard, "finish", finish)
+    monkeypatch.setattr(automod, "audit", Mock())
+    api = Mock()
+    api.config.game = profile
+    api.game_profile = get_game_profile(profile)
+    api.message_player.return_value = api.punish.return_value = True
+    game["current_map"].update(id=f"{key}_warfare", map={"id": key})
+    api.get_gamestate.return_value = game
+    raw = dict(iD="a", name="A", platoon="Able", role=10, team=team,
+               stats=dict(deaths=0), worldPosition=dict(x=-89200, y=-30000, z=1))
+    api.get_uncached_player_snapshot.return_value = {"players": [raw]}
+    monitor = GeofenceMonitor()
+    monitor.config = config(zone(action=action), key=key)
+    for x in (-90000, -89200):
+        players = roster(x)
+        info = parse_raw_player_info(api.game_profile.player_adapter.adapt_for_squad_check(raw), profile)
+        players["axis"]["squads"]["able"]["players"][0]["role"] = info["role"]
+        actions = monitor.evaluate(players, game)
+    assert actions
+    if change == "left":
+        api.get_uncached_player_snapshot.return_value["players"].clear()
+    elif change == "dead":
+        raw["stats"]["deaths"] += 1
+    elif change == "unspawned":
+        raw["worldPosition"] = dict(x=0, y=0, z=0)
+    elif change == "outside":
+        raw["worldPosition"]["x"] = -70000
+    elif change == "score":
+        game.update(axis_score=4, allied_score=1)
+    elif change == "map":
+        game["current_map"]["id"] = "other_layer"
+    elif change == "restart":
+        game["time_remaining"] = timedelta(minutes=90)
+    automod.do_punitions(api, actions, [monitor])
+    assert api.message_player.call_count == int(change == "none" and action == "warn")
+    assert api.punish.call_count == int(change == "none" and action == "immediate")
+    assert ("a" in monitor.players) == (change == "none")
+    assert finish.call_args.args[3] == ("confirmed" if change == "none" else "rejected")
 
 
 def test_immediate_staged_zone_does_not_repeat_when_front_moves(game):
