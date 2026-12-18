@@ -298,6 +298,27 @@ def test_round_objectives_and_demo_metadata():
         assert all(m["id"] in OUTER_OBJECTIVES for m in map_catalog(game))
 
 
+@pytest.mark.parametrize("key", sorted(OUTER_OBJECTIVES))
+@pytest.mark.parametrize("owner", ["allies", "axis"])
+def test_dynamic_hqs_require_a_matching_final_objective(key, owner):
+    visitor = "axis" if owner == "allies" else "allies"
+    scores = (1, 4) if owner == "allies" else (4, 1)
+    zones = [
+        zone(team=visitor, hq=n, dynamic_hq=True, open_at=[], punish_hq_kills=True)
+        for n in range(1, 3 if key == "wdev_g" else 4)
+    ]
+
+    def released(context):
+        effective = geofence_round.effective_zones(zones, key, scores, context)
+        return [z.hq for z in effective if "4:1" in z.open_at]
+
+    assert not released({})
+    for point, slot in OUTER_OBJECTIVES[key][owner].items():
+        assert not released({"objectives": {visitor: point}})
+        assert released({"objectives": {owner: point}}) == [slot]
+    assert not released({"objectives": {}})
+
+
 def test_own_hq_access_priority_and_relative_score():
     hq = zone(hq=1)
     sector = zone(team="both", action="warn", open_at=[])
@@ -449,7 +470,11 @@ def test_release_timer_role_and_dynamic_hq_safety():
     for kill in (True, False):
         assert hit(dynamic, (2, 3), context, kill=kill)
         assert not hit(dynamic, (1, 4), context, kill=kill)
-        assert not hit(dynamic, (1, 4), {}, kill=kill)
+        for unknown in ({}, {"allies": "missing"}, {"axis": "Canal Locks"}):
+            assert hit(dynamic, (1, 4), {"objectives": unknown}, kill=kill)
+            assert hit(other, (1, 4), {"objectives": unknown}, kill=kill)
+        mirrored = dynamic.model_copy(update={"team": "allies"})
+        assert hit(mirrored, (4, 1), {}, kill=kill)
         assert hit(other, (1, 4), context, kill=kill)
         assert not hit(other, (1, 4), context, role="spotter", kill=kill)
         assert hit(dynamic, (4, 1), context, kill=kill)
@@ -873,6 +898,146 @@ def test_immediate_staged_zone_does_not_repeat_when_front_moves(game):
     assert not monitor.evaluate(roster(), dict(game, axis_score=3, allied_score=2))
     assert not monitor.evaluate(roster(), dict(game, axis_score=4, allied_score=1))
     assert monitor.evaluate(roster(), game).punish
+
+
+def test_node_access_requires_a_vietnam_hq_and_distinct_partial_exemptions():
+    for fields in (
+        dict(node_roles=["sniper"]),
+        dict(hq=1, node_roles=["commander"]),
+        dict(hq=1, node_roles=["spotter", "spotter"]),
+        dict(hq=1, node_roles=["sniper"], exempt_roles=["sniper"]),
+    ):
+        with pytest.raises(ValidationError):
+            zone(**fields)
+    hq = zone(hq=1, node_roles=["sniper", "spotter"])
+    with pytest.raises(ValidationError):
+        config(hq)
+    with pytest.raises(ValidationError):
+        GeofenceUserConfig(templates=[dict(map_id="carentan", name="WW2", zones=[hq])])
+    assert config(hq, key="wdev_g").maps["wdev_g"][0] == hq
+    grid = hq.model_copy(update={"buffer_m": 25})
+    assert restricted_zone(
+        [grid],
+        "axis",
+        (2, 2),
+        (-78500, -30000),
+        "wdev_g",
+        role="sniper",
+        node_access=True,
+    ) == (None, None)
+
+
+@pytest.mark.parametrize(
+    "allowed,other", [("sniper", "spotter"), ("spotter", "sniper")]
+)
+def test_node_access_includes_buffer_and_one_notice_per_visit(game, allowed, other):
+    game["current_map"].update(id="wdevg_warfare_day", map={"id": "wdev_g"})
+    hq = zone(
+        name="US HQ 1",
+        hq=1,
+        cells=[],
+        buffer_m=25,
+        action="immediate",
+        rectangles=[dict(x1=0, x2=1000, y1=3000, y2=4000)],
+        node_roles=[allowed],
+    )
+    monitor = GeofenceMonitor()
+    monitor.config = config(hq, key="wdev_g")
+    api = Mock()
+
+    def tick(x, role=allowed, busy=False):
+        players = roster(x)
+        players["axis"]["squads"]["able"]["players"][0]["role"] = role
+        actions = monitor.evaluate(players, game)
+        monitor.notices.send(api, {"a"} if busy else set())
+        return actions
+
+    assert not tick(-75000)
+    assert not tick(-78500)
+    assert not tick(-90000)
+    api.message_player_info.assert_called_once()
+    assert "Node-Abbau" in api.message_player_info.call_args.kwargs["message"]
+    assert not tick(-75000)
+    assert not tick(-90000, busy=True)
+    assert not tick(-75000)
+    assert not tick(-78500, busy=True)
+    api.message_player_info.assert_called_once()
+    assert not tick(-90000)
+    assert api.message_player_info.call_count == 2
+    assert not tick(-75000, other)
+    assert tick(-90000, other).punish
+    assert api.message_player_info.call_count == 2
+    monitor.config.dry_run = True
+    assert not tick(-75000)
+    assert not tick(-90000)
+    assert api.message_player_info.call_count == 2
+    assert not restricted_zone(
+        [hq], "axis", (2, 2), (-90000, -30000), "wdev_g", role=allowed
+    )[0]
+    blocked = zone(name="Other", open_at=[])
+    assert (
+        restricted_zone(
+            [hq, blocked], "axis", (2, 2), (-90000, -30000), "wdev_g", role=allowed
+        )[0]
+        == blocked
+    )
+
+
+@pytest.mark.parametrize("role", ["sniper", "spotter"])
+def test_unknown_objective_preserves_node_access_and_kill_protection(role):
+    hq = zone(
+        hq=1,
+        cells=[],
+        rectangles=[dict(x1=9000, x2=10000, y1=3000, y2=4000)],
+        buffer_m=25,
+        open_at=[],
+        dynamic_hq=True,
+        node_roles=[role],
+    )
+    zones = geofence_round.effective_zones([hq], "wdev_a", (1, 4), {})
+
+    def hit(x, **kwargs):
+        return restricted_zone(
+            zones, "axis", (1, 4), (x, -30000), "wdev_a", role=role, **kwargs
+        )[0]
+
+    assert not hit(90000)
+    assert hit(90000, node_access=True) == hq
+    assert hit(90000, hq_kill=True) == hq
+    assert hit(78500, node_access=True) == hq
+    assert not hit(78500, hq_kill=True)
+
+
+def test_unknown_final_objective_keeps_hq_rules_and_notices(game, monkeypatch):
+    objectives = {}
+    monkeypatch.setattr(
+        map_zones,
+        "round_context",
+        lambda *_: {"round": "match", "objectives": objectives},
+    )
+    monitor = GeofenceMonitor()
+    monitor.config = config(
+        zone(name="US HQ 1", hq=1, dynamic_hq=True, open_at=[], punish_hq_kills=True)
+    )
+    monitor.config.notify_on_join = monitor.config.notify_on_change = True
+    api = Mock()
+
+    def tick(a, b):
+        monitor.evaluate(roster(), dict(game, allied_score=a, axis_score=b))
+        api.reset_mock()
+        monitor.notices.send(api, set())
+        return [c.kwargs["message"] for c in api.message_player_info.call_args_list]
+
+    (joined,) = tick(1, 4)
+    assert "US HQ 1" in joined and "von außerhalb" in joined
+    assert not tick(2, 3)
+    assert not tick(1, 4)
+    objectives["allies"] = "Blactot"
+    (opened,) = tick(1, 4)
+    assert "US HQ 1" in opened and "von außerhalb" not in opened
+    objectives.clear()
+    (closed,) = tick(1, 4)
+    assert "Wieder gesperrt" in closed and "von außerhalb" in closed
 
 
 def test_join_rules_and_openings_use_visitor_score_and_active_hq_only(game):

@@ -17,7 +17,7 @@ import { cmd } from "@/utils/fetchUtils";
 import { useAuth } from "@/hooks/useAuth";
 import { demoGeofenceRound, isFakeMode } from "@/mirage/demo-data";
 import { canUse, liveMapRequest } from "@/pages/views/live-map/api";
-import { opposite } from "./zones.mjs";
+import { opposite, simulationTarget } from "./zones.mjs";
 import { displayedZone, liveZones } from "./headquarters.mjs";
 import { livePreviewState, previewPlayers } from "./features.mjs";
 import { sectorPlan, previewSectors } from "./sectors.mjs";
@@ -125,7 +125,7 @@ export function useActivity(
   const key = map.id + "-" + owner;
   const target = live
     ? data?.objectives?.[owner]
-    : targets[key] || Object.keys(options)[0] || "";
+    : simulationTarget(options, targets[key]);
   const currentScore = (
     team === "allies" ? data?.scores : data?.scores?.slice().reverse()
   )?.join(":");
@@ -367,10 +367,13 @@ export function Activity({ activity: a, roles, map, teams, timed, hasDraft }) {
               size="small"
               select
               label={t("outer")}
-              value={a.target}
+              value={a.target || "unknown"}
               onChange={(e) => a.setTarget(e.target.value)}
               sx={{ flex: "1 1 190px" }}
             >
+              {Object.keys(a.options).length !== 1 && (
+                <MenuItem value="unknown">{t("unknownTarget")}</MenuItem>
+              )}
               {Object.entries(a.options).map(([v, n]) => (
                 <MenuItem key={v} value={v}>
                   {v} · HQ {n}
@@ -388,7 +391,7 @@ export function Activity({ activity: a, roles, map, teams, timed, hasDraft }) {
               point: objective || "–",
             })}
           </Typography>
-          {!objective && <Alert severity="warning">{t("unknownPoint")}</Alert>}
+          {!objective && <Alert severity="info">{t("unknownPoint")}</Alert>}
           {a.live && (
             <TextField
               size="small"

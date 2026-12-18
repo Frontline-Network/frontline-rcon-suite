@@ -73,6 +73,10 @@ class Zone(BaseModel):
     hq: int | None = Field(default=None, ge=1, le=3)
     buffer_m: int = Field(default=0, ge=0, le=100)
     punish_hq_kills: bool = False
+    # Entry only. These visitors may never kill in or from the protected HQ.
+    node_roles: list[Literal["sniper", "spotter"]] = Field(
+        default_factory=list, max_length=2
+    )
     dynamic_hq: bool = False
     kind: Literal["area", "artillery", "exit"] = "area"
     exempt_roles: list[str] = Field(default_factory=list, max_length=32)
@@ -89,7 +93,7 @@ class Zone(BaseModel):
     @model_validator(mode="after")
     def check_selection(self):
         if self.hq is None and (
-            self.buffer_m or self.punish_hq_kills or self.dynamic_hq
+            self.buffer_m or self.punish_hq_kills or self.dynamic_hq or self.node_roles
         ):
             raise ValueError("Buffer and kill protection require a headquarters")
         if self.hq and self.kind != "area":
@@ -98,7 +102,9 @@ class Zone(BaseModel):
             raise ValueError("Dynamic HQ protection controls its own release")
         if not (self.cells or self.rectangles):
             raise ValueError("Select an area")
-        for values in (self.cells, self.open_at, self.exempt_roles):
+        if set(self.node_roles).intersection(self.exempt_roles):
+            raise ValueError("Node access conflicts with a full role exemption")
+        for values in (self.cells, self.open_at, self.exempt_roles, self.node_roles):
             if len(values) != len(set(values)):
                 raise ValueError("Duplicate selections")
         return self
@@ -185,6 +191,8 @@ class GeofenceUserConfig(BaseUserConfig):
             left, top, right, bottom = playable_bounds(map_id)
             roles = HLLV_ROLES if map_id.startswith("wdev_") else HLL_ROLES
             for zone in zones:
+                if zone.node_roles and not map_id.startswith("wdev_"):
+                    raise ValueError("Node access is only available in HLL Vietnam")
                 if set(zone.exempt_roles) - roles:
                     raise ValueError("Unknown role for the selected game")
                 rectangles = zone.rectangles

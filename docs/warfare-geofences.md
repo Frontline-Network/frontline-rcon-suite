@@ -89,7 +89,7 @@ Unter **Ausgenommene Rollen** lassen sich für jede Zone die Rollen des jeweilig
 
 Die Zuordnung in `warfare_objectives.py` verwendet den nächstgelegenen ursprünglichen HQ-Standort. Der Server verwendet eindeutig zuordenbare Zielnamen aus dem für die Runde gespeicherten Layout. Reine Nummern und die Liste der auswählbaren Ziele reichen dafür nicht aus. Auf Khe Sanh gibt es nur ein äußeres Ziel pro Seite.
 
-Ist das Ziel unbekannt, pausiert bei 4:1 der dynamische Schutz dieser Seite einschließlich der HQ-Kill-Regel. Unter **Vorschau** das angreifende Team und das letzte gegnerische Ziel wählen. Das Ändern der Simulation bleibt lokal. Die gesonderte Bestätigung des Rundenziels greift sofort für die aktuelle Runde und ändert kein Ziel im Spiel. Sie verfällt beim Rundenwechsel.
+Ist das letzte Ziel unbekannt oder keinem HQ eindeutig zugeordnet, bleiben auch bei 4:1 und 1:4 alle dynamisch geschützten HQs gesperrt. Die eingestellten Puffer, Rollenausnahmen und HQ-Kill-Regeln gelten weiter. Unter **Vorschau** lässt sich ein Ziel lokal simulieren. Bestätige es nur, wenn du das tatsächliche Ziel kennst. Die Bestätigung gilt sofort für die aktuelle Runde, ändert kein Ziel im Spiel und verfällt beim Rundenwechsel.
 
 ## Vorschau und Vorlagen
 

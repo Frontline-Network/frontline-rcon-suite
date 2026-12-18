@@ -283,6 +283,21 @@ for (const [language, query] of [
     await expectNoHorizontalPageOverflow(page);
   });
 
+test("Vạn Tường keeps all six HQs protected at 1:4 with no known objective", async ({page}) => {
+  await page.setViewportSize({width: 1600, height: 1100});
+  const main = await openDemoPage(page, "/views/live-map", {
+    query: {...vietnam, demo_map: "wdeva_warfare_day", tacticalScenario: "hq-unknown"},
+  });
+  await expect(main.getByText(/Letztes Ziel unbekannt.*bleiben gesperrt/)).toBeVisible();
+  await expect(main.getByTestId("inactive-hq")).toHaveCount(0);
+  for (const side of ["allies", "axis"]) {
+    const owner = '[data-hq-owner="' + side + '"]';
+    await expect(main.locator('[data-testid="live-restriction"]' + owner)).toHaveCount(3);
+    await expect(main.locator('[data-testid="hq-protection-status"]' + owner)
+      .filter({hasText: "Geschützt"})).toHaveCount(3);
+  }
+});
+
 test("US HQ 2 on Khe Sanh remains identifiable when the last objective opens", async ({page}) => {
   await page.setViewportSize({width: 1600, height: 1100});
   const main = await openDemoPage(page, "/views/live-map", {

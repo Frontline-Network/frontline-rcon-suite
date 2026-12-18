@@ -38,23 +38,45 @@ function slotIndex(zones, owner, number) {
   return zones.findIndex((z) => z.team === opposite[owner] && z.hq === number);
 }
 
-export function applyPreset(zones, map, slots, rules) {
+export const nodeRoles = ["sniper", "spotter"];
+
+// Only change explicitly selected roles. Mixed layouts keep their other settings.
+export function withNodeAccess(zone, overrides = {}) {
+  if (!zone.hq || !Object.keys(overrides).length) return zone;
+  const node_roles = nodeRoles.filter(
+    (role) => overrides[role] ?? zone.node_roles?.includes(role)
+  );
+  const exempt_roles = (zone.exempt_roles || []).filter(
+    (role) => !node_roles.includes(role)
+  );
+  if (isEqual(node_roles, zone.node_roles || [])) return zone;
+  return { ...zone, node_roles, exempt_roles };
+}
+
+export function applyPreset(zones, map, slots, rules, nodeOverrides) {
   const result = [...zones];
   for (const [owner, number] of slots) {
     const index = slotIndex(result, owner, number);
-    if (index < 0)
-      result.push({ ...hqZone(result, map, owner, number), ...rules });
-    else if (rules) result[index] = { ...result[index], ...rules };
+    const zone = index < 0 ? hqZone(result, map, owner, number) : result[index];
+    result[index < 0 ? result.length : index] = withNodeAccess(
+      { ...zone, ...rules },
+      nodeOverrides
+    );
   }
   return result;
 }
 
 // An untouched kill option preserves per-HQ choices, including mixed layouts.
-export function withHQKills(zones, enabled) {
-  if (enabled === undefined) return zones;
-  return zones.map((zone) =>
-    zone.hq ? { ...zone, punish_hq_kills: enabled } : zone
-  );
+export function withHQKills(zones, enabled, nodeOverrides) {
+  if (enabled === undefined && !Object.keys(nodeOverrides || {}).length)
+    return zones;
+  return zones.map((zone) => {
+    if (!zone.hq) return zone;
+    return withNodeAccess(
+      enabled === undefined ? zone : { ...zone, punish_hq_kills: enabled },
+      nodeOverrides
+    );
+  });
 }
 
 // Only replace the fields controlled by this preset. Always preserve
@@ -65,7 +87,8 @@ export function buildProtection(
   type,
   rules,
   title,
-  onlyMissing = false
+  onlyMissing = false,
+  nodeOverrides
 ) {
   const maps = { ...config.maps };
   const affectedHQs = [];
@@ -87,7 +110,7 @@ export function buildProtection(
       const slots = hqs(map).filter(
         ([owner, n]) => !onlyMissing || slotIndex(old, owner, n) < 0
       );
-      next = applyPreset(old, map, slots, rules);
+      next = applyPreset(old, map, slots, rules, nodeOverrides);
       affectedHQs.push(
         ...(onlyMissing ? next.slice(old.length) : next.filter((z) => z.hq))
       );
@@ -97,18 +120,19 @@ export function buildProtection(
     added += next.length - old.length;
     old.forEach((zone, i) => {
       if (
-        Object.entries(rules).some(
-          ([k, v]) =>
-            !isEqual(
-              zone[k] ??
-                {
-                  dynamic_hq: false,
-                  open_after_minutes: null,
-                  punish_hq_kills: false,
-                }[k],
-              v
-            )
-        ) &&
+        (!isEqual(zone.node_roles, next[i].node_roles) ||
+          Object.entries(rules).some(
+            ([k, v]) =>
+              !isEqual(
+                zone[k] ??
+                  {
+                    dynamic_hq: false,
+                    open_after_minutes: null,
+                    punish_hq_kills: false,
+                  }[k],
+                v
+              )
+          )) &&
         zone !== next[i]
       )
         updated++;

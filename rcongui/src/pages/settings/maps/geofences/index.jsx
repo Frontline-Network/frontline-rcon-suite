@@ -44,7 +44,7 @@ import {
   mirror,
   newZone,
   opposite,
-  restricted,
+  zoneAccess,
   uniqueName,
   validationError,
 } from "./zones.mjs";
@@ -55,7 +55,14 @@ import { AccessBands } from "./SectorPreview";
 import { updateSectors } from "./sectors.mjs";
 import MapViewport from "./MapViewport";
 import { Activity, useActivity } from "./Activity";
-import { applyPreset, mapPresets, presetTitle, hqs } from "./presets.mjs";
+import {
+  applyPreset,
+  mapPresets,
+  presetTitle,
+  hqs,
+  withNodeAccess,
+} from "./presets.mjs";
+import NodeAccess from "./NodeAccess";
 import { capturePoints } from "./capture-points.mjs";
 import { displayedZone, hqArea, hqSlots, hqZone } from "./headquarters.mjs";
 import { nightSpawns } from "./hll-spawns.mjs";
@@ -750,6 +757,12 @@ export default function Geofences() {
               )}
               <MapLegend
                 preview={preview}
+                nodeOnly={activity.displayedZones.some(
+                  (z) =>
+                    activity.score &&
+                    zoneAccess(z, team, activity.score, activity.context) ===
+                      "nodeOnly"
+                )}
                 showZones={!activity.live || activity.ready}
                 ownHQ={activity.displayedZones.some(
                   (z) => z.hq && z.team !== team
@@ -1072,9 +1085,7 @@ export default function Geofences() {
                       ? "owner"
                       : z.team !== "both" && z.team !== team
                       ? "exempt"
-                      : restricted(z, team, activity.score, activity.context)
-                      ? "blocked"
-                      : "free";
+                      : zoneAccess(z, team, activity.score, activity.context);
                     return (
                       <Stack key={i} {...row} justifyContent="space-between">
                         <Typography
@@ -1090,6 +1101,8 @@ export default function Geofences() {
                               ? "default"
                               : state === "blocked"
                               ? "error"
+                              : state === "nodeOnly"
+                              ? "warning"
                               : "success"
                           }
                           label={t(state)}
@@ -1226,6 +1239,16 @@ export default function Geofences() {
                             >
                               {t("killHint")}
                             </Typography>
+                            {map.id.startsWith("wdev_") && (
+                              <NodeAccess
+                                zones={[zone]}
+                                onChange={(role, value) =>
+                                  change(
+                                    withNodeAccess(zone, { [role]: value })
+                                  )
+                                }
+                              />
+                            )}
                           </Stack>
                         </>
                       ) : (
@@ -1240,7 +1263,9 @@ export default function Geofences() {
                         multiple
                         size="small"
                         disableCloseOnSelect
-                        options={Object.keys(roles)}
+                        options={Object.keys(roles).filter(
+                          (r) => !zone.node_roles?.includes(r)
+                        )}
                         getOptionLabel={(v) => roles[v] || v}
                         value={zone.exempt_roles || []}
                         onChange={(_, exempt_roles) => change({ exempt_roles })}

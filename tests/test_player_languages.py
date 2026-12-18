@@ -117,6 +117,48 @@ def test_geofences_route_every_message_and_custom_hq_explanation(database):
     assert "Nicht ins geschützte HQ" in notice.original
 
 
+def test_node_access_uses_custom_player_language_including_join_notice(database):
+    from rcon.automods.geofence_messages import render
+    from rcon.automods.geofence_notices import access_for
+    from rcon.user_config.geofences import Zone
+
+    languages.set_language(EOS, "fr")
+    for action, source in [
+        ("node_rules", "Démantèlement uniquement · {zones}"),
+        ("node_entry", "Accès limité · {zone}"),
+        ("node_kill", "Élimination interdite · {zone}"),
+    ]:
+        item = next(
+            t for t in catalog.catalog() if t["key"] == "automod.geofences." + action
+        )
+        messages.save_translation(
+            key=item["key"],
+            source=item["source"],
+            translations={"fr": source},
+            expected_revision=item["revision"],
+            by="test",
+        )
+    assert render("node_entry", EOS, zone="A") == "Accès limité · A"
+    assert render("node_kill", EOS, zone="B") == "Élimination interdite · B"
+    hq = Zone(
+        name="US HQ 1",
+        team="axis",
+        hq=1,
+        action="immediate",
+        cells=["A4"],
+        rectangles=[],
+        open_at=[],
+        grace_seconds=30,
+        node_roles=["sniper"],
+        punish_hq_kills=True,
+    )
+    notice = access_for("wdev_g", "axis", "sniper", (2, 2), [hq], None, [], {}).message(
+        EOS, None
+    )
+    assert "Démantèlement uniquement · US HQ 1" in notice
+    assert "Sanction immédiate" not in notice and "Aucune zone" not in notice
+
+
 def test_basecamping_messages_and_previous_custom_translations(database):
     from rcon.automods.geofence_messages import TEMPLATES, render
 
