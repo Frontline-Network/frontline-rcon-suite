@@ -51,6 +51,38 @@ def session_ids(server, player_ids):
         return {p: str(s) for p, s in rows}
 
 
+def round_summary(state, history, round_start, game):
+    """Reuse the collector sample. A configured layout is not a capture event."""
+    from rcon.automods.map_zones import map_catalog
+    from rcon.automods.geofence_modes import mode_hqs, round_mode, round_scores
+
+    layer = state.get("current_map") or {}
+    map_id = str((layer.get("map") or {}).get("id", "")).lower()
+    if round_start is None or not map_id:
+        return None
+    mode = round_mode(state, map_id)
+    if not mode:
+        return None
+    area = next((item for item in map_catalog(game) if item["id"] == map_id), None)
+    if not area:
+        return None
+    remaining = state.get("time_remaining")
+    if hasattr(remaining, "total_seconds"):
+        remaining = int(remaining.total_seconds())
+    layout = history.get("game_layout")
+    names = layout.get("set") if isinstance(layout, dict) else None
+    if (mode.value != "warfare" or not isinstance(names, list) or len(names) != 5
+            or not all(isinstance(n, str) and n.strip() and len(n) <= 120
+                       and not n.strip().isdigit() for n in names)):
+        names = []
+    return {
+        "area": area, "mode": mode.value, "scores": round_scores(state, mode),
+        "mode_hqs": mode_hqs(map_id, mode, layer["id"]),
+        "remaining": remaining if type(remaining) is int and remaining >= 0 else None,
+        "configured": names,
+    }
+
+
 def capture(api, server, previous, settings):
     from rcon.utils import MapsHistory, parse_raw_player_info
     state = api.get_gamestate()
@@ -102,6 +134,7 @@ def capture(api, server, previous, settings):
                                    display_only=projection_ready(calibration) and scale is None))
         p["segment_id"] = f"{round_id}:{p['player_id']}:{now}" if broken else prior["segment_id"]
     return {"schema_version": 1, "server_number": server, "game": game, "round_id": round_id,
+            "battlefield": round_summary(state, map_history, round_start, game),
             "round_start": round_start, "captured_at": now, "map": map_data, "players": adapted,
             "calibration": calibration, "objects": [], "events": [], "signals": [], "detections": [],
             "collector_interval": 2, "collection_seconds": 0,

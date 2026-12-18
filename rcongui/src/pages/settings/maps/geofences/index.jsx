@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { isFakeMode } from "@/mirage/demo-data";
 import { useGlobalStore } from "@/stores/global-state";
 import { currentGeofenceMap } from "./features.mjs";
 import { Link, useLoaderData } from "react-router-dom";
@@ -129,7 +130,8 @@ export default function Geofences() {
     team,
     score,
     objectives,
-    sectors
+    sectors,
+    dirty
   );
   const mapNight = activity.live ? activity.night : night;
   const showReference = !activity.live || activity.gameMode === "warfare";
@@ -321,6 +323,20 @@ export default function Geofences() {
         subtitle={t("subtitle")}
         actions={
           <Stack {...row}>
+            {activity.allowed && (
+              <Button
+                component={Link}
+                to={
+                  "/views/live-map" +
+                  (isFakeMode() ? window.location.search : "")
+                }
+                target={dirty ? "_blank" : undefined}
+                rel="noopener noreferrer"
+                variant="outlined"
+              >
+                {t("openLiveMap")}
+              </Button>
+            )}
             {dirty && (
               <Chip
                 label={t("dirty")}
@@ -697,6 +713,7 @@ export default function Geofences() {
               {preview && (
                 <Activity
                   activity={activity}
+                  hasDraft={dirty}
                   roles={roles}
                   map={map}
                   teams={teams}

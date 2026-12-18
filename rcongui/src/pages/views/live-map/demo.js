@@ -1,6 +1,8 @@
 // Loaded only by the existing fake-build flag. Never used as a live fallback.
 import { demoVietnamMapLayers } from "@/mirage/demo-data";
 import update22 from "@/mirage/fixtures/hll-update22-layers.json";
+import geofenceMaps from "@/mirage/data/geofence-maps.json";
+import {capturePoints} from "../../settings/maps/geofences/capture-points.mjs";
 const now = () => Date.now() / 1000;
 const roundId = "demo-hllv-round";
 const config = {
@@ -39,21 +41,24 @@ function frame(time) {
   const width = hllLayer?.game_mode === "skirmish" ? 139264 : 200000;
   const vietnamLayer = demoVietnamMapLayers.find((layer) => layer.id === params.get("demo_map"));
   const kheSanh = !hllMap && vietnamLayer?.map.id === "WDEV_G";
+  const layer = hllLayer || vietnamLayer;
+  const area = (hllMap ? geofenceMaps.hll : geofenceMaps.hllv).find(m=>m.id===layer?.map.id.toLowerCase());
+  const board = area && params.get("demo_board")==="1";
   const estimated = hllMap || kheSanh || params.get("tacticalScenario") === "estimated";
   const uncalibrated = params.get("tacticalScenario") === "uncalibrated";
-  const players = Array.from({ length: 100 }, (_, i) => {
+  const players = Array.from({ length: board ? 98 : 100 }, (_, i) => {
     const column = i % 10;
     const offset = Math.sin(time / 50 + i) * 0.015;
-    const x = hllLayer?.map.id === "lakebalaton"
+    const x = board ? area.playable.x1/10000 + (area.playable.x2-area.playable.x1)/10000*(0.1+column*0.087+0.038*Math.sin(i*53)+offset) : hllLayer?.map.id === "lakebalaton"
       ? 0.24 + column * 0.057 + offset
       : 0.1 + column * 0.08 + offset;
     // Khe Sanh's playable sectors occupy the central 40% of the image.
     const row = Math.floor(i / 10);
-    const y = kheSanh ? 0.32 + row * 0.04 : 0.1 + row * 0.08;
+    const y = board ? area.playable.y1/10000 + (area.playable.y2-area.playable.y1)/10000*(0.1+row*0.087+0.035*Math.cos(i*29)+offset) : kheSanh ? 0.32 + row * 0.04 : 0.1 + row * 0.08;
     return {
       player_id: `demo-${i}`,
       name: `Demo Spieler ${String(i + 1).padStart(2, "0")}`,
-      team: i % 2 ? "axis" : "allies",
+      team: board ? ((hllMap ? i < 49 : column >= 5 || i===94) ? "axis":"allies") : i % 2 ? "axis" : "allies",
       unit_name: ["ABLE", "BAKER", "CHARLIE"][i % 3],
       role: i % 6 ? "rifleman" : "officer",
       position: {
@@ -75,6 +80,10 @@ function frame(time) {
     server_number: hllMap ? 1 : 3,
     game: hllMap ? "hll" : "hllv",
     round_id: roundId,
+    ...(board && {round_start:1,battlefield:{
+      area,mode:layer.game_mode,scores:hllMap?[3,2]:[2,2],remaining:3427,
+      configured:hllMap && area.id==="lakebalaton" ? capturePoints[area.id].filter((_,i)=>i%3===1).map(p=>p[0]):[],
+    }}),
     captured_at: time,
     age_seconds: 0,
     map: hllMap
@@ -123,8 +132,8 @@ function frame(time) {
     signals: [],
     collector_interval: 2,
     quality: {
-      valid_positions: 100,
-      total_players: 100,
+      valid_positions: players.length,
+      total_players: players.length,
       round_confirmed: true,
     },
   };
