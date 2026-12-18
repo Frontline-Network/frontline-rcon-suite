@@ -40,7 +40,7 @@ for (const [query, n, team, hqs] of [
       await panel.getByTestId("round-sector").nth(2).click();
       await expect(main.getByTestId("map-camera")).toHaveAttribute(
         "transform",
-        n === 2 ? /scale\(1\.1625\)/ : /scale\(3\)/
+        n === 2 ? /scale\(1\.0535\)/ : /scale\(3\)/
       );
       await main.getByRole("button", { name: "Ansicht zurücksetzen" }).click();
       const restricted = main.getByTestId("live-restriction");
@@ -82,6 +82,95 @@ for (const [query, n, team, hqs] of [
     }
   );
   test(
+    "External rails stay aligned with the sector lines on " + query.demo_game,
+    async ({ page }) => {
+      await page.setViewportSize({ width: 1550, height: 1010 });
+      const main = await openDemoPage(page, "/views/live-map", { query });
+      const surface = main.getByTestId("map-surface");
+      const canvas = surface.locator("svg[role=group]");
+      const panel = main.getByTestId("round-panel");
+      const horizontal = n === 2;
+      const checkRails = async () => {
+        const result = await surface.evaluate((root, h) => {
+          const map = root.querySelector("svg[role=group]");
+          const svg = map.getBoundingClientRect();
+          const axis = h ? "left" : "top",
+            end = h ? "right" : "bottom";
+          const rails = ["sector-rail", "player-rail"].map((id) =>
+            root.querySelector('[data-testid="' + id + '"]')
+          );
+          const [a, b] = rails.map((r) => r.getBoundingClientRect());
+          const outside = h
+            ? a.bottom <= svg.top + 0.1 && b.top >= svg.bottom - 0.1
+            : a.right <= svg.left + 0.1 && b.left >= svg.right - 0.1;
+          const cuts = [
+            ...map.querySelectorAll(
+              '[data-testid="sector-boundary"] path:first-child'
+            ),
+          ]
+            .map((p) => p.getBoundingClientRect()[axis])
+            .filter((x) => x > svg[axis] + 0.05 && x < svg[end] - 0.05);
+          const expected = [svg[axis], ...cuts, svg[end]];
+          const errors = rails.flatMap((rail) => {
+            const cells = [...rail.children].map((c) =>
+              c.getBoundingClientRect()
+            );
+            if (cells.length + 1 !== expected.length) return [Infinity];
+            return cells.flatMap((c, i) => [
+              Math.abs(c[axis] - expected[i]),
+              Math.abs(c[end] - expected[i + 1]),
+            ]);
+          });
+          return { outside, error: Math.max(...errors), count: cuts.length };
+        }, horizontal);
+        expect(result.outside).toBe(true);
+        expect(result.count).toBeGreaterThan(0);
+        expect(result.error).toBeLessThan(1);
+      };
+      await expect(main.getByTestId("sector-boundary")).toHaveCount(4);
+      await expect(main.getByTestId("live-sector-fill")).toHaveCount(5);
+      await expect(
+        main.getByTestId("live-map-grid").locator("[data-cell]")
+      ).toHaveCount(100);
+      await expect(main.getByTestId("outside-playable")).toBeAttached();
+      await expect(main.getByTestId("round-cap").locator("text")).toHaveCount(
+        0
+      );
+      await panel.getByLabel("Cap-Namen", { exact: true }).check();
+      await expect(main.getByTestId("round-cap").locator("text")).toHaveCount(
+        n
+      );
+      await checkRails();
+      await main
+        .getByRole("button", { name: "Vergrößern", exact: true })
+        .click();
+      await canvas.scrollIntoViewIfNeeded();
+      await checkRails();
+      const r = await canvas.boundingBox();
+      const x = r.x + r.width / 2,
+        y = r.y + r.height / 2;
+      const camera = main.getByTestId("map-camera");
+      const before = await camera.getAttribute("transform");
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.mouse.move(x + 47, y + 39, { steps: 6 });
+      await page.mouse.up();
+      await expect(camera).not.toHaveAttribute("transform", before);
+      await checkRails();
+      await main
+        .getByRole("button", { name: "Gesamtkarte", exact: true })
+        .click();
+      await checkRails();
+      await panel.getByLabel("Sektorgrenzen", { exact: true }).uncheck();
+      await expect(main.getByTestId("sector-boundary")).toHaveCount(0);
+      await expect(main.getByTestId("playable-area")).toBeAttached();
+      await expect(main.getByTestId("sector-range")).toHaveCount(5);
+      await panel.getByLabel("Raster", { exact: true }).uncheck();
+      await expect(main.getByTestId("live-map-grid")).toHaveCount(0);
+      await expectNoHorizontalPageOverflow(page);
+    }
+  );
+  test(
     "Map framing, layer counts and filters on " + query.demo_game,
     async ({ page }) => {
       await page.setViewportSize({ width: 1920, height: 1080 });
@@ -92,7 +181,15 @@ for (const [query, n, team, hqs] of [
       const checkFit = async (aspect) => {
         const { width, height } = await canvas.boundingBox();
         expect(width / height).toBeCloseTo(aspect, 2);
-        expect(width).toBeCloseTo((await surface.boundingBox()).width - 2, 0);
+        const trackWidth =
+          n === 2
+            ? 0
+            : (await main.getByTestId("sector-rail").boundingBox()).width +
+              (await main.getByTestId("player-rail").boundingBox()).width;
+        expect(width + trackWidth).toBeCloseTo(
+          (await surface.boundingBox()).width - 2,
+          0
+        );
         const bounds = await canvas.evaluate((node) => {
           const { top, left, bottom, right } = node.getBoundingClientRect();
           return [
@@ -113,13 +210,13 @@ for (const [query, n, team, hqs] of [
       };
       const total = async () =>
         counters
-          .locator("text")
+          .locator("[data-side]")
           .evaluateAll((nodes) =>
             nodes.reduce((sum, n) => sum + Number(n.textContent), 0)
           );
       await expect(counters).toHaveCount(5);
       await expect.poll(total).toBe(98);
-      await checkFit(n === 2 ? 2 : 0.72);
+      await checkFit(n === 2 ? 1000 / 430 : 0.63);
       await main
         .getByRole("button", { name: "Vergrößern", exact: true })
         .click();
@@ -136,7 +233,7 @@ for (const [query, n, team, hqs] of [
         .getByRole("button", { name: "Spielfeld", exact: true })
         .click();
       await page.setViewportSize({ width: 1440, height: 900 });
-      await checkFit(n === 2 ? 2 : 0.72);
+      await checkFit(n === 2 ? 1000 / 430 : 0.63);
       await main
         .getByLabel("Spieler suchen", { exact: true })
         .fill("Demo Spieler 01");

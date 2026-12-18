@@ -30,6 +30,7 @@ import {
   zoomCamera,
 } from "./interaction.mjs";
 import RoundOverlay from "./RoundOverlay";
+import SectorRails, { mapGrid } from "./SectorRails";
 
 export default function TacticalMap({
   frame,
@@ -156,6 +157,7 @@ export default function TacticalMap({
     theme.typography.fontFamily,
   ]);
   const phone = useAuroraPhone();
+  const hasSectors = Boolean(board?.sectors.length);
   const zoom = (factor) => {
     onManualNavigate();
     setCamera((c) => limit(zoomCamera(c, factor)));
@@ -218,11 +220,12 @@ export default function TacticalMap({
       data-testid="map-surface"
       sx={{
         position: "relative",
-        ...(phone && {
-          display: "flex",
-          flexDirection: "column",
-          "& > svg": { order: -1 },
-        }),
+        ...mapGrid(
+          hasSectors && board.map.orientation === "vertical",
+          hasSectors,
+          showPlayers && calibrated,
+          phone
+        ),
         border: 1,
         borderColor: "divider",
         bgcolor: "background.default",
@@ -240,6 +243,8 @@ export default function TacticalMap({
         flexWrap="wrap"
         alignItems="center"
         sx={{
+          gridArea: "tools",
+          minWidth: 0,
           bgcolor: "background.paper",
           p: 1,
           gap: 1,
@@ -353,12 +358,22 @@ export default function TacticalMap({
           </Stack>
         </Stack>
       </Stack>
+      {hasSectors && (
+        <SectorRails
+          board={board}
+          camera={camera}
+          view={view}
+          players={showPlayers && calibrated ? players : null}
+        />
+      )}
       <svg
         ref={svg}
         viewBox={`${view.x} ${view.y} ${view.width} ${view.height}`}
         role="group"
         aria-label={t("mapLabel")}
         style={{
+          gridArea: "map",
+          minWidth: 0,
           display: "block",
           width: "100%",
           aspectRatio: `${view.width} / ${view.height}`,
@@ -383,7 +398,7 @@ export default function TacticalMap({
           {image && (
             <image href={image} {...artworkBounds} preserveAspectRatio="none" />
           )}
-          {grid && (
+          {grid && (!board || board.small) && (
             <g
               pointerEvents="none"
               aria-hidden="true"
@@ -432,7 +447,9 @@ export default function TacticalMap({
               board={board}
               zoom={camera.scale}
               detail={detail}
-              players={showPlayers && calibrated ? players : null}
+              unitsPerPixel={
+                view.width / (canvasWidth || view.width) / camera.scale
+              }
             />
           )}
           {calibrated &&
@@ -584,7 +601,15 @@ export default function TacticalMap({
             players
               .filter((p) => p.map_position)
               .map((p) => {
-                const size = (p.player_id === selected ? 7 : 6) / camera.scale;
+                const size =
+                  (p.player_id === selected
+                    ? 7
+                    : board
+                    ? Math.min(
+                        5.5,
+                        (4.5 * view.width) / (canvasWidth || view.width)
+                      )
+                    : 6) / camera.scale;
                 const color = getThemeTeamColor(theme, p.team);
                 const right =
                   (1 -
@@ -654,14 +679,14 @@ export default function TacticalMap({
                         d={`M 0 ${-size} L ${size} 0 L 0 ${size} L ${-size} 0 Z`}
                         fill={color}
                         stroke={theme.palette.background.default}
-                        strokeWidth={2 / camera.scale}
+                        strokeWidth={board ? size * 0.3 : 2 / camera.scale}
                       />
                     ) : (
                       <circle
                         r={size}
                         fill={color}
                         stroke={theme.palette.background.default}
-                        strokeWidth={2 / camera.scale}
+                        strokeWidth={board ? size * 0.3 : 2 / camera.scale}
                       />
                     )}
                     {selected === p.player_id && (

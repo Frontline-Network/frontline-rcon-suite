@@ -1,5 +1,7 @@
 import { columns, scores } from "./zones.mjs";
 
+export const sectorColors = { allies: "#1969b0", axis: "#a54315", both: "#08774f" };
+
 export const defaultSectors = {
   mode: "or",
   near: { minute: 10, scores: ["3:2", "4:1"] },

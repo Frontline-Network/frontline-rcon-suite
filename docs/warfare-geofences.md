@@ -111,7 +111,13 @@ Mit **Als Vorlage sichern** speicherst du Zonen und Sektoren der aktuellen Karte
 
 Die Ansicht **Spielfeld** zeigt den spielbaren Bereich mit einem schmalen Rand. **Gesamtkarte** zeigt auch das Gelände außerhalb der Spielgrenzen. Beide Ansichten verwenden dieselben Koordinaten. Beim Wechsel setzt sich der Zoom zurück.
 
-Die farbigen Balken zeigen in Warfare den Sektorbesitz. Am gegenüberliegenden Kartenrand stehen die Spielerzahlen beider Teams je Sektor. Kreis und Raute entsprechen den Teams in der Spielstandsanzeige. Gezählt werden nur Spieler mit einer Position im jeweiligen Sektor, die zu den aktuellen Filtern passen. Die Zahlen sagen nichts über den Fortschritt einer Einnahme aus. Wenn du die Ebene **Spieler** ausblendest, verschwinden auch die Zahlen.
+Die Leisten für Sektoren und Spielerzahlen liegen außerhalb des Kartenbilds. Bei West–Ost-Karten stehen sie oben und unten, bei Nord–Süd-Karten links und rechts. Beide Leisten folgen dem Kartenausschnitt beim Zoomen und Verschieben.
+
+Mit aktiver Sektorregel und eingeblendeten **Zonen** zeigen die Farben den Zutritt wie in der Geofence-Vorschau. Grün bedeutet, dass beide Teams den Sektor betreten dürfen. Die Schraffur im Spielfeld zeigt die Sperre für das ausgewählte Team. Den aktuellen Sektorbesitz in Warfare siehst du bei den **Cap-Punkten** und bei ausgeblendeten oder fehlenden Sektorregeln auch an der Sektorleiste.
+
+Die helle Linie markiert die Spielfeldgrenze, der schraffierte Außenbereich ist unbespielbar. **Sektorgrenzen**, **Raster** und **Cap-Namen** lassen sich unabhängig einblenden. Die Namen stehen standardmäßig in der Liste der Cap-Punkte. Auf der Karte erkennst du bekannte Ziele an einem fein schraffierten Ring.
+
+Kreis und Raute bei den Spielerzahlen entsprechen den Teams in der Spielstandsanzeige. Gezählt werden alle Spieler mit einer Position im jeweiligen Sektor, die zu den aktuellen Filtern passen. Auch beim Zoomen beziehen sich die Zahlen auf den gesamten Sektor. Sie sagen nichts über den Fortschritt einer Einnahme aus. Wenn du die Ebene **Spieler** ausblendest, verschwinden auch die Zahlen.
 
 In Warfare zeigt die Liste der Cap-Punkte die Sektoren in der Reihenfolge der Karte. Wähle eine Zeile, um zum bekannten Punkt oder zum ganzen Sektor zu springen. Ein einzelner Standort ist eindeutig. Ein vorgegebenes Rundenlayout wird nur verwendet, wenn alle fünf Namen genau einem Punkt pro Sektor entsprechen. Bestätigte äußere Ziele haben Vorrang. Unbekannte Punkte bleiben offen. **Mögliche Caps** zeigt ihre Kandidaten gestrichelt an. Aus dem Spielstand ergibt sich der Sektorbesitz. Ob ein Team gerade einen Punkt einnimmt, lässt sich daraus nicht ablesen.
 

@@ -1,6 +1,12 @@
 export const boardCopy = {
   de: {
     field: "Spielfeld",
+    boundaries: "Sektorgrenzen",
+    capNames: "Cap-Namen",
+    grid: "Raster",
+    both: "Beide",
+    accessLegend:
+      "Die Farben zeigen den Zutritt laut Sektorregel. Grün steht für beide Teams.",
     plotted: "Sichtbare Spieler im Sektor",
     full: "Gesamtkarte",
     zones: "Zonen",
@@ -43,6 +49,11 @@ export const boardCopy = {
   },
   en: {
     field: "Play area",
+    boundaries: "Sector boundaries",
+    capNames: "Point names",
+    grid: "Grid",
+    both: "Both",
+    accessLegend: "Colours show sector access. Green allows both teams.",
     plotted: "Visible players in sector",
     full: "Full map",
     zones: "Zones",
@@ -85,6 +96,12 @@ export const boardCopy = {
   },
   fr: {
     field: "Terrain",
+    boundaries: "Limites de secteur",
+    capNames: "Noms des points",
+    grid: "Grille",
+    both: "Deux",
+    accessLegend:
+      "Les couleurs indiquent l’accès aux secteurs. Le vert autorise les deux équipes.",
     plotted: "Joueurs visibles dans le secteur",
     full: "Carte entière",
     zones: "Zones",

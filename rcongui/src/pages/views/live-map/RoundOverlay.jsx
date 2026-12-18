@@ -1,8 +1,12 @@
 import { useId } from "react";
 import { useTheme } from "@mui/material";
 import { getThemeTeamColor } from "@/themes/teamColors";
-import { cellBox } from "../../settings/maps/geofences/zones.mjs";
-import { sectorCounts } from "./battlefield.mjs";
+import {
+  cellBox,
+  labels,
+  playableCell,
+} from "../../settings/maps/geofences/zones.mjs";
+import { sectorColors } from "../../settings/maps/geofences/sectors.mjs";
 
 const rect = ({ x1, y1, x2, y2 }, pad = 0) => ({
   x: (x1 - pad) / 10,
@@ -11,14 +15,18 @@ const rect = ({ x1, y1, x2, y2 }, pad = 0) => ({
   height: (y2 - y1 + 2 * pad) / 10,
 });
 const sides = ["allies", "axis"];
-export default function RoundOverlay({ board: b, zoom, players, detail }) {
+export default function RoundOverlay({
+  board: b,
+  zoom,
+  detail,
+  unitsPerPixel,
+}) {
   const theme = useTheme();
   const id = useId().replaceAll(":", "");
   const color = (side) => (side ? getThemeTeamColor(theme, side) : "#f5ce66");
   const { layers, map } = b;
   const h = map.orientation === "horizontal";
   const bounds = rect(map.playable);
-  const counts = players && sectorCounts(players, b.caps);
   const halo = {
     fill: "#fff",
     stroke: "#111923",
@@ -31,9 +39,33 @@ export default function RoundOverlay({ board: b, zoom, players, detail }) {
   const heat = b.data?.[layers.heat] || {};
   const max = Math.max(1, ...Object.values(heat));
   const pad = 1 / Math.sqrt(zoom);
+  const gridFont = Math.min(
+    24,
+    Math.max(10, Math.min(13, 16 / unitsPerPixel)) * unitsPerPixel
+  );
   return (
     <g pointerEvents="none" data-testid="round-overlay">
       <defs>
+        <pattern
+          id={id + "outside"}
+          width="8"
+          height="8"
+          patternUnits="userSpaceOnUse"
+          patternTransform={`rotate(35) scale(${unitsPerPixel})`}
+        >
+          <rect width="8" height="8" fill="#152239" opacity=".48" />
+          <path d="M2.5 0V8" stroke="#0d1829" strokeWidth="5" opacity=".47" />
+        </pattern>
+        <pattern
+          id={id + "ring"}
+          width="5"
+          height="5"
+          patternUnits="userSpaceOnUse"
+          patternTransform={`rotate(35) scale(${unitsPerPixel})`}
+        >
+          <rect width="5" height="5" fill="#ffe8a7" opacity=".14" />
+          <path d="M1 0V5" stroke="#251c13" strokeWidth="1.25" opacity=".47" />
+        </pattern>
         <clipPath id={id + "clip"}>
           <rect {...bounds} />
         </clipPath>
@@ -44,19 +76,31 @@ export default function RoundOverlay({ board: b, zoom, players, detail }) {
           patternUnits="userSpaceOnUse"
           patternTransform="rotate(35)"
         >
-          <rect width="14" height="14" fill="#281612" opacity=".16" />
-          <path d="M0 0 V14" stroke="#fdad68" opacity=".67" strokeWidth="4" />
+          <rect width="14" height="14" fill="#41516a" opacity=".1" />
+          <path d="M0 0 V14" stroke="#b3becf" opacity=".6" strokeWidth="5" />
         </pattern>
       </defs>
       {!b.small && (
         <path
           d={`M0 0H1000V1000H0Z M${bounds.x} ${bounds.y}h${bounds.width}v${bounds.height}h-${bounds.width}Z`}
-          fill="#060d17"
+          fill={"url(#" + id + "outside)"}
           fillRule="evenodd"
-          opacity=".62"
+          data-testid="outside-playable"
         />
       )}
       <g clipPath={b.small ? undefined : "url(#" + id + "clip)"}>
+        {layers.zones &&
+          b.plan?.bands.map(({ range, access, rect: sector }) => (
+            <rect
+              key={range}
+              data-testid="live-sector-fill"
+              data-range={range}
+              data-access={access}
+              {...rect(sector)}
+              fill={sectorColors[access]}
+              fillOpacity=".25"
+            />
+          ))}
         {layers.zones &&
           b.shapes.map(({ rect: area, name, buffer }, i) => (
             <g key={i} data-testid="live-restriction">
@@ -73,7 +117,7 @@ export default function RoundOverlay({ board: b, zoom, players, detail }) {
               <rect
                 {...rect(area)}
                 fill={name ? "#ff8b29" : "url(#" + id + "blocked)"}
-                fillOpacity={name ? 0.38 : 1}
+                fillOpacity={name ? 0.28 : 1}
                 stroke="#ffc37b"
                 strokeWidth={2 * pad}
               />
@@ -97,100 +141,90 @@ export default function RoundOverlay({ board: b, zoom, players, detail }) {
             );
           })}
       </g>
-      {b.caps.map(({ range, owner, point, group }, i) => {
-        const x = h ? i * 200 + 100 : bounds.x - 30;
-        const y = h ? bounds.y - 25 : i * 200 + 100;
-        const paint = color(owner);
-        const count = counts?.[i];
-        const label =
-          count &&
-          `${b.t.plotted} ${range} · ${sides
-            .map((side) => b.map[side].toUpperCase() + " " + count[side])
-            .join(" · ")}`;
-        const textSize = h ? 16 * detail : Math.min(19, 16 * detail);
-        return (
-          <g key={range}>
-            <g transform={`translate(${x} ${y})`}>
-              <rect
-                x={h ? -100 : -30}
-                y={h ? -25 : -100}
-                width={h ? 200 : 60}
-                height={h ? 50 : 200}
-                fill="#10151c"
-                opacity=".94"
-              />
-              <rect
-                x={h ? -98 : 24}
-                y={h ? 19 : -98}
-                width={h ? 196 : 6}
-                height={h ? 6 : 196}
-                fill={paint}
-              />
+      {!b.small && layers.grid && (
+        <g
+          data-testid="live-map-grid"
+          aria-hidden="true"
+          fontSize={gridFont}
+          fontWeight="600"
+          fill="#fff"
+        >
+          {Array.from({ length: 9 }, (_, i) => (
+            <path
+              key={i}
+              d={`M${(i + 1) * 100} 0v1000 M0 ${(i + 1) * 100}h1000`}
+              stroke="#fff"
+              strokeOpacity=".4"
+              vectorEffect="non-scaling-stroke"
+            />
+          ))}
+          {labels.map((cell) => {
+            const { x, y } = rect(cellBox(cell));
+            const inside = playableCell(cell, map.playable);
+            return (
               <text
-                y={textSize * 0.3}
-                {...halo}
-                fontSize={textSize}
-                fill="#f3f5fa"
+                key={cell}
+                x={x + 4 * unitsPerPixel}
+                y={y + gridFont + 2 * unitsPerPixel}
+                data-cell={cell}
+                opacity={inside ? 0.96 : 0.36}
+                paintOrder="stroke"
+                stroke={inside ? "#151719bb" : "none"}
+                strokeWidth={1.85 * unitsPerPixel}
+                strokeLinejoin="round"
               >
-                {range}
+                {cell}
               </text>
-            </g>
-            {count && (
-              <g
-                transform={`translate(${h ? x : bounds.x + bounds.width + 30} ${
-                  h ? bounds.y + bounds.height + 25 : y
-                })`}
-                data-testid="sector-players"
-                role="img"
-                aria-label={label}
-                pointerEvents="all"
-              >
-                <title>{label}</title>
-                <rect
-                  x={h ? -100 : -30}
-                  y={h ? -25 : -100}
-                  width={h ? 200 : 60}
-                  height={h ? 50 : 200}
-                  fill="#10151c"
-                  opacity=".94"
+            );
+          })}
+        </g>
+      )}
+      {!b.small && (
+        <g fill="none" data-testid="playable-area">
+          <rect
+            {...bounds}
+            stroke="#16202c"
+            strokeOpacity=".7"
+            strokeWidth="4"
+            vectorEffect="non-scaling-stroke"
+          />
+          <rect
+            {...bounds}
+            stroke="#fff4d3"
+            strokeWidth="2"
+            vectorEffect="non-scaling-stroke"
+          />
+        </g>
+      )}
+      {layers.boundaries && b.sectors.length > 0 && (
+        <g data-testid="sector-boundaries" fill="none" aria-hidden="true">
+          {b.sectors.slice(1).map(({ range, rect: sector }) => {
+            const { x, y, width, height } = rect(sector);
+            const d = h ? `M${x} ${y}v${height}` : `M${x} ${y}h${width}`;
+            return (
+              <g key={range} data-range={range} data-testid="sector-boundary">
+                <path
+                  d={d}
+                  stroke="#fff"
+                  strokeOpacity=".7"
+                  strokeWidth="3.5"
+                  vectorEffect="non-scaling-stroke"
                 />
                 <path
-                  d={h ? "M-100 -15v30" : "M-19 -100h38"}
-                  stroke="#fff"
-                  opacity={i === 0 ? 0 : 0.25}
+                  d={d}
+                  stroke="#122e4c"
+                  strokeOpacity=".82"
+                  strokeWidth="2"
+                  vectorEffect="non-scaling-stroke"
                 />
-                {sides.map((side, j) => (
-                  <g
-                    key={side}
-                    transform={`translate(${h ? (j ? 1 : -1) * 43 : 0} ${
-                      h ? 0 : j ? 22 : -22
-                    })`}
-                  >
-                    {j === 0 ? (
-                      <circle
-                        cx={h ? -22 : -16}
-                        r={h ? 8 : 6}
-                        fill={color(side)}
-                      />
-                    ) : (
-                      <path
-                        d={h ? "M-22 -9l9 9-9 9-9-9Z" : "M-16 -7l7 7-7 7-7-7Z"}
-                        fill={color(side)}
-                      />
-                    )}
-                    <text
-                      {...halo}
-                      x="8"
-                      y={textSize * 0.35}
-                      fontSize={textSize}
-                      style={{ fontVariantNumeric: "tabular-nums" }}
-                    >
-                      {count[side]}
-                    </text>
-                  </g>
-                ))}
               </g>
-            )}
+            );
+          })}
+        </g>
+      )}
+      {b.caps.map(({ range, point, group }) => {
+        return (
+          <g key={range}>
             {layers.candidates &&
               !point &&
               group.map((p) => (
@@ -209,43 +243,51 @@ export default function RoundOverlay({ board: b, zoom, players, detail }) {
             {layers.cap && point && (
               <g
                 data-testid="round-cap"
+                role="img"
+                aria-label={point.label}
+                pointerEvents="visiblePainted"
                 transform={`translate(${point.left * 10} ${point.top * 10})`}
               >
+                <title>{point.label}</title>
                 <circle
                   r={point.r * 10}
-                  stroke="#0c1018"
-                  strokeWidth={5 * pad}
-                  fill={paint}
-                  fillOpacity=".19"
+                  stroke="#fff6d8"
+                  strokeOpacity=".85"
+                  strokeWidth="3.25"
+                  vectorEffect="non-scaling-stroke"
+                  fill={"url(#" + id + "ring)"}
                 />
                 <circle
                   r={point.r * 10}
-                  stroke={paint}
-                  strokeWidth={3 * pad}
+                  stroke="#211c13"
+                  strokeWidth="1.6"
+                  vectorEffect="non-scaling-stroke"
                   fill="none"
                 />
-                <path
-                  d="M0 -7L7 0L0 7L-7 0Z"
-                  fill={paint}
-                  stroke="#111923"
-                  strokeWidth="2"
-                />
-                <text
-                  {...halo}
-                  fontSize={15 * pad * detail}
-                  x={Math.max(
-                    bounds.x - point.left * 10 + 83 * detail,
-                    Math.min(
-                      bounds.x + bounds.width - 83 * detail - point.left * 10,
-                      0
-                    )
-                  )}
-                  y={
-                    (point.above ? -1 : 1) * (point.r * 10 + 15 * pad * detail)
-                  }
-                >
-                  {point.name}
-                </text>
+                {layers.capNames && (
+                  <text
+                    {...halo}
+                    fontSize={Math.min(14 * detail, 12 * unitsPerPixel)}
+                    stroke="#201d16ed"
+                    fill="#fff4ce"
+                    strokeLinejoin="round"
+                    fontWeight="650"
+                    strokeWidth={5 * unitsPerPixel}
+                    x={Math.max(
+                      bounds.x - point.left * 10 + 83 * detail,
+                      Math.min(
+                        bounds.x + bounds.width - 83 * detail - point.left * 10,
+                        0
+                      )
+                    )}
+                    y={
+                      (point.above ? -1 : 1) *
+                      (point.r * 10 + 14 * unitsPerPixel)
+                    }
+                  >
+                    {point.name}
+                  </text>
+                )}
               </g>
             )}
           </g>
@@ -255,18 +297,46 @@ export default function RoundOverlay({ board: b, zoom, players, detail }) {
         b.hqs.map((p) => (
           <g
             key={p.team + p.slot}
-            transform={`translate(${p.x} ${p.y}) scale(${pad})`}
+            transform={`translate(${p.x} ${p.y}) scale(${unitsPerPixel})`}
             data-testid="round-hq"
+            role="img"
+            aria-label={`${map[p.team].toUpperCase()} HQ ${p.slot}`}
           >
-            <path
-              d="M0 -14 L13 -7 V8 L0 15 L-13 8 V-7Z"
-              fill="#0d1722"
-              stroke={color(p.team)}
-              strokeWidth="3"
+            <circle r="5" fill="#192334" />
+            <circle
+              r="3.5"
+              fill={color(p.team)}
+              stroke="white"
+              strokeWidth="1.5"
             />
-            <text {...halo} y="5" fontSize="14" fill={color(p.team)}>
-              {p.slot}
-            </text>
+            {/* Khe Sanh already labels its four HQs on the artwork. */}
+            {map.id !== "wdev_g" && (
+              <g
+                transform={
+                  h
+                    ? `translate(${p.x < 500 ? 24 : -24} 0)`
+                    : `translate(0 ${p.y < 500 ? 14 : -14})`
+                }
+              >
+                <rect
+                  x="-16"
+                  y="-7"
+                  width="32"
+                  height="14"
+                  rx="2"
+                  fill="#111b2bd9"
+                />
+                <text
+                  y="3.5"
+                  fill="white"
+                  fontSize="10"
+                  fontWeight="700"
+                  textAnchor="middle"
+                >
+                  HQ {p.slot}
+                </text>
+              </g>
+            )}
           </g>
         ))}
       {layers.guns &&

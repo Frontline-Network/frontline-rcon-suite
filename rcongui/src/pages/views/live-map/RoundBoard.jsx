@@ -34,6 +34,9 @@ export function useBattlefield(frame, canManage, language, team) {
   const [layers, setLayers] = useState({
     hq: true,
     cap: true,
+    capNames: false,
+    boundaries: true,
+    grid: true,
     candidates: false,
     guns: false,
     zones: true,
@@ -74,6 +77,11 @@ export function useBattlefield(frame, canManage, language, team) {
   return (
     board && {
       ...board,
+      sectors: board.caps.length
+        ? board.caps
+        : layers.zones && board.plan
+        ? board.plan.bands
+        : [],
       canManage,
       unavailable: config.isError || activity.isError,
       t: boardCopy[language] || boardCopy.en,
@@ -279,6 +287,9 @@ export function RoundPanel({ board: b, team, onTeam, onFocus, playerLayers }) {
         {playerLayers}
         <Stack direction="row" flexWrap="wrap" useFlexGap columnGap={1}>
           {b.caps.length > 0 && toggle("cap")}
+          {b.known > 0 && layers.cap && toggle("capNames")}
+          {b.sectors.length > 0 && toggle("boundaries")}
+          {!b.small && toggle("grid")}
           {b.hqs.length > 0 && toggle("hq")}
           {!!b.guns && toggle("guns")}
           {b.caps.length > 0 && b.known < 5 && toggle("candidates")}
@@ -355,6 +366,7 @@ export function RoundPanel({ board: b, team, onTeam, onFocus, playerLayers }) {
               </ToggleButtonGroup>
               {(current.range || current.shapes.length > 0) && layers.zones && (
                 <Typography variant="caption" color="text.secondary">
+                  {b.plan && t.accessLegend + " "}
                   {t.legend}
                 </Typography>
               )}

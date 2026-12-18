@@ -1,13 +1,26 @@
 export const fullView = { x: 0, y: 0, width: 1000, height: 1000 };
 
-// Keep the original SVG coordinates and a narrow border for the sector strip.
+// Keep a slim margin at the playable edge for the outline and markers.
 // The centred view keeps the zoom anchor and player tracking at (0.5, 0.5).
 export function playableView(area) {
   if (!area) return fullView;
-  const x = Math.max(0, Math.min(area.x1, 10000 - area.x2) / 10 - 60);
-  const y = Math.max(0, Math.min(area.y1, 10000 - area.y2) / 10 - 50);
+  const x = Math.max(0, Math.min(area.x1, 10000 - area.x2) / 10 - 15);
+  const y = Math.max(0, Math.min(area.y1, 10000 - area.y2) / 10 - 15);
   if (!(x >= 0 && x < 500 && y >= 0 && y < 500) || (!x && !y)) return fullView;
   return { x, y, width: 1000 - 2 * x, height: 1000 - 2 * y };
+}
+
+// Project a physical sector onto the visible part of its external rail.
+// The SVG translates *after* scaling and then applies its viewBox.
+export function sectorSpan(rect, horizontal, camera, view) {
+  const axis = horizontal ? "x" : "y";
+  const size = horizontal ? view.width : view.height;
+  const offset = camera[axis] * 1000 - view[axis];
+  const edge = (v) =>
+    Math.min(1, Math.max(0, ((v * camera.scale) / 10 + offset) / size));
+  const start = edge(rect[axis + "1"]);
+  const end = edge(rect[axis + "2"]);
+  return end - start > 1e-9 ? { start, end } : null;
 }
 
 export function fitCamera(camera, view) {
@@ -22,8 +35,8 @@ export function sectorCamera({ point, rect }, view) {
     ? 3
     : Math.min(
         2.5,
-        (9.3 * view.width) / (rect.x2 - rect.x1),
-        (9.3 * view.height) / (rect.y2 - rect.y1)
+        (9.8 * view.width) / (rect.x2 - rect.x1),
+        (9.8 * view.height) / (rect.y2 - rect.y1)
       );
   const x = point ? point.left / 100 : (rect.x1 + rect.x2) / 20000;
   const y = point ? point.top / 100 : (rect.y1 + rect.y2) / 20000;

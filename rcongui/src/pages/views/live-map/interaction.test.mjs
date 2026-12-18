@@ -7,13 +7,14 @@ import {
   fullView,
   fitCamera,
   sectorCamera,
+  sectorSpan,
 } from "./interaction.mjs";
 
-test("the fitted view keeps sector labels and the original map centre", () => {
+test("the fitted view leaves a slim edge and keeps the original map centre", () => {
   const khe = playableView({ x1: 0, x2: 10000, y1: 3000, y2: 7000 });
   const north = playableView({ x1: 2000, x2: 8000, y1: 0, y2: 10000 });
-  assert.deepEqual(khe, { x: 0, y: 250, width: 1000, height: 500 });
-  assert.deepEqual(north, { x: 140, y: 0, width: 720, height: 1000 });
+  assert.deepEqual(khe, { x: 0, y: 285, width: 1000, height: 430 });
+  assert.deepEqual(north, { x: 185, y: 0, width: 630, height: 1000 });
   assert.equal(playableView(null), fullView);
   assert.equal(playableView({}), fullView);
   for (const view of [khe, north, fullView]) {
@@ -27,6 +28,38 @@ test("the fitted view keeps sector labels and the original map centre", () => {
         }
       }
     }
+  }
+});
+
+test("external sectors follow zoom and pan and clip at both edges", () => {
+  for (const horizontal of [true, false]) {
+    const pan = horizontal ? { x: -0.5, y: -0.25 } : { x: -0.25, y: -0.5 };
+    const bands = Array.from({ length: 5 }, (_, i) => {
+      const start = i * 2000,
+        end = start + 2000;
+      return sectorSpan(
+        { x1: start, y1: start, x2: end, y2: end },
+        horizontal,
+        { ...pan, scale: 2 },
+        fullView
+      );
+    });
+    assert.deepEqual(bands, [
+      null,
+      { start: 0, end: 0.3 },
+      { start: 0.3, end: 0.7 },
+      { start: 0.7, end: 1 },
+      null,
+    ]);
+    assert.deepEqual(
+      sectorSpan(
+        { x1: 4000, y1: 4000, x2: 6000, y2: 6000 },
+        horizontal,
+        { x: -3.5, y: -3.5, scale: 8 },
+        fullView
+      ),
+      { start: 0, end: 1 }
+    );
   }
 });
 

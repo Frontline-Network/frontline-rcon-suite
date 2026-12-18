@@ -31,6 +31,7 @@ import { getThemeTeamColor } from "@/themes/teamColors";
 import { isFakeMode } from "@/mirage/demo-data";
 import { normalizeGame } from "@/utils/game-context";
 import TacticalMap from "./TacticalMap";
+import { railHeight, railWidth } from "./SectorRails";
 import { fullView, playableView } from "./interaction.mjs";
 import { RoundPanel, Score, useBattlefield } from "./RoundBoard";
 import CalibrationPanel from "./CalibrationPanel";
@@ -931,7 +932,12 @@ export default function LiveMapPage() {
   const columns =
     ratio < 1 ? 1090 : ratio === 1 ? 1310 : ratio < 2 ? 1520 : 1750;
   const wide = `@container live (min-width: ${columns}px)`;
-  const mapWidth = `clamp(456px, (100dvh - 360px) * ${ratio}, 1700px)`;
+  const rails = board?.sectors.length ? board.map.orientation : null;
+  const extraWidth = rails === "vertical" ? railWidth * 2 : 0;
+  const extraHeight = rails === "horizontal" ? railHeight * 2 : 0;
+  const mapWidth = `clamp(456px, (100dvh - ${
+    360 + extraHeight
+  }px) * ${ratio} + ${extraWidth}px, 1700px)`;
 
   return (
     <Box
