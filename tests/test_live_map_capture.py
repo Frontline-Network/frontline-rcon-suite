@@ -135,3 +135,45 @@ def test_replay_archive_migration_is_additive():
             item["name"] for item in inspector.get_indexes("tactical_detection")
         }
     engine.dispose()
+
+
+@pytest.mark.parametrize("profile", [HLL_PROFILE, HLLV_PROFILE])
+def test_unassigned_marker_disappears_until_assignment(profile, monkeypatch):
+    monkeypatch.setattr("rcon.utils.MapsHistory", lambda: SimpleNamespace(get_current_map=lambda: None))
+    monkeypatch.setattr(service, "session_ids", lambda server, ids: {})
+    layer = HLLV_PROFILE.parse_layer("wdevg_warfare_day") if profile is HLLV_PROFILE else HLL_PROFILE.parse_layer("carentan_warfare")
+    raw = {"iD": "76561198000000001", "Name": "fixture", "Team": 1, "Role": 0,
+           "Platoon": "Alfa", "PlatoonIndex": -1, "Stats": {"Deaths": 0},
+           "WorldPosition": {"X": 94000, "Y": 20000, "Z": 2}}
+    api = SimpleNamespace(config=SimpleNamespace(game=profile.game), game_profile=profile,
+                          get_gamestate=lambda: {"current_map": layer.model_dump()},
+                          get_raw_player_snapshot=lambda: {"captured_at": 1000, "players": [raw]})
+    for squad, index in [("Alfa", -1), (" Unassigned ", 0), ("  ", 0), ("None", 0)]:
+        raw.update(Platoon=squad, PlatoonIndex=index)
+        frame = service.capture(api, 1, None, storage.DEFAULT_SETTINGS)
+        assert frame["quality"]["total_players"] == 1
+        assert frame["quality"]["valid_positions"] == frame["quality"]["mapped_positions"] == 0
+    raw.update(Platoon="Alfa", PlatoonIndex=0)
+    assert service.capture(api, 1, frame, storage.DEFAULT_SETTINGS)["quality"]["mapped_positions"] == 1
+    raw.pop("Team")
+    assert service.capture(api, 1, None, storage.DEFAULT_SETTINGS)["quality"]["mapped_positions"] == 0
+
+
+@pytest.mark.parametrize("xyz", [(97913.63607227012, 20589.124389385826, 679.65234375),
+                                  (-91053.62887232752, 26979.90315450664, 1435.2363253832852)])
+def test_shared_khe_sanh_selection_point_is_never_an_hq_spawn(xyz):
+    from rcon.live_map.domain import list_only_position, normalize_stored_frame
+
+    point = dict(zip("xyz", xyz))
+    p = {"team": "axis", "unit_name": "alfa", "position": point, "position_valid": True,
+         "map_position": {"x": .98, "y": .6}}
+    assert list_only_position(p, point, "WDEV_G")
+    assert not list_only_position(p, {**point, "z": point["z"] + 1}, "WDEV_G")
+    assert not list_only_position(p, point, "wdev_b")
+    command = {**p, "unit_name": "command"}
+    assert not list_only_position(command, {**point, "x": point["x"] + 1}, "WDEV_G")
+    event = {"position": point, "map_position": p["map_position"]}
+    frame = normalize_stored_frame({"map": {"map": {"id": "WDEV_G"}}, "quality": {},
+                                    "players": [p], "events": [event]})
+    assert not p["position_valid"] and p["map_position"] is None
+    assert event["map_position"] is None and frame["quality"]["mapped_positions"] == 0

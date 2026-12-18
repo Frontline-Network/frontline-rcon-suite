@@ -39,6 +39,7 @@ export const boardCopy = {
       "Das letzte Ziel ist offen. Der dynamische HQ-Schutz pausiert für diese Seite.",
     legend:
       "Schraffur zeigt gesperrte Sektoren. Orange markiert zusätzliche Zonen mit ihren HQ-Puffern. Rollenausnahmen gelten weiterhin.",
+    bothHQs: "Bei „Alle“ siehst du den aktiven HQ-Schutz beider Teams. Die Umrandung zeigt, wem das HQ gehört.",
     noRules: "Keine aktiven Zonen für diese Seite.",
     edit: "Regeln bearbeiten",
     noFeed: "Zonendaten nicht verfügbar",
@@ -86,6 +87,7 @@ export const boardCopy = {
       "Final objective unknown. Dynamic HQ protection is paused on this side.",
     legend:
       "Hatching shows restricted sectors. Orange indicates extra zones and HQ buffers. Role exemptions still apply.",
+    bothHQs: "All shows active HQ protection for both teams. The outline shows who owns the HQ.",
     noRules: "No active zones for this side.",
     edit: "Edit rules",
     noFeed: "Zone data unavailable",
@@ -134,6 +136,7 @@ export const boardCopy = {
       "Dernier objectif inconnu. La protection dynamique des QG est suspendue de ce côté.",
     legend:
       "Les hachures indiquent les secteurs interdits. Les autres zones et les marges de QG sont en orange. Les exemptions de rôle restent valables.",
+    bothHQs: "Avec « Tous », la protection active des deux camps apparaît. Le contour indique à qui appartient le QG.",
     noRules: "Aucune zone active pour ce camp.",
     edit: "Modifier les règles",
     noFeed: "Données de zone indisponibles",

@@ -28,21 +28,84 @@ def position(value):
         return None
 
 
-def list_only_position(player, point):
-    return (player.get("team") not in ("allies", "axis")
-            or not player.get("unit_name")
-            or player["unit_name"] == "unassigned"
-            or point == {"x": 0, "y": 0, "z": 0})
+# Both teams report these same two fixed selection-screen transforms on
+# Khe Sanh, even after joining a squad. Match XYZ to a tenth of a millimetre,
+# never a radius around an HQ or a stationary player's location.
+_KHE_SANH_SELECTION = {
+    (97913.64, 20589.12, 679.65),
+    (-91053.63, 26979.90, 1435.24),
+}
+
+
+def position_key(point):
+    return tuple(round(point[k], 2) for k in ("x", "y", "z"))
+
+
+class SelectionPositions:
+    """Bounded, in-memory menu coordinates for this collector and round only."""
+
+    def __init__(self):
+        self.round_id = None
+        self.points = {}
+
+    def begin(self, round_id):
+        if self.round_id != round_id:
+            self.points.clear()
+            self.round_id = round_id
+
+    def observe(self, point):
+        if not point or not any(point.values()):
+            return
+        key = position_key(point)
+        self.points.pop(key, None)
+        self.points[key] = None
+        if len(self.points) > 512:
+            del self.points[next(iter(self.points))]
+
+    def contains(self, point):
+        return bool(point and position_key(point) in self.points)
+
+
+def selection_position(point, map_id):
+    return bool(
+        point and str(map_id).lower() == "wdev_g"
+        and position_key(point) in _KHE_SANH_SELECTION
+    )
+
+
+def unassigned(player):
+    squad = str(player.get("unit_name") or "").strip().casefold()
+    return (
+        player.get("team") not in ("allies", "axis")
+        or squad in {"", "unassigned", "none", "null", "-"}
+    )
+
+
+def list_only_position(player, point, map_id=None):
+    return (
+        unassigned(player)
+        or point == {"x": 0, "y": 0, "z": 0}
+        or selection_position(point, map_id)
+    )
 
 
 def normalize_stored_frame(frame):
     """Apply current marker rules to a newly decoded snapshot or archive frame."""
     players = frame.get("players", [])
     changed = False
+    map_id = ((frame.get("map") or {}).get("map") or {}).get("id")
     for player in players:
-        if player.get("position") is not None and list_only_position(player, player["position"]):
+        if (player.get("position") is not None or player.get("map_position") is not None) and (
+            player.get("position_valid") is False
+            or list_only_position(player, player.get("position"), map_id)
+        ):
             player.update(position=None, position_valid=False, map_position=None, position_m=None)
             changed = True
+    for event in frame.get("events") or []:
+        for prefix in ("", "attacker_"):
+            if selection_position(event.get(prefix + "position"), map_id):
+                for field in ("position", "position_m", "map_position", "position_sample_at"):
+                    event[prefix + field] = None
     if changed and "quality" in frame:
         frame["quality"].update(valid_positions=sum(bool(p.get("position_valid")) for p in players),
                                 mapped_positions=sum(p.get("map_position") is not None for p in players))

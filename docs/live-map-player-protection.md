@@ -53,16 +53,9 @@ HLLV meldete 63, HLL 61 Befehle. Kein Treffer für Garnisonen, Outposts oder Spa
 
 ## Kartenkalibrierung
 
-Nur berechtigte Einrichter sehen den aufklappbaren Bereich „Kartenabbildung prüfen“. Für jede Karte getrennt:
+Die Live-Karte nutzt die vorhandene Zuordnung automatisch. Du musst keine Koordinaten eingeben. Bei einer geschätzten Darstellung bleiben die Spieler sichtbar und der Monitor lässt Entfernungsprüfungen aus. Fehlt die Zuordnung vollständig, findest du die Koordinaten in den Spielerdetails. Vorhandene geprüfte Kalibrierungen bleiben erhalten.
 
-1. Bestätigten Maßstab in Welteinheiten pro Meter beschaffen. Nicht aus Pixelzahl oder Sektorausrichtung erraten.
-2. Drei weit verteilte, nicht kollineare Referenzpunkte im Spiel messen. X/Y werden beim ausgewählten Spieler angezeigt; Koordinaten und Bildpunkt müssen dieselbe tatsächliche Position beschreiben.
-3. Zwei weitere unabhängige Prüfpunkte aufnehmen. Referenzpunkte nicht als Prüfpunkte wiederverwenden.
-4. Bildpositionen in Prozent des **gesamten** taktischen Bildes angeben: links/oben 0 %, rechts/unten 100 %. Bildränder/Legenden zählen zur Bildfläche. Die affine Abbildung erfasst Achsenrichtung, Maßstab, Rotation und Versatz.
-5. Herkunft/Datum dokumentieren, Eingaben bestätigen und speichern. Die API lehnt mehr als zehn Meter Fehler an einem Prüfpunkt ab. Unbekannte Karten und ungültige Werte werden abgelehnt.
-6. Die Abnahme anschließend mit zusätzlichen Punkten wiederholen, die nicht zur Einrichtung dienten. Ein bestandener synthetischer Test oder eine selbst deklarierte Herkunft ersetzt diese Abnahme nicht. Nach Austausch/Beschnitt eines Kartenbildes ist eine erneute Kalibrierung erforderlich.
-
-Es sind absichtlich **keine erfundenen Standardkalibrierungen** vorinstalliert. Entsprechend kann die Karte noch nicht auf allen realen Karten als exakt freigegeben werden.
+Für Betreiber mit eigenen Messdaten bleibt der geschützte Endpunkt `POST /api/live-map/v1/calibration` verfügbar. Er erwartet die Karte und den Spielmodus, den gemessenen Maßstab in Welteinheiten pro Meter, die Quelle, drei verteilte Referenzpunkte und zwei unabhängige Prüfpunkte. Bildkoordinaten beziehen sich auf das gesamte Bild und liegen zwischen 0 und 1. Die API weist Prüffehler über zehn Metern zurück. Nach einem neuen Bildzuschnitt muss die Zuordnung erneut geprüft werden.
 
 ## Technik und Zugriffsschutz
 

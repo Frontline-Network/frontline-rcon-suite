@@ -102,8 +102,8 @@ export default function RoundOverlay({
             />
           ))}
         {layers.zones &&
-          b.shapes.map(({ rect: area, name, buffer }, i) => (
-            <g key={i} data-testid="live-restriction">
+          b.shapes.map(({ rect: area, name, buffer, hqOwner }, i) => (
+            <g key={i} data-testid="live-restriction" data-hq-owner={hqOwner}>
               {buffer > 0 && (
                 <rect
                   {...rect(area, buffer)}
@@ -118,7 +118,7 @@ export default function RoundOverlay({
                 {...rect(area)}
                 fill={name ? "#ff8b29" : "url(#" + id + "blocked)"}
                 fillOpacity={name ? 0.28 : 1}
-                stroke="#ffc37b"
+                stroke={hqOwner && b.showBothHQs ? color(hqOwner) : "#ffc37b"}
                 strokeWidth={2 * pad}
               />
             </g>

@@ -94,7 +94,7 @@ function resolveCaps(map, night, configured, objectives, plan) {
   });
 }
 
-export function battlefield(frame, settings, activity, side, role) {
+export function battlefield(frame, settings, activity, side, { role, showBothHQs = false } = {}) {
   const b = frame?.battlefield;
   if (
     !b ||
@@ -164,6 +164,7 @@ export function battlefield(frame, settings, activity, side, role) {
       [...z.rectangles, ...z.cells.map(cellBox)].map((rect) => ({
         rect,
         name: z.name,
+        hqOwner: z.hq ? owner : null,
         buffer: z.hq ? ((z.buffer_m || 0) * 10000) / map.width_m : 0,
       }))
     );
@@ -216,7 +217,15 @@ export function battlefield(frame, settings, activity, side, role) {
     summary,
     plan,
     data,
-    shapes: summary[side].shapes,
+    // The perspective still controls sectors, custom zones and observations.
+    // In the unfiltered view add only active HQ protection for the other side.
+    shapes: showBothHQs
+      ? [
+          ...summary[side].shapes,
+          ...summary[opposite[side]].shapes.filter((shape) => shape.hqOwner),
+        ]
+      : summary[side].shapes,
+    showBothHQs,
     known: caps.filter((c) => c.point).length,
   };
 }

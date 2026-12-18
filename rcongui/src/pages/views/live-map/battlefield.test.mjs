@@ -192,3 +192,27 @@ test("layer labels match all UI languages", () => {
       Object.keys(boardCopy.en).sort()
     );
 });
+
+test("All combines the protected HQs without duplicating other rules or alerts", () => {
+  for (const area of [...maps.hll, ...maps.hllv]) {
+    const { frame, activity, config, draw } = fixture(area.id);
+    const zones = config.maps[area.id];
+    zones.push(hqZone(zones, area, "allies", 1));
+    for (const side of ["axis", "allies"]) {
+      const both = battlefield(frame, { config }, activity, side, { showBothHQs: true });
+      const single = draw(side);
+      assert.deepEqual(both.summary, single.summary);
+      assert.equal(both.shapes.length, single.shapes.length + 1);
+      const hqs = both.shapes.filter((s) => s.hqOwner);
+      assert.deepEqual(hqs.map((s) => s.hqOwner).sort(), ["allies", "axis"]);
+      assert.ok(hqs.every((s) => s.buffer > 0));
+      assert.equal(single.shapes.filter((s) => s.hqOwner).length, 1);
+      assert.equal(single.shapes.find((s) => s.hqOwner).hqOwner, side === "axis" ? "allies" : "axis");
+    }
+    zones.pop();
+    const partial = battlefield(frame, { config }, activity, "axis", { showBothHQs: true });
+    assert.deepEqual(partial.shapes.filter((s) => s.hqOwner).map((s) => s.hqOwner), ["axis"]);
+    activity.seeding = true;
+    assert.equal(battlefield(frame, { config }, activity, "axis", { showBothHQs: true }).shapes.length, 0);
+  }
+});

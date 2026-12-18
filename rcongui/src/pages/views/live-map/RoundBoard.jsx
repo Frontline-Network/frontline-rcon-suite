@@ -72,7 +72,8 @@ export function useBattlefield(frame, canManage, language, team) {
     frame,
     opts.enabled && !config.isError ? config.data : null,
     opts.enabled && recent ? activity.data : null,
-    team === "all" ? perspective : team
+    team === "all" ? perspective : team,
+    { showBothHQs: team === "all" }
   );
   return (
     board && {
@@ -364,10 +365,11 @@ export function RoundPanel({ board: b, team, onTeam, onFocus, playerLayers }) {
                   </ToggleButton>
                 ))}
               </ToggleButtonGroup>
-              {(current.range || current.shapes.length > 0) && layers.zones && (
+              {(current.range || b.shapes.length > 0) && layers.zones && (
                 <Typography variant="caption" color="text.secondary">
                   {b.plan && t.accessLegend + " "}
                   {t.legend}
+                  {b.showBothHQs && b.shapes.some((s) => s.hqOwner) && " " + t.bothHQs}
                 </Typography>
               )}
               {current.uncertain && (

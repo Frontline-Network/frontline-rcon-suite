@@ -44,7 +44,13 @@ for (const [query, n, team, hqs] of [
       );
       await main.getByRole("button", { name: "Ansicht zurücksetzen" }).click();
       const restricted = main.getByTestId("live-restriction");
-      await expect(restricted).toHaveCount(hqs / 2 + 1);
+      await expect(restricted).toHaveCount(hqs + 1);
+      const protectedHQs = (owner) =>
+        main.locator(`[data-hq-owner="${owner}"]`);
+      for (const owner of ["axis", "allies"]) {
+        await expect(protectedHQs(owner)).toHaveCount(hqs / 2);
+        await expect(protectedHQs(owner).first().locator("rect")).toHaveCount(2);
+      }
       const first = await restricted
         .first()
         .locator("rect")
@@ -56,6 +62,17 @@ for (const [query, n, team, hqs] of [
         hqs === 4 ? "x" : "y",
         first
       );
+      for (const owner of ["axis", "allies"]) {
+        await expect(protectedHQs(owner)).toHaveCount(hqs / 2);
+      }
+      const teamFilter = main.getByRole("combobox", { name: /^Team\b/ });
+      await teamFilter.click();
+      await page.getByRole("option", {name: hqs === 4 ? "Süd" : "Alliierte"}).click();
+      await expect(protectedHQs("axis")).toHaveCount(hqs / 2);
+      await expect(protectedHQs("allies")).toHaveCount(0);
+      await teamFilter.click();
+      await page.getByRole("option", {name: "Alle", exact: true}).click();
+      await expect(restricted).toHaveCount(hqs + 1);
       await panel.getByLabel("Zonen", { exact: true }).uncheck();
       await expect(restricted).toHaveCount(0);
       if (n === 2) {
