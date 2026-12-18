@@ -72,7 +72,8 @@ export function useActivity(
   team,
   score,
   objectives,
-  preset
+  preset,
+  hasDraft
 ) {
   const { t } = useTranslation(undefined, { keyPrefix: "geofences" });
   const { permissions } = useAuth();
@@ -84,7 +85,10 @@ export function useActivity(
   const [role, setRole] = useState("");
   const [targets, setTargets] = useState({});
   const [clock, setClock] = useState(now);
-  const live = preview && mode === "live" && allowed;
+  const live = preview && mode === "live" && allowed && hasDraft;
+  useEffect(() => {
+    if (!hasDraft) setMode("sim");
+  }, [hasDraft]);
   const dynamic = zones.some((z) => z.dynamic_hq);
   const active = preview && (live || heat || dynamic);
   const status = useQuery({
@@ -212,7 +216,7 @@ export function useActivity(
   };
 }
 
-export function Activity({ activity: a, roles, map, teams, timed }) {
+export function Activity({ activity: a, roles, map, teams, timed, hasDraft }) {
   const { t } = useTranslation(undefined, { keyPrefix: "geofences" });
   const [saving, setSaving] = useState(false);
   const [selection, setSelection] = useState(null);
@@ -248,27 +252,30 @@ export function Activity({ activity: a, roles, map, teams, timed }) {
   return (
     <Stack gap={1.3}>
       <Stack direction="row" gap={1.5} flexWrap="wrap" alignItems="center">
-        <FormControlLabel
-          disabled={!a.allowed}
-          label={t("livePreview")}
-          control={
-            <Switch
-              size="small"
-              checked={a.live}
-              onChange={(e) => a.setMode(e.target.checked ? "live" : "sim")}
-            />
-          }
-        />
-        <FormControlLabel
-          label={t("heat")}
-          control={
-            <Switch
-              size="small"
-              checked={a.heat}
-              onChange={(e) => a.setHeat(e.target.checked)}
-            />
-          }
-        />
+        {a.allowed && hasDraft && (
+          <FormControlLabel
+            label={t("draftPreview")}
+            control={
+              <Switch
+                size="small"
+                checked={a.live}
+                onChange={(e) => a.setMode(e.target.checked ? "live" : "sim")}
+              />
+            }
+          />
+        )}
+        {!a.allowed && (
+          <FormControlLabel
+            label={t("heat")}
+            control={
+              <Switch
+                size="small"
+                checked={a.heat}
+                onChange={(e) => a.setHeat(e.target.checked)}
+              />
+            }
+          />
+        )}
         {isFakeMode() && (a.live || a.heat || a.dynamic) && (
           <Typography variant="caption" color="warning.main">
             {t("demo")}

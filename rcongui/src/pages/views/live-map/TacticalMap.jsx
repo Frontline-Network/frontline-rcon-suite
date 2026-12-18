@@ -12,9 +12,12 @@ import { getThemeTeamColor } from "@/themes/teamColors";
 import { getLiveMapArtwork } from "@/utils/map-images.mjs";
 import { mapArtworkBounds, projectionReady } from "./geometry.mjs";
 import { pointerOnMap, wheelZoomFactor, zoomCamera } from "./interaction.mjs";
+import RoundOverlay from "./RoundOverlay";
 
 export default function TacticalMap({
   frame,
+  board,
+  sectorFocus,
   players,
   selected,
   following,
@@ -42,6 +45,18 @@ export default function TacticalMap({
     setIsDragging(false);
     setCamera({ x: 0, y: 0, scale: 1 });
   }, [mapId]);
+  useEffect(() => {
+    if (!sectorFocus || sectorFocus.round !== frame?.round_id) return;
+    const { point, rect } = sectorFocus;
+    const scale = point
+      ? 3
+      : Math.min(2.5, 9300 / Math.max(rect.x2 - rect.x1, rect.y2 - rect.y1));
+    const x = point ? point.left / 100 : (rect.x1 + rect.x2) / 20000;
+    const y = point ? point.top / 100 : (rect.y1 + rect.y2) / 20000;
+    const center = (v) => Math.min(0, Math.max(1 - scale, 0.5 - scale * v));
+    setCamera({ x: center(x), y: center(y), scale });
+    svg.current?.scrollIntoView?.({ block: "nearest" });
+  }, [sectorFocus, frame?.round_id]);
   useEffect(() => {
     const element = svg.current;
     const onWheel = (event) => {
@@ -292,7 +307,7 @@ export default function TacticalMap({
               ))}
             </g>
           )}
-          {headquarters && (
+          {headquarters && !board && (
             <image
               href={headquarters}
               {...artworkBounds}
@@ -301,6 +316,7 @@ export default function TacticalMap({
               aria-hidden="true"
             />
           )}
+          {board && <RoundOverlay board={board} zoom={camera.scale} />}
           {calibrated &&
             trails.map((line, i) => (
               <polyline

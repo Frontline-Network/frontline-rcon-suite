@@ -31,6 +31,7 @@ import { getThemeTeamColor } from "@/themes/teamColors";
 import { isFakeMode } from "@/mirage/demo-data";
 import { normalizeGame } from "@/utils/game-context";
 import TacticalMap from "./TacticalMap";
+import { RoundPanel, Score, useBattlefield } from "./RoundBoard";
 import CalibrationPanel from "./CalibrationPanel";
 import ArchiveDialog from "./ArchiveDialog";
 import DetectionPanel from "./DetectionPanel";
@@ -88,6 +89,7 @@ export default function LiveMapPage() {
   const [showEvents, setShowEvents] = useState(false);
   const [showAllKillConnections, setShowAllKillConnections] = useState(false);
   const [following, setFollowing] = useState(false);
+  const [sectorFocus, setSectorFocus] = useState(null);
   const stopFollowing = useCallback(() => setFollowing(false), []);
   const [scope, setScope] = useState("session");
   const [mode, setMode] = useState("live");
@@ -461,10 +463,29 @@ export default function LiveMapPage() {
     Boolean(current) &&
     sampleIsStale(age, current.collector_interval, wasStale);
   useEffect(() => setWasStale(stale), [stale]);
+  const board = useBattlefield(
+    current &&
+      live.data?.enabled &&
+      replay === null &&
+      !forbidden &&
+      !stale &&
+      !live.error &&
+      !capabilities.error
+      ? live.data?.snapshot
+      : null,
+    canUse(permissions, "can_manage_geofences"),
+    language,
+    team
+  );
   const actionable =
     replay === null &&
     current &&
     age <= Math.max(6, current.collector_interval * 3);
+  const observation =
+    selectedPlayer &&
+    board?.summary[selectedPlayer.team]?.observations.find(
+      (p) => p.id === selected
+    );
   const goLive = () => {
     setFocusedEncounter(null);
     setReplay(null);
@@ -739,19 +760,43 @@ export default function LiveMapPage() {
       }}
     >
       {banner}
-      <Box
-        sx={{
-          display: phone ? "block" : "contents",
-          position: phone ? "relative" : undefined,
-        }}
-      >
-        <PageHeader
-          title={t("title")}
-          subtitle={t("subtitle")}
-          eyebrow={t("group")}
-        />
-      </Box>
-      {isFakeMode() && <Alert severity="info">{t("demo")}</Alert>}
+      {(!board || phone) && (
+        <Box
+          sx={{
+            display: phone ? "block" : "contents",
+            position: phone ? "relative" : undefined,
+          }}
+        >
+          <PageHeader
+            title={t("title")}
+            subtitle={t("subtitle")}
+            eyebrow={t("group")}
+          />
+        </Box>
+      )}
+      {board && !phone && (
+        <Stack
+          direction="row"
+          gap={1.5}
+          flexWrap="wrap"
+          alignItems="center"
+          mb={1}
+        >
+          <Typography component="h1" variant="h5" fontWeight={800}>
+            {t("title")}
+          </Typography>
+          {isFakeMode() && (
+            <Typography variant="caption" color="warning.main">
+              {t("demo")}
+            </Typography>
+          )}
+        </Stack>
+      )}
+      {isFakeMode() && (!board || phone) && (
+        <Alert severity="info" sx={{ position: "relative" }}>
+          {t("demo")}
+        </Alert>
+      )}
       {notice && (
         <Alert
           severity={notice.severity}
@@ -790,10 +835,14 @@ export default function LiveMapPage() {
         >
           {t(replay === null ? "live" : "replay")}
         </Typography>
+        {board && <Score board={board} />}
         <Typography
           variant="body2"
           sx={{
-            display: phone && tab === 0 && replay === null ? "none" : "block",
+            display:
+              board || (phone && tab === 0 && replay === null)
+                ? "none"
+                : "block",
           }}
         >
           {frame
@@ -804,7 +853,7 @@ export default function LiveMapPage() {
           <Typography
             variant="body2"
             sx={{
-              minWidth: phone ? 0 : "18ch",
+              minWidth: phone || board ? 0 : "18ch",
               fontVariantNumeric: "tabular-nums",
             }}
           >
@@ -852,8 +901,7 @@ export default function LiveMapPage() {
         sx={{
           ...panel,
           minHeight: phone ? 32 : 44,
-          ...(phone &&
-            tab === 0 &&
+          ...(((phone && tab === 0) || board) &&
             receiving && {
               position: "absolute",
               clipPath: "inset(50%)",
@@ -1053,6 +1101,8 @@ export default function LiveMapPage() {
             )}
           </MobileDisclosure>
           <TacticalMap
+            board={board}
+            sectorFocus={sectorFocus}
             encounter={focusedEncounter}
             frame={frame}
             players={visible}
@@ -1142,11 +1192,37 @@ export default function LiveMapPage() {
           )}
         </Box>
         <Box sx={{ display: mobile && tab !== 1 ? "none" : "grid", gap: 1.5 }}>
+          {board && (
+            <RoundPanel
+              board={board}
+              team={team}
+              onFocus={({ point, rect }) => {
+                stopFollowing();
+                setTab(0);
+                setSectorFocus({ point, rect, round: frame.round_id });
+              }}
+              onTeam={(side) => {
+                setTeam(side);
+                setSquad("all");
+              }}
+            />
+          )}
           <Box data-theme-surface="panel" sx={{ ...panel, p: 1.5 }}>
             <Typography variant="overline">{t("selected")}</Typography>
             {selectedPlayer ? (
               <>
                 <Typography variant="h6">{selectedPlayer.name}</Typography>
+                {observation && (
+                  <Alert severity="info" data-testid="zone-observation">
+                    <b>
+                      {board.t.observation} ·{" "}
+                      {observation.zone || board.t.sectors}
+                    </b>
+                    <Typography variant="caption" display="block">
+                      {board.t.observationHelp}
+                    </Typography>
+                  </Alert>
+                )}
                 <Typography color="text.secondary" variant="body2">
                   {selectedPlayer.role} · {selectedPlayer.unit_name || "–"}
                 </Typography>

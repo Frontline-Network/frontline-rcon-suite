@@ -7,6 +7,24 @@ from rcon.game.hllv.profile import HLLV_PROFILE
 from rcon.live_map import service, storage
 
 
+@pytest.mark.parametrize("game,map_id", [("hll", "lakebalaton"), ("hllv", "wdev_g")])
+def test_round_summary_keeps_only_named_warfare_layouts_for_this_round(game, map_id):
+    state = {"current_map": {"id": "layer", "map": {"id": map_id}},
+             "game_mode": "warfare", "allied_score": 2, "axis_score": 2,
+             "time_remaining": 3900}
+    names = ["left", "near", "center", "far", "right"]
+    history = {"game_layout": {"set": names}}
+    assert service.round_summary(state, history, None, game) is None
+    result = service.round_summary(state, history, 910, game)
+    assert result["configured"] == names
+    assert result["scores"] == (2, 2)
+    assert result["area"]["id"] == map_id
+    for bad in ([0, 1, 2, 1, 0], ["0"] * 5, [], names[:4], None):
+        assert service.round_summary(state, {"game_layout":{"set":bad}}, 910, game)["configured"] == []
+    state["game_mode"] = "offensive"
+    assert service.round_summary(state, history, 910, game)["configured"] == []
+
+
 @pytest.mark.parametrize("profile", [HLL_PROFILE, HLLV_PROFILE])
 def test_real_game_adapters_distinguish_origin_and_missing_positions(profile, monkeypatch):
     history = {"name": "layer", "start": 900, "end": None}
