@@ -40,7 +40,7 @@ for (const [query, n, team, hqs] of [
       await panel.getByTestId("round-sector").nth(2).click();
       await expect(main.getByTestId("map-camera")).toHaveAttribute(
         "transform",
-        n === 2 ? /scale\(2\.325\)/ : /scale\(3\)/
+        n === 2 ? /scale\(1\.1625\)/ : /scale\(3\)/
       );
       await main.getByRole("button", { name: "Ansicht zurücksetzen" }).click();
       const restricted = main.getByTestId("live-restriction");
@@ -79,6 +79,74 @@ for (const [query, n, team, hqs] of [
       await main.getByRole("link", { name: "Live-Karte öffnen" }).click();
       await expect(main.getByTestId("round-cap")).toHaveCount(n);
       expect(errors).toEqual([]);
+    }
+  );
+  test(
+    "Map framing, layer counts and filters on " + query.demo_game,
+    async ({ page }) => {
+      await page.setViewportSize({ width: 1920, height: 1080 });
+      const main = await openDemoPage(page, "/views/live-map", { query });
+      const surface = main.getByTestId("map-surface");
+      const canvas = surface.locator("svg[viewBox][role=group]");
+      const counters = main.getByTestId("sector-players");
+      const checkFit = async (aspect) => {
+        const { width, height } = await canvas.boundingBox();
+        expect(width / height).toBeCloseTo(aspect, 2);
+        expect(width).toBeCloseTo((await surface.boundingBox()).width - 2, 0);
+        const bounds = await canvas.evaluate((node) => {
+          const { top, left, bottom, right } = node.getBoundingClientRect();
+          return [
+            ...node.querySelectorAll(
+              '[data-testid="round-hq"], [data-testid="round-cap"], [data-testid="player-map-marker"]'
+            ),
+          ].every((m) => {
+            const r = m.getBoundingClientRect();
+            return (
+              r.x + r.width / 2 >= left &&
+              r.x + r.width / 2 <= right &&
+              r.y + r.height / 2 >= top &&
+              r.y + r.height / 2 <= bottom
+            );
+          });
+        });
+        expect(bounds).toBe(true);
+      };
+      const total = async () =>
+        counters
+          .locator("text")
+          .evaluateAll((nodes) =>
+            nodes.reduce((sum, n) => sum + Number(n.textContent), 0)
+          );
+      await expect(counters).toHaveCount(5);
+      await expect.poll(total).toBe(98);
+      await checkFit(n === 2 ? 2 : 0.72);
+      await main
+        .getByRole("button", { name: "Vergrößern", exact: true })
+        .click();
+      await main
+        .getByRole("button", { name: "Gesamtkarte", exact: true })
+        .click();
+      await expect(canvas).toHaveAttribute("viewBox", "0 0 1000 1000");
+      await expect(main.getByTestId("map-camera")).toHaveAttribute(
+        "transform",
+        /scale\(1\)/
+      );
+      await checkFit(1);
+      await main
+        .getByRole("button", { name: "Spielfeld", exact: true })
+        .click();
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await checkFit(n === 2 ? 2 : 0.72);
+      await main
+        .getByLabel("Spieler suchen", { exact: true })
+        .fill("Demo Spieler 01");
+      await expect.poll(total).toBe(1);
+      await main
+        .getByTestId("round-panel")
+        .getByLabel("Spieler", { exact: true })
+        .uncheck();
+      await expect(counters).toHaveCount(0);
+      await expectNoHorizontalPageOverflow(page);
     }
   );
 }

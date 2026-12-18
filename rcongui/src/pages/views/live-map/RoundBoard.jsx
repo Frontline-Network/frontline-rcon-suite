@@ -2,6 +2,12 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import {
+  FlagOutlined,
+  LayersOutlined,
+  TimerOutlined,
+} from "@mui/icons-material";
+import { alpha } from "@mui/material/styles";
+import {
   Box,
   Button,
   ButtonBase,
@@ -90,10 +96,30 @@ export function Score({ board: b }) {
   const team = (side) => (
     <Box
       component="span"
-      sx={{ color: getThemeTeamColor(theme, side), fontWeight: 800 }}
+      sx={{
+        color: getThemeTeamColor(theme, side),
+        fontWeight: 800,
+        display: "inline-flex",
+        gap: 0.75,
+        alignItems: "center",
+      }}
     >
-      {b.map[side].toUpperCase()}{" "}
-      <Box component="span" sx={{ fontSize: 12, opacity: 0.9 }}>
+      <Box
+        component="span"
+        aria-hidden="true"
+        sx={{
+          width: 8,
+          height: 8,
+          bgcolor: "currentColor",
+          borderRadius: side === "allies" ? "50%" : 0,
+          transform: side === "axis" ? "rotate(45deg)" : undefined,
+        }}
+      />
+      {b.map[side].toUpperCase()}
+      <Box
+        component="span"
+        sx={{ fontSize: 12, color: "text.secondary", fontWeight: 500 }}
+      >
         ({b.summary[side].count})
       </Box>
     </Box>
@@ -116,14 +142,20 @@ export function Score({ board: b }) {
         {b.scores.join(" : ")}
       </Typography>
       {team("axis")}
-      <Typography variant="body2" color="text.secondary">
-        {b.t.clock} <b>{clock}</b>
+      <Typography
+        variant="body2"
+        sx={{ display: "inline-flex", alignItems: "center", gap: 0.5 }}
+        aria-label={b.t.clock}
+        title={b.t.clock}
+      >
+        <TimerOutlined sx={{ fontSize: 16, color: "text.secondary" }} />{" "}
+        <b>{clock}</b>
       </Typography>
     </Stack>
   );
 }
 
-export function RoundPanel({ board: b, team, onTeam, onFocus }) {
+export function RoundPanel({ board: b, team, onTeam, onFocus, playerLayers }) {
   const theme = useTheme(),
     { t, layers } = b;
   const current = b.summary[b.side];
@@ -147,7 +179,7 @@ export function RoundPanel({ board: b, team, onTeam, onFocus }) {
     side ? getThemeTeamColor(theme, side) : theme.palette.text.secondary;
   return (
     <Stack
-      gap={1.25}
+      gap={1}
       data-testid="round-panel"
       data-theme-surface="panel"
       sx={{
@@ -165,7 +197,12 @@ export function RoundPanel({ board: b, team, onTeam, onFocus }) {
             justifyContent="space-between"
             alignItems="center"
           >
-            <Typography variant="subtitle2" fontWeight={800}>
+            <Typography
+              variant="subtitle2"
+              fontWeight={800}
+              sx={{ display: "flex", gap: 0.75, alignItems: "center" }}
+            >
+              <FlagOutlined sx={{ fontSize: 18, color: "primary.main" }} />
               {t.cap}
             </Typography>
             <Typography variant="caption" color="text.secondary">
@@ -191,13 +228,14 @@ export function RoundPanel({ board: b, team, onTeam, onFocus }) {
                     outlineColor: "primary.main",
                   },
                   alignItems: "center",
-                  gridTemplateColumns: "42px 1fr auto",
+                  gridTemplateColumns: "38px minmax(0,1fr) auto",
                   gap: 0.75,
                   borderLeft: 3,
                   borderColor: color(owner),
-                  bgcolor: "action.hover",
-                  py: 0.75,
-                  px: 1,
+                  bgcolor: alpha(color(owner), owner ? 0.105 : 0.06),
+                  borderRadius: "0 5px 5px 0",
+                  py: 0.875,
+                  px: 1.25,
                 }}
               >
                 <Typography variant="caption" fontWeight={800}>
@@ -207,6 +245,7 @@ export function RoundPanel({ board: b, team, onTeam, onFocus }) {
                   variant="body2"
                   color={point ? "text.primary" : "text.secondary"}
                   fontWeight={point ? 600 : 400}
+                  sx={{ overflowWrap: "anywhere" }}
                 >
                   {point?.name || t.unknown}
                 </Typography>
@@ -228,16 +267,24 @@ export function RoundPanel({ board: b, team, onTeam, onFocus }) {
           <Divider />
         </>
       )}
-      <Typography variant="subtitle2" fontWeight={800}>
+      <Typography
+        variant="subtitle2"
+        fontWeight={800}
+        sx={{ display: "flex", gap: 0.75, alignItems: "center" }}
+      >
+        <LayersOutlined sx={{ fontSize: 18, color: "primary.main" }} />
         {t.layers}
       </Typography>
-      <Stack direction="row" flexWrap="wrap" useFlexGap columnGap={1}>
-        {b.caps.length > 0 && toggle("cap")}
-        {b.hqs.length > 0 && toggle("hq")}
-        {!!b.guns && toggle("guns")}
-        {b.caps.length > 0 && b.known < 5 && toggle("candidates")}
-        {["on", "dry"].includes(b.state) && toggle("zones")}
-      </Stack>
+      <Box>
+        {playerLayers}
+        <Stack direction="row" flexWrap="wrap" useFlexGap columnGap={1}>
+          {b.caps.length > 0 && toggle("cap")}
+          {b.hqs.length > 0 && toggle("hq")}
+          {!!b.guns && toggle("guns")}
+          {b.caps.length > 0 && b.known < 5 && toggle("candidates")}
+          {["on", "dry"].includes(b.state) && toggle("zones")}
+        </Stack>
+      </Box>
       {b.canManage && (
         <>
           <Divider />

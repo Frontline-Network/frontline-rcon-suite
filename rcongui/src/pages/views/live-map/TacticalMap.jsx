@@ -1,22 +1,42 @@
 import useAuroraPhone from "@/hooks/useAuroraPhone";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import {
   Box,
   Button,
+  IconButton,
+  ToggleButton,
+  ToggleButtonGroup,
   Stack,
   Typography,
   useMediaQuery,
   useTheme,
 } from "@mui/material";
+import { Add, Remove, CenterFocusStrong } from "@mui/icons-material";
 import { getThemeTeamColor } from "@/themes/teamColors";
 import { getLiveMapArtwork } from "@/utils/map-images.mjs";
 import { mapArtworkBounds, projectionReady } from "./geometry.mjs";
-import { pointerOnMap, wheelZoomFactor, zoomCamera } from "./interaction.mjs";
+import {
+  fitCamera,
+  fullView,
+  pointerOnMap,
+  sectorCamera,
+  wheelZoomFactor,
+  zoomCamera,
+} from "./interaction.mjs";
 import RoundOverlay from "./RoundOverlay";
 
 export default function TacticalMap({
   frame,
   board,
+  view = fullView,
+  onFullView,
+  filters,
   sectorFocus,
   players,
   selected,
@@ -37,9 +57,26 @@ export default function TacticalMap({
   const [isDragging, setIsDragging] = useState(false);
   const drag = useRef(null);
   const svg = useRef(null);
+  const [canvasWidth, setCanvasWidth] = useState(0);
+  useLayoutEffect(() => {
+    const observer = new ResizeObserver(([entry]) =>
+      setCanvasWidth(entry.contentRect.width)
+    );
+    observer.observe(svg.current);
+    return () => observer.disconnect();
+  }, []);
+  const detail = Math.max(
+    1,
+    Math.min(1.7, (view.width / (canvasWidth || view.width)) * 0.79)
+  );
   const nameLabel = useRef(null);
   const [nameWidth, setNameWidth] = useState(120);
   const mapId = frame?.map?.id;
+  const bounded = Boolean(board);
+  const limit = useCallback(
+    (next) => (bounded ? fitCamera(next, view) : next),
+    [bounded, view]
+  );
   useEffect(() => {
     drag.current = null;
     setIsDragging(false);
@@ -47,16 +84,9 @@ export default function TacticalMap({
   }, [mapId]);
   useEffect(() => {
     if (!sectorFocus || sectorFocus.round !== frame?.round_id) return;
-    const { point, rect } = sectorFocus;
-    const scale = point
-      ? 3
-      : Math.min(2.5, 9300 / Math.max(rect.x2 - rect.x1, rect.y2 - rect.y1));
-    const x = point ? point.left / 100 : (rect.x1 + rect.x2) / 20000;
-    const y = point ? point.top / 100 : (rect.y1 + rect.y2) / 20000;
-    const center = (v) => Math.min(0, Math.max(1 - scale, 0.5 - scale * v));
-    setCamera({ x: center(x), y: center(y), scale });
+    setCamera(sectorCamera(sectorFocus, view));
     svg.current?.scrollIntoView?.({ block: "nearest" });
-  }, [sectorFocus, frame?.round_id]);
+  }, [sectorFocus, frame?.round_id, view]);
   useEffect(() => {
     const element = svg.current;
     const onWheel = (event) => {
@@ -65,10 +95,16 @@ export default function TacticalMap({
       event.preventDefault();
       onManualNavigate();
       setCamera((c) =>
-        zoomCamera(
-          c,
-          wheelZoomFactor(event.deltaY, event.deltaMode, element.clientHeight),
-          anchor
+        limit(
+          zoomCamera(
+            c,
+            wheelZoomFactor(
+              event.deltaY,
+              event.deltaMode,
+              element.clientHeight
+            ),
+            anchor
+          )
         )
       );
     };
@@ -76,7 +112,7 @@ export default function TacticalMap({
     // non-passive so zooming the map never also scrolls the page underneath it.
     element.addEventListener("wheel", onWheel, { passive: false });
     return () => element.removeEventListener("wheel", onWheel);
-  }, [onManualNavigate]);
+  }, [onManualNavigate, limit]);
   const selectedPlayer = players.find((p) => p.player_id === selected);
   const selectedCharacters = Array.from(selectedPlayer?.name || "");
   const selectedName =
@@ -86,12 +122,14 @@ export default function TacticalMap({
   const target = selectedPlayer?.map_position;
   useEffect(() => {
     if (following && target)
-      setCamera((c) => ({
-        ...c,
-        x: 0.5 - target.x * c.scale,
-        y: 0.5 - target.y * c.scale,
-      }));
-  }, [following, target?.x, target?.y]);
+      setCamera((c) =>
+        limit({
+          ...c,
+          x: 0.5 - target.x * c.scale,
+          y: 0.5 - target.y * c.scale,
+        })
+      );
+  }, [following, target?.x, target?.y, limit]);
   const calibrated = projectionReady(frame?.calibration);
   const encounterPoint =
     calibrated && encounter?.round_id === frame?.round_id
@@ -120,7 +158,11 @@ export default function TacticalMap({
   const phone = useAuroraPhone();
   const zoom = (factor) => {
     onManualNavigate();
-    setCamera((c) => zoomCamera(c, factor));
+    setCamera((c) => limit(zoomCamera(c, factor)));
+  };
+  const reset = () => {
+    onManualNavigate();
+    setCamera({ x: 0, y: 0, scale: 1 });
   };
   const onDown = (e) => {
     if (!e.isPrimary || ![0, 1].includes(e.button) || drag.current) return;
@@ -153,7 +195,7 @@ export default function TacticalMap({
     const dx = point.x - gesture.point.x,
       dy = point.y - gesture.point.y;
     gesture.point = point;
-    setCamera((c) => ({ ...c, x: c.x + dx, y: c.y + dy }));
+    setCamera((c) => limit({ ...c, x: c.x + dx, y: c.y + dy }));
   };
   const endGesture = (e, cancelled = false) => {
     const gesture = drag.current;
@@ -173,6 +215,7 @@ export default function TacticalMap({
   return (
     <Box
       data-theme-surface="panel"
+      data-testid="map-surface"
       sx={{
         position: "relative",
         ...(phone && {
@@ -193,65 +236,133 @@ export default function TacticalMap({
     >
       <Stack
         direction="row"
-        spacing={1}
+        useFlexGap
+        flexWrap="wrap"
+        alignItems="center"
         sx={{
+          bgcolor: "background.paper",
           p: 1,
-          borderBottom: 1,
+          gap: 1,
+          borderTop: phone ? 1 : 0,
+          borderBottom: phone ? 0 : 1,
           borderColor: "divider",
-          ...(phone && {
-            borderTop: 1,
-            borderBottom: 0,
-            borderColor: "divider",
-            alignItems: "center",
-            bgcolor: "background.paper",
-            "& > button": { minWidth: 44, minHeight: 46, px: 0.75 },
-            "& > button:nth-of-type(-n+2)": {
-              fontSize: 22,
-              bgcolor: "action.selected",
-              borderRadius: "12px",
-            },
-          }),
         }}
       >
-        <Button size="small" onClick={() => zoom(1.5)} aria-label={t("zoomIn")}>
-          +
-        </Button>
-        <Button
-          size="small"
-          onClick={() => zoom(1 / 1.5)}
-          aria-label={t("zoomOut")}
-        >
-          −
-        </Button>
-        <Button
-          size="small"
-          onClick={() => {
-            onManualNavigate();
-            setCamera({ x: 0, y: 0, scale: 1 });
-          }}
-        >
-          {t("resetView")}
-        </Button>
-        <Typography
+        {filters}
+        <Stack
+          direction="row"
+          gap={0.75}
+          alignItems="center"
+          flexWrap="wrap"
           sx={{
-            ml: "auto !important",
-            alignSelf: "center",
-            whiteSpace: "nowrap",
+            flex: filters ? "1 1 372px" : "1 1 auto",
+            justifyContent: "space-between",
           }}
-          variant="caption"
         >
-          {Math.round(camera.scale * 100)} %
-        </Typography>
+          {board && onFullView && phone && (
+            <Button
+              size="small"
+              variant="outlined"
+              sx={{ px: 1, minHeight: 40 }}
+              onClick={() => {
+                reset();
+                onFullView(view !== fullView);
+              }}
+            >
+              {view === fullView ? board.t.field : board.t.full}
+            </Button>
+          )}
+          {board && onFullView && !phone && (
+            <ToggleButtonGroup
+              exclusive
+              size="small"
+              color="primary"
+              value={view === fullView ? "full" : "field"}
+              onChange={(_, option) => {
+                if (!option) return;
+                reset();
+                onFullView(option === "full");
+              }}
+              sx={{
+                "& .MuiToggleButton-root": {
+                  textTransform: "none",
+                  fontSize: 13,
+                  fontWeight: 700,
+                  px: 1.5,
+                  py: 0.5,
+                  minHeight: 34,
+                },
+              }}
+            >
+              <ToggleButton value="field">{board.t.field}</ToggleButton>
+              <ToggleButton value="full">{board.t.full}</ToggleButton>
+            </ToggleButtonGroup>
+          )}
+          <Stack
+            direction="row"
+            alignItems="center"
+            sx={{
+              ml: "auto",
+              "& .MuiIconButton-root": {
+                width: phone ? 40 : 32,
+                height: phone ? 40 : 32,
+                color: "text.primary",
+              },
+            }}
+          >
+            <IconButton
+              title={t("zoomOut")}
+              aria-label={t("zoomOut")}
+              onClick={() => zoom(1 / 1.5)}
+            >
+              <Remove fontSize="small" />
+            </IconButton>
+            <Typography
+              variant="caption"
+              sx={{
+                minWidth: 44,
+                textAlign: "center",
+                fontVariantNumeric: "tabular-nums",
+                fontWeight: 700,
+              }}
+            >
+              {Math.round(camera.scale * 100)} %
+            </Typography>
+            <IconButton
+              title={t("zoomIn")}
+              aria-label={t("zoomIn")}
+              onClick={() => zoom(1.5)}
+            >
+              <Add fontSize="small" />
+            </IconButton>
+            <Box
+              sx={{
+                mx: 0.5,
+                height: 18,
+                borderLeft: 1,
+                borderColor: "divider",
+              }}
+            />
+            <IconButton
+              title={t("resetView")}
+              aria-label={t("resetView")}
+              onClick={reset}
+            >
+              <CenterFocusStrong fontSize="small" />
+            </IconButton>
+          </Stack>
+        </Stack>
       </Stack>
       <svg
         ref={svg}
-        viewBox="0 0 1000 1000"
+        viewBox={`${view.x} ${view.y} ${view.width} ${view.height}`}
         role="group"
         aria-label={t("mapLabel")}
         style={{
           display: "block",
           width: "100%",
-          maxHeight: "72vh",
+          aspectRatio: `${view.width} / ${view.height}`,
+          overflow: "hidden",
           touchAction: "none",
           userSelect: "none",
           cursor: isDragging ? "grabbing" : "grab",
@@ -316,7 +427,14 @@ export default function TacticalMap({
               aria-hidden="true"
             />
           )}
-          {board && <RoundOverlay board={board} zoom={camera.scale} />}
+          {board && (
+            <RoundOverlay
+              board={board}
+              zoom={camera.scale}
+              detail={detail}
+              players={showPlayers && calibrated ? players : null}
+            />
+          )}
           {calibrated &&
             trails.map((line, i) => (
               <polyline
@@ -468,6 +586,13 @@ export default function TacticalMap({
               .map((p) => {
                 const size = (p.player_id === selected ? 7 : 6) / camera.scale;
                 const color = getThemeTeamColor(theme, p.team);
+                const right =
+                  (1 -
+                    view.x / 1000 -
+                    camera.x -
+                    p.map_position.x * camera.scale) *
+                  1000;
+                const labelX = right < nameWidth + 32 ? -nameWidth - 30 : 16;
                 return (
                   <g
                     key={p.player_id}
@@ -543,7 +668,7 @@ export default function TacticalMap({
                       <g transform={`scale(${1 / camera.scale})`}>
                         <rect
                           data-testid="player-map-nameplate"
-                          x={16}
+                          x={labelX}
                           y={-12}
                           width={nameWidth + 14}
                           height={25}
@@ -554,7 +679,7 @@ export default function TacticalMap({
                         <text
                           ref={nameLabel}
                           data-testid="player-map-name"
-                          x={23}
+                          x={labelX + 7}
                           y={5}
                           fill={theme.palette.text.primary}
                           fontFamily={theme.typography.fontFamily}

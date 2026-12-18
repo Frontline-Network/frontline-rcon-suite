@@ -31,6 +31,7 @@ import { getThemeTeamColor } from "@/themes/teamColors";
 import { isFakeMode } from "@/mirage/demo-data";
 import { normalizeGame } from "@/utils/game-context";
 import TacticalMap from "./TacticalMap";
+import { fullView, playableView } from "./interaction.mjs";
 import { RoundPanel, Score, useBattlefield } from "./RoundBoard";
 import CalibrationPanel from "./CalibrationPanel";
 import ArchiveDialog from "./ArchiveDialog";
@@ -58,6 +59,32 @@ const panel = {
   bgcolor: "background.paper",
   minWidth: 0,
 };
+
+function Inspector({ hidden, wide, round, children }) {
+  return (
+    <Box
+      sx={{
+        display: hidden ? "none" : "grid",
+        minWidth: 0,
+        gap: 1.5,
+        ...(wide && { [wide]: { display: "contents" } }),
+      }}
+    >
+      {round}
+      <Box
+        sx={{
+          display: "grid",
+          minWidth: 0,
+          gap: 1.5,
+          gridTemplateColumns: "minmax(0,1fr)",
+        }}
+      >
+        {children}
+      </Box>
+    </Box>
+  );
+}
+
 const localDateTime = (timestamp) => {
   const date = new Date(timestamp * 1000);
   return new Date(date.getTime() - date.getTimezoneOffset() * 60000)
@@ -90,7 +117,11 @@ export default function LiveMapPage() {
   const [showAllKillConnections, setShowAllKillConnections] = useState(false);
   const [following, setFollowing] = useState(false);
   const [sectorFocus, setSectorFocus] = useState(null);
-  const stopFollowing = useCallback(() => setFollowing(false), []);
+  const [wholeMap, setWholeMap] = useState(false);
+  const stopFollowing = useCallback(() => {
+    setFollowing(false);
+    setSectorFocus(null);
+  }, []);
   const [scope, setScope] = useState("session");
   const [mode, setMode] = useState("live");
   const [replay, setReplay] = useState(null);
@@ -477,6 +508,12 @@ export default function LiveMapPage() {
     language,
     team
   );
+  const { x1, x2, y1, y2 } = (!board?.small && board?.map.playable) || {};
+  const field = useMemo(
+    () => playableView({ x1, x2, y1, y2 }),
+    [x1, x2, y1, y2]
+  );
+  const view = wholeMap ? fullView : field;
   const actionable =
     replay === null &&
     current &&
@@ -497,7 +534,7 @@ export default function LiveMapPage() {
   };
   const selectPlayer = (id) => {
     setSelected(id);
-    setFollowing(false);
+    stopFollowing();
   };
   const loadHistory = () => {
     setFocusedEncounter(null);
@@ -750,10 +787,166 @@ export default function LiveMapPage() {
     !stale &&
     current.quality?.round_confirmed !== false;
 
+  const integrated = Boolean(board && !mobile);
+  const filters = (
+    <Stack
+      data-theme-surface={integrated ? undefined : "panel"}
+      direction="row"
+      useFlexGap
+      flexWrap="wrap"
+      gap={1}
+      sx={
+        integrated
+          ? { flex: "8 1 415px", minWidth: 0 }
+          : { ...panel, p: 1.5, mb: 1 }
+      }
+    >
+      <TextField
+        size="small"
+        label={t("search")}
+        value={search}
+        onChange={(e) => setSearch(e.target.value)}
+        sx={{ flex: "2 1 140px", minWidth: 100 }}
+      />
+      <TextField
+        size="small"
+        select
+        label={t("team")}
+        value={team}
+        onChange={(e) => {
+          setTeam(e.target.value);
+          setSquad("all");
+        }}
+        sx={{ flex: integrated ? "1 1 115px" : undefined, minWidth: 110 }}
+      >
+        <MenuItem value="all">{t("all")}</MenuItem>
+        <MenuItem value="allies">
+          {t(normalizeGame(frame?.game) === "hllv" ? "south" : "allies")}
+        </MenuItem>
+        <MenuItem value="axis">
+          {t(normalizeGame(frame?.game) === "hllv" ? "north" : "axis")}
+        </MenuItem>
+      </TextField>
+      <TextField
+        size="small"
+        select
+        label={t("squad")}
+        value={squad}
+        onChange={(e) => setSquad(e.target.value)}
+        sx={{ flex: integrated ? "1 1 105px" : undefined, minWidth: 100 }}
+      >
+        <MenuItem value="all">{t("all")}</MenuItem>
+        {[
+          ...new Set(
+            players
+              .filter((p) => team === "all" || p.team === team)
+              .map((p) => p.unit_name)
+              .filter(Boolean)
+          ),
+        ]
+          .sort()
+          .map((s) => (
+            <MenuItem key={s} value={s}>
+              {s}
+            </MenuItem>
+          ))}
+      </TextField>
+    </Stack>
+  );
+  const playerLayers = (
+    <>
+      <Stack
+        direction="row"
+        useFlexGap
+        flexWrap="wrap"
+        sx={
+          integrated
+            ? {
+                columnGap: 1,
+                "& .MuiFormControlLabel-root": { m: 0 },
+                "& .MuiTypography-root": { fontSize: 13 },
+                "& .MuiCheckbox-root": { p: 0.5 },
+              }
+            : { px: 1 }
+        }
+      >
+        <FormControlLabel
+          control={
+            <Checkbox
+              size={integrated ? "small" : "medium"}
+              checked={showPlayers}
+              onChange={(_, v) => setShowPlayers(v)}
+            />
+          }
+          label={t("players")}
+        />
+        <FormControlLabel
+          control={
+            <Checkbox
+              size={integrated ? "small" : "medium"}
+              checked={showTrails}
+              onChange={(_, v) => setShowTrails(v)}
+            />
+          }
+          label={t("trails")}
+        />
+        <FormControlLabel
+          control={
+            <Checkbox
+              size={integrated ? "small" : "medium"}
+              checked={showEvents}
+              onChange={(_, v) => setShowEvents(v)}
+            />
+          }
+          label={t("killConnections")}
+        />
+        {showEvents && selected && (
+          <FormControlLabel
+            control={
+              <Checkbox
+                size={integrated ? "small" : "medium"}
+                checked={showAllKillConnections}
+                onChange={(_, v) => setShowAllKillConnections(v)}
+              />
+            }
+            label={t("allKillConnections")}
+          />
+        )}
+      </Stack>
+      {showEvents && (
+        <Typography
+          variant="caption"
+          color="text.secondary"
+          sx={{ display: "block", px: 2, pb: 1 }}
+        >
+          {t("killConnectionHelp")}
+        </Typography>
+      )}
+    </>
+  );
+
+  // Give tall battlefields a separate player column as soon as there is room.
+  // Match the available content width, including when navigation is collapsed.
+  const ratio = view.width / view.height;
+  const columns =
+    ratio < 1 ? 1090 : ratio === 1 ? 1310 : ratio < 2 ? 1520 : 1750;
+  const wide = `@container live (min-width: ${columns}px)`;
+  const mapWidth = `clamp(456px, (100dvh - 360px) * ${ratio}, 1700px)`;
+
   return (
     <Box
       data-testid="live-map-page"
       sx={{
+        containerName: "live",
+        containerType: "inline-size",
+        ...(integrated && {
+          "& > :is([data-live-heading], [data-live-summary], [data-testid='map-workspace'])":
+            {
+              mx: "auto",
+              maxWidth: `calc(${mapWidth} + 462px)`,
+              [wide]: { maxWidth: `calc(${mapWidth} + 904px)` },
+            },
+        }),
         "& .MuiButton-root, & .MuiOutlinedInput-root, & .MuiAlert-root": {
           borderRadius: 0,
         },
@@ -776,6 +969,7 @@ export default function LiveMapPage() {
       )}
       {board && !phone && (
         <Stack
+          data-live-heading=""
           direction="row"
           gap={1.5}
           flexWrap="wrap"
@@ -807,15 +1001,22 @@ export default function LiveMapPage() {
         </Alert>
       )}
       <Stack
+        data-live-summary=""
         data-theme-surface="panel"
         direction="row"
         useFlexGap
         flexWrap="wrap"
         alignItems="center"
-        gap={phone ? 0.75 : 2}
+        gap={phone ? 0.75 : board ? 1.5 : 2}
         sx={{
           ...panel,
           p: phone ? 1 : 1.5,
+          ...(board &&
+            !phone && {
+              py: 1,
+              rowGap: 0.25,
+              "& .MuiFormControlLabel-label": { fontSize: 13 },
+            }),
           mb: phone ? 0.5 : 1.5,
           ...(phone && {
             border: 0,
@@ -832,6 +1033,21 @@ export default function LiveMapPage() {
         <Typography
           color={replay === null ? "success.main" : "warning.main"}
           fontWeight={800}
+          sx={
+            board && {
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 0.75,
+              fontSize: 13,
+              "&::before": {
+                content: '""',
+                width: 7,
+                height: 7,
+                borderRadius: "50%",
+                bgcolor: "currentColor",
+              },
+            }
+          }
         >
           {t(replay === null ? "live" : "replay")}
         </Typography>
@@ -854,6 +1070,7 @@ export default function LiveMapPage() {
             variant="body2"
             sx={{
               minWidth: phone || board ? 0 : "18ch",
+              ...(board && { color: "text.secondary", fontSize: 12 }),
               fontVariantNumeric: "tabular-nums",
             }}
           >
@@ -867,6 +1084,7 @@ export default function LiveMapPage() {
               label={t("enabled")}
               control={
                 <Switch
+                  size={board && !phone ? "small" : "medium"}
                   checked={capabilities.data?.enabled ?? false}
                   disabled={mutation.isPending}
                   onChange={(_, enabled) =>
@@ -879,6 +1097,7 @@ export default function LiveMapPage() {
               label={t("monitorEnabled")}
               control={
                 <Switch
+                  size={board && !phone ? "small" : "medium"}
                   checked={capabilities.data?.monitor_enabled ?? false}
                   disabled={mutation.isPending}
                   onChange={(_, monitor_enabled) =>
@@ -963,12 +1182,27 @@ export default function LiveMapPage() {
             </Tabs>
           )}
       <Box
+        data-testid="map-workspace"
         sx={{
           display: "grid",
-          gridTemplateColumns: {
-            xs: "minmax(0,1fr)",
-            lg: "minmax(0,1fr) 360px",
-          },
+          gridTemplateColumns: mobile
+            ? "minmax(0,1fr)"
+            : `minmax(0, 1fr) clamp(315px, 30cqw, 394px)`,
+          ...(!integrated && {
+            maxWidth: mobile
+              ? `max(550px, 80dvh * ${ratio})`
+              : "calc(76dvh + clamp(315px, 30cqw, 394px) + 12px)",
+            mx: "auto",
+          }),
+          ...(integrated && {
+            ...(ratio < 1 && {
+              gridTemplateColumns: `minmax(0,1fr) clamp(340px, 100cqw - ${mapWidth} - 12px, 450px)`,
+            }),
+            [wide]: {
+              gridTemplateColumns: `minmax(0,1fr) repeat(2, clamp(310px, (100cqw - ${mapWidth} - 24px) / 2, 440px))`,
+              "& [data-roster]": { maxHeight: "clamp(350px, 51dvh, 880px)" },
+            },
+          }),
           gap: 1.5,
           alignItems: "start",
         }}
@@ -976,132 +1210,29 @@ export default function LiveMapPage() {
         <Box
           sx={{ minWidth: 0, display: mobile && tab !== 0 ? "none" : "block" }}
         >
-          <MobileDisclosure
-            leading={tab === 0 ? sections : null}
-            active={
-              [
-                search,
-                team !== "all",
-                squad !== "all",
-                !showPlayers,
-                !showTrails,
-                showEvents,
-              ].filter(Boolean).length
-            }
-          >
-            <Stack
-              data-theme-surface="panel"
-              direction="row"
-              useFlexGap
-              flexWrap="wrap"
-              gap={1}
-              sx={{ ...panel, p: 1.5, mb: 1 }}
+          {!integrated && (
+            <MobileDisclosure
+              leading={tab === 0 ? sections : null}
+              active={
+                [
+                  search,
+                  team !== "all",
+                  squad !== "all",
+                  !showPlayers,
+                  !showTrails,
+                  showEvents,
+                ].filter(Boolean).length
+              }
             >
-              <TextField
-                size="small"
-                label={t("search")}
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                sx={{ flex: "1 1 180px" }}
-              />
-              <TextField
-                size="small"
-                select
-                label={t("team")}
-                value={team}
-                onChange={(e) => {
-                  setTeam(e.target.value);
-                  setSquad("all");
-                }}
-                sx={{ minWidth: 140 }}
-              >
-                <MenuItem value="all">{t("all")}</MenuItem>
-                <MenuItem value="allies">
-                  {t(
-                    normalizeGame(frame?.game) === "hllv" ? "south" : "allies"
-                  )}
-                </MenuItem>
-                <MenuItem value="axis">
-                  {t(normalizeGame(frame?.game) === "hllv" ? "north" : "axis")}
-                </MenuItem>
-              </TextField>
-              <TextField
-                size="small"
-                select
-                label={t("squad")}
-                value={squad}
-                onChange={(e) => setSquad(e.target.value)}
-                sx={{ minWidth: 125 }}
-              >
-                <MenuItem value="all">{t("all")}</MenuItem>
-                {[
-                  ...new Set(
-                    players
-                      .filter((p) => team === "all" || p.team === team)
-                      .map((p) => p.unit_name)
-                      .filter(Boolean)
-                  ),
-                ]
-                  .sort()
-                  .map((s) => (
-                    <MenuItem key={s} value={s}>
-                      {s}
-                    </MenuItem>
-                  ))}
-              </TextField>
-            </Stack>
-            <Stack direction="row" useFlexGap flexWrap="wrap" sx={{ px: 1 }}>
-              <FormControlLabel
-                control={
-                  <Checkbox
-                    checked={showPlayers}
-                    onChange={(_, v) => setShowPlayers(v)}
-                  />
-                }
-                label={t("players")}
-              />
-              <FormControlLabel
-                control={
-                  <Checkbox
-                    checked={showTrails}
-                    onChange={(_, v) => setShowTrails(v)}
-                  />
-                }
-                label={t("trails")}
-              />
-              <FormControlLabel
-                control={
-                  <Checkbox
-                    checked={showEvents}
-                    onChange={(_, v) => setShowEvents(v)}
-                  />
-                }
-                label={t("killConnections")}
-              />
-              {showEvents && selected && (
-                <FormControlLabel
-                  control={
-                    <Checkbox
-                      checked={showAllKillConnections}
-                      onChange={(_, v) => setShowAllKillConnections(v)}
-                    />
-                  }
-                  label={t("allKillConnections")}
-                />
-              )}
-            </Stack>
-            {showEvents && (
-              <Typography
-                variant="caption"
-                color="text.secondary"
-                sx={{ display: "block", px: 2, pb: 1 }}
-              >
-                {t("killConnectionHelp")}
-              </Typography>
-            )}
-          </MobileDisclosure>
+              {filters}
+              {playerLayers}
+            </MobileDisclosure>
+          )}
           <TacticalMap
             board={board}
+            filters={integrated && filters}
+            view={view}
+            onFullView={field !== fullView ? setWholeMap : null}
             sectorFocus={sectorFocus}
             encounter={focusedEncounter}
             frame={frame}
@@ -1191,22 +1322,28 @@ export default function LiveMapPage() {
             />
           )}
         </Box>
-        <Box sx={{ display: mobile && tab !== 1 ? "none" : "grid", gap: 1.5 }}>
-          {board && (
-            <RoundPanel
-              board={board}
-              team={team}
-              onFocus={({ point, rect }) => {
-                stopFollowing();
-                setTab(0);
-                setSectorFocus({ point, rect, round: frame.round_id });
-              }}
-              onTeam={(side) => {
-                setTeam(side);
-                setSquad("all");
-              }}
-            />
-          )}
+        <Inspector
+          hidden={mobile && tab !== 1}
+          wide={integrated && wide}
+          round={
+            board && (
+              <RoundPanel
+                board={board}
+                playerLayers={integrated && playerLayers}
+                team={team}
+                onFocus={({ point, rect }) => {
+                  stopFollowing();
+                  setTab(0);
+                  setSectorFocus({ point, rect, round: frame.round_id });
+                }}
+                onTeam={(side) => {
+                  setTeam(side);
+                  setSquad("all");
+                }}
+              />
+            )
+          }
+        >
           <Box data-theme-surface="panel" sx={{ ...panel, p: 1.5 }}>
             <Typography variant="overline">{t("selected")}</Typography>
             {selectedPlayer ? (
@@ -1326,7 +1463,7 @@ export default function LiveMapPage() {
                 </Typography>
               </Box>
             )}
-            <Box sx={{ maxHeight: 240, overflowY: "auto" }}>
+            <Box data-roster="" sx={{ maxHeight: 240, overflowY: "auto" }}>
               {!visible.length && (
                 <Typography sx={{ p: 1.5 }} variant="body2">
                   {t("noPlayers")}
@@ -1671,7 +1808,7 @@ export default function LiveMapPage() {
               ))}
             </Box>
           )}
-        </Box>
+        </Inspector>
       </Box>
       <ArchiveDialog
         open={Boolean(archiveTarget)}

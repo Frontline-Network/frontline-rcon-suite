@@ -1,5 +1,8 @@
 export const boardCopy = {
   de: {
+    field: "Spielfeld",
+    plotted: "Sichtbare Spieler im Sektor",
+    full: "Gesamtkarte",
     zones: "Zonen",
     access: "Zutritt für",
     cap: "Cap-Punkte",
@@ -39,6 +42,9 @@ export const boardCopy = {
     history: "Tageswerte in UTC für diese Karte, über alle Runden.",
   },
   en: {
+    field: "Play area",
+    plotted: "Visible players in sector",
+    full: "Full map",
     zones: "Zones",
     access: "Access for",
     cap: "Capture points",
@@ -78,6 +84,9 @@ export const boardCopy = {
     history: "UTC daily totals on this map across all rounds.",
   },
   fr: {
+    field: "Terrain",
+    plotted: "Joueurs visibles dans le secteur",
+    full: "Carte entière",
     zones: "Zones",
     access: "Accès pour",
     cap: "Points de capture",

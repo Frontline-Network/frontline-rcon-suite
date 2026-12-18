@@ -109,6 +109,10 @@ Mit **Als Vorlage sichern** speicherst du Zonen und Sektoren der aktuellen Karte
 
 **Live-Karte öffnen** führt zur laufenden Runde. Die Karte zeigt die gespeicherten Regeln für das ausgewählte Team und bietet die Tagesstatistik für Zoneneintritte und HQ-Kills an. Die Statistik umfasst alle Runden dieser Karte seit Mitternacht UTC. Bei einer abweichenden Karte, Runde oder einem abweichenden Spielstand bleibt die Zonenansicht aus, bis die Daten wieder zusammenpassen.
 
+Die Ansicht **Spielfeld** zeigt den spielbaren Bereich mit einem schmalen Rand. **Gesamtkarte** zeigt auch das Gelände außerhalb der Spielgrenzen. Beide Ansichten verwenden dieselben Koordinaten. Beim Wechsel setzt sich der Zoom zurück.
+
+Die farbigen Balken zeigen in Warfare den Sektorbesitz. Am gegenüberliegenden Kartenrand stehen die Spielerzahlen beider Teams je Sektor. Kreis und Raute entsprechen den Teams in der Spielstandsanzeige. Gezählt werden nur Spieler mit einer Position im jeweiligen Sektor, die zu den aktuellen Filtern passen. Die Zahlen sagen nichts über den Fortschritt einer Einnahme aus. Wenn du die Ebene **Spieler** ausblendest, verschwinden auch die Zahlen.
+
 In Warfare zeigt die Liste der Cap-Punkte die Sektoren in der Reihenfolge der Karte. Wähle eine Zeile, um zum bekannten Punkt oder zum ganzen Sektor zu springen. Ein einzelner Standort ist eindeutig. Ein vorgegebenes Rundenlayout wird nur verwendet, wenn alle fünf Namen genau einem Punkt pro Sektor entsprechen. Bestätigte äußere Ziele haben Vorrang. Unbekannte Punkte bleiben offen. **Mögliche Caps** zeigt ihre Kandidaten gestrichelt an. Aus dem Spielstand ergibt sich der Sektorbesitz. Ob ein Team gerade einen Punkt einnimmt, lässt sich daraus nicht ablesen.
 
 Die **Verstoß-Heatmap** zeigt je Rasterfeld die erkannten Eintritte des laufenden UTC-Tags einschließlich Testmodus. Mit **HQ-Kills anzeigen** wechselt sie zu erkannten geschützten HQ-Kills am Ort des Opfers. Die Statistik speichert nur Zähler je Server, Karte, Tag und Feld in Redis. Die Zähler verfallen 24 Stunden nach dem letzten Eintrag. Es findet keine rückwirkende Auswertung früherer Runden statt.

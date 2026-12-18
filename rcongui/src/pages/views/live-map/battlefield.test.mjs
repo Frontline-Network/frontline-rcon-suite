@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { battlefield } from "./battlefield.mjs";
+import { battlefield, sectorCounts } from "./battlefield.mjs";
 import { boardCopy } from "./board-copy.js";
 import { defaultSectors } from "../../settings/maps/geofences/sectors.mjs";
 import { hqZone } from "../../settings/maps/geofences/headquarters.mjs";
@@ -88,6 +88,35 @@ test("Khe Sanh shows two certain sites and three unresolved sectors at 2:2", () 
   frame.battlefield.scores = activity.scores = [3, 2];
   assert.equal(draw().summary.allies.range, "A–H");
   assert.equal(draw().summary.allies.observations.length, 0);
+});
+test("sector totals count only located players inside, once per physical band", () => {
+  const p = (x, y, team = "allies") => ({ map_position: { x, y }, team });
+  const counts = sectorCounts(
+    [
+      p(0.2, 0.3),
+      p(0.199, 0.31, "axis"),
+      p(0.2, 0.7),
+      p(0.5, 0.2),
+      p(0.3, 0.4, "spectator"),
+      { team: "allies" },
+    ],
+    fixture("wdev_g").draw().caps
+  );
+  assert.deepEqual(
+    counts.map(({ allies, axis }) => [allies, axis]),
+    [
+      [0, 1],
+      [1, 0],
+      [0, 0],
+      [0, 0],
+      [0, 0],
+    ]
+  );
+  const vertical = sectorCounts(
+    [p(0.3, 0.81)],
+    fixture("lakebalaton").draw().caps
+  );
+  assert.equal(vertical[4].allies, 1);
 });
 test("no restrictions on stale, unrelated, paused or unconfirmed samples", () => {
   const { draw, frame, activity } = fixture("carentan");

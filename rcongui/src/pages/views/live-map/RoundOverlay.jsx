@@ -2,6 +2,7 @@ import { useId } from "react";
 import { useTheme } from "@mui/material";
 import { getThemeTeamColor } from "@/themes/teamColors";
 import { cellBox } from "../../settings/maps/geofences/zones.mjs";
+import { sectorCounts } from "./battlefield.mjs";
 
 const rect = ({ x1, y1, x2, y2 }, pad = 0) => ({
   x: (x1 - pad) / 10,
@@ -10,13 +11,14 @@ const rect = ({ x1, y1, x2, y2 }, pad = 0) => ({
   height: (y2 - y1 + 2 * pad) / 10,
 });
 const sides = ["allies", "axis"];
-export default function RoundOverlay({ board: b, zoom }) {
+export default function RoundOverlay({ board: b, zoom, players, detail }) {
   const theme = useTheme();
   const id = useId().replaceAll(":", "");
   const color = (side) => (side ? getThemeTeamColor(theme, side) : "#f5ce66");
   const { layers, map } = b;
   const h = map.orientation === "horizontal";
   const bounds = rect(map.playable);
+  const counts = players && sectorCounts(players, b.caps);
   const halo = {
     fill: "#fff",
     stroke: "#111923",
@@ -96,32 +98,99 @@ export default function RoundOverlay({ board: b, zoom }) {
           })}
       </g>
       {b.caps.map(({ range, owner, point, group }, i) => {
-        const x = h ? i * 200 + 100 : Math.max(28, bounds.x - 33);
-        const y = h ? Math.max(25, bounds.y - 29) : i * 200 + 100;
+        const x = h ? i * 200 + 100 : bounds.x - 30;
+        const y = h ? bounds.y - 25 : i * 200 + 100;
         const paint = color(owner);
+        const count = counts?.[i];
+        const label =
+          count &&
+          `${b.t.plotted} ${range} · ${sides
+            .map((side) => b.map[side].toUpperCase() + " " + count[side])
+            .join(" · ")}`;
+        const textSize = h ? 16 * detail : Math.min(19, 16 * detail);
         return (
           <g key={range}>
             <g transform={`translate(${x} ${y})`}>
               <rect
-                x={h ? -98 : -24}
-                y={h ? -15 : -98}
-                width={h ? 196 : 48}
-                height={h ? 30 : 196}
-                fill="#111a24"
-                opacity=".92"
-                rx="3"
+                x={h ? -100 : -30}
+                y={h ? -25 : -100}
+                width={h ? 200 : 60}
+                height={h ? 50 : 200}
+                fill="#10151c"
+                opacity=".94"
               />
               <rect
-                x={h ? -98 : 20}
-                y={h ? 11 : -98}
-                width={h ? 196 : 4}
-                height={h ? 4 : 196}
+                x={h ? -98 : 24}
+                y={h ? 19 : -98}
+                width={h ? 196 : 6}
+                height={h ? 6 : 196}
                 fill={paint}
               />
-              <text y="4" {...halo} fill={paint}>
+              <text
+                y={textSize * 0.3}
+                {...halo}
+                fontSize={textSize}
+                fill="#f3f5fa"
+              >
                 {range}
               </text>
             </g>
+            {count && (
+              <g
+                transform={`translate(${h ? x : bounds.x + bounds.width + 30} ${
+                  h ? bounds.y + bounds.height + 25 : y
+                })`}
+                data-testid="sector-players"
+                role="img"
+                aria-label={label}
+                pointerEvents="all"
+              >
+                <title>{label}</title>
+                <rect
+                  x={h ? -100 : -30}
+                  y={h ? -25 : -100}
+                  width={h ? 200 : 60}
+                  height={h ? 50 : 200}
+                  fill="#10151c"
+                  opacity=".94"
+                />
+                <path
+                  d={h ? "M-100 -15v30" : "M-19 -100h38"}
+                  stroke="#fff"
+                  opacity={i === 0 ? 0 : 0.25}
+                />
+                {sides.map((side, j) => (
+                  <g
+                    key={side}
+                    transform={`translate(${h ? (j ? 1 : -1) * 43 : 0} ${
+                      h ? 0 : j ? 22 : -22
+                    })`}
+                  >
+                    {j === 0 ? (
+                      <circle
+                        cx={h ? -22 : -16}
+                        r={h ? 8 : 6}
+                        fill={color(side)}
+                      />
+                    ) : (
+                      <path
+                        d={h ? "M-22 -9l9 9-9 9-9-9Z" : "M-16 -7l7 7-7 7-7-7Z"}
+                        fill={color(side)}
+                      />
+                    )}
+                    <text
+                      {...halo}
+                      x="8"
+                      y={textSize * 0.35}
+                      fontSize={textSize}
+                      style={{ fontVariantNumeric: "tabular-nums" }}
+                    >
+                      {count[side]}
+                    </text>
+                  </g>
+                ))}
+              </g>
+            )}
             {layers.candidates &&
               !point &&
               group.map((p) => (
@@ -163,12 +232,17 @@ export default function RoundOverlay({ board: b, zoom }) {
                 />
                 <text
                   {...halo}
-                  fontSize={15 * pad}
+                  fontSize={15 * pad * detail}
                   x={Math.max(
-                    -point.left * 10 + 83,
-                    Math.min(917 - point.left * 10, 0)
+                    bounds.x - point.left * 10 + 83 * detail,
+                    Math.min(
+                      bounds.x + bounds.width - 83 * detail - point.left * 10,
+                      0
+                    )
                   )}
-                  y={(point.above ? -1 : 1) * (point.r * 10 + 15 * pad)}
+                  y={
+                    (point.above ? -1 : 1) * (point.r * 10 + 15 * pad * detail)
+                  }
                 >
                   {point.name}
                 </text>

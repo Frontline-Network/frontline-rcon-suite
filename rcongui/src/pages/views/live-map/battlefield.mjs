@@ -23,6 +23,21 @@ const canonical = (name) =>
     .replace(/[^\p{L}\p{N}]/gu, "");
 const free = { mode: "score", near: { scores }, far: { scores } };
 
+// Count plotted players, not capture weight or people inside the cap radius.
+export function sectorCounts(players, bands) {
+  const counts = bands.map(() => ({ allies: 0, axis: 0 }));
+  for (const { team, map_position: p } of players) {
+    if (!p || (team !== "allies" && team !== "axis")) continue;
+    const x = p.x * 10000,
+      y = p.y * 10000;
+    const i = bands.findIndex(
+      ({ rect: r }) => x >= r.x1 && x < r.x2 && y >= r.y1 && y < r.y2
+    );
+    if (i !== -1) counts[i][team]++;
+  }
+  return counts;
+}
+
 export function roundMatches(frame, activity) {
   const b = frame?.battlefield;
   return !!(
