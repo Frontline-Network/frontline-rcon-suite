@@ -14,6 +14,19 @@ const rect = ({ x1, y1, x2, y2 }, pad = 0) => ({
   width: (x2 - x1 + 2 * pad) / 10,
   height: (y2 - y1 + 2 * pad) / 10,
 });
+function HQOutline({ area, dashed, pad }) {
+  const { x, y, width, height } = rect(area);
+  return (
+    <path
+      d={`M${x} ${y}h${width}v${height}h${-width}Z`}
+      fill="none"
+      stroke="#14212b"
+      strokeOpacity=".8"
+      strokeWidth={4 * pad}
+      strokeDasharray={dashed ? "5 4" : undefined}
+    />
+  );
+}
 const sides = ["allies", "axis"];
 export default function RoundOverlay({
   board: b,
@@ -107,20 +120,49 @@ export default function RoundOverlay({
               {buffer > 0 && (
                 <rect
                   {...rect(area, buffer)}
-                  fill="#ffb02e"
-                  fillOpacity=".28"
-                  stroke="#ffb02e"
+                  fill={color(hqOwner)}
+                  fillOpacity=".14"
+                  stroke={color(hqOwner)}
                   strokeWidth={2 * pad}
                   strokeDasharray="5 3"
                 />
               )}
+              {hqOwner && <HQOutline area={area} pad={pad} />}
               <rect
                 {...rect(area)}
-                fill={name ? "#ff8b29" : "url(#" + id + "blocked)"}
+                fill={hqOwner ? color(hqOwner) : name ? "#ff8b29" : "url(#" + id + "blocked)"}
                 fillOpacity={name ? 0.28 : 1}
-                stroke={hqOwner && b.showBothHQs ? color(hqOwner) : "#ffc37b"}
+                stroke={hqOwner ? color(hqOwner) : "#ffc37b"}
                 strokeWidth={2 * pad}
               />
+            </g>
+          ))}
+        {layers.zones && b.hqProtection
+          .filter(({ status }) => status !== "hqProtected")
+          .map(({ zone, owner, status }) => (
+            <g key={zone.name} data-testid="inactive-hq" data-hq-owner={owner}>
+              <title>{zone.name} · {b.t[status]}</title>
+              {zone.rectangles.map((area, i) => (
+                <g key={i}>
+                  <HQOutline area={area} pad={pad} dashed />
+                  <rect
+                    {...rect(area)}
+                    fill="none"
+                    stroke={color(owner)}
+                    strokeWidth={2 * pad}
+                    strokeDasharray="5 4"
+                  />
+                  <text
+                    {...halo}
+                    fontSize={11 * unitsPerPixel}
+                    strokeWidth={3 * unitsPerPixel}
+                    x={Math.max(58 * unitsPerPixel, Math.min(1000 - 58 * unitsPerPixel, (area.x1 + area.x2) / 20))}
+                    y={area.y1 < 5000 ? area.y2 / 10 + 13 * unitsPerPixel : area.y1 / 10 - 6 * unitsPerPixel}
+                  >
+                    {b.t[status]}
+                  </text>
+                </g>
+              ))}
             </g>
           ))}
         {Object.entries(heat)

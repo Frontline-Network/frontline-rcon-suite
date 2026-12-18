@@ -81,7 +81,7 @@ function frame(time) {
     game: hllMap ? "hll" : "hllv",
     round_id: roundId,
     ...(board && {round_start:1,battlefield:{
-      area,mode:layer.game_mode,scores:hllMap?[3,2]:[2,2],remaining:3427,
+      area,mode:layer.game_mode,scores:hllMap?[3,2]:kheSanh && params.get("tacticalScenario")==="hq-release"?[1,4]:[2,2],remaining:3427,
       configured:hllMap && area.id==="lakebalaton" ? capturePoints[area.id].filter((_,i)=>i%3===1).map(p=>p[0]):[],
     }}),
     captured_at: time,

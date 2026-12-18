@@ -168,6 +168,7 @@ export function RoundPanel({ board: b, team, onTeam, onFocus, playerLayers }) {
   const theme = useTheme(),
     { t, layers } = b;
   const current = b.summary[b.side];
+  const customZones = current.blocked.filter((zone) => !zone.hq);
   const toggle = (key) => (
     <FormControlLabel
       key={key}
@@ -365,32 +366,42 @@ export function RoundPanel({ board: b, team, onTeam, onFocus, playerLayers }) {
                   </ToggleButton>
                 ))}
               </ToggleButtonGroup>
-              {(current.range || b.shapes.length > 0) && layers.zones && (
+              {(current.range || b.shapes.length > 0 || b.hqProtection.length > 0) && layers.zones && (
                 <Typography variant="caption" color="text.secondary">
                   {b.plan && t.accessLegend + " "}
                   {t.legend}
-                  {b.showBothHQs && b.shapes.some((s) => s.hqOwner) && " " + t.bothHQs}
+                  {b.hqProtection.length > 0 && " " + t.hqLegend}
                 </Typography>
               )}
-              {current.uncertain && (
+              {b.hqProtection.some(({ status }) => status === "hqPaused") && (
                 <Typography variant="body2" color="warning.main">
                   {t.unclear}
                 </Typography>
               )}
-              {!current.uncertain &&
-                !current.range &&
-                !current.shapes.length && (
-                  <Typography variant="body2">{t.noRules}</Typography>
-                )}
+              {!current.range && !b.shapes.length && !b.hqProtection.length && (
+                <Typography variant="body2">{t.noRules}</Typography>
+              )}
               <Stack direction="row" gap={0.5} flexWrap="wrap" useFlexGap>
-                {current.blocked.map((z) => (
+                {customZones.map((z) => (
+                  <Chip key={z.name} size="small" variant="outlined" label={z.name} />
+                ))}
+                {b.hqProtection.map(({ zone, owner, status }) => (
                   <Chip
-                    key={z.name}
+                    key={zone.name}
                     size="small"
                     variant="outlined"
+                    data-testid="hq-protection-status"
+                    data-hq-owner={owner}
+                    sx={{ color: color(owner), borderColor: color(owner),
+                      borderStyle: status === "hqProtected" ? "solid" : "dashed" }}
                     label={
-                      z.name +
-                      (z.hq && z.buffer_m ? " +" + z.buffer_m + " m" : "")
+                      <>
+                        <span style={{color: color(owner)}} aria-hidden="true">
+                          {owner === "axis" ? "◆ " : "● "}
+                        </span>
+                        {zone.name + " · " + t[status] +
+                          (status === "hqProtected" && zone.buffer_m ? " +" + zone.buffer_m + " m" : "")}
+                      </>
                     }
                   />
                 ))}

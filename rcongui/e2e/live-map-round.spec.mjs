@@ -46,7 +46,7 @@ for (const [query, n, team, hqs] of [
       const restricted = main.getByTestId("live-restriction");
       await expect(restricted).toHaveCount(hqs + 1);
       const protectedHQs = (owner) =>
-        main.locator(`[data-hq-owner="${owner}"]`);
+        main.locator(`[data-testid="live-restriction"][data-hq-owner="${owner}"]`);
       for (const owner of ["axis", "allies"]) {
         await expect(protectedHQs(owner)).toHaveCount(hqs / 2);
         await expect(protectedHQs(owner).first().locator("rect")).toHaveCount(2);
@@ -68,6 +68,10 @@ for (const [query, n, team, hqs] of [
       const teamFilter = main.getByRole("combobox", { name: /^Team\b/ });
       await teamFilter.click();
       await page.getByRole("option", {name: hqs === 4 ? "Süd" : "Alliierte"}).click();
+      await expect(protectedHQs("allies")).toHaveCount(hqs / 2);
+      await expect(protectedHQs("axis")).toHaveCount(0);
+      await teamFilter.click();
+      await page.getByRole("option", {name: hqs === 4 ? "Nord" : "Achsenmächte"}).click();
       await expect(protectedHQs("axis")).toHaveCount(hqs / 2);
       await expect(protectedHQs("allies")).toHaveCount(0);
       await teamFilter.click();
@@ -278,3 +282,33 @@ for (const [language, query] of [
     await expect(main.getByTestId("round-overlay")).toBeVisible();
     await expectNoHorizontalPageOverflow(page);
   });
+
+test("US HQ 2 on Khe Sanh remains identifiable when the last objective opens", async ({page}) => {
+  await page.setViewportSize({width: 1600, height: 1100});
+  const main = await openDemoPage(page, "/views/live-map", {
+    query: {...vietnam, tacticalScenario: "hq-release"},
+  });
+  const us = main.getByRole("img", {name:"US HQ 2", exact:true});
+  const nva = main.getByRole("img", {name:"NVA HQ 2", exact:true});
+  const open = main.getByTestId("inactive-hq");
+  await expect(open).toHaveCount(1);
+  await expect(open).toHaveAttribute("data-hq-owner","allies");
+  const usColor = await us.locator("circle").last().getAttribute("fill");
+  const nvaColor = await nva.locator("circle").last().getAttribute("fill");
+  expect(usColor).not.toBe(nvaColor);
+  const outline = open.locator("rect");
+  await expect(outline).toHaveAttribute("fill","none");
+  await expect(outline).toHaveAttribute("stroke",usColor);
+  await expect(outline).toHaveAttribute("stroke-dasharray","5 4");
+  const active = main.locator('[data-testid="live-restriction"][data-hq-owner="axis"]');
+  await expect(active).toHaveCount(2);
+  await expect(active.last().locator("rect").last()).toHaveAttribute("fill",nvaColor);
+  await expect(open.locator("text")).toHaveText("Freigegeben");
+  await expect(main.getByTestId("hq-protection-status").filter({hasText:"US HQ 2 · Freigegeben"})).toBeVisible();
+  await page.screenshot({path:"test-results/khe-sanh-1-4-protection.png"});
+  await main.getByRole("combobox",{name:/^Team\b/}).click();
+  await page.getByRole("option",{name:"Süd"}).click();
+  await expect(active).toHaveCount(0);
+  await expect(open).toHaveCount(1);
+  await expect(main.getByTestId("hq-protection-status")).toHaveCount(2);
+});

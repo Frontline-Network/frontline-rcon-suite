@@ -143,6 +143,7 @@ export function battlefield(frame, settings, activity, side, { role, showBothHQs
     ? resolveCaps(map, night, b.configured, data?.objectives, control)
     : [];
   const summary = {};
+  const hqProtection = [];
   for (const team of ["allies", "axis"]) {
     const owner = opposite[team],
       score = own(team);
@@ -152,13 +153,24 @@ export function battlefield(frame, settings, activity, side, { role, showBothHQs
       (z) => [team, "both"].includes(z.team) && !z.exempt_roles?.includes(role)
     );
     const pending = (z) => z.dynamic_hq && score === "4:1" && slot == null;
-    const blocked = relevant
-      .filter(
-        (z) =>
-          !pending(z) &&
-          restricted(z, team, score, { role, minute: data?.elapsed, slot })
-      )
-      .map((z) => displayedZone(z, night));
+    const blocked = [];
+    for (const zone of relevant) {
+      const uncertain = pending(zone);
+      const active = !uncertain && restricted(zone, team, score, {
+        role, minute: data?.elapsed, slot,
+      });
+      const z = displayedZone(zone, night);
+      if (active) blocked.push(z);
+      // A rule addresses the visitor. The protected HQ belongs to the
+      // opposite team, including when a last objective opens that HQ.
+      if (z.hq && (showBothHQs || owner === side)) {
+        hqProtection.push({
+          zone: z,
+          owner,
+          status: uncertain ? "hqPaused" : active ? "hqProtected" : "hqOpen",
+        });
+      }
+    }
     const area = plan?.[team]?.blocked;
     const shapes = blocked.flatMap((z) =>
       [...z.rectangles, ...z.cells.map(cellBox)].map((rect) => ({
@@ -217,15 +229,15 @@ export function battlefield(frame, settings, activity, side, { role, showBothHQs
     summary,
     plan,
     data,
-    // The perspective still controls sectors, custom zones and observations.
-    // In the unfiltered view add only active HQ protection for the other side.
-    shapes: showBothHQs
-      ? [
-          ...summary[side].shapes,
-          ...summary[opposite[side]].shapes.filter((shape) => shape.hqOwner),
-        ]
-      : summary[side].shapes,
-    showBothHQs,
+    shapes: [
+      ...summary[side].shapes.filter((shape) => !shape.hqOwner),
+      ...["allies", "axis"].flatMap((visitor) =>
+        summary[visitor].shapes.filter(
+          (shape) => shape.hqOwner && (showBothHQs || shape.hqOwner === side)
+        )
+      ),
+    ],
+    hqProtection,
     known: caps.filter((c) => c.point).length,
   };
 }
