@@ -47,8 +47,8 @@ jobs:
           if [ "$RELEASE_VERSION" != v0.9.0 ]; then history_args=(--history-notes-file docs/releases/v0.9.0.md); fi
           if [ "$RELEASE_VERSION" = v0.9.49 ]; then history_args+=(--history-notes-file docs/releases/v0.9.48.md); fi
           if [ "$RELEASE_VERSION" = v0.9.50 ]; then history_args+=(--history-notes-file docs/releases/v0.9.49.md); fi
-          if [ "$RELEASE_VERSION" = v0.9.52 ]; then history_args+=(--history-notes-file docs/releases/v0.9.51.md); fi
           if [ "$RELEASE_VERSION" = v0.9.51 ]; then history_args+=(--history-notes-file docs/releases/v0.9.50.md); fi
+          if [ "$RELEASE_VERSION" = v0.9.52 ]; then history_args+=(--history-notes-file docs/releases/v0.9.51.md); fi
           python scripts/release_smoke_server.py --frontend rcongui/dist --notes-file "docs/releases/$RELEASE_VERSION.md" "${history_args[@]}" > "$RUNNER_TEMP/release-smoke.log" 2>&1 &
           smoke_pid=$!
           trap 'kill "$smoke_pid" 2>/dev/null || true; cat "$RUNNER_TEMP/release-smoke.log"' EXIT
@@ -319,7 +319,8 @@ jobs:
           TEST_POSTGRES_DSN: postgresql+psycopg2://rcon:rcon_dev@localhost:5432/rcon
           TEST_REDIS_URL: redis://localhost:6379/15
         run: |
-          PYTHONPATH=. pytest -v tests/test_repair_hllv_history.py
+          HLL_MAINTENANCE_CONTAINER=1 HLL_REDIS_URL="$TEST_REDIS_URL" PYTHONPATH=. \
+            pytest -v tests/test_repair_hllv_history.py tests/test_api_registration.py
           PYTHONPATH=. pytest -v --junitxml=test-results/round-recording.xml tests/test_round_recording_postgres.py
           python - <<'PY'
           import xml.etree.ElementTree as ET

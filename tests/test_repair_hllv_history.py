@@ -2,9 +2,11 @@ import os
 from datetime import datetime, timedelta
 from types import SimpleNamespace
 from unittest.mock import Mock
+from uuid import uuid4
 
 import orjson
 import pytest
+import redis
 from sqlalchemy import create_engine, text
 from sqlalchemy.orm import sessionmaker
 
@@ -133,3 +135,22 @@ def test_transaction_rehearsal_conflict_apply_and_rollback(monkeypatch):
         with factory.begin() as s:
             assert repair.make_plan(s, 3, h) == plan
     engine.dispose()
+
+
+@pytest.mark.skipif(not os.getenv("TEST_REDIS_URL"), reason="requires disposable Redis")
+def test_redis_repair_checks_the_whole_list_before_writing():
+    h = SimpleNamespace(
+        red=redis.Redis.from_url(os.environ["TEST_REDIS_URL"]),
+        key=f"test:history:{uuid4()}",
+    )
+    try:
+        h.red.rpush(h.key, "current", "a", "b")
+        for args in ([0, "current", "no"], [1, "a", "c", 2, "stale", "d"]):
+            with pytest.raises(RuntimeError, match="Round list"):
+                repair.swap(h, args)
+            assert h.red.lrange(h.key, 0, -1) == [b"current", b"a", b"b"]
+        repair.swap(h, [1, "a", "c", 2, "b", "d"])
+        assert h.red.lrange(h.key, 0, -1) == [b"current", b"c", b"d"]
+    finally:
+        h.red.delete(h.key)
+        h.red.close()
