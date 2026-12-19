@@ -83,6 +83,14 @@ Für Straßen, Brücken oder andere Flächen wähle **Neue Zone** und markiere R
 
 Unter **Ausgenommene Rollen** lassen sich für jede Zone die Rollen des jeweiligen Spiels auswählen. Die Ausnahme gilt für den Zutritt und für den Angreifer bei einer HQ-Kill-Regel. Bei einer fehlenden Rolle löst eine Zone mit Ausnahmen keine Strafe aus. Überlappende Zonen werden separat geprüft.
 
+## HQ-Zutritt zum Node-Abbau in HLL Vietnam
+
+Wähle im HQ oder in der Regelvorlage unter **HQ-Zutritt zum Node-Abbau** die Rollen **Sniper** und **Spotter** einzeln aus. Anfangs ist keine der Rollen ausgewählt. Für eine ausgewählte Rolle ersetzt diese Einstellung eine bestehende vollständige Ausnahme. Bei gesperrtem HQ dürfen diese Spieler den HQ-Kern und seinen Puffer betreten. Andere Zonenregeln gelten weiterhin.
+
+Die Spieler erhalten beim Betreten einen Hinweis. Tötet eine ausgewählte Rolle einen Gegner im geschützten HQ-Kern oder schießt sie aus dem HQ oder dessen Puffer auf einen Gegner und tötet ihn, folgt bei bestätigten Positionen sofort eine Strafe. Das gilt auch bei deaktivierter allgemeiner HQ-Kill-Regel. Ein Opfer im Puffer allein löst diese Regel nicht aus. RCON meldet den tatsächlichen Node-Abbau nicht zuverlässig.
+
+Sichere vor einem Wechsel auf eine ältere Version die Geofence-Einstellungen. Versionen vor v0.9.53 kennen das Feld `node_roles` nicht. Stelle vor dem Wechsel die frühere Konfiguration wieder her oder entferne das Feld aus Zonen und Vorlagen.
+
 ## Dynamische HQ-Freigabe in Warfare
 
 **Dynamischer HQ-Schutz** ersetzt die manuellen Freigaben eines HQs. Führt das angreifende Team 4:1, öffnet das HQ am letzten gegnerischen Ziel. Die anderen dynamisch geschützten HQs bleiben gesperrt. Bei 3:2 schließt das HQ wieder. Bei **Verwarnen, dann bestrafen** beginnt die Rückkehrfrist nach einer neuen Warnung. Beim Aktivieren werden mindestens 60 Sekunden vorgeschlagen. Bei **Sofort bestrafen** entfällt diese Frist. Artillerieschutz und eigene Zonen gelten unabhängig davon weiter.
