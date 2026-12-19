@@ -9,6 +9,7 @@ import redis
 from rcon import player_history, session_event_review
 from rcon import barricade_scan_journal
 from rcon.logs import loop as log_loop
+from rcon.rcon import HLLRcon, HLLVRcon
 from rcon.session_event_journal import SessionEventJournal
 
 
@@ -64,6 +65,30 @@ def test_failed_local_commit_prevents_general_log_processing(tmp_path, monkeypat
     instance.record_line.assert_not_called()
     instance.process_hooks.assert_not_called()
     assert instance.GET_LOGS_SINCE_MIN == 180
+
+
+@pytest.mark.parametrize("client", [HLLRcon, HLLVRcon])
+@pytest.mark.parametrize("player_id", [
+    "76561198000000001",
+    "0002abcdef1234567890ABCDEF123456",
+    "00112233-4455-6677-8899-aabbccddeeff",
+])
+def test_nameless_disconnect_reaches_session_writer_once(client, player_id, tmp_path, monkeypatch):
+    raw = f"[2 sec (1700000000)] DISCONNECTED  ({player_id})"
+    parsed = client.parse_logs([raw])
+    (log,) = parsed["logs"]
+    assert log["player_id_1"] == player_id
+    assert log["player_name_1"] is None
+    assert log["message"] == f"({player_id})"
+    assert parsed["players"] == []
+
+    instance = make_loop(tmp_path, monkeypatch, parsed["logs"])
+    end = Mock()
+    monkeypatch.setattr(player_history, "save_end_player_session", end)
+    instance.process_logs()
+    instance.process_logs()
+    end.assert_called_once_with(player_id, 1700000000.0)
+    assert instance.session_journal.list_unidentified(3) == []
 
 
 def test_anonymous_log_is_retained_for_review_without_creating_a_session(tmp_path, monkeypatch):

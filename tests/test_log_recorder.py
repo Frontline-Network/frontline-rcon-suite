@@ -1,10 +1,12 @@
 import datetime
+from unittest.mock import Mock
 
 import pytest
 from sqlalchemy.orm import Session
 
 from rcon.logs.recorder import LogRecorder
 from rcon.models import LogLine, enter_session, PlayerID
+from rcon.rcon import Rcon
 
 
 first_player_id = "76561198091327692"
@@ -24,6 +26,23 @@ def log_recorder():
     yield
 
 class TestLogRecorder:
+    @pytest.mark.parametrize("disconnect_first", [True, False])
+    def test_named_event_can_create_profile_in_same_batch(self, monkeypatch, disconnect_first):
+        player_id = "0002abcdef1234567890abcdef123456"
+        logs = [
+            Rcon.parse_log_line(f"DISCONNECTED  ({player_id})"),
+            Rcon.parse_log_line(f"CONNECTED Example ({player_id})"),
+        ]
+        if not disconnect_first:
+            logs.reverse()
+        session = Mock()
+        session.query.return_value.filter.return_value = []
+        create = Mock(return_value=PlayerID(player_id=player_id))
+        monkeypatch.setattr("rcon.logs.recorder._get_set_player", create)
+        players = LogRecorder()._collect_player_ids(session, logs)
+        create.assert_called_once_with(session, player_id, "Example")
+        assert players[player_id] is create.return_value
+
     def test_records_recent_logs(self, log_recorder):
         r = LogRecorder(log_history_fn=lambda: [{
             "version": 1,

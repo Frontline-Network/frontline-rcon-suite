@@ -13,7 +13,7 @@ from rcon.game.registry import GAME_ID
 from rcon.log_queries import server_time_bounds, server_time_order
 from rcon.models import LogLine, PlayerID, enter_session
 from rcon.player_history import _get_set_player
-from rcon.types import StructuredLogLineWithMetaData
+from rcon.types import AllLogTypes, StructuredLogLineWithMetaData
 from rcon.utils import LogsHistory, get_server_number
 
 logger = logging.getLogger(__name__)
@@ -57,29 +57,27 @@ class LogRecorder:
 
     def _collect_player_ids(self, sess: Session, logs: list[StructuredLogLineWithMetaData]) -> dict[str, PlayerID | None]:
         players: dict[str, PlayerID | None] = {}
-        names: dict[str, str | None] = {}
+        names_for_creation: dict[str, str | None] = {}
         for log in logs:
-            for i in [1, 2]:
-                if log[f"player_id_{i}"] is not None:
-                    players.setdefault(log[f"player_id_{i}"], None)
-                    names.setdefault(log[f"player_id_{i}"], log[f"player_name_{i}"])
+            for i in (1, 2):
+                player_id = log[f"player_id_{i}"]
+                if not player_id:
+                    continue
+                players.setdefault(player_id, None)
+                name = log[f"player_name_{i}"]
+                # An ID-only disconnect can link to a profile but cannot create one.
+                if name or log["action"] != AllLogTypes.disconnected:
+                    names_for_creation.setdefault(player_id, name)
         if not players:
             return players
 
-        # NOTE potential race condition if this player id collection runs before
-        # the player id is stored in the db
-        # or the logs did not arrive in chronological order e.g. KILL log before CONNECTED log
-        # where PlayerID is only created on CONNECTED log trigger
-        unique_player_ids = set(players.keys( ))
-        pid_query = sess.query(PlayerID).filter(PlayerID.player_id.in_(list(players.keys())))
-        for pid in pid_query:
-            players[pid.player_id] = pid
-            unique_player_ids.remove(pid.player_id)
-        if len(unique_player_ids) != 0:
-            logger.info("[MISSING PlayerID Records] - Creating PlayerID records\nMissing: %s", unique_player_ids)
-            for player_id in unique_player_ids:
-                pid = _get_set_player(sess, player_id, names[player_id])
-                players[pid.player_id] = pid
+        for player in sess.query(PlayerID).filter(PlayerID.player_id.in_(list(players))):
+            players[player.player_id] = player
+
+        # A named event may reach the recorder before its CONNECTED hook runs.
+        for player_id, name in names_for_creation.items():
+            if players[player_id] is None:
+                players[player_id] = _get_set_player(sess, player_id, name)
         return players
 
     def _save_logs(self, sess, to_store: list[StructuredLogLineWithMetaData]):

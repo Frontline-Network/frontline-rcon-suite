@@ -295,6 +295,10 @@ class Rcon(ServerCtl):
     player_info_regexp = re.compile(r"(.*)\(((Allies)|(Axis))/(\d+)\)")
     log_time_regexp = re.compile(r".*\((\d+)\).*")
     connect_disconnect_pattern = re.compile(r"(.+) \((.*)\)")
+    nameless_disconnect_pattern = re.compile(
+        r"\(([0-9]{17}|[0-9a-f]{32}|[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})\)",
+        re.IGNORECASE,
+    )
     kill_teamkill_pattern = re.compile(
         r"(.*)\((?:Allies|Axis)\/(.*)\) -> (.*)\((?:Allies|Axis)\/(.*)\) with (.*)"
     )
@@ -1945,6 +1949,12 @@ class Rcon(ServerCtl):
             name_and_player_id = name_and_player_id.strip()
             if match := re.match(Rcon.connect_disconnect_pattern, name_and_player_id):
                 player, player_id_1 = match.groups()
+                content = name_and_player_id
+            elif action == "DISCONNECTED" and (
+                match := Rcon.nameless_disconnect_pattern.fullmatch(name_and_player_id)
+            ):
+                # HLL and HLL-V can report a session end with only the native ID.
+                player_id_1 = match[1]
                 content = name_and_player_id
             elif name_and_player_id == "()":
                 # HLL: Vietnam can emit an anonymous disconnect event. Keep it
