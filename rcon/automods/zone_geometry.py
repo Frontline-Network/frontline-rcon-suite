@@ -39,8 +39,10 @@ def contains(zone, x, y, padding=0):
     )
 
 
-def restricted_zone(zones, team, scores, point, map_id, *, hq_kill=False, role=None):
-    """For entry use the visitor position. For a kill use the victim position and attacker team."""
+def restricted_zone(
+    zones, team, scores, point, map_id, *, hq_kill=False, node_access=False, role=None
+):
+    """HQ victims use the core. Node visitors use the entry area including the buffer."""
     own, other = scores if team == "allies" else scores[::-1]
     score = f"{own}:{other}"
     scale = SCALE / image_width_cm(map_id)
@@ -64,13 +66,22 @@ def restricted_zone(zones, team, scores, point, map_id, *, hq_kill=False, role=N
         (x, y - margin),
         (x, y + margin),
     ]
+
+    def applies(z):
+        if z.exempt_roles and (not role or role in z.exempt_roles):
+            return False
+        if hq_kill:
+            return z.hq and (z.punish_hq_kills or role in z.node_roles)
+        if not role and z.node_roles:
+            return False
+        return (role in z.node_roles) == node_access
+
     hits = (
         z
         for z in zones
         if z.team in ("both", team)
-        and (not z.exempt_roles or (role and role not in z.exempt_roles))
+        and applies(z)
         and score not in z.open_at
-        and (not hq_kill or (z.hq and z.punish_hq_kills))
         and all(
             contains(z, *sample, 0 if hq_kill else z.buffer_m * 100 * scale)
             for sample in checks

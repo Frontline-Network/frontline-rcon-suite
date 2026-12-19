@@ -155,14 +155,15 @@ const copy = {
       "Ab dieser Minute oder bei einem gewählten Spielstand ist der Bereich frei.",
     dynamicHQ: "Dynamischer HQ-Schutz",
     dynamicHint:
-      "In Warfare öffnet bei 4:1 nur das HQ am letzten Ziel. In anderen Modi bleiben dynamisch geschützte HQs gesperrt.",
+      "In Warfare öffnet bei 4:1 nur das HQ am eindeutig bekannten letzten Ziel. Bei unbekanntem Ziel und in anderen Modi bleibt der Schutz bestehen.",
     replaceRelease:
       "Die bisherigen Zeit- und Spielstandfreigaben durch dynamischen HQ-Schutz ersetzen?",
     outer: "Letztes Ziel · Simulation",
     roundPoint: "Letztes Ziel dieser Warfare-Runde",
     actual: "Aktuelles Ziel für {{team}} · {{point}}",
+    unknownTarget: "Unbekannt · HQ-Schutz bleibt aktiv",
     unknownPoint:
-      "Das letzte Ziel ist unbekannt. Bei 4:1 pausiert der dynamische HQ-Schutz dieser Seite. Wähle das tatsächliche Ziel und bestätige es für diese Runde.",
+      "Das letzte Ziel ist unbekannt. Alle dynamisch geschützten HQs bleiben gesperrt. Bestätige das Ziel nur, wenn du es für diese Runde sicher kennst.",
     usePoint: "{{point}} für diese Runde bestätigen",
     confirmPoint:
       "{{point}} sofort für die HQ-Prüfung dieser Runde übernehmen? Die Spielkarte bleibt unverändert.",
@@ -215,6 +216,12 @@ const copy = {
       "Diese HQ-Fläche durch die Originalposition aus den Spieldaten ersetzen? Puffer und Regeln bleiben erhalten.",
     buffer: "Puffer je Seite · {{meters}} m",
     protectKills: "Angreifer bei HQ-Kill bestrafen",
+    nodeAccess: "HQ-Zutritt zum Node-Abbau",
+    nodeOnly: "Nur Node-Abbau",
+    sniper: "Sniper",
+    spotter: "Spotter",
+    nodeHint: "Ausgewählte Rollen dürfen das gesperrte HQ und den Puffer betreten. Kills im HQ oder aus dem HQ oder Puffer heraus werden unabhängig vom Schalter oben sofort bestraft. Der tatsächliche Abbau lässt sich nicht prüfen. Andere Zonenregeln gelten weiterhin.",
+    nodeException: "Die Auswahl ersetzt für diese Rolle eine bestehende vollständige Ausnahme.",
     killHint:
       "Die gewählte Zutrittsregel gilt auch im Puffer. Für einen HQ-Kill muss das Opfer kurz vor dem Kill im gesperrten HQ-Kern erfasst worden sein. Das gilt auch bei Schüssen von außerhalb.",
     addAll: "Alle HQs anlegen",
@@ -453,14 +460,15 @@ const copy = {
     timeHint: "Opens at this minute or at any selected score.",
     dynamicHQ: "Dynamic HQ protection",
     dynamicHint:
-      "In Warfare at 4:1, only the HQ nearest the final objective opens. In other modes, dynamic HQs stay protected.",
+      "In Warfare at 4:1, only the HQ nearest the confirmed final objective opens. Protection stays active if the objective is unknown or the mode is different.",
     replaceRelease:
       "Replace the current release rules with dynamic HQ protection?",
     outer: "Final objective · simulation",
     roundPoint: "Final objective for this Warfare round",
     actual: "Current objective for {{team}} · {{point}}",
+    unknownTarget: "Unknown · HQ protection stays active",
     unknownPoint:
-      "The final objective is unknown. At 4:1 dynamic HQ protection pauses for this side. Select the actual objective and confirm it for this round.",
+      "The final objective is unknown. All dynamically protected HQs remain restricted. Only confirm the objective if you know it for this round.",
     usePoint: "Confirm {{point}} for this round",
     confirmPoint:
       "Immediately use {{point}} for this round’s HQ checks? The game map stays unchanged.",
@@ -510,6 +518,12 @@ const copy = {
       "Replace this HQ area with the original spawn from the game? The buffer and rules will stay the same.",
     buffer: "Buffer per side · {{meters}} m",
     protectKills: "Punish attackers for HQ kills",
+    nodeAccess: "HQ access to dismantle nodes",
+    nodeOnly: "Node dismantling only",
+    sniper: "Sniper",
+    spotter: "Spotter",
+    nodeHint: "Selected roles may enter the restricted HQ and its buffer. Kills inside the HQ or from the HQ or buffer are punished immediately, regardless of the switch above. Actual dismantling cannot be verified. Other zone rules still apply.",
+    nodeException: "Selecting a role replaces its existing full exemption.",
     killHint:
       "The selected entry rule also applies in the buffer. For an HQ kill, the victim must have been seen inside the closed HQ core just before the kill. Shots from outside also count.",
     addAll: "Add all HQs",
@@ -762,14 +776,15 @@ const copy = {
     timeHint: "Ouverture à cette minute ou à l’un des scores choisis.",
     dynamicHQ: "Protection dynamique du QG",
     dynamicHint:
-      "En mode Warfare, à 4:1, seul le QG le plus proche du dernier objectif ouvre. Dans les autres modes, les QG dynamiques restent protégés.",
+      "En mode Warfare, à 4:1, seul le QG le plus proche du dernier objectif confirmé ouvre. La protection reste active si l’objectif est inconnu ou dans les autres modes.",
     replaceRelease:
       "Remplacer les règles d’ouverture par la protection dynamique du QG ?",
     outer: "Dernier objectif · simulation",
     roundPoint: "Dernier objectif de cette manche Warfare",
     actual: "Objectif actuel pour {{team}} · {{point}}",
+    unknownTarget: "Inconnu · protection des QG active",
     unknownPoint:
-      "Le dernier objectif est inconnu. À 4:1, la protection dynamique des QG de ce camp est suspendue. Sélectionnez l’objectif réel et confirmez-le pour cette manche.",
+      "Le dernier objectif est inconnu. Tous les QG à protection dynamique restent protégés. Ne confirmez l’objectif que si vous le connaissez pour cette manche.",
     usePoint: "Confirmer {{point}} pour cette manche",
     confirmPoint:
       "Utiliser immédiatement {{point}} pour les contrôles de cette manche ? La carte reste inchangée.",
@@ -820,6 +835,12 @@ const copy = {
       "Rétablir la position de ce QG à partir des données du jeu ? La marge et les règles seront conservées.",
     buffer: "Marge de chaque côté · {{meters}} m",
     protectKills: "Sanctionner les éliminations au QG",
+    nodeAccess: "Accès au QG pour démanteler les nœuds",
+    nodeOnly: "Démantèlement uniquement",
+    sniper: "Tireur d’élite",
+    spotter: "Observateur",
+    nodeHint: "Les rôles sélectionnés peuvent entrer dans le QG interdit et sa marge. Toute élimination dans le QG ou depuis le QG ou sa marge entraîne une sanction immédiate, même si l’option ci-dessus est désactivée. Le démantèlement ne peut pas être vérifié. Les autres restrictions restent en vigueur.",
+    nodeException: "La sélection d’un rôle remplace son exemption totale.",
     killHint:
       "La règle d’accès choisie s’applique aussi dans la marge. Pour une élimination au QG, la victime doit avoir été détectée au cœur du QG interdit juste avant sa mort. Les tirs depuis l’extérieur comptent aussi.",
     addAll: "Ajouter tous les QG",

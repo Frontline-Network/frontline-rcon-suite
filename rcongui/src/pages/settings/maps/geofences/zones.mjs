@@ -93,16 +93,26 @@ export function cellBox(id) {
   return { x1, y1, x2: x1 + 1000, y2: y1 + 1000 };
 }
 
-export function restricted(z, team, score, { role, minute, slot } = {}) {
+export function simulationTarget(options, selected) {
+  const names = Object.keys(options);
+  if (names.length === 1) return names[0];
+  return names.includes(selected) ? selected : "";
+}
+
+export function zoneAccess(z, team, score, { role, minute, slot } = {}) {
   if (![team, "both"].includes(z.team) || z.exempt_roles?.includes(role))
-    return false;
-  if (z.dynamic_hq) return score !== "4:1" || (slot != null && slot !== z.hq);
-  if (
-    z.open_after_minutes != null &&
-    (minute == null || minute >= z.open_after_minutes)
-  )
-    return false;
-  return !z.open_at.includes(score);
+    return "free";
+  const open = z.dynamic_hq
+    ? score === "4:1" && slot != null && slot === z.hq
+    : z.open_at.includes(score) ||
+      (z.open_after_minutes != null &&
+        (minute == null || minute >= z.open_after_minutes));
+  if (open) return "free";
+  return z.hq && z.node_roles?.includes(role) ? "nodeOnly" : "blocked";
+}
+
+export function restricted(z, team, score, context) {
+  return zoneAccess(z, team, score, context) === "blocked";
 }
 
 export function validationError(zones) {

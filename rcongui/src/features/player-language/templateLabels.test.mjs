@@ -4,7 +4,7 @@ import { templateLabel, templateSection, translationStatus } from './templateLab
 import { workbenchDE, workbenchEN, workbenchFR } from '../../i18n/locales/player-language-workbench.js';
 
 const automod = {
-  geofences: ['join', 'opened', 'closed', 'changed', 'warning', 'warning_timed', 'punish', 'immediate', 'hq_kill', 'hq_warning', 'hq_warning_timed', 'hq_punish', 'hq_immediate', 'hq_protection', 'rule_observe', 'rule_warn', 'rule_punish', 'rule_immediate', 'rule_clear', 'rule_sectors'],
+  geofences: ['join', 'opened', 'closed', 'changed', 'warning', 'warning_timed', 'punish', 'immediate', 'hq_kill', 'node_rules', 'node_entry', 'node_kill', 'hq_warning', 'hq_warning_timed', 'hq_punish', 'hq_immediate', 'hq_protection', 'rule_observe', 'rule_warn', 'rule_punish', 'rule_immediate', 'rule_clear', 'rule_sectors'],
   no_leader: ['warning','punish','kick'], solo_tank: ['warning','punish','kick'],
   level: ['warning','punish','kick','force_kick','min_level','max_level','violation','announcement'],
   seeding: ['warning','punish','kick','announcement','disallowed_roles.violation','disallowed_weapons.violation','enforce_cap_fight.violation'],

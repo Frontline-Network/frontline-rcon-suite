@@ -22,9 +22,10 @@ import ChevronRight from "@mui/icons-material/ChevronRight";
 import { Dropdown, EntryAction, ScoreButtons } from "./Controls";
 import ZoneMap, { MapBadge, MapLegend } from "./ZoneMap";
 import SectorPreset from "./SectorPreset";
+import NodeAccess from "./NodeAccess";
 import { artillery } from "./artillery.mjs";
 import { displayedZone } from "./headquarters.mjs";
-import { opposite } from "./zones.mjs";
+import { opposite, simulationTarget } from "./zones.mjs";
 import { sectorPlan } from "./sectors.mjs";
 import { AccessBands, MapWithTracks } from "./SectorPreview";
 import {
@@ -98,7 +99,9 @@ function LayoutPreview({
   const { t } = useTranslation(undefined, { keyPrefix: "geofences" });
   const { team, score, minute, objective } = simulation;
   const options = objectives[map.id]?.[opposite[team]] || {};
-  const target = objective || Object.keys(options)[0] || "";
+  const target = simulationTarget(options, objective);
+  const choices = Object.keys(options).map((o) => [o, o]);
+  if (choices.length > 1) choices.unshift(["unknown", t("unknownTarget")]);
   const zones = config.maps[map.id] || [];
   const sectors = config.sector_presets?.[map.id];
   const plan = sectorPlan(map, sectors, team, score, minute);
@@ -126,11 +129,11 @@ function LayoutPreview({
         value={score}
         onChange={(score) => setSimulation({ ...simulation, score })}
       />
-      {score === "4:1" && zones.some((z) => z.dynamic_hq) && target && (
+      {score === "4:1" && zones.some((z) => z.dynamic_hq) && choices.length > 0 && (
         <Dropdown
           label={t("outer")}
-          value={target}
-          options={Object.keys(options).map((o) => [o, o])}
+          value={target || "unknown"}
+          options={choices}
           onChange={(objective) => setSimulation({ ...simulation, objective })}
         />
       )}
@@ -198,6 +201,7 @@ export default function PresetWizard({
   const [all, setAll] = useState(false);
   const [onlyMissing, setMissing] = useState(false);
   const [killOverride, setKillOverride] = useState(undefined);
+  const [nodeOverrides, setNodeOverrides] = useState({});
   const [name, setName] = useState("");
   const [simulation, setSimulation] = useState(start);
   const settings = useRef(null);
@@ -213,6 +217,7 @@ export default function PresetWizard({
     setAll(false);
     setMissing(false);
     setKillOverride(undefined);
+    setNodeOverrides({});
   };
   if (!choice)
     return (
@@ -332,7 +337,10 @@ export default function PresetWizard({
     !own.some((p) => p.name.toUpperCase() === clean.toUpperCase());
   const gunTitle = t("artillery");
   const template = custom
-    ? { ...choice, zones: withHQKills(choice.zones, killOverride) }
+    ? {
+        ...choice,
+        zones: withHQKills(choice.zones, killOverride, nodeOverrides),
+      }
     : null;
   const portable =
     custom && !!applyTemplate(config, template, source, maps, gunTitle);
@@ -352,11 +360,12 @@ export default function PresetWizard({
         choice,
         appliedRules,
         gunTitle,
-        onlyMissing
+        onlyMissing,
+        nodeOverrides
       );
   const blocked = custom && !changes.config;
   const savedZones = creating
-    ? withHQKills(config.maps[map.id] || [], killOverride)
+    ? withHQKills(config.maps[map.id] || [], killOverride, nodeOverrides)
     : [];
   const affectedHQs = creating
     ? savedZones.filter((z) => z.hq)
@@ -624,6 +633,14 @@ export default function PresetWizard({
                   >
                     {t("resetKills")}
                   </Button>
+                )}
+                {map.id.startsWith("wdev_") && (
+                  <NodeAccess
+                    zones={affectedHQs}
+                    onChange={(role, value) =>
+                      setNodeOverrides({ ...nodeOverrides, [role]: value })
+                    }
+                  />
                 )}
               </Stack>
             )}

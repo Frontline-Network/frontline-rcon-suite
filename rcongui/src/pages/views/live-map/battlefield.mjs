@@ -5,6 +5,7 @@ import {
   liveZones,
 } from "../../settings/maps/geofences/headquarters.mjs";
 import {
+  sectorGrid,
   sectorPlan,
   previewSectors,
 } from "../../settings/maps/geofences/sectors.mjs";
@@ -45,7 +46,7 @@ export function roundMatches(frame, activity) {
     activity &&
     frame.quality?.round_confirmed &&
     !frame.stale &&
-    frame.map?.map?.id?.toLowerCase() === b.area.id &&
+    frame.map?.map?.id?.toLowerCase() === b.area?.id &&
     frame.map.id === activity.layer &&
     b.mode === activity.game_mode &&
     Number.isFinite(frame.round_start) &&
@@ -94,17 +95,53 @@ function resolveCaps(map, night, configured, objectives, plan) {
   });
 }
 
-export function battlefield(frame, settings, activity, side, { role, showBothHQs = false } = {}) {
+// A collector can briefly omit the round summary. Retain only the physical
+// layout of this exact layer, never the previous round's score or objectives.
+export function withMapGeometry(frame, previous) {
+  const b = previous?.battlefield;
+  if (
+    !frame ||
+    frame.battlefield ||
+    !b?.area ||
+    !frame.map?.id ||
+    frame.map.id !== previous.map?.id ||
+    frame.map.map?.id?.toLowerCase() !== b.area.id ||
+    frame.server_number !== previous.server_number ||
+    frame.game !== previous.game ||
+    (frame.map.game_mode && frame.map.game_mode !== b.mode)
+  )
+    return frame;
+  return {
+    ...frame,
+    battlefield: { area: b.area, mode: b.mode, mode_hqs: b.mode_hqs },
+  };
+}
+
+export function battlefield(
+  frame,
+  settings,
+  activity,
+  side,
+  { role, showBothHQs = false, fresh = true } = {}
+) {
   const b = frame?.battlefield;
   if (
-    !b ||
-    !frame.quality?.round_confirmed ||
-    frame.stale ||
-    frame.map?.map?.id?.toLowerCase() !== b.area.id ||
-    !b.scores
+    !b?.area?.id ||
+    !frame.map?.id ||
+    frame.map.map?.id?.toLowerCase() !== b.area.id ||
+    (frame.map.game_mode && frame.map.game_mode !== b.mode)
   )
     return null;
-  const synced = roundMatches(frame, activity);
+  const ready = Boolean(
+    fresh &&
+      frame.quality?.round_confirmed &&
+      !frame.stale &&
+      Array.isArray(b.scores) &&
+      b.scores.length === 2 &&
+      b.scores.every((n) => Number.isInteger(n) && n >= 0) &&
+      (b.mode !== "warfare" || scores.includes(b.scores.join(":")))
+  );
+  const synced = ready && roundMatches(frame, activity);
   const data = synced ? activity : null;
   const warfare = b.mode === "warfare";
   const small = ["skirmish", "phased", "majority"].includes(b.mode);
@@ -128,7 +165,9 @@ export function battlefield(frame, settings, activity, side, { role, showBothHQs
   const preset = usable && !small ? config.sector_presets?.[map.id] : null;
   const zones = usable ? liveZones(config.maps[map.id] || [], map, b.mode) : [];
   const own = (team) =>
-    (team === "allies" ? b.scores : [...b.scores].reverse()).join(":");
+    ready
+      ? (team === "allies" ? b.scores : [...b.scores].reverse()).join(":")
+      : null;
   const plan = sectorPlan(
     map,
     preset,
@@ -138,7 +177,9 @@ export function battlefield(frame, settings, activity, side, { role, showBothHQs
     warfare
   );
   const control =
-    warfare && (plan || sectorPlan(map, free, "allies", own("allies"), 0));
+    warfare &&
+    ready &&
+    (plan || sectorPlan(map, free, "allies", own("allies"), 0));
   const caps = control
     ? resolveCaps(map, night, b.configured, data?.objectives, control)
     : [];
@@ -152,12 +193,12 @@ export function battlefield(frame, settings, activity, side, { role, showBothHQs
     const relevant = zones.filter(
       (z) => [team, "both"].includes(z.team) && !z.exempt_roles?.includes(role)
     );
-    const pending = (z) => z.dynamic_hq && score === "4:1" && slot == null;
     const blocked = [];
     for (const zone of relevant) {
-      const uncertain = pending(zone);
-      const active = !uncertain && restricted(zone, team, score, {
-        role, minute: data?.elapsed, slot,
+      const active = restricted(zone, team, score, {
+        role,
+        minute: data?.elapsed,
+        slot,
       });
       const z = displayedZone(zone, night);
       if (active) blocked.push(z);
@@ -167,7 +208,8 @@ export function battlefield(frame, settings, activity, side, { role, showBothHQs
         hqProtection.push({
           zone: z,
           owner,
-          status: uncertain ? "hqPaused" : active ? "hqProtected" : "hqOpen",
+          status: active ? "hqProtected" : "hqOpen",
+          awaitingObjective: z.dynamic_hq && score === "4:1" && slot == null,
         });
       }
     }
@@ -202,7 +244,6 @@ export function battlefield(frame, settings, activity, side, { role, showBothHQs
       range: plan?.[team]?.range,
       blocked,
       shapes,
-      uncertain: relevant.some(pending),
       count: frame.players.filter((p) => p.team === team).length,
     };
   }
@@ -218,7 +259,11 @@ export function battlefield(frame, settings, activity, side, { role, showBothHQs
           }))
         );
   return {
-    ...b,
+    mode: b.mode,
+    ready,
+    scores: ready ? b.scores : null,
+    remaining: ready ? b.remaining : null,
+    sectors: caps.length ? caps : plan?.bands ?? sectorGrid(map).bands,
     map,
     night,
     small,

@@ -107,6 +107,7 @@ def main():
                         "v0.9.50": "v0.9.49",
                         "v0.9.51": "v0.9.50",
                         "v0.9.52": "v0.9.51",
+                        "v0.9.53": "v0.9.52",
                     }.get(expected_version, "v0.9.0"),
                     seen=username == "upgrade-seen",
                     snoozed_until=timezone.now() + timedelta(hours=12) if username == "upgrade-later" else None,

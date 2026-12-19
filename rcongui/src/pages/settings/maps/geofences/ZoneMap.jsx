@@ -14,7 +14,7 @@ import {
   inside,
   labels,
   playableCell,
-  restricted,
+  zoneAccess,
   scale,
   selectedArea,
 } from "./zones.mjs";
@@ -40,6 +40,11 @@ const fills = {
     background:
       "repeating-linear-gradient(135deg,#9f251f99 0 5px,#de503691 5px 9px)",
     border: "1px solid #ffd1b2",
+  },
+  nodeOnly: {
+    background:
+      "repeating-linear-gradient(45deg,#ffb40075 0 4px,#ffda751c 4px 9px)",
+    border: "2px dashed #ffc94d",
   },
   free: {
     backgroundColor: "rgba(28,173,110,.37)",
@@ -340,12 +345,24 @@ function Overlay({ zone, kind, map }) {
   ));
 }
 
-export function MapLegend({ preview, ownHQ, caps, guns, showZones = true }) {
+export function MapLegend({
+  preview,
+  ownHQ,
+  nodeOnly,
+  caps,
+  guns,
+  showZones = true,
+}) {
   const { t } = useTranslation(undefined, { keyPrefix: "geofences" });
   const keys = !showZones
     ? []
     : preview
-    ? ["free", "blocked", ...(ownHQ ? ["owner"] : [])]
+    ? [
+        "free",
+        "blocked",
+        ...(nodeOnly ? ["nodeOnly"] : []),
+        ...(ownHQ ? ["owner"] : []),
+      ]
     : ["active", "other"];
   const items = [...keys, "outside"].map((k) => [
     k,
@@ -453,14 +470,14 @@ export default function ZoneMap({
     return [
       {
         zone: z,
-        kind: restricted(z, team, score, context) ? "blocked" : "free",
+        kind: zoneAccess(z, team, score, context),
       },
     ];
   });
   const primary = preview ? "blocked" : "active";
   const secondary = preview ? "free" : "other";
-  const kinds = overlays.some((o) => o.kind === "owner")
-    ? [secondary, primary, "owner"]
+  const kinds = preview
+    ? [secondary, "nodeOnly", primary, "owner"]
     : [secondary, primary];
 
   function paint(e, finish = false) {

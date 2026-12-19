@@ -19,6 +19,7 @@ import {
   templateLayout,
   mapPresets,
   withHQKills,
+  withNodeAccess,
 } from "./presets.mjs";
 import {
   defaultSectors,
@@ -38,6 +39,8 @@ import {
   opposite,
   playableCell,
   restricted,
+  simulationTarget,
+  zoneAccess,
   validationError,
 } from "./zones.mjs";
 
@@ -47,6 +50,66 @@ const data = JSON.parse(
     "utf8"
   )
 );
+
+test("Vietnam node access follows roles, buffers, release and changes to mixed presets", () => {
+  const map = data.hllv.find((m) => m.id === "wdev_g");
+  const base = hqZone([], map, "allies", 1);
+  const hq = withNodeAccess(
+    { ...base, exempt_roles: ["spotter", "rifleman"], open_at: ["4:1"] },
+    { spotter: true }
+  );
+  assert.deepEqual(hq.exempt_roles, ["rifleman"]);
+  assert.deepEqual(hq.node_roles, ["spotter"]);
+  assert.equal(zoneAccess(hq, "axis", "2:2", { role: "spotter" }), "nodeOnly");
+  assert.equal(zoneAccess(hq, "axis", "4:1", { role: "spotter" }), "free");
+  const dynamic = { ...hq, dynamic_hq: true, open_at: [] };
+  const recon = { role: "spotter" };
+  assert.equal(zoneAccess(dynamic, "axis", "4:1", recon), "nodeOnly");
+  assert.equal(zoneAccess(dynamic, "axis", "4:1", { ...recon, slot: 1 }), "free");
+  assert.equal(restricted(hq, "axis", "2:2", { role: "sniper" }), true);
+  const players = ["spotter", "sniper"].map((role) => ({
+    player_id: role,
+    team: "axis",
+    role,
+    position_valid: true,
+    position: { x: -85500, y: -24500, z: 1 },
+  }));
+  const marks = previewPlayers(players, map, [hq], "axis", "2:2", {});
+  assert.deepEqual(
+    marks.map((p) => p.zone),
+    [undefined, hq.name]
+  );
+  const maps = { [map.id]: [hq] };
+  const rules = protectionDefaults("permanent");
+  const changed = buildProtection(
+    { maps },
+    data.hllv,
+    "permanent",
+    rules,
+    "",
+    false,
+    { sniper: true }
+  );
+  const all = Object.values(changed.config.maps).flat();
+  assert.equal(all.length, 40);
+  assert.ok(all.every((z) => z.node_roles.includes("sniper")));
+  assert.deepEqual(changed.config.maps[map.id][0].node_roles, [
+    "sniper",
+    "spotter",
+  ]);
+  const again = buildProtection(
+    changed.config,
+    data.hllv,
+    "permanent",
+    rules,
+    "",
+    false,
+    { sniper: false }
+  );
+  assert.equal(again.updated, 40);
+  assert.deepEqual(again.config.maps[map.id][0].node_roles, ["spotter"]);
+  assert.deepEqual(hq.node_roles, ["spotter"]);
+});
 
 test("Follow the server map across variants without guessing unknown layers", () => {
   for (const [maps, id] of [
@@ -125,12 +188,22 @@ test("Offensive shows positions only for a fresh matching map and round", () => 
   }
 });
 
+test("Only a unique or selected objective can open a simulated HQ", () => {
+  const choices = { North: 1, South: 3 };
+  assert.equal(simulationTarget({}), "");
+  assert.equal(simulationTarget(choices), "");
+  assert.equal(simulationTarget(choices, "unknown"), "");
+  assert.equal(simulationTarget(choices, "Other"), "");
+  assert.equal(simulationTarget(choices, "South"), "South");
+  assert.equal(simulationTarget({ "Drop Zone": 2 }), "Drop Zone");
+});
+
 test("A 4:1 in Domination protects HQs without assuming the final Warfare objective", () => {
   const map = data.hllv.find((m) => m.id === "wdev_a");
   const hq = { ...hqZone([], map, "allies", 1), dynamic_hq: true };
   const [fixed] = liveZones([hq], map, "domination");
   assert.equal(restricted(fixed, "axis", "4:1", {}), true);
-  assert.equal(restricted(hq, "axis", "4:1", {}), false);
+  assert.equal(restricted(hq, "axis", "4:1", {}), true);
   const plan = sectorPlan(map, defaultSectors, "axis", "3:1", 10, false);
   assert.equal(plan.control.length, 0);
   assert.equal(
@@ -584,7 +657,7 @@ test("Presets keep existing areas and preview release conditions use the visitin
   assert.equal(zones[0], z);
   assert.ok(restricted(zones[1], "allies", "4:1", { slot: 2 }));
   assert.ok(!restricted(zones[2], "allies", "4:1", { slot: 2 }));
-  assert.ok(!restricted(zones[1], "allies", "4:1", {}));
+  assert.ok(restricted(zones[1], "allies", "4:1", {}));
   assert.ok(restricted(zones[2], "allies", "3:2", { slot: 2 }));
   assert.equal(
     applyPreset([], map, [["axis", 1]], protectionDefaults("competitive"))[0]
