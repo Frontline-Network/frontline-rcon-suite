@@ -57,6 +57,7 @@ import ReportAdmin from "@/pages/settings/report-admin";
 
 const ACTIONS = [
   "message",
+  "switch_team",
   "punish",
   "kick",
   "temp_ban",

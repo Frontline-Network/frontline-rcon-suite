@@ -8,6 +8,7 @@ supported games in `rconweb.api.tests.MobileContextTests`.
 | Discord action | CRCON operation | HLL | HLL:V | Confirmation / outcome |
 | --- | --- | --- | --- | --- |
 | Message | `message_player` | one attempt | one attempt | no duplicate send after an ambiguous reply |
+| Team switch | `switch_player_now` | one attempt | one attempt | moderator confirms the player and direction, then CRCON rechecks the report revision and live team |
 | Punish | `punish` | one attempt | one attempt | no duplicate punish after an ambiguous reply |
 | Kick | `kick` | one attempt | verify offline, then one controlled retry | confirmation required; a verified offline player counts as completed |
 | Temp ban | `temp_ban` | one attempt | verify ban, then one controlled retry | confirmation, reason and 1--720 hours required |

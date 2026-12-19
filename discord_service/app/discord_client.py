@@ -453,6 +453,7 @@ def _incident_log_entry(event: dict, incident: dict, language: str) -> str | Non
             "blacklist": f"{actor} a ajouté {target} à la liste noire. Motif : {reason}",
             "remove_from_squad": f"{actor} a retiré {target} de l’escouade. Motif : {reason}",
             "disband_squad": f"{actor} a dissous l’escouade. Motif : {reason}",
+            "switch_team": f"{actor} a transféré {target} dans l’autre équipe.",
         }
         description = descriptions.get(action, f"{actor} a effectué {action or 'une action'} pour {target}.")
         if failed:
@@ -474,6 +475,7 @@ def _incident_log_entry(event: dict, incident: dict, language: str) -> str | Non
                 f"{actor} entfernte {target} aus dem Squad. Grund: {reason}"
             ),
             "disband_squad": f"{actor} löste den Squad auf. Grund: {reason}",
+            "switch_team": f"{actor} verschob {target} ins andere Team.",
         }
         description = descriptions.get(
             action, f"{actor} führte {action or 'eine Aktion'} für {target} aus."
@@ -497,6 +499,7 @@ def _incident_log_entry(event: dict, incident: dict, language: str) -> str | Non
                 f"{actor} removed {target} from the squad. Reason: {reason}"
             ),
             "disband_squad": f"{actor} disbanded the squad. Reason: {reason}",
+            "switch_team": f"{actor} moved {target} to the other team.",
         }
         description = descriptions.get(
             action, f"{actor} performed {action or 'an action'} for {target}."
@@ -977,6 +980,7 @@ def render_message(
             "blacklist",
             "remove_from_squad",
             "disband_squad",
+            "switch_team",
         }
     ]
     components = []
@@ -1130,6 +1134,32 @@ def render_message(
                 )
             if context_row:
                 components.append({"type": 1, "components": context_row[:5]})
+            # Keep the five existing context actions. The final row has two
+            # free slots, including on reports with a squad selector.
+            switches = []
+            if "switch_team" in allowed_actions:
+                switch_label, reporter_label = {
+                    "de": ("Teamwechsel", "Melder"),
+                    "fr": ("Changer d’équipe", "Auteur"),
+                    "en": ("Switch team", "Reporter"),
+                }[language]
+                reporter = incident.get("reporter_id")
+                if has_player_target and target_online:
+                    switches.append(("switch_team", _truncate(target_name, 32)))
+                if (
+                    reporter and reporter != player_id
+                    and (incident.get("reporter_context") or {}).get("online") is not False
+                ):
+                    switches.append(("switch_reporter", reporter_label))
+                switches = [
+                    {
+                        "type": 2,
+                        "style": 1,
+                        "label": f"🔄 {switch_label} · {who}",
+                        "custom_id": f"action:{incident_id}:{revision}:{action}",
+                    }
+                    for action, who in switches
+                ]
             components.append(
                 {
                     "type": 1,
@@ -1152,6 +1182,7 @@ def render_message(
                             "label": labels["manual"],
                             "custom_id": f"manual:{incident_id}:{revision}",
                         },
+                        *switches,
                     ],
                 }
             )

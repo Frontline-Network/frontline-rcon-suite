@@ -1600,6 +1600,7 @@ class MobileContextTests(TestCase):
                 "reason": "Reason",
                 "confirmed": True,
             },
+            "switch_team": {"player_id": "player-id", "from_team": 1, "confirmed": True},
         }
         self.assertEqual(set(cases), set(DISCORD_GAME_ACTIONS))
         self.assertEqual(ALL_ACTIONS, set(DISCORD_GAME_ACTIONS))
@@ -1617,6 +1618,11 @@ class MobileContextTests(TestCase):
                         add_blacklist_record=MagicMock(return_value=True),
                         remove_player_from_squad=MagicMock(return_value=True),
                         disband_squad_by_name=MagicMock(return_value=True),
+                        get_all_player_info=MagicMock(return_value=[
+                            {"iD": "player-id", "name": "Biene", "team": 1}
+                        ]),
+                        without_retries=MagicMock(),
+                        switch_player_now=MagicMock(return_value=True),
                     )
                     with patch.dict(
                         sys.modules, {"api.views": SimpleNamespace(rcon_api=api)}
@@ -1637,11 +1643,113 @@ class MobileContextTests(TestCase):
                             "perma_ban": "perma_ban",
                             "blacklist": "add_blacklist_record",
                             "remove_from_squad": "remove_player_from_squad",
+                            "switch_team": "switch_player_now",
                         }[action]
                         getattr(api, expected_method).assert_called_once()
 
 
 class DiscordActionTemplateTests(TestCase):
+    def test_switch_uses_fresh_team_and_cannot_toggle_twice_after_failure(self):
+        from api.mobile_incidents import GameServerActionRejected, _execute_action
+        from rcon.admin_incidents import IncidentConflict
+        from rcon.types import GameEnum
+
+        incident = {"reporter_id": "fox", "reporter_name": "Fox", "subjects": []}
+        data = {"player_id": "fox", "from_team": 1, "reporter_action": True, "confirmed": True}
+        api = MagicMock()
+        api.config.game = GameEnum.HLL_VIETNAM
+        row = {"iD": "fox", "team": 1}
+        with patch.object(sys.modules["api"], "views", SimpleNamespace(rcon_api=api), create=True):
+            for players in ([], [row, row], [dict(row, team=2)], [dict(row, team=0)]):
+                api.get_all_player_info.return_value = players
+                with self.assertRaises(IncidentConflict):
+                    _execute_action("switch_team", data, "Moderator", incident)
+            api.get_all_player_info.return_value = [row]
+            with self.assertRaises(ValueError):
+                _execute_action("switch_team", dict(data, confirmed=False), "Moderator", incident)
+            api.switch_player_now.assert_not_called()
+            api.switch_player_now.return_value = False
+            with self.assertRaises(GameServerActionRejected):
+                _execute_action("switch_team", data, "Moderator", incident)
+            api.switch_player_now.assert_called_once_with("fox")
+            api.without_retries.assert_called_once()
+            api.get_all_player_info.assert_called_with(strict=True, fresh=True)
+
+    @patch("api.discord_integration.get_server_number", return_value=1)
+    @patch("api.discord_integration.encrypt_capability", return_value=b"encrypted")
+    @patch("api.discord_integration.get_incident")
+    @patch("api.discord_integration._authorized_integration")
+    def test_switch_preview_is_permission_gated_and_bound_to_reporter(
+        self, authorized, get_incident, encrypt, server
+    ):
+        from api.models import DiscordPreparedAction
+        from rcon.types import GameEnum
+
+        integration = SimpleNamespace(
+            moderator_role_ids=["42"], allowed_actions=[], language="de",
+            guild_id="123", channel_id="456",
+        )
+        authorized.return_value = (integration, None)
+        incident_id = "22222222-2222-2222-2222-222222222222"
+        incident = dict(
+            id=incident_id, server_number=1, revision=3, status="claimed",
+            assigned_to="discord:789:Moderator", reporter_id="fox", reporter_name="Fox",
+            subjects=[], target_id=None,
+        )
+        get_incident.return_value = incident
+        actor = {"discord_id": "789", "display_name": "Moderator", "role_ids": ["42"]}
+        data = dict(
+            interaction_id="1538274085513994998", installation_id="11111111-1111-1111-1111-111111111111",
+            guild_id="123", channel_id="456", incident_id=incident_id,
+            incident_revision=3, actor=actor, operation="prepare_action",
+            payload={"action": "switch_team", "reporter_action": True, "player_id": "forged", "from_team": 1},
+        )
+        api = MagicMock()
+        api.config.game = GameEnum.HLL_VIETNAM
+        api.get_all_player_info.return_value = [{"iD": "fox", "name": "Fox", "team": 2}]
+        path = "/api/discord/v1/actions/prepare"
+        with patch.object(sys.modules["api"], "views", SimpleNamespace(rcon_api=api), create=True):
+            self.assertEqual(self.client.post(path, data, content_type="application/json").status_code, 403)
+            api.get_all_player_info.assert_not_called()
+            integration.allowed_actions = ["switch_team"]
+            response = self.client.post(path, data, content_type="application/json")
+            self.assertEqual(response.status_code, 200, response.content)
+            result = response.json()["result"]
+            self.assertTrue(result["requires_second_confirmation"])
+            self.assertIn("Fox · NVA → US", result["preview"])
+            prepared = DiscordPreparedAction.objects.get(pk=result["preparation_id"])
+            self.assertEqual(prepared.arguments["player_id"], "fox")
+            self.assertEqual(prepared.arguments["from_team"], 2)
+            api.switch_player_now.assert_not_called()
+            incident["revision"] += 1
+            with patch("api.discord_integration.reserve_incident_action") as reserve:
+                response = self.client.post(
+                    f"/api/discord/v1/actions/{prepared.id}/execute",
+                    dict(interaction_id="1538274085513994999", guild_id="123", channel_id="456",
+                         actor=actor, confirmation_token=result["confirmation_token"]),
+                    content_type="application/json",
+                )
+                self.assertEqual(response.status_code, 409, response.content)
+                reserve.assert_not_called()
+                incident["revision"] = prepared.incident_revision
+                reserve.return_value = ({"id": 1}, True)
+                confirm = dict(interaction_id="1538274085513995000", guild_id="123", channel_id="456",
+                               actor=actor, confirmation_token=result["confirmation_token"])
+                api.switch_player_now.return_value = True
+                with (
+                    patch("api.discord_integration.complete_incident_action", return_value={"revision": 4}),
+                    patch("api.discord_integration.mutate_incident", return_value={"revision": 5}),
+                    patch("api.discord_integration.notify_incident_reporter"),
+                ):
+                    for _ in range(2):
+                        response = self.client.post(
+                            f"/api/discord/v1/actions/{prepared.id}/execute",
+                            confirm, content_type="application/json",
+                        )
+                        self.assertEqual(response.status_code, 200, response.content)
+                api.switch_player_now.assert_called_once_with("fox")
+                reserve.assert_called_once()
+                self.assertEqual(reserve.call_args.kwargs["expected_revision"], 3)
 
     @patch.dict(
         os.environ,

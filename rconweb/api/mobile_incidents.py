@@ -56,7 +56,7 @@ ACTION_PERMISSIONS = {
 # Discord moderation always needs an incident subject and an auditable game
 # operation. Keep this separate from ACTION_PERMISSIONS so a newly added
 # permission cannot accidentally expose an unimplemented Discord button.
-DISCORD_GAME_ACTIONS = frozenset(ACTION_PERMISSIONS) - {"comment"}
+DISCORD_GAME_ACTIONS = (frozenset(ACTION_PERMISSIONS) - {"comment"}) | {"switch_team"}
 
 # HLL Vietnam occasionally answers a correctly formed moderation command with
 # a transient rejection even though the same command succeeds immediately
@@ -573,6 +573,20 @@ def incident_subject_detail(request, incident_id, subject_id):
     return api_response(command=command, failed=False, result=result)
 
 
+def _switch_player(rcon_api, player_id: str) -> tuple[str, int]:
+    """Resolve the current canonical game ID and side without the roster cache."""
+    players = [
+        row for row in rcon_api.get_all_player_info(strict=True, fresh=True)
+        if player_id and row.get("iD") == player_id
+    ]
+    if len(players) != 1:
+        raise IncidentConflict("Player is offline or ambiguous. Refresh the report.")
+    team = players[0].get("team")
+    if type(team) is not int or team not in (1, 2):
+        raise IncidentConflict("Player is not assigned to a team")
+    return str(players[0].get("name") or player_id), team
+
+
 def _execute_action(action: str, data: dict, user_name: str, incident: dict):
     from . import views
 
@@ -610,6 +624,17 @@ def _execute_action(action: str, data: dict, user_name: str, incident: dict):
         subject_id=subject_id,
         allow_reporter=data.get("reporter_action") is True,
     )
+    if action == "switch_team":
+        if data.get("confirmed") is not True:
+            raise ValueError("Confirm the team switch first")
+        _, current = _switch_player(views.rcon_api, player_id)
+        if current != data.get("from_team"):
+            raise IncidentConflict("Team changed since the preview. Refresh the report.")
+        # A second toggle would undo a successful switch after a lost response.
+        with views.rcon_api.without_retries():
+            if views.rcon_api.switch_player_now(player_id) is not True:
+                raise GameServerActionRejected("The game server did not confirm the team switch")
+        return True
     player_name = str(
         data.get("player_name")
         or subject.get("display_name")

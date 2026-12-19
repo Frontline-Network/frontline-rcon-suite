@@ -60,6 +60,8 @@ from .mobile_incidents import (
     DISCORD_GAME_ACTIONS,
     PUNISH_MESSAGE_FALLBACK_OUTCOME,
     _execute_action,
+    _is_hll_vietnam,
+    _switch_player,
 )
 from .multi_servers import forward_mobile_request_to_server
 from .models import (
@@ -75,6 +77,7 @@ from .models import (
 # until they are deliberately added to this CRCON-side contract and its tests.
 ALL_ACTIONS = set(DISCORD_GAME_ACTIONS)
 DESTRUCTIVE_ACTIONS = {"perma_ban", "blacklist", "disband_squad"}
+CONFIRMATION_ACTIONS = DESTRUCTIVE_ACTIONS | {"switch_team"}
 DEFAULT_REPORTER_TEMPLATES = {
     "received": "Dein Admin-Report ist eingegangen.",
     "claimed": "Dein Admin-Report wird jetzt bearbeitet.",
@@ -1230,6 +1233,25 @@ def complete_pairing(request):
     )
 
 
+def _switch_preview(arguments, language):
+    from . import views
+
+    name, team = _switch_player(views.rcon_api, arguments["player_id"])
+    arguments["from_team"] = team
+    arguments["player_name"] = name
+    labels = {
+        "de": ("Jetzt Team wechseln", "Alliierte", "Achse"),
+        "en": ("Switch teams now", "Allies", "Axis"),
+        "fr": ("Changer d’équipe maintenant", "Alliés", "Axe"),
+    }
+    action, first, second = labels.get(language, labels["en"])
+    if _is_hll_vietnam(views.rcon_api):
+        first, second = "US", "NVA"
+    origin, destination = (first, second) if team == 1 else (second, first)
+    name = " ".join(name.split())[:100]
+    return f"{action} · {name} · {origin} → {destination}"
+
+
 @csrf_exempt
 @require_http_methods(["POST"])
 def prepare_action(request):
@@ -1238,7 +1260,10 @@ def prepare_action(request):
     if denied:
         return denied
     try:
-        interaction = DiscordInteractionRequest.model_validate(_json_body(request))
+        data = _json_body(request)
+        interaction = DiscordInteractionRequest.model_validate(
+            {key: value for key, value in data.items() if key != "forwarded"}
+        )
         if interaction.operation != "prepare_action":
             raise ValueError("Expected prepare_action operation")
         action = str(interaction.payload["action"])
@@ -1276,7 +1301,7 @@ def prepare_action(request):
                     "preview": prepared.preview,
                     "confirmation_token": token,
                     "requires_second_confirmation": prepared.action
-                    in DESTRUCTIVE_ACTIONS,
+                    in CONFIRMATION_ACTIONS,
                     "expires_at": prepared.expires_at,
                     "cached": True,
                 },
@@ -1286,6 +1311,15 @@ def prepare_action(request):
             raise IncidentConflict("Incident revision changed")
         arguments = _normalize_action_subject(incident, dict(interaction.payload))
         _validate_prepared_action_target(action, incident, arguments)
+        if action == "switch_team":
+            forwarded = _forward_discord_incident_request(
+                request, command, incident, data
+            )
+            if forwarded is not None:
+                return forwarded
+            if int(incident["server_number"]) != int(get_server_number()):
+                raise IncidentConflict("Team switch requires the incident's game server")
+            switch_preview = _switch_preview(arguments, integration.language)
         actor_name = (
             f"discord:{interaction.actor.discord_id}:{interaction.actor.display_name}"[
                 :150
@@ -1314,6 +1348,8 @@ def prepare_action(request):
             f"{action} on {preview_target}: "
             f"{reason or interaction.payload.get('message') or ''}"
         )[:2000]
+        if action == "switch_team":
+            preview = switch_preview
         prepared = DiscordPreparedAction.objects.create(
             incident_id=interaction.incident_id,
             incident_revision=incident["revision"],
@@ -1349,7 +1385,7 @@ def prepare_action(request):
             "reason": reason or "-",
             "preview": prepared.preview,
             "confirmation_token": token,
-            "requires_second_confirmation": action in DESTRUCTIVE_ACTIONS,
+            "requires_second_confirmation": action in CONFIRMATION_ACTIONS,
             "expires_at": prepared.expires_at,
         },
     )
@@ -1563,6 +1599,12 @@ def execute_action(request, preparation_id):
             return forwarded
         actor_name = f"discord:{actor.discord_id}:{actor.display_name}"[:150]
         arguments = _normalize_action_subject(incident, dict(prepared.arguments))
+        if prepared.action == "switch_team" and (
+            int(incident["server_number"]) != int(get_server_number())
+            or prepared.arguments.get("player_id") != arguments.get("player_id")
+            or prepared.incident_revision != incident["revision"]
+        ):
+            raise IncidentConflict("Team switch preview no longer matches the report")
         arguments["discord_actor"] = actor.model_dump(mode="json")
         arguments["confirmed"] = True
         reservation, created = reserve_incident_action(
@@ -1573,6 +1615,8 @@ def execute_action(request, preparation_id):
             idempotency_key=f"discord:{interaction_id}"[:64],
             confirm_subject_id=str(arguments.get("confirm_subject_id") or "") or None,
             validate_action_subject=True,
+            **({"expected_revision": prepared.incident_revision}
+               if prepared.action == "switch_team" else {}),
         )
         if not created:
             result = {"cached": True, "event": reservation}
@@ -1586,6 +1630,12 @@ def execute_action(request, preparation_id):
                 )
                 if (
                     prepared.action != SuggestedAction.MESSAGE.value
+                    and not (
+                        prepared.action == "switch_team"
+                        and arguments.get("reporter_action")
+                        and incident.get("target_id")
+                        and incident["target_id"] != incident.get("reporter_id")
+                    )
                     and not _used_punish_message_fallback(action_result)
                     and _should_auto_resolve_after_action(incident)
                 ):
@@ -1638,10 +1688,10 @@ def execute_action(request, preparation_id):
         return _error(command, "Prepared action not found", 404)
     except PermissionError as exc:
         return _error(command, str(exc), 403)
-    except (IncidentNotFound, KeyError, TypeError, ValueError) as exc:
-        return _error(command, str(exc), 400)
     except IncidentConflict as exc:
         return _error(command, str(exc), 409)
+    except (IncidentNotFound, KeyError, TypeError, ValueError) as exc:
+        return _error(command, str(exc), 400)
     except Exception as exc:
         return _error(command, repr(exc), 502)
     return api_response(command=command, failed=False, result=result)

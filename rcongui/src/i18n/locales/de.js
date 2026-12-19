@@ -1894,6 +1894,7 @@ const de = {
       action_perma_ban: "Permanent bannen",
       action_blacklist: "Blacklist",
       action_remove_from_squad: "Squad-Kick",
+      action_switch_team: "Teamwechsel",
       action_disband_squad: "Squad auflösen",
     },
     others: {

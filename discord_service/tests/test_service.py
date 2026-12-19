@@ -784,6 +784,7 @@ def test_embed_exposes_every_configured_report_action_with_valid_row_sizes():
                 "blacklist",
                 "remove_from_squad",
                 "disband_squad",
+                "switch_team",
             ],
             "discord_moderation_ready": True,
             "reporter_id": "reporter-id",
@@ -815,8 +816,40 @@ def test_embed_exposes_every_configured_report_action_with_valid_row_sizes():
         "blacklist",
         "remove_from_squad",
         "disband_squad",
+        "switch_team",
+        "switch_reporter",
     }
+    assert len(payload["components"]) <= 5
     assert all(len(row["components"]) <= 5 for row in payload["components"])
+
+
+@pytest.mark.parametrize("language,label", [("de", "Melder"), ("en", "Reporter"), ("fr", "Auteur")])
+def test_switch_request_without_accused_only_offers_reporter(language, label):
+    event = _event()
+    incident = event["incident"]
+    incident.update(
+        source="chat", status="new", target_id=None, target_name=None, subjects=[],
+        primary_subject=None, reporter_id="reporter-id", reporter_name="Fox",
+        allowed_actions=["switch_team"], discord_moderation_ready=True,
+        discord_language=language,
+    )
+
+    def buttons():
+        message = render_message(IncidentEventEnvelope.model_validate(event), None)
+        return [
+            c for row in message["components"] for c in row["components"]
+            if ":switch_" in c["custom_id"]
+        ]
+
+    button, = buttons()
+    assert label in button["label"] and button["custom_id"].endswith(":switch_reporter")
+    incident["allowed_actions"] = []
+    assert not buttons()
+    incident["allowed_actions"] = ["switch_team"]
+    incident["reporter_context"] = {"online": False}
+    assert not buttons()
+    incident.update(status="resolved", reporter_context={})
+    assert not buttons()
 
 
 @pytest.mark.parametrize("language", ["de", "en"])
@@ -859,6 +892,7 @@ def test_leadership_vote_updates_existing_report_and_has_cancel_button(language)
             "entfernte Biene aus dem Squad",
         ),
         ("disband_squad", {"reason": "Grund"}, "löste den Squad auf"),
+        ("switch_team", {}, "ins andere Team"),
     ],
 )
 def test_every_game_action_has_a_readable_logbook_entry(action, arguments, expected):
@@ -1932,6 +1966,46 @@ def _modal_interaction(action: str) -> dict:
             ],
         },
     }
+
+
+@pytest.mark.parametrize("action", ["switch_reporter", "switch_team"])
+def test_switch_only_prepares_until_explicit_admin_confirmation(action):
+    _seed()
+    interaction = _modal_interaction(action)
+    interaction["type"] = 3
+    interaction["data"] = {"custom_id": f"action:22222222-2222-2222-2222-222222222222:1:{action}"}
+    prepared = httpx.Response(
+        200, request=httpx.Request("POST", "https://crcon.example/prepare"),
+        json={"result": {
+            "preparation_id": "33333333-3333-3333-3333-333333333333",
+            "confirmation_token": "private-token",
+            "preview": "Switch teams now · Fox · US → NVA",
+            "requires_second_confirmation": True,
+        }},
+    )
+    with (
+        patch("discord_service.app.main._verify_discord_signature"),
+        patch("discord_service.app.main.httpx.post", return_value=prepared) as post,
+        patch("discord_service.app.main._execute_prepared_action", return_value={"action_result": True}) as execute,
+    ):
+        client = TestClient(app)
+        response = client.post("/v1/discord/interactions", json=interaction).json()
+        post.assert_called_once()
+        request = post.call_args.kwargs["json"]
+        assert request["operation"] == "prepare_action"
+        assert request["payload"]["action"] == "switch_team"
+        assert bool(request["payload"].get("reporter_action")) == (action == "switch_reporter")
+        execute.assert_not_called()
+        assert response["data"]["flags"] == 64
+        assert "Fox · US → NVA" in response["data"]["content"]
+        assert "private-token" not in str(response)
+        button = response["data"]["components"][0]["components"][0]
+        assert button["custom_id"].startswith("confirm:")
+        interaction.update(id="1538274085513994252", data={"custom_id": button["custom_id"]})
+        client.post("/v1/discord/interactions", json=interaction)
+        execute.assert_called_once()
+        client.post("/v1/discord/interactions", json=interaction)
+        execute.assert_called_once()
 
 
 def test_first_action_button_claims_before_opening_crcon_templates():

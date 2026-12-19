@@ -195,7 +195,7 @@ def _send_feedback(
     decision: str,
     actual_action: str,
 ) -> None:
-    if not analysis_id:
+    if not analysis_id or actual_action == "switch_team":
         return
     try:
         response = _crcon_post(
@@ -379,12 +379,38 @@ def _purge_expired_relays(session: Session) -> None:
 def _crcon_interaction_error(exc: httpx.HTTPError, language: str = "de") -> str:
     """Return an honest user-facing error without exposing CRCON internals."""
 
+    if isinstance(exc, httpx.HTTPStatusError):
+        try:
+            detail = str((exc.response.json() or {}).get("error") or "")
+        except (AttributeError, TypeError, ValueError):
+            detail = ""
+        switch_errors = {
+            "Player is offline or ambiguous. Refresh the report.": (
+                "Der Spieler ist offline oder nicht eindeutig zugeordnet.",
+                "The player is offline or could not be identified.",
+                "Le joueur est hors ligne ou son identité est incertaine.",
+            ),
+            "Player is not assigned to a team": (
+                "Der Spieler hat noch kein Team.",
+                "The player has not joined a team yet.",
+                "Le joueur n’a pas encore rejoint d’équipe.",
+            ),
+            "Team changed since the preview. Refresh the report.": (
+                "Der Spieler hat das Team bereits gewechselt. Bitte aktualisiere den Report.",
+                "The player has already switched teams. Refresh the report.",
+                "Le joueur a déjà changé d’équipe. Actualisez le signalement.",
+            ),
+            "The game server did not confirm the team switch": (
+                "Teamwechsel unbestätigt. Prüfe vor einem weiteren Versuch das aktuelle Team.",
+                "Team switch unconfirmed. Check the current team before trying again.",
+                "Changement non confirmé. Vérifiez l’équipe actuelle avant de réessayer.",
+            ),
+        }
+        if detail in switch_errors:
+            return switch_errors[detail][{"de": 0, "en": 1, "fr": 2}.get(language, 1)]
+
     if language == "fr":
         if isinstance(exc, httpx.HTTPStatusError):
-            try:
-                detail = str((exc.response.json() or {}).get("error") or "")
-            except (TypeError, ValueError):
-                detail = ""
             known = {
                 "Select a confirmed player before running an action": "Ce signalement ne contient aucun joueur concerné confirmé.",
                 "Actions require a player from a confirmed incident subject": "Un joueur concerné doit d’abord être confirmé pour cette action.",
@@ -401,10 +427,6 @@ def _crcon_interaction_error(exc: httpx.HTTPError, language: str = "de") -> str:
             return {400: "CRCON a rejeté l’interaction comme invalide.", 403: "Vous ne disposez pas actuellement d’un rôle de modérateur Discord autorisé.", 404: "Incident ou intégration Discord introuvable.", 409: "L’incident a déjà été modifié. Utilisez le message actualisé."}.get(exc.response.status_code, "CRCON a rejeté l’interaction.")
         return "CRCON est actuellement inaccessible."
     if isinstance(exc, httpx.HTTPStatusError):
-        try:
-            detail = str((exc.response.json() or {}).get("error") or "")
-        except (TypeError, ValueError):
-            detail = ""
         known_details = {
             "Select a confirmed player before running an action": (
                 "Dieser Report hat keinen bestätigten betroffenen Spieler."
@@ -482,6 +504,12 @@ def _execute_prepared_action(
 
 def _action_execution_message(result: dict, action: str, language: str = "de") -> str:
     action_result = result.get("action_result")
+    if action == "switch_team":
+        return {
+            "de": "Der Spielserver hat den Teamwechsel bestätigt.",
+            "en": "The game server confirmed the team switch.",
+            "fr": "Le serveur de jeu a confirmé le changement d’équipe.",
+        }[language]
     if (
         action == "punish"
         and isinstance(action_result, dict)
@@ -1944,9 +1972,11 @@ async def discord_interaction(
         mapping.updated_at = datetime.now(tz=timezone.utc)
         session.commit()
         return {"type": 7, "data": updated_message}
+    reporter_action = recommended_action in {"message_reporter", "switch_reporter"}
+    switch = operation == "action" and recommended_action in {"switch_team", "switch_reporter"}
     if (
         operation in {"action", "logs"}
-        and recommended_action != "message_reporter"
+        and not reporter_action
         and has_subject_selector
         and (mapping is None or not mapping.primary_subject_id)
     ):
@@ -1957,7 +1987,9 @@ async def discord_interaction(
                 "flags": 64,
             },
         }
-    if operation == "action" and custom_id.startswith("action:"):
+    # Switches go directly to a private, live-team preview. CRCON checks
+    # permissions and claims the report during preparation.
+    if operation == "action" and custom_id.startswith("action:") and not switch:
         try:
             claimed = _claim_from_first_button(
                 integration,
@@ -1976,7 +2008,7 @@ async def discord_interaction(
             else:
                 message = "CRCON n’a pas confirmé la prise en charge." if interaction_language == "fr" else "CRCON hat die Übernahme nicht bestätigt."
             return {"type": 4, "data": {"content": message, "flags": 64}}
-    if operation == "action" and payload.get("type") != 5:
+    if operation == "action" and payload.get("type") != 5 and not switch:
         # Prefill only; the admin must enter a reason and submit the action.
         # No model/report-assessment result ever executes a cheat ban.
         duration_hours = 24 if mapping and mapping.suggested_duration_hours == 24 else 2
@@ -2091,9 +2123,10 @@ async def discord_interaction(
         "trash": "dismiss",
         "manual": "claim",
     }.get(operation, operation)
-    actual_action = (
-        "message" if recommended_action == "message_reporter" else recommended_action
-    )
+    actual_action = {
+        "message_reporter": "message",
+        "switch_reporter": "switch_team",
+    }.get(recommended_action, recommended_action)
     transition_payload = {}
     if operation == "manual":
         transition_payload = {"mode": "manual", "via": "first_button"}
@@ -2123,7 +2156,7 @@ async def discord_interaction(
                 ),
                 **(
                     {"reporter_action": True}
-                    if recommended_action == "message_reporter"
+                    if reporter_action
                     else {}
                 ),
                 **(
@@ -2132,7 +2165,7 @@ async def discord_interaction(
                     }
                     if mapping
                     and mapping.primary_subject_id
-                    and recommended_action != "message_reporter"
+                    and not reporter_action
                     else {}
                 ),
             }
@@ -2158,7 +2191,7 @@ async def discord_interaction(
         }
     if operation == "action":
         preview = str(result.get("preview") or actual_action)[:2000]
-        if not result.get("requires_second_confirmation"):
+        if not switch and not result.get("requires_second_confirmation"):
             try:
                 execution_result = _execute_prepared_action(
                     integration,
@@ -2218,11 +2251,20 @@ async def discord_interaction(
         session.add(relay)
         session.commit()
         content = f"{'Aperçu' if interaction_language == 'fr' else 'Vorschau'}: {preview}"
+        confirm_label = "Exécuter définitivement" if interaction_language == "fr" else "Endgültig ausführen"
+        if switch:
+            content = preview
+            confirm_label = {
+                "de": "Teamwechsel bestätigen",
+                "en": "Confirm team switch",
+                "fr": "Confirmer le changement d’équipe",
+            }[interaction_language]
         return {
             "type": 4,
             "data": {
                 "content": content[:1800],
                 "flags": 64,
+                "allowed_mentions": {"parse": []},
                 "components": [
                     {
                         "type": 1,
@@ -2230,7 +2272,7 @@ async def discord_interaction(
                             {
                                 "type": 2,
                                 "style": 4,
-                                "label": "Exécuter définitivement" if interaction_language == "fr" else "Endgültig ausführen",
+                                "label": confirm_label,
                                 "custom_id": f"confirm:{relay.handle}",
                             }
                         ],

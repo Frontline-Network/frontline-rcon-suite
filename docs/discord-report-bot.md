@@ -156,12 +156,56 @@ zugestellt und die KI als nicht verfügbar markiert. Fällt Discord oder der
 Frontline-Dienst aus, hält die Outbox das Ereignis mit exponentiellem Backoff zur
 erneuten Zustellung vor; CRCON und Mobile Admin bleiben funktionsfähig.
 
+## Teamwechsel im Discord-Report
+
+Aktiviere im Discord-Report-Bot unter den erlaubten Aktionen **Teamwechsel**.
+Die Einstellung ist standardmäßig aus. Der zentrale Discord-Dienst und die
+RCON-Installation müssen die Aktion unterstützen.
+
+Mit **Teamwechsel · Melder** kann ein Moderator eine Wechselbitte direkt im
+Report bearbeiten. Bei einem gemeldeten Spieler gibt es einen eigenen Button
+mit dessen Namen. Bei mehreren Squads wählt der Moderator zuerst das betroffene
+Squad aus, wenn er dessen Squadleader verschieben möchte.
+
+Ein Klick öffnet eine private Vorschau mit Name, aktuellem und neuem Team.
+Erst **Teamwechsel bestätigen** verschiebt den Spieler sofort. Bei einer
+geänderten Teamzugehörigkeit, einer veralteten Vorschau oder einem Spieler
+ohne Team bricht der Bot ab. Bei unklarer Serverantwort gibt es keinen
+automatischen zweiten Versuch, da dieser den Spieler zurückverschieben könnte.
+
 ## Antworten auf Voice-Rückfragen im Spiel
 
-Auf die Frage, ob der Spieler inzwischen im Voice antwortet, genügt das
+Im normalen Rückfrageverfahren genügt auf die Frage, ob der Spieler inzwischen im Voice antwortet, das
 angezeigte **Ja/Nein** beziehungsweise **Yes/No**. Die bisherigen Kurzbefehle
 wie `!voice ja`, `!voice nein`, `!voice yes` und `!voice no` sowie die alten
 Antworten mit Fallnummer bleiben kompatibel.
+
+### Bestätigung ausschließlich durch den Melder
+
+Für diesen Modus trägt der Betreiber die Servernummer in
+`FRONTLINE_VOICE_REPORT_SERVERS` und `FRONTLINE_VOICE_REPORTER_KICK_SERVERS` ein.
+Er entfernt sie aus `FRONTLINE_VOICE_LIVE_KICK_SERVERS`. Das gilt für die
+Spielüberwachung und bei aktivierten Discord-Spielermeldungen auch für die
+zuständige API. Der zweite Schalter erlaubt **echte Kicks** bei aktiver
+Kommunikationsregel im Live-Modus. Der Testmodus bleibt eine Simulation.
+
+Der Bot bittet den gemeldeten Spieler privat um eine Antwort im Squad- oder
+Führungsfunk. Frühestens 60 Sekunden nach bestätigtem Versand fragt er den
+ursprünglichen Melder, ob der Spieler jetzt antwortet. Der Melder hat 120 Sekunden Zeit.
+Bei einer Meldung im Spiel genügt ein einzelnes Wort im Chat. Der Bot zeigt
+die gültigen Antworten in der Sprache des Melders an.
+
+* `Ja` oder `Yes` schließt den Fall ohne Kick ab.
+* `Nein` oder `No` bestätigt, dass der Spieler weiterhin schweigt.
+  Vor dem Kick prüft der Bot erneut Runde, Rollen, Sprachkanal und Sitzungen.
+
+Der Bot ordnet die Antwort genau einer offenen Rückfrage zu. Antworten anderer
+Spieler und längere Chatnachrichten zählen nicht. `!yes` und `!no` sind
+Abstimmungen vorbehalten. Der Melder erhält bei einer solchen Eingabe während
+einer offenen Rückfrage einmalig einen privaten Hinweis zur Antwort.
+Bei Discord-Meldungen antwortet der
+verknüpfte Melder über die Schaltflächen des Falls. Bei fehlender Antwort,
+fehlgeschlagener Zustellung oder unklarer Zuordnung prüfen Admins den Fall.
 
 Ist der Zielspieler unklar, antwortet der Melder nur mit dessen genauem
 Spielernamen. Dafür muss genau eine Zielklärung für diesen Melder offen sein;

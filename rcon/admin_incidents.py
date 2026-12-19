@@ -1477,6 +1477,7 @@ def reserve_incident_action(
     idempotency_key: str,
     confirm_subject_id: str | None = None,
     validate_action_subject: bool = False,
+    expected_revision: int | None = None,
 ) -> tuple[dict, bool]:
     if not idempotency_key or len(idempotency_key) > 64:
         raise ValueError("A valid Idempotency-Key header is required")
@@ -1503,6 +1504,8 @@ def reserve_incident_action(
             .with_for_update()
         ).scalar_one_or_none()
         _report_access(incident, session=sess)
+        if expected_revision is not None and incident.revision != expected_revision:
+            raise IncidentConflict("Incident changed since action preview")
         if incident.status not in {"new", "claimed"}:
             raise InvalidIncidentTransition(
                 "Only open incidents can receive player actions"
