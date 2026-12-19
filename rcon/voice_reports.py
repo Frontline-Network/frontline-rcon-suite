@@ -582,6 +582,13 @@ def _pc_slot(sess, event, now):
     for other in previous:
         prior = other.payload["voice"]
         deadline = prior.get("deadline", prior["question_reserved_at"] + 120)
+        if (
+            prior.get("reporter_only")
+            and not prior.get("plain_replies")
+            and now >= deadline
+        ):
+            # A previous numbered-only prompt cannot have a delayed plain reply.
+            continue
         if not prior.get("answer_at") and now >= deadline:
             # A late answer to the expired question would be indistinguishable.
             # Do not ask this witness for another unnumbered reply in this round.
@@ -590,12 +597,19 @@ def _pc_slot(sess, event, now):
     return ready
 
 
-def _numbered_hint(sess, locale, case):
+def _reporter_hint(sess, locale):
     from rcon.voice_language import render
 
-    yes = render(sess, "fixed", locale)
-    no = render(sess, "still_silent", locale)
-    return f"Chat (120 s)\n{yes} → !voice {case} ok\n{no} (Kick) → !voice {case} still"
+    if locale == "de":
+        return "Antworte im Chat mit einem Wort (120 s)\nJa / Yes = erledigt\nNein / No = Kick"
+    if locale in {"en", "de+en"}:
+        return (
+            "Reply in chat with one word (120 s)\nYes / Ja = resolved\nNo / Nein = kick"
+        )
+    hint = render(sess, "pc_reply", locale)
+    if locale not in _REPLIES:
+        return f"{hint} (120 s)\nNo / Nein = Kick"
+    return f"{hint} (120 s)\n{render(sess, 'still_silent', locale)} = Kick"
 
 
 def advance(api, server, event_id, context):
@@ -652,7 +666,7 @@ def advance(api, server, event_id, context):
                     sess, event, "manual", "manual", "No verified participant available"
                 )
                 return
-            if v.get("witness_route") == "pc" and not v.get("reporter_only"):
+            if v.get("witness_route") == "pc":
                 ready = _pc_slot(sess, event, now)
                 if ready is None or ready > v["notice_sent_at"] + 240:
                     _final(
@@ -719,8 +733,16 @@ def advance(api, server, event_id, context):
                 sess, key, locale, target=p["target_name"], case=str(event.id)
             )
             if sending == "question_sending" and v.get("reporter_only"):
-                body += "\n" + _numbered_hint(sess, locale, event.id)
-                _replace(event, reply_language=locale)
+                body += "\n" + _reporter_hint(sess, locale)
+                _replace(
+                    event,
+                    plain_replies=True,
+                    reply_language=(
+                        locale
+                        if locale in _REPLIES and locale not in {"de", "en"}
+                        else "de+en"
+                    ),
+                )
             elif sending == "question_sending":
                 hint = render(sess, "pc_reply", locale, case=str(event.id))
                 if locale == "en":
@@ -861,9 +883,10 @@ def _answer(
         ):
             return False
         if v.get("reporter_only") and (
-            case is None
+            (case is None and (not v.get("plain_replies") or bare_word is None))
             or str(player_id) != event.incident.reporter_id
-            or v.get("witness_route") != ("pc" if by_event else "discord")
+            or v.get("witness_route")
+            != ("pc" if by_event or case is None else "discord")
         ):
             return False
         if reason := admin.invalid_reason(sess, event, context, now):
@@ -931,7 +954,7 @@ def _clarify_chat(api, log, server, name):
         return False
 
 
-def _command_hint(server, log):
+def _command_hint(server, log, *, question_only=False):
     """Queue one contextual usage hint per case, only for its current participant."""
     from rcon.leadership_vote.domain import event_time
 
@@ -942,7 +965,13 @@ def _command_hint(server, log):
         return
     with admin.enter_session() as sess:
         admin.votes.lock(sess, server)
-        for event in admin.pending(sess, server):
+        if question_only:
+            events = _open_pc_questions(sess, server, pid, stamp, now)
+            if len(events) != 1 or not events[0].payload["voice"].get("plain_replies"):
+                return
+        else:
+            events = admin.pending(sess, server)
+        for event in events:
             i, p = event.incident, event.payload
             v = p.get("voice", {})
             if (
@@ -967,7 +996,11 @@ def _command_hint(server, log):
                 key, token, locale = (
                     "pc_reply",
                     v["witness_session"],
-                    v["reply_language"],
+                    (
+                        v["reporter_language"]
+                        if v.get("reporter_only")
+                        else v["reply_language"]
+                    ),
                 )
             else:
                 continue
@@ -990,9 +1023,14 @@ def handle_chat(api, log, server):
         return False
     if _clarify_chat(api, log, server, text):
         return True
+    if reporter_only(server) and word.startswith("!") and word[1:] in _BARE:
+        # !yes and !no belong to leadership voting. Never consume a vote.
+        try:
+            _command_hint(server, log, question_only=True)
+        except Exception:
+            admin.logger.exception("Could not queue voice reply hint")
+        return False
     if word in _BARE:
-        if reporter_only(server):
-            return False
         from rcon.leadership_vote.domain import event_time
 
         stamp = event_time(log)
@@ -1026,9 +1064,6 @@ def handle_chat(api, log, server):
         return False
     short = re.fullmatch(r"!voice\s+(ja|nein|yes|no|oui|non|tak|nie|nee)", text, re.I)
     if short:
-        if reporter_only(server):
-            _command_hint(server, log)
-            return True
         from rcon.leadership_vote.domain import event_time
 
         stamp = event_time(log)
@@ -1040,6 +1075,7 @@ def handle_chat(api, log, server):
                 short[1].lower() in {"ja", "yes", "oui", "tak"},
                 admin.read_context(api),
                 stamp,
+                bare_word=short[1].casefold() if reporter_only(server) else None,
             )
         return True
     clarification = re.fullmatch(
@@ -1151,7 +1187,7 @@ def flush_messages(api, server):
                 job.payload = {**p, "status": "expired"}
                 return
         if p["key"] == "pc_reply" and case.payload["voice"].get("reporter_only"):
-            msg = _numbered_hint(sess, p["locale"], case.id)
+            msg = _reporter_hint(sess, p["locale"])
         else:
             msg = render(
                 sess,

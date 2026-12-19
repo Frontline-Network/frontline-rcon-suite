@@ -105,31 +105,32 @@ def test_reporter_confirmation_after_ai(reporter_pilot, reply, monkeypatch):
     service.tick(api, 1)
     recipient, body = api.message_player.call_args.args
     assert recipient == "member"
-    assert (
-        f"!voice {case} ok" in body
-        and f"!voice {case} still" in body
-        and "Kick" in body
-    )
-    assert not chat("Nein")
-    assert not chat("no")
-    assert chat("!voice nein")
+    assert "!voice" not in body and "120 s" in body and "kick" in body.casefold()
+    assert "Ja" in body and "Nein" in body and "No" in body and "Yes" in body
+    assert not chat("!no")
+    assert not chat("!no")
+    assert not chat("Nein danke")
+    assert not chat("no", pid="v0")
+    assert not chat("no", age=1)
     assert chat(f"!voice {case} still", pid="v0")
     assert chat(f"!voice {case + 1} still")
     assert chat(f"!voice {case} still", age=1)
     assert not voice_reports.answer(1, iid, "member", False, ctx)
+    assert not voice_reports.answer(1, None, "member", False, ctx)
     service.tick(api, 1)
-    assert f"!voice {case} still" in api.message_player.call_args.args[1]
+    assert "Nein" in api.message_player.call_args.args[1]
+    assert "!voice" not in api.message_player.call_args.args[1]
     assert snapshot(database, iid)["voice"]["phase"] == "awaiting_answer"
     api.kick.assert_not_called()
     if reply == "timeout":
         advance(120)
-    assert chat(f"!voice {case} {'ok' if reply == 'ok' else 'still'}")
+    assert chat("ja" if reply == "ok" else "no") == (reply != "timeout")
     if reply == "channel_change":
         players[1]["unit_name"] = "Bravo"
     if reply == "disabled":
         monkeypatch.delenv("FRONTLINE_VOICE_REPORTER_KICK_SERVERS")
     service.tick(api, 1)
-    assert chat(f"!voice {case} still")
+    assert not chat("no")
     service.tick(api, 1)
     state = snapshot(database, iid)
     assert state["status"] == {"ok": "resolved", "still": "kicked"}.get(reply, "manual")
@@ -833,7 +834,12 @@ def test_ai_voice_duplicate_is_published_once_with_analysis(pilot):
     api.kick.assert_not_called()
 
 
-def test_two_pc_questions_do_not_apply_an_old_answer_to_new_case(pilot):
+@pytest.mark.parametrize("strict", [False, True])
+def test_two_pc_questions_do_not_apply_an_old_answer_to_new_case(
+    pilot, strict, monkeypatch
+):
+    if strict:
+        monkeypatch.setenv("FRONTLINE_VOICE_REPORTER_KICK_SERVERS", "1")
     setup, advance = pilot
     database, players, ctx = setup
     next(p for p in players if p["player_id"] == "v2")["name"] = "MicrophoneJohn"
@@ -913,14 +919,17 @@ def test_external_console_witness_needs_existing_link_and_no_pc_instructions(
     ],
 )
 @pytest.mark.parametrize("working", [True, False])
+@pytest.mark.parametrize("strict", [False, True])
 def test_real_chat_hook_uses_only_addressed_single_local_word(
-    pilot, monkeypatch, locale, positive, negative, working
+    pilot, monkeypatch, locale, positive, negative, working, strict
 ):
     from unittest.mock import Mock
     from rcon import discord_chat, incident_settings, moderation_candidates
 
     setup, advance = pilot
     database, _, _ = setup
+    if strict:
+        monkeypatch.setenv("FRONTLINE_VOICE_REPORTER_KICK_SERVERS", "1")
     handler = Mock()
     monkeypatch.setattr(discord_chat, "get_handler", lambda: handler)
     monkeypatch.setattr(incident_settings, "incident_capture_enabled", lambda: False)
@@ -948,7 +957,12 @@ def test_real_chat_hook_uses_only_addressed_single_local_word(
     advance(60)
     service.tick(api, 1)
     v = snapshot(database, iid)["voice"]
-    assert v["reply_language"] == ("de+en" if locale == "en" else locale)
+    assert v["reply_language"] == (
+        "de+en" if locale == "en" or (strict and locale == "de") else locale
+    )
+    if strict:
+        body = api.message_player.call_args.args[1]
+        assert positive in body and negative in body and "!voice" not in body
     assert not chat(positive, pid="v0")
     assert not chat(positive, age=1)
     assert not chat("!yes") and not chat("!no")
@@ -990,7 +1004,12 @@ def test_english_default_question_accepts_advertised_german_reply_words(
     api.kick.assert_not_called()
 
 
-def test_delayed_old_log_never_answers_next_serialised_question(pilot):
+@pytest.mark.parametrize("strict", [False, True])
+def test_delayed_old_log_never_answers_next_serialised_question(
+    pilot, strict, monkeypatch
+):
+    if strict:
+        monkeypatch.setenv("FRONTLINE_VOICE_REPORTER_KICK_SERVERS", "1")
     setup, advance = pilot
     database, players, ctx = setup
     next(p for p in players if p["player_id"] == "v2")["name"] = "MicrophoneJohn"
@@ -1003,7 +1022,21 @@ def test_delayed_old_log_never_answers_next_serialised_question(pilot):
     service.tick(api, 1)
     advance(55)
     service.tick(api, 1)
-    assert voice_reports.answer(1, first, "v0", True, ctx)
+    if strict:
+        # A Discord callback may not answer a question sent in game.
+        assert not voice_reports.answer(1, first, "v0", True, ctx)
+        assert voice_reports.handle_chat(
+            api,
+            {
+                "player_id_1": "v0",
+                "sub_content": "Yes",
+                "timestamp_ms": database.clock.now * 1000,
+            },
+            1,
+        )
+    else:
+        assert voice_reports.answer(1, first, "v0", True, ctx)
+    assert snapshot(database, first)["voice"]["phase"] == "resolved"
     old_stamp = database.clock.now
     advance(5)
     service.tick(api, 1)

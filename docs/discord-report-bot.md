@@ -175,14 +175,18 @@ Kommunikationsregel im Live-Modus. Der Testmodus bleibt eine Simulation.
 Der Bot bittet den gemeldeten Spieler privat um eine Antwort im Squad- oder
 Führungsfunk. Frühestens 60 Sekunden nach bestätigtem Versand fragt er den
 ursprünglichen Melder, ob der Spieler jetzt antwortet. Der Melder hat 120 Sekunden Zeit.
-Bei einer Meldung im Spiel zeigt der Bot beide Befehle mit der passenden Fallnummer an.
+Bei einer Meldung im Spiel genügt ein einzelnes Wort im Chat. Der Bot zeigt
+die gültigen Antworten in der Sprache des Melders an.
 
-* `!voice 123 ok` schließt Fall 123 ohne Kick ab.
-* `!voice 123 still` bestätigt für Fall 123, dass der Spieler weiterhin schweigt.
+* `Ja` oder `Yes` schließt den Fall ohne Kick ab.
+* `Nein` oder `No` bestätigt, dass der Spieler weiterhin schweigt.
   Vor dem Kick prüft der Bot erneut Runde, Rollen, Sprachkanal und Sitzungen.
 
-Ein einzelnes „Nein“, ein Kurzbefehl ohne Fallnummer oder die Antwort eines
-anderen Spielers löst keinen Kick aus. Bei Discord-Meldungen antwortet der
+Der Bot ordnet die Antwort genau einer offenen Rückfrage zu. Antworten anderer
+Spieler und längere Chatnachrichten zählen nicht. `!yes` und `!no` sind
+Abstimmungen vorbehalten. Der Melder erhält bei einer solchen Eingabe während
+einer offenen Rückfrage einmalig einen privaten Hinweis zur Antwort.
+Bei Discord-Meldungen antwortet der
 verknüpfte Melder über die Schaltflächen des Falls. Bei fehlender Antwort,
 fehlgeschlagener Zustellung oder unklarer Zuordnung prüfen Admins den Fall.
 
