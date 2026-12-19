@@ -94,6 +94,17 @@ for (const [viewportName, viewport] of Object.entries(VIEWPORTS)) {
             .click();
         }
         await expect(page.getByTestId(step.testId)).toBeVisible();
+        if (step.testId === "discord-wizard-step-actions") {
+          const teamSwitch = page.getByTestId(step.testId).getByRole("button", {
+            name: "Teamwechsel",
+            exact: true,
+          });
+          await expect(teamSwitch).toBeVisible();
+          await teamSwitch.click();
+          await expect(teamSwitch).toHaveClass(/MuiChip-filled/);
+          await teamSwitch.click();
+          await expect(teamSwitch).toHaveClass(/MuiChip-outlined/);
+        }
         if (step.testId === "discord-wizard-step-ai") {
           const report = page.getByRole("region", {
             name: "Report-Admin – Kommunikation, Teamkills & Cheatprüfung",

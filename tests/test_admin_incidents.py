@@ -1256,6 +1256,30 @@ def test_action_target_must_belong_to_confirmed_subject(incident_database):
         incidents.confirmed_action_subject(incident, player_id="outsider")
 
 
+def test_switch_reservation_rechecks_revision_under_lock(incident_database):
+    incident, _ = incidents.create_incident(
+        server_number=1, source="chat", reporter_id="reporter-id",
+        reporter_name="Reporter", reason="Please switch my team", actor="system:chat",
+    )
+    args = dict(
+        actor="alice", action="switch_team", validate_action_subject=True,
+        arguments={"reporter_action": True, "player_id": "reporter-id", "from_team": 1},
+        expected_revision=incident["revision"],
+    )
+    _, created = incidents.reserve_incident_action(
+        incident["id"], idempotency_key="switch-1", **args
+    )
+    assert created
+    _, repeated = incidents.reserve_incident_action(
+        incident["id"], idempotency_key="switch-1", **args
+    )
+    assert not repeated
+    with pytest.raises(incidents.IncidentConflict):
+        incidents.reserve_incident_action(
+            incident["id"], idempotency_key="switch-2", **args
+        )
+
+
 def test_general_incident_allows_explicit_reporter_action_without_subject(
     incident_database,
 ):

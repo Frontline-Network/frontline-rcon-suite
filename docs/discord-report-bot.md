@@ -156,6 +156,23 @@ zugestellt und die KI als nicht verfügbar markiert. Fällt Discord oder der
 Frontline-Dienst aus, hält die Outbox das Ereignis mit exponentiellem Backoff zur
 erneuten Zustellung vor; CRCON und Mobile Admin bleiben funktionsfähig.
 
+## Teamwechsel im Discord-Report
+
+Aktiviere im Discord-Report-Bot unter den erlaubten Aktionen **Teamwechsel**.
+Die Einstellung ist standardmäßig aus. Der zentrale Discord-Dienst und die
+RCON-Installation müssen die Aktion unterstützen.
+
+Mit **Teamwechsel · Melder** kann ein Moderator eine Wechselbitte direkt im
+Report bearbeiten. Bei einem gemeldeten Spieler gibt es einen eigenen Button
+mit dessen Namen. Bei mehreren Squads wählt der Moderator zuerst das betroffene
+Squad aus, wenn er dessen Squadleader verschieben möchte.
+
+Ein Klick öffnet eine private Vorschau mit Name, aktuellem und neuem Team.
+Erst **Teamwechsel bestätigen** verschiebt den Spieler sofort. Bei einer
+geänderten Teamzugehörigkeit, einer veralteten Vorschau oder einem Spieler
+ohne Team bricht der Bot ab. Bei unklarer Serverantwort gibt es keinen
+automatischen zweiten Versuch, da dieser den Spieler zurückverschieben könnte.
+
 ## Antworten auf Voice-Rückfragen im Spiel
 
 Im normalen Rückfrageverfahren genügt auf die Frage, ob der Spieler inzwischen im Voice antwortet, das
