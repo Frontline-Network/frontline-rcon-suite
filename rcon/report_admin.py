@@ -36,7 +36,7 @@ from rcon.report_admin_rules import (
     QUALIFIED,
     MAX_REPORT_AGE,
 )
-from rcon import report_admin_evidence as evidence_rules, voice_reports, voice_live_test
+from rcon import report_admin_evidence as evidence_rules, report_messages, voice_reports, voice_live_test
 from rcon.admin_incidents import _normalize_team, _normalize_message
 from rcon.user_config.report_admin import ReportAdminUserConfig as Config
 from rcon.user_config.utils import _invalidate_user_config_cache
@@ -730,22 +730,13 @@ def recover(server):
     _invalidate_user_config_cache(votes.config_key(server))
 
 
-def reporter_receipt(target_name, *, review=False, language="de+en"):
+def reporter_receipt(target_name, *, review=False, language="de+en", reporter_id=None):
     """Localize only built-in receipts; selected sanction templates stay untouched."""
     target_name = " ".join(str(target_name).split())[:100]
-    if review:
-        messages = {
-            "de": f"Deine Cheatmeldung zu {target_name} ist eingegangen. Die Daten werden geprüft; Admins entscheiden über Maßnahmen.",
-            "en": f"Your cheat report about {target_name} was received. Evidence is being reviewed; admins decide on any action.",
-            "fr": f"Votre signalement de triche concernant {target_name} a été reçu. Les preuves sont examinées ; les administrateurs décident des mesures à prendre.",
-        }
-    else:
-        messages = {
-            "de": f"Deine Meldung wurde bearbeitet: {target_name} wurde vom Server gekickt.",
-            "en": f"Your report was handled: {target_name} was kicked from the server.",
-            "fr": f"Votre signalement a été traité : {target_name} a été expulsé du serveur.",
-        }
-    return "\n".join(messages[part] for part in language.split("+"))
+    key = "review" if review else "kicked"
+    messages = report_messages.RECEIPTS[key]
+    legacy = "\n".join(messages[part].format(target_name=target_name) for part in language.split("+"))
+    return report_messages.render(key, reporter_id, legacy=legacy, target_name=target_name)
 
 
 def notify_reporter(api, server, event_id, *, review=False):
@@ -779,6 +770,11 @@ def notify_reporter(api, server, event_id, *, review=False):
                 field: {"status": "skipped", "reason": "self_report"},
             }
             return
+        reporter_id = event.incident.reporter_id
+        target_name = event.payload["target_name"]
+        receipt_language = config(sess, server).receipt_language
+    # Resolve language outside the incident lock, before the final live checks.
+    body = reporter_receipt(target_name, review=review, language=receipt_language, reporter_id=reporter_id)
     context = read_context(api)
     with enter_session() as sess:
         votes.lock(sess, server)
@@ -786,6 +782,8 @@ def notify_reporter(api, server, event_id, *, review=False):
         if event.payload.get("status") != expected or event.payload.get(field):
             return
         i, p = event.incident, event.payload
+        if i.reporter_id != reporter_id or p["target_name"] != target_name:
+            return
         matches = [
             q
             for q in (context or {}).get("players", [])
@@ -813,13 +811,12 @@ def notify_reporter(api, server, event_id, *, review=False):
             }
             return
         recipient, recipient_name = i.reporter_id, i.reporter_name
-        body = reporter_receipt(p["target_name"], review=review, language=config(sess, server).receipt_language)
         event.payload = {
             **p,
             field: {
                 "status": "sending",
                 "started_at": time.time(),
-                "message": body,
+                "message": str(body),
             },
         }
     sent = False

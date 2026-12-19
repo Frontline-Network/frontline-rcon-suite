@@ -6,52 +6,26 @@ from datetime import datetime, timezone
 from sqlalchemy import select
 
 from rcon import admin_incidents as incidents
-from rcon import report_admin
+from rcon import report_admin, report_messages
 from rcon.incident_notifications import notify_incident_reporter
 from rcon.leadership_vote.domain import event_time
 from rcon.leadership_vote.storage import lock
 from rcon.models import AdminIncident
 
 WINDOW = 120
-PROMPT = (
-    "Hi! How can I help? Please tell me what happened. "
-    "If someone is involved, include their player or squad name. "
-    "Reply in your own language in game chat within two minutes. "
-    "Your team or squad can see your chat reply."
-)
-EXPLICIT_PROMPT = (
-    "Hi! How can I help? Please type !admin followed by what happened in game chat. "
-    "You can write in your own language."
-)
-
 _MORE_DETAIL = {
-    "en": (
-        {"hi", "hello", "help", "help me", "please help"},
-        "What happened in the game? A short description is enough.",
-    ),
-    "de": (
-        {"hallo", "hilfe", "bitte hilfe"},
-        "Was ist im Spiel passiert? Eine kurze Beschreibung reicht.",
-    ),
-    "fr": (
-        {"bonjour", "salut", "aide", "à l’aide"},
-        "Que s’est-il passé en jeu ? Une courte description suffit.",
-    ),
-    "pl": (
-        {"hej", "pomocy", "proszę o pomoc"},
-        "Co się stało w grze? Wystarczy krótki opis.",
-    ),
-    "nl": (
-        {"hallo daar", "help mij"},
-        "Wat is er in het spel gebeurd? Een korte beschrijving is genoeg.",
-    ),
+    "en": {"hi", "hello", "help", "help me", "please help"},
+    "de": {"hallo", "hilfe", "bitte hilfe"},
+    "fr": {"bonjour", "salut", "aide", "à l’aide"},
+    "pl": {"hej", "pomocy", "proszę o pomoc"},
+    "nl": {"hallo daar", "help mij"},
 }
 
 
 def ask_for_detail(api, incident_id, log):
     text = str(log["sub_content"]).strip().casefold().strip(" .!?")
-    message = next((msg for words, msg in _MORE_DETAIL.values() if text in words), None)
-    if message is None:
+    language = next((code for code, words in _MORE_DETAIL.items() if text in words), None)
+    if language is None:
         return False
     with incidents.enter_session() as sess:
         row = sess.get(AdminIncident, incident_id, with_for_update=True)
@@ -66,6 +40,9 @@ def ask_for_detail(api, incident_id, log):
         }
         recipient = {"reporter_id": row.reporter_id, "reporter_name": row.reporter_name}
     try:
+        message = report_messages.render(
+            "detail", recipient["reporter_id"], legacy=report_messages.PROMPTS["detail"][language]
+        )
         notify_incident_reporter(api, recipient, message=message)
     except Exception:
         incidents.logger.exception("Unable to deliver the follow-up question")
@@ -80,9 +57,8 @@ def ask(api, incident, log):
         return
     with incidents.enter_session() as sess:
         token = report_admin.session_token(sess, server, pid, stamp)
-    if not notify_incident_reporter(
-        api, incident, message=PROMPT if token is not None else EXPLICIT_PROMPT
-    ):
+    key = "prompt" if token is not None else "explicit_prompt"
+    if not notify_incident_reporter(api, incident, message=report_messages.render(key, pid)):
         return
     with incidents.enter_session() as sess:
         row = sess.get(AdminIncident, incident["id"], with_for_update=True)

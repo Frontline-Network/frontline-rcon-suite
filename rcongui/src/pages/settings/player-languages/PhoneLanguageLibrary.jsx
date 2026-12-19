@@ -219,7 +219,7 @@ export default function PhoneLanguageLibrary({
           <Stack gap={2.25} sx={{ px: 0.75 }}>
             <FilterOptions
               label={tr("group")}
-              values={["all", "moderation", "automod", "autobalancer"].map(
+              values={["all", "moderation", "automod", "autobalancer", "reports"].map(
                 (k) => [k, tr(k)]
               )}
               current={filters.group}

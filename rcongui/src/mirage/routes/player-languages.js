@@ -1,4 +1,5 @@
 import geofenceMessages from "../data/geofence-messages.json";
+import reportMessages from "../data/report-messages.json";
 
 export function registerPlayerLanguages(server, ok, players = []) {
   let enabled = false;
@@ -7,6 +8,11 @@ export function registerPlayerLanguages(server, ok, players = []) {
     { key: "manual:1", title: "Serverregeln", group: "moderation", action: "reason", source: "Bitte beachte die Serverregeln.", defaults: {}, translations: { de: "Bitte beachte die Serverregeln.", en: "Please follow the server rules.", fr: "Veuillez respecter les règles du serveur." }, placeholders: [] },
     { key: "automod.no_leader.warning", group: "automod", action: "warning", source: "Warning {player_name}: no squad leader.", defaults: {}, translations: { de: "Achtung {player_name}: kein Squadleader.", en: "Warning {player_name}: no squad leader.", fr: "Attention {player_name} : aucun chef d’escouade." }, placeholders: ["player_name"] },
     { key: "autobalancer.disabled", group: "autobalancer", action: "message", source: "Der Autobalancer ist ausgeschaltet.", defaults: {}, translations: { de: "Der Autobalancer ist ausgeschaltet.", en: "Autobalancing is disabled.", fr: "L’équilibrage automatique est désactivé." }, placeholders: [] },
+    ...Object.entries(reportMessages).map(([key, { source, defaults }]) => ({
+      key: "reports." + key, group: "reports", action: "message",
+      source, defaults, translations: { ...defaults },
+      placeholders: [...source.matchAll(/\{(\w+)\}/g)].map(match => match[1]).sort(),
+    })),
     ...Object.entries(geofenceMessages).map(([action, defaults]) => ({
       key: "automod.geofences." + action, group: "automod", action,
       source: defaults.de, defaults, translations: { ...defaults },

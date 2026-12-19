@@ -178,7 +178,7 @@ export default function PlayerLanguages() {
         </Stack>
         <Stack direction={{ xs: "column", md: "row" }} spacing={1.5}>
           <TextField select size="small" label={tr("group")} value={group} disabled={!data || busy} onChange={e => filter(e.target.value, status)} sx={{ minWidth: { md: 190 } }}>
-            {["all", "moderation", "automod", "autobalancer"].map(value => <MenuItem key={value} value={value}>{tr(value)}</MenuItem>)}
+            {["all", "moderation", "automod", "autobalancer", "reports"].map(value => <MenuItem key={value} value={value}>{tr(value)}</MenuItem>)}
           </TextField>
           <TextField select size="small" label={tr("status")} value={status} disabled={!data || busy} onChange={e => filter(group, e.target.value)} sx={{ minWidth: { md: 210 } }}>
             {["all", "incomplete", "needsReview", "ready"].map(value => <MenuItem key={value} value={value}>{tr(value === "all" ? "allStatuses" : value)}</MenuItem>)}

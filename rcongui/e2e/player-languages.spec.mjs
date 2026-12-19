@@ -62,6 +62,23 @@ test("translations save and a selected player language drives a message-free pre
   expect(commands.some(command => /\/(?:kick|punish|temp_ban|perma_ban|message_player)$/.test(command))).toBe(false);
 });
 
+test("the Discord Report Bot opens editable translations for reporting players", async ({ page }) => {
+  await openDemoPage(page, "/settings/player-languages", { query: { template: "reports.received" } });
+  await expect(page.getByRole("heading", { name: "Meldung eingegangen", exact: true })).toBeVisible();
+  await page.getByRole("tab", { name: "English", exact: true }).click();
+  const translation = page.getByLabel("Übersetzung · en", { exact: true });
+  await expect(translation).toHaveValue("We received your report.");
+  await translation.fill("Our admins received your report.");
+  await page.getByRole("button", { name: "Übersetzungen speichern", exact: true }).click();
+  await expect(page.getByText("Gespeichert", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Neu laden", exact: true }).click();
+  await expect(translation).toHaveValue("Our admins received your report.");
+  await page.getByRole("combobox", { name: "Vorlage suchen", exact: true }).click();
+  await expect(page.getByRole("option")).toHaveCount(9);
+  await page.getByRole("option", { name: /^Kick bestätigen/ }).click();
+  await expect(page.getByRole("textbox", { name: "Originaltext", exact: true })).toHaveValue(/\{target_name\}/);
+});
+
 test("a placeholder mismatch is visible and cannot silently overwrite a translation", async ({ page }) => {
   await openDemoPage(page, "/settings/player-languages");
   await page.getByRole("combobox", { name: /^Vorlage/ }).click();

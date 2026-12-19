@@ -1,5 +1,20 @@
 // Labels for the translation workbench; stable template keys remain internal.
 export const workbenchDE = {
+  "reports": "Discord Report Bot",
+  "reportChannelHint": "Diese Sprache gilt für den Discord-Kanal. Spieler können ihre eigene Sprache wählen.",
+  "reportTranslationHint": "Speichere zuerst die Originaltexte. Prüfe unter „Spielersprachen und Übersetzungen“ die Übersetzungen und aktiviere dort die Sprachwahl pro Spieler. Eigene Texte bleiben erhalten, bis du Übersetzungen hinterlegst.",
+  "translateReports": "Report-Nachrichten übersetzen",
+  "reportLabels": {
+    "received": "Meldung eingegangen",
+    "claimed": "Bearbeitung begonnen",
+    "resolved": "Meldung abgeschlossen",
+    "dismissed": "Meldung abgelehnt",
+    "prompt": "Rückfrage nach !admin",
+    "explicit_prompt": "Erneute Eingabe mit !admin",
+    "detail": "Um Einzelheiten bitten",
+    "kicked": "Kick bestätigen",
+    "review": "Prüfung einer Cheatmeldung bestätigen"
+  },
   "templateCount_one": "{{count}} Vorlage",
   "templateCount_other": "{{count}} Vorlagen",
   "unused": "Nicht verwendet",
@@ -11,7 +26,7 @@ export const workbenchDE = {
   "routingTitle": "Nachrichten in der Spielersprache",
   "active": "Aktiv",
   "inactive": "Ausgeschaltet",
-  "routingHint": "Eine passende Sprachvariante pro Nachricht. Die eigene Sprachwahl hat Vorrang vor dem Steam-Profilland.",
+  "routingHint": "Gilt auf diesem Server für Moderation, Automods, Autobalancer und automatische Report-Antworten. Die eigene Sprachwahl hat Vorrang vor dem Steam-Profilland.",
   "templateHint": "Vorlage suchen, Sprachvariante bearbeiten und den Empfängertext prüfen.",
   "searchTemplates": "Vorlage suchen",
   "searchHint": "Nach Name, Regel oder Nachrichtentext suchen",
@@ -117,6 +132,21 @@ export const workbenchDE = {
   }
 };
 export const workbenchEN = {
+  "reports": "Discord Report Bot",
+  "reportChannelHint": "This language applies to the Discord channel. Players can choose their own language.",
+  "reportTranslationHint": "Save the original messages first. In Player languages and translations, review the translations and enable recipient language routing. Custom messages stay in their original wording until you add translations.",
+  "translateReports": "Translate report messages",
+  "reportLabels": {
+    "received": "Report received",
+    "claimed": "Review started",
+    "resolved": "Report resolved",
+    "dismissed": "Report dismissed",
+    "prompt": "Follow-up after !admin",
+    "explicit_prompt": "Ask to repeat !admin with a reason",
+    "detail": "Ask for details",
+    "kicked": "Confirm a kick",
+    "review": "Confirm a cheating report is under review"
+  },
   "templateCount_one": "{{count}} template",
   "templateCount_other": "{{count}} templates",
   "unused": "Unused",
@@ -128,7 +158,7 @@ export const workbenchEN = {
   "routingTitle": "Messages in each player's language",
   "active": "Active",
   "inactive": "Off",
-  "routingHint": "One matching language variant per message. A player's language choice takes priority over the Steam profile country.",
+  "routingHint": "Applies to moderation, automods, autobalancing and automatic report replies on this server. A player's language choice takes priority over the Steam profile country.",
   "templateHint": "Find a template, edit its language variants and check the recipient text.",
   "searchTemplates": "Find a template",
   "searchHint": "Search by name, rule or message text",
@@ -234,6 +264,21 @@ export const workbenchEN = {
   }
 };
 export const workbenchFR = {
+  "reports": "Discord Report Bot",
+  "reportChannelHint": "Cette langue s’applique au salon Discord. Les joueurs peuvent choisir leur propre langue.",
+  "reportTranslationHint": "Enregistrez d’abord les textes originaux. Dans Langues des joueurs et traductions, vérifiez les traductions et activez la langue du destinataire. Les messages personnalisés restent dans leur langue d’origine tant que vous n’ajoutez pas de traductions.",
+  "translateReports": "Traduire les messages de signalement",
+  "reportLabels": {
+    "received": "Signalement reçu",
+    "claimed": "Début du traitement",
+    "resolved": "Signalement traité",
+    "dismissed": "Signalement rejeté",
+    "prompt": "Question après !admin",
+    "explicit_prompt": "Demander de répéter !admin avec un motif",
+    "detail": "Demander des précisions",
+    "kicked": "Confirmer une expulsion",
+    "review": "Confirmer l’examen d’un signalement de triche"
+  },
   "templateCount_one": "{{count}} modèle",
   "templateCount_other": "{{count}} modèles",
   "unused": "Non utilisé",
@@ -245,7 +290,7 @@ export const workbenchFR = {
   "routingTitle": "Messages dans la langue du joueur",
   "active": "Actif",
   "inactive": "Désactivé",
-  "routingHint": "Une version adaptée par message. Le choix du joueur est prioritaire sur le pays du profil Steam.",
+  "routingHint": "Sur ce serveur, ce réglage couvre la modération, les règles automatiques, l’équilibrage et les réponses automatiques aux signalements. Le choix du joueur est prioritaire sur le pays du profil Steam.",
   "templateHint": "Recherchez un modèle, modifiez ses traductions et vérifiez le texte du destinataire.",
   "searchTemplates": "Rechercher un modèle",
   "searchHint": "Rechercher par nom, règle ou texte du message",

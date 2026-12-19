@@ -132,7 +132,11 @@ def bindings():
 
 
 def catalog():
+    from rcon import incident_notifications, report_messages
     definitions = bindings()
+    # Only the editor needs the install-wide originals. Do not query the
+    # Discord integration for unrelated moderation actions in bindings().
+    definitions.extend(report_messages.bindings(incident_notifications.reporter_templates() or {}))
     with enter_session() as sess:
         for row in sess.scalars(select(MessageTemplate).where(MessageTemplate.category.in_(['REASON','MESSAGE']))):
             definitions.append({'key':f'manual:{row.id}','source':row.content,'title':row.title,

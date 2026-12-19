@@ -560,6 +560,30 @@ def test_report_receipt_defaults_preserve_existing_languages():
         Config.model_validate({"receipt_language": "invalid"})
 
 
+def test_player_language_overrides_receipt_config_without_retrying_or_changing_action(setup, monkeypatch):
+    from rcon import player_messages
+    from rcon.models import PlayerMessageTranslation
+
+    db, _, _ = setup
+    with db() as sess:
+        PlayerMessageTranslation.__table__.create(sess.bind)
+    monkeypatch.setattr(player_messages, "enter_session", db)
+    monkeypatch.setattr(player_messages, "routing_enabled", lambda: True)
+    monkeypatch.setattr(player_messages, "preferred_language", lambda pid: "fr" if pid == "v0" else "en")
+    service.configure(1, Config(enabled=True, mode="active", receipt_language="de"))
+    incident = report(setup)
+    api = transport()
+    service.tick(api, 1)
+    event_id, receipt = notification(db, incident["id"])
+    service.notify_reporter(api, 1, event_id)
+    api.kick.assert_called_once()
+    api.message_player.assert_called_once()
+    recipient, body = api.message_player.call_args.args
+    assert recipient == "v0"
+    assert "Votre signalement a été traité" in body
+    assert receipt["status"] == "sent" and receipt["message"] == body
+
+
 def test_french_report_receipt_uses_config_without_changing_action(setup):
     db, _, _ = setup
     service.configure(1, Config(enabled=True, mode="active", receipt_language="fr"))

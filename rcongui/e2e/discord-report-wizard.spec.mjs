@@ -94,6 +94,11 @@ for (const [viewportName, viewport] of Object.entries(VIEWPORTS)) {
             .click();
         }
         await expect(page.getByTestId(step.testId)).toBeVisible();
+        if (step.testId === "discord-wizard-step-actions") {
+          const translations = page.getByRole("link", { name: "Report-Nachrichten übersetzen" });
+          await expect(translations).toBeVisible();
+          await expect(translations).toHaveAttribute("href", /\/settings\/player-languages\?template=reports\.received$/);
+        }
         if (step.testId === "discord-wizard-step-ai") {
           const report = page.getByRole("region", {
             name: "Report-Admin – Kommunikation, Teamkills & Cheatprüfung",

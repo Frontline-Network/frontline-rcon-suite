@@ -4,17 +4,18 @@ import json
 
 from sqlalchemy import text as sql_text
 
+from rcon import report_messages
 from rcon.models import enter_session
 
-DEFAULT_RECEIVED_TEMPLATE = "Dein Admin-Report ist eingegangen."
+DEFAULT_RECEIVED_TEMPLATE = report_messages.DEFAULT_REPORTER_TEMPLATES["received"]
 
 
 def player_status_text(incident, key, default, players=()):
-    """Localize messages for new pilot cases, including the first chat receipt."""
+    """Keep the private voice flow separate from normal report status messages."""
     event = next((e for e in incident.get("events", ()) if e.get("event_type") == "report_admin"), {})
     payload = event.get("payload") or {}
     if not (payload.get("voice_pilot") or payload.get("voice")):
-        return default
+        return report_messages.render(key, incident.get("reporter_id"), source=default)
     if incident.get("source") != "chat":
         # A Discord submission has its own private case and outbox.
         return None
@@ -26,7 +27,8 @@ def player_status_text(incident, key, default, players=()):
                 sess, incident.get("raw_message") or "", game_id=incident.get("reporter_id"),
                 handles=[p.get("name") or p.get("player_name") or "" for p in players],
             )
-        return voice_language.render(sess, key, locale)
+        voice_key = "closed" if key in {"resolved", "dismissed"} else key
+        return voice_language.render(sess, voice_key, locale)
 
 
 def notify_incident_reporter(
@@ -65,8 +67,8 @@ def notify_incident_reporter(
     return None
 
 
-def received_reporter_template() -> str | None:
-    """Read the UI-managed template without initializing Django in the log loop."""
+def reporter_templates(*, require_enabled=False) -> dict | None:
+    """Read the installation's originals without initializing Django in the log loop."""
 
     try:
         with enter_session() as session:
@@ -82,7 +84,7 @@ def received_reporter_template() -> str | None:
             )
     except Exception:
         return None
-    if not row or not row["enabled"]:
+    if not row or (require_enabled and not row["enabled"]):
         return None
     templates = row["reporter_templates"] or {}
     if isinstance(templates, str):
@@ -90,4 +92,11 @@ def received_reporter_template() -> str | None:
             templates = json.loads(templates)
         except ValueError:
             templates = {}
+    return templates if isinstance(templates, dict) else {}
+
+
+def received_reporter_template() -> str | None:
+    templates = reporter_templates(require_enabled=True)
+    if templates is None:
+        return None
     return str(templates.get("received") or DEFAULT_RECEIVED_TEMPLATE)[:500]

@@ -15,6 +15,7 @@ for (const [language, copy] of Object.entries({de:workbenchDE,en:workbenchEN,fr:
   test(`every existing automated template has a readable ${language} name`, () => {
     const templates=Object.entries(automod).flatMap(([module,actions])=>actions.map(action=>({key:`automod.${module}.${action}`,group:'automod'})));
     templates.push(...Object.keys(workbenchEN.balanceLabels).map(key=>({key:'autobalancer.'+key,group:'autobalancer'})),
+      ...['received','claimed','resolved','dismissed','prompt','explicit_prompt','detail','kicked','review'].map(key=>({key:'reports.'+key,group:'reports'})),
       ...['message_header','message_footer'].map(key=>({key:'messages.'+key,group:'moderation'})));
     for (const item of templates) {
       const label=templateLabel(item,t);
