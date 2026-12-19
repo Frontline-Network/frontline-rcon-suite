@@ -16,6 +16,153 @@ const vietnam = {
   demo_game: "hll_vietnam",
   demo_map: "wdevg_warfare_day",
 };
+
+test("A delayed live sample keeps the field, camera and both external rails", async ({
+  page,
+}) => {
+  const errors = collectRuntimeErrors(page);
+  await page.setViewportSize({ width: 1500, height: 1000 });
+  const main = await openDemoPage(page, "/views/live-map", {
+    query: { ...vietnam, tacticalScenario: "stale-recovery" },
+  });
+  const status = main.getByTestId("live-map-status");
+  const restrictions = main.getByTestId("live-restriction");
+  const layout = () =>
+    main.getByTestId("map-surface").evaluate((root) => {
+      const svg = root.querySelector("svg[role=group]");
+      const { top, left, width, height } = svg.getBoundingClientRect();
+      return {
+        top: top + scrollY,
+        left,
+        width,
+        height,
+        crop: svg.getAttribute("viewBox"),
+        camera: root
+          .querySelector('[data-testid="map-camera"]')
+          .getAttribute("transform"),
+        rails: root.querySelectorAll(
+          '[data-testid="sector-rail"], [data-testid="player-rail"]'
+        ).length,
+      };
+    });
+  await expect(restrictions).toHaveCount(5);
+  await main.getByRole("button", { name: "Vergrößern", exact: true }).click();
+  const before = await layout();
+  expect(before.rails).toBe(2);
+  await expect(status).toContainText("Messung verzögert", { timeout: 20000 });
+  expect(await layout()).toEqual(before);
+  await expect(main.getByTestId("round-panel")).toBeVisible();
+  await expect(restrictions).toHaveCount(0);
+  await expect(status).toContainText("Live-Daten werden aktualisiert", {
+    timeout: 15000,
+  });
+  await expect(restrictions).toHaveCount(5);
+  expect(await layout()).toEqual(before);
+  expect(errors).toEqual([]);
+});
+
+test("Empty polls and pending rounds keep only the current layer's geometry", async ({
+  page,
+}) => {
+  const errors = collectRuntimeErrors(page);
+  const main = await openDemoPage(page, "/views/live-map", { query: hll });
+  const status = main.getByTestId("live-map-status");
+  const camera = main.getByTestId("map-camera");
+  const canvas = main.getByTestId("map-surface").locator("svg[role=group]");
+  const change = (params) =>
+    page.evaluate((fields) => {
+      const url = new URL(location.href);
+      for (const [key, value] of Object.entries(fields))
+        url.searchParams.set(key, value);
+      history.replaceState(history.state, "", url);
+    }, params);
+  await expect(main.getByTestId("live-restriction")).toHaveCount(7);
+  await main.getByRole("button", { name: "Vergrößern", exact: true }).click();
+  const crop = await canvas.getAttribute("viewBox");
+  const zoom = await camera.getAttribute("transform");
+  for (const [scenario, text] of [
+    ["empty-sample", "Messung verzögert"],
+    ["round-pending", "Rundenbeginn"],
+  ]) {
+    await change({ tacticalScenario: scenario });
+    await expect(status).toContainText(text);
+    await expect(main.getByTestId("live-restriction")).toHaveCount(0);
+    await expect(main.getByTestId("round-cap")).toHaveCount(0);
+    await expect(main.getByTestId("sector-range")).toHaveCount(5);
+    await expect(main.getByTestId("sector-players")).toHaveCount(5);
+    await expect(main.getByTestId("round-hq")).toHaveCount(6);
+    await expect(camera).toHaveAttribute("transform", zoom);
+    await expect(canvas).toHaveAttribute("viewBox", crop);
+  }
+  await change({ tacticalScenario: "" });
+  await expect(main.getByTestId("live-restriction")).toHaveCount(7);
+  await expect(main.getByTestId("round-cap")).toHaveCount(5);
+  await expect(camera).toHaveAttribute("transform", zoom);
+  await change({
+    ...vietnam,
+    tacticalHllMap: "",
+    tacticalScenario: "domination",
+  });
+  await expect(canvas).toHaveAttribute("viewBox", "0 285 1000 430");
+  await expect(camera).toHaveAttribute("transform", /scale\(1\)/);
+  await expect(main.getByTestId("round-hq")).toHaveCount(4);
+  await expect(main.getByTestId("sector-range").first()).toHaveText("A–B");
+  await expect(main.getByTestId("round-cap")).toHaveCount(0);
+  await expect(main.getByTestId("live-restriction")).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test("Missing calibration keeps the rails without reporting false zeros", async ({
+  page,
+}) => {
+  const main = await openDemoPage(page, "/views/live-map", {
+    query: { ...hll, tacticalScenario: "uncalibrated" },
+  });
+  await expect(main.getByTestId("sector-range")).toHaveCount(5);
+  const counts = main.getByTestId("sector-players");
+  await expect(counts).toHaveCount(5);
+  await expect(counts.first()).toHaveAccessibleName(/Keine Spielerpositionen/);
+  await expect(counts.locator("[data-side]")).toHaveText(Array(10).fill("–"));
+  await expect(main.getByTestId("player-map-marker")).toHaveCount(0);
+});
+
+for (const query of [hll, { ...vietnam, tacticalScenario: "domination" }]) {
+  test(
+    "External counts fit a narrow phone on " + query.demo_game,
+    async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 800 });
+      const main = await openDemoPage(page, "/views/live-map", { query });
+      const cells = main.getByTestId("sector-players");
+      await expect(cells).toHaveCount(5);
+      await expect(main.getByTestId("sector-range")).toHaveCount(5);
+      if (query.tacticalScenario === "domination") {
+        await expect(main.getByTestId("round-cap")).toHaveCount(0);
+        await expect(
+          main.getByTestId("sector-range").first()
+        ).toHaveAccessibleName("A–B");
+      }
+      const numbers = cells.locator("[data-side]");
+      await expect(numbers).toHaveCount(10);
+      const visible = await numbers.evaluateAll((items) =>
+        items.every((el) => {
+          const box = el.getBoundingClientRect();
+          const cell = el.closest("[data-range]").getBoundingClientRect();
+          return (
+            box.width > 0 &&
+            box.height > 0 &&
+            box.top >= cell.top - 1 &&
+            box.bottom <= cell.bottom + 1 &&
+            box.left >= cell.left - 1 &&
+            box.right <= cell.right + 1
+          );
+        })
+      );
+      expect(visible).toBe(true);
+      await expectNoHorizontalPageOverflow(page);
+    }
+  );
+}
+
 for (const [query, n, team, hqs] of [
   [hll, 5, "GER", 6],
   [vietnam, 2, "NVA", 4],
@@ -282,6 +429,21 @@ for (const [language, query] of [
     await expect(main.getByTestId("round-overlay")).toBeVisible();
     await expectNoHorizontalPageOverflow(page);
   });
+
+test("Vạn Tường keeps all six HQs protected at 1:4 with no known objective", async ({page}) => {
+  await page.setViewportSize({width: 1600, height: 1100});
+  const main = await openDemoPage(page, "/views/live-map", {
+    query: {...vietnam, demo_map: "wdeva_warfare_day", tacticalScenario: "hq-unknown"},
+  });
+  await expect(main.getByText(/Letztes Ziel unbekannt.*bleiben gesperrt/)).toBeVisible();
+  await expect(main.getByTestId("inactive-hq")).toHaveCount(0);
+  for (const side of ["allies", "axis"]) {
+    const owner = '[data-hq-owner="' + side + '"]';
+    await expect(main.locator('[data-testid="live-restriction"]' + owner)).toHaveCount(3);
+    await expect(main.locator('[data-testid="hq-protection-status"]' + owner)
+      .filter({hasText: "Geschützt"})).toHaveCount(3);
+  }
+});
 
 test("US HQ 2 on Khe Sanh remains identifiable when the last objective opens", async ({page}) => {
   await page.setViewportSize({width: 1600, height: 1100});

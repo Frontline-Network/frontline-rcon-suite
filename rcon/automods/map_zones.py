@@ -117,6 +117,7 @@ class Observation:
     identity: tuple
     moving: bool = False
     zone: Zone | None = None
+    node_zone: Zone | None = None
     warned: float | None = None
     attempted: bool = False
 
@@ -133,6 +134,7 @@ class GeofenceMonitor:
 
     def reset(self):
         self.notices.pending.clear()
+        self.notices.node_entries.clear()
         self.entries = Counter()
         self.round_id = None
         self.players = {}
@@ -149,7 +151,7 @@ class GeofenceMonitor:
         if self.kill_zones:
             try:
                 if (
-                    self.kills.capture(api, self.sessions, self.scores)
+                    self.kills.capture(api, self.sessions, self.scores, self.layer[0])
                     and not sample_only
                 ):
                     self.events = self.kills.review(
@@ -269,7 +271,7 @@ class GeofenceMonitor:
                 map_id, preset, scores, context.get("elapsed")
             )
             zones = zones + sectors
-        kill_zones = [z for z in zones if z.hq and z.punish_hq_kills]
+        kill_zones = [z for z in zones if z.hq and (z.punish_hq_kills or z.node_roles)]
         if kill_zones != self.kill_zones:
             self.kills = HQKills()
         self.kill_zones = kill_zones
@@ -277,6 +279,9 @@ class GeofenceMonitor:
         self.sessions, self.scores = {}, scores
         now = monotonic()
         previous, self.players = self.players, {}
+        # Recheck deferred messages against this snapshot before sending.
+        deferred, self.notices.node_entries = self.notices.node_entries, {}
+        has_node_access = any(z.node_roles for z in kill_zones)
         for team in TEAMS:
             data = roster.get(team) or {}
             squads = [
@@ -324,6 +329,20 @@ class GeofenceMonitor:
                         zones, team, scores, point, map_id, role=player.get("role")
                     )
                     if zone is None:
+                        if has_node_access and not self.config.dry_run:
+                            watch.node_zone, _ = restricted_zone(
+                                zones,
+                                team,
+                                scores,
+                                point,
+                                map_id,
+                                role=player.get("role"),
+                                node_access=True,
+                            )
+                            if watch.node_zone and (
+                                watch.node_zone != last.node_zone or pid in deferred
+                            ):
+                                self.notices.node_entries[pid] = watch.node_zone.name
                         continue
                     watch.zone = zone
                     entered = zone != last.zone

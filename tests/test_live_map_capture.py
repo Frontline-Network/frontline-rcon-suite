@@ -14,8 +14,9 @@ def test_round_summary_keeps_only_named_warfare_layouts_for_this_round(game, map
              "time_remaining": 3900}
     names = ["left", "near", "center", "far", "right"]
     history = {"game_layout": {"set": names}}
-    assert service.round_summary(state, history, None, game) is None
+    pending = service.round_summary(state, history, None, game)
     result = service.round_summary(state, history, 910, game)
+    assert pending == {**result, "scores": None, "remaining": None, "configured": []}
     assert result["configured"] == names
     assert result["scores"] == (2, 2)
     assert result["area"]["id"] == map_id

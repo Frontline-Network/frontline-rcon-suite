@@ -42,16 +42,12 @@ function released(stage, mode, score, minute) {
   return mode === "and" ? match && reached : match || reached;
 }
 
-// All intervals are half-open, in physical order from west or north.
-export function sectorPlan(map, preset, team, score, minute, warfare = true) {
-  if (!preset || !score || !map.direction || map.small) return null;
-  if (warfare && !scores.includes(score)) return null;
+// The physical grid is independent of scores, access rules and capture mode.
+export function sectorGrid(map) {
   const horizontal = map.orientation === "horizontal";
-  const first = ["LEFT_TO_RIGHT", "TOP_TO_BOTTOM"].includes(map.direction)
-    ? "allies"
-    : "axis";
-  const reverse = score.split(":").reverse().join(":");
-  const bounds = map.playable;
+  const bounds = map.small
+    ? { x1: 0, y1: 0, x2: 10000, y2: 10000 }
+    : map.playable;
   const range = (start, end) =>
     horizontal
       ? columns[start * 2] + "–" + columns[end * 2 - 1]
@@ -61,6 +57,22 @@ export function sectorPlan(map, preset, team, score, minute, warfare = true) {
       ? { ...bounds, x1: start * 2000, x2: end * 2000 }
       : { ...bounds, y1: start * 2000, y2: end * 2000 };
   }
+  const bands = Array.from({ length: 5 }, (_, i) => ({
+    range: range(i, i + 1),
+    rect: rect(i, i + 1),
+  }));
+  return { horizontal, range, rect, bands };
+}
+
+// All intervals are half-open, in physical order from west or north.
+export function sectorPlan(map, preset, team, score, minute, warfare = true) {
+  if (!preset || !score || !map.direction || map.small) return null;
+  if (warfare && !scores.includes(score)) return null;
+  const { horizontal, range, rect, bands: grid } = sectorGrid(map);
+  const first = ["LEFT_TO_RIGHT", "TOP_TO_BOTTOM"].includes(map.direction)
+    ? "allies"
+    : "axis";
+  const reverse = score.split(":").reverse().join(":");
   function access(side) {
     const own = side === team ? score : reverse;
     const count = released(preset.far, preset.mode, own, minute)
@@ -85,8 +97,8 @@ export function sectorPlan(map, preset, team, score, minute, warfare = true) {
   const sides = { allies, axis };
   const sharedStart = Math.max(allies.start, axis.start);
   const sharedEnd = Math.min(allies.end, axis.end);
-  const bands = Array.from({ length: 5 }, (_, i) => ({
-    range: range(i, i + 1),
+  const bands = grid.map((band, i) => ({
+    ...band,
     access: i < sharedStart ? first : i >= sharedEnd ? last : "both",
     owner:
       i < sides[first].points
@@ -94,7 +106,6 @@ export function sectorPlan(map, preset, team, score, minute, warfare = true) {
         : i >= 5 - sides[last].points
         ? last
         : null,
-    rect: rect(i, i + 1),
   }));
   return {
     allies,

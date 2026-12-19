@@ -136,6 +136,16 @@ def test_hq_filter_release_describes_the_optional_repair_in_all_languages():
         assert "Skirmish" in section
 
 
+def test_vietnam_node_access_and_dynamic_hq_release_in_all_languages():
+    reviewed = sync.prepare_reviewed_notes([], "v0.9.53", NOW)
+    body, highlights = channel.extract_highlights(reviewed["body"])
+    for locale, language in (("de", "Deutsch"), ("en", "English"), ("fr", "Français")):
+        section = body.split(f"## {language}\n", 1)[1].split("\n## ", 1)[0]
+        assert highlights["title"][locale] in section
+        assert all(item["title"][locale] in section for item in highlights["items"])
+        assert all(term in section for term in ("HLL Vietnam", "4:1", "1:4", "node_roles"))
+
+
 def test_published_notes_take_priority_and_drafts_never_enter_history():
     snapshot = prepared_snapshot()
     snapshot["releases"] += [release(VERSION, body="Published"), release("v0.9.38", draft=True)]

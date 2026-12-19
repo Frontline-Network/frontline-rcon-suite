@@ -39,6 +39,21 @@
     "en": "{zone} ({cell}) – You entered a restricted area.",
     "fr": "Zone interdite · {zone} ({cell}) – Vous avez pénétré dans une zone interdite."
   },
+  "node_entry": {
+    "de": "Du darfst {zone} und den Puffer nur zum Node-Abbau betreten. Kills im HQ und Kills aus dem HQ oder Puffer heraus werden sofort bestraft.",
+    "en": "You may enter {zone} and its buffer only to dismantle nodes. Kills inside the HQ and kills from the HQ or buffer are punished immediately.",
+    "fr": "Accès à {zone} et à sa marge uniquement pour démanteler les nœuds. Toute élimination dans le QG ou depuis le QG ou sa marge entraîne une sanction immédiate."
+  },
+  "node_kill": {
+    "de": "Du hast einen Gegner im geschützten HQ oder aus dessen Schutzzone heraus getötet. Der Zutritt zu {zone} und dem Puffer ist nur zum Node-Abbau erlaubt.",
+    "en": "You killed an enemy inside a protected HQ or from its protected area. You may only enter {zone} and its buffer to dismantle nodes.",
+    "fr": "Vous avez tué un ennemi dans un QG protégé ou depuis sa zone protégée. L’accès à {zone} et à sa marge est réservé au démantèlement des nœuds."
+  },
+  "node_rules": {
+    "de": "Nur zum Node-Abbau zugänglich · {zones}. Kills im HQ und Kills aus dem HQ oder Puffer heraus werden sofort bestraft.",
+    "en": "Node dismantling only · {zones}. Killing an enemy inside an HQ or from the HQ or its buffer results in immediate punishment.",
+    "fr": "Démantèlement des nœuds uniquement · {zones}. Toute élimination dans un QG ou depuis le QG ou sa marge entraîne une sanction immédiate."
+  },
   "hq_kill": {
     "de": "Du hast einen Gegner im geschützten HQ ({zone}) getötet. Das gilt auch für Schüsse von außerhalb.",
     "en": "You killed an enemy inside a protected HQ ({zone}). Shots from outside also count.",

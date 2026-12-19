@@ -99,7 +99,7 @@ def round_context(map_id, layer, mode=GameMode.WARFARE):
 
 
 def effective_zones(zones, map_id, scores, context):
-    """Treat an unverifiable conditional restriction as open, preserving own-HQ access."""
+    """Only release a dynamic HQ when the final objective identifies that HQ."""
     result = []
     for z in zones:
         if z.dynamic_hq:
@@ -107,7 +107,7 @@ def effective_zones(zones, map_id, scores, context):
             point = context.get("objectives", {}).get(owner)
             attack = scores if z.team == "allies" else scores[::-1]
             slot = OUTER_OBJECTIVES[map_id][owner].get(point)
-            if attack == (4, 1) and slot in (None, z.hq):
+            if attack == (4, 1) and slot is not None and slot == z.hq:
                 z = z.model_copy(update={"open_at": ["4:1"]})
         elif z.open_after_minutes is not None:
             elapsed = context.get("elapsed")

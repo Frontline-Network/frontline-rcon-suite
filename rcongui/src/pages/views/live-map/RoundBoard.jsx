@@ -29,7 +29,7 @@ import { battlefield } from "./battlefield.mjs";
 import { boardCopy } from "./board-copy";
 
 const teams = ["allies", "axis"];
-export function useBattlefield(frame, canManage, language, team) {
+export function useBattlefield(frame, canManage, language, team, fresh) {
   const [perspective, setPerspective] = useState("allies");
   const [layers, setLayers] = useState({
     hq: true,
@@ -42,7 +42,7 @@ export function useBattlefield(frame, canManage, language, team) {
     zones: true,
     heat: "none",
   });
-  const mapId = frame?.battlefield?.area.id;
+  const mapId = frame?.battlefield?.area?.id;
   const opts = {
     enabled: !!(canManage && mapId),
     refetchIntervalInBackground: false,
@@ -73,16 +73,11 @@ export function useBattlefield(frame, canManage, language, team) {
     opts.enabled && !config.isError ? config.data : null,
     opts.enabled && recent ? activity.data : null,
     team === "all" ? perspective : team,
-    { showBothHQs: team === "all" }
+    { showBothHQs: team === "all", fresh }
   );
   return (
     board && {
       ...board,
-      sectors: board.caps.length
-        ? board.caps
-        : layers.zones && board.plan
-        ? board.plan.bands
-        : [],
       canManage,
       unavailable: config.isError || activity.isError,
       t: boardCopy[language] || boardCopy.en,
@@ -148,7 +143,7 @@ export function Score({ board: b }) {
         aria-label={b.t.score}
         sx={{ fontWeight: 800, fontSize: 19, letterSpacing: 1 }}
       >
-        {b.scores.join(" : ")}
+        {b.scores?.join(" : ") ?? "– : –"}
       </Typography>
       {team("axis")}
       <Typography
@@ -373,8 +368,8 @@ export function RoundPanel({ board: b, team, onTeam, onFocus, playerLayers }) {
                   {b.hqProtection.length > 0 && " " + t.hqLegend}
                 </Typography>
               )}
-              {b.hqProtection.some(({ status }) => status === "hqPaused") && (
-                <Typography variant="body2" color="warning.main">
+              {b.hqProtection.some((hq) => hq.awaitingObjective) && (
+                <Typography variant="body2" color="text.secondary">
                   {t.unclear}
                 </Typography>
               )}
@@ -392,7 +387,8 @@ export function RoundPanel({ board: b, team, onTeam, onFocus, playerLayers }) {
                     variant="outlined"
                     data-testid="hq-protection-status"
                     data-hq-owner={owner}
-                    sx={{ color: color(owner), borderColor: color(owner),
+                      sx={{ color: color(owner), borderColor: color(owner), height: "auto",
+                        "& .MuiChip-label": { whiteSpace: "normal", overflowWrap: "anywhere", py: 0.4 },
                       borderStyle: status === "hqProtected" ? "solid" : "dashed" }}
                     label={
                       <>
@@ -401,6 +397,11 @@ export function RoundPanel({ board: b, team, onTeam, onFocus, playerLayers }) {
                         </span>
                         {zone.name + " · " + t[status] +
                           (status === "hqProtected" && zone.buffer_m ? " +" + zone.buffer_m + " m" : "")}
+                          {status === "hqProtected" && !!zone.node_roles?.length && (
+                            <Box component="span" display="block">
+                              {t.nodeOnly} · {zone.node_roles.map((role) => t[role]).join(", ")}
+                            </Box>
+                          )}
                       </>
                     }
                   />

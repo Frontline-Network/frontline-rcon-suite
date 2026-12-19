@@ -27,13 +27,20 @@ export function mapGrid(vertical, hasSectors, showCounts, phone) {
   };
 }
 
-export default function SectorRails({ board, camera, view, players }) {
+export default function SectorRails({
+  board,
+  camera,
+  view,
+  players,
+  unavailable,
+}) {
   const theme = useTheme();
   const horizontal = board.map.orientation === "horizontal";
   const colors = Object.fromEntries(
     teams.map((team) => [team, getThemeTeamColor(theme, team)])
   );
-  const counts = players && sectorCounts(players, board.sectors);
+  const counts =
+    players && !unavailable && sectorCounts(players, board.sectors);
   const sectors = board.sectors.flatMap(({ rect, range, owner, access }, i) => {
     const span = sectorSpan(rect, horizontal, camera, view);
     if (!span) return [];
@@ -82,25 +89,34 @@ export default function SectorRails({ board, camera, view, players }) {
         // A sliver at the edge keeps its colour, never half a label or number.
         "& > div > span": {
           [horizontal
-            ? `@container (max-width: ${totals ? 55 : 30}px)`
-            : `@container (max-height: ${totals ? 41 : 18}px)`]: {
+            ? `@container (max-width: ${totals ? 27 : 30}px)`
+            : `@container (max-height: ${totals ? 26 : 18}px)`]: {
             display: "none",
           },
         },
       }}
     >
       {sectors.map(({ range, owner, access, count, position }) => {
-        const color = colors[owner] || theme.palette.warning.main;
+        const ownership = board.ready && board.mode === "warfare";
+        const color = ownership
+          ? colors[owner] || theme.palette.warning.main
+          : theme.palette.text.secondary;
         const permitted =
           access === "both"
             ? board.t.both
             : access && board.map[access].toUpperCase();
         const label = totals
-          ? `${board.t.plotted} ${range} · ${teams
-              .map((side) => board.map[side].toUpperCase() + " " + count[side])
-              .join(" · ")}`
+          ? unavailable
+            ? range + " · " + unavailable
+            : `${board.t.plotted} ${range} · ${teams
+                .map(
+                  (side) => board.map[side].toUpperCase() + " " + count[side]
+                )
+                .join(" · ")}`
           : permitted
           ? range + " · " + board.t.access + " " + permitted
+          : !ownership
+          ? range
           : range +
             " · " +
             (owner ? board.map[owner].toUpperCase() : board.t.neutral);
@@ -142,6 +158,14 @@ export default function SectorRails({ board, camera, view, players }) {
                   display: "flex",
                   flexDirection: horizontal ? "row" : "column",
                   gap: horizontal ? "clamp(4px, 12cqw, 20px)" : 0.5,
+                  [horizontal
+                    ? "@container (max-width: 65px)"
+                    : "@container (max-height: 42px)"]: {
+                    flexDirection: "column",
+                    fontSize: 11,
+                    lineHeight: "12px",
+                    gap: 0,
+                  },
                 }}
               >
                 {teams.map((side) => (
@@ -166,7 +190,7 @@ export default function SectorRails({ board, camera, view, players }) {
                           side === "axis" ? "rotate(45deg)" : undefined,
                       }}
                     />
-                    <span data-side={side}>{count[side]}</span>
+                    <span data-side={side}>{count?.[side] ?? "–"}</span>
                   </Box>
                 ))}
               </Box>
@@ -200,7 +224,7 @@ export default function SectorRails({ board, camera, view, players }) {
   return (
     <>
       {rail(false)}
-      {counts && rail(true)}
+      {players && rail(true)}
     </>
   );
 }
