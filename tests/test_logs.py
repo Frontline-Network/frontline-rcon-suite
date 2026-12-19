@@ -579,6 +579,17 @@ def test_connect_disconnect(raw_log_line, expected):
     assert Rcon.parse_log_line(raw_log_line) == expected
 
 
+@pytest.mark.parametrize("line", [
+    "DISCONNECTED  (unknown)",
+    "DISCONNECTED  (76561198000000001) trailing text",
+    "DISCONNECTED  (0002abcdef1234567890ABCDEF123456",
+    "CONNECTED  (76561198000000001)",
+])
+def test_id_only_disconnect_requires_complete_identity(line):
+    with pytest.raises(ValueError):
+        Rcon.parse_log_line(line)
+
+
 @pytest.mark.parametrize(
     "raw_log_line, expected",
     [

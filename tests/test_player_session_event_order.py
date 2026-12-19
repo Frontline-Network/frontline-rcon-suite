@@ -12,7 +12,9 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from rcon import player_history
 from rcon import session_event_review
+from rcon.logs.recorder import LogRecorder
 from rcon.models import LogLine, PendingPlayerConnect, PendingPlayerDisconnect, PlayerID, PlayerSession, SessionEventResolution, UnidentifiedSessionEvent
+from rcon.rcon import Rcon
 from rcon.session_event_journal import SessionEventJournal
 
 
@@ -44,6 +46,34 @@ def database(monkeypatch):
 def sessions(engine):
     with Session(engine) as session:
         return list(session.scalars(select(PlayerSession).order_by(PlayerSession.id)))
+
+
+def test_id_only_disconnect_links_existing_player_without_creating_another(database, monkeypatch):
+    known = "76561198000000001"
+    unknown = "0002abcdef1234567890abcdef123456"
+    monkeypatch.setattr(player_history, "get_server_number", lambda: "1")
+    monkeypatch.setenv("SERVER_NUMBER", "1")
+    with Session(database) as session:
+        session.add(PlayerID(player_id=known))
+        session.commit()
+    player_history.save_start_player_session(known, 1700000000, server_number=1)
+    player_history.save_start_player_session("fake-console-id", 1700000000, server_number=1)
+    logs = Rcon.parse_logs([
+        f"[1 sec (1700000051)] DISCONNECTED  ({unknown})",
+        f"[2 sec (1700000050)] DISCONNECTED  ({known})",
+    ])["logs"]
+    for log in logs:
+        player_history.save_end_player_session(log["player_id_1"], log["timestamp_ms"] / 1000)
+
+    with Session(database) as session:
+        players = LogRecorder()._collect_player_ids(session, logs)
+        assert players[known].player_id == known
+        assert players[unknown] is None
+        assert session.scalar(select(PlayerID).where(PlayerID.player_id == unknown)) is None
+        assert session.scalar(select(PendingPlayerDisconnect.player_id)) == unknown
+    matched, other = sessions(database)
+    assert matched.end_event_us == 1_700_000_050 * 1_000_000
+    assert other.end is None
 
 
 def test_equal_connect_times_on_different_servers_are_distinct(database):
