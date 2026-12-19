@@ -60,7 +60,7 @@ def round_summary(state, history, round_start, game):
 
     layer = state.get("current_map") or {}
     map_id = str((layer.get("map") or {}).get("id", "")).lower()
-    if round_start is None or not map_id:
+    if not map_id:
         return None
     mode = round_mode(state, map_id)
     if not mode:
@@ -72,6 +72,14 @@ def round_summary(state, history, round_start, game):
     if map_id == "lakebalaton" and mode.value == "skirmish":
         from rcon.live_map.projections import BALATON_WIDTHS
         area = {**area, "width_m": BALATON_WIDTHS["lakebalaton-skirmish"] / 100}
+    # Layer geometry is independent of the recorder's round confirmation.
+    # Never carry a previous round's score, timer or layout into the new one.
+    geometry = {
+        "area": area, "mode": mode.value,
+        "mode_hqs": mode_hqs(map_id, mode, layer["id"]),
+    }
+    if round_start is None:
+        return {**geometry, "scores": None, "remaining": None, "configured": []}
     remaining = state.get("time_remaining")
     if hasattr(remaining, "total_seconds"):
         remaining = int(remaining.total_seconds())
@@ -82,8 +90,7 @@ def round_summary(state, history, round_start, game):
                        and not n.strip().isdigit() for n in names)):
         names = []
     return {
-        "area": area, "mode": mode.value, "scores": round_scores(state, mode),
-        "mode_hqs": mode_hqs(map_id, mode, layer["id"]),
+        **geometry, "scores": round_scores(state, mode),
         "remaining": remaining if type(remaining) is int and remaining >= 0 else None,
         "configured": names,
     }
