@@ -85,6 +85,26 @@ Incident-Schwelle und 0,70 als lokale Review-Schwelle; ein harter Regeltreffer
 überspringt die Risikoschwelle. Die produktive Freigabe dieser Quellen setzt im
 repräsentativen Eval mindestens 95 % Präzision bei Risiko >= 0,90 voraus.
 
+## Automatische Antworten an meldende Spieler
+
+1. Speichere unter **Aktionen** die vier Originaltexte für Eingang, Bearbeitung,
+   Abschluss und Ablehnung. Sie gelten für die gesamte Installation.
+2. Öffne **Report-Nachrichten übersetzen**. Prüfe für den jeweiligen Spielserver
+   auch die drei Rückfragen zu `!admin` und die Bestätigungen für Kicks und
+   Cheatprüfungen. In beiden Bestätigungen muss `{target_name}` erhalten bleiben.
+3. Aktiviere unter **Spielersprachen und Übersetzungen** die Sprachwahl pro
+   Spieler. Sie gilt auch für die [anderen unterstützten Module](operations/player-languages.md).
+
+In HLL und HLL-V erhält der Melder die Antwort in seiner bevorzugten Sprache.
+Fehlt die Übersetzung, verwendet der Bot Englisch, sofern verfügbar, sonst den
+Originaltext. Für eigene Originaltexte hinterlegst du die Übersetzungen selbst.
+Wenn du einen Originaltext änderst, musst du seine Übersetzungen erneut prüfen
+und speichern. Die Sprache des Discord-Kanals bleibt davon unabhängig.
+
+Bei ausgeschalteter Sprachwahl gelten die bisherigen Texte und für die beiden
+Bestätigungen die Spracheinstellung von Report-Admin. Private Voice-Fälle
+behalten ihren eigenen Ablauf.
+
 ## Einzelne Spielernachrichten übersetzen
 
 Die Übersetzung ist standardmäßig ausgeschaltet. Der zentrale Dienst muss

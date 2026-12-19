@@ -1,7 +1,7 @@
 # Recipient language profiles and templates
 
-The first phase routes moderation messages/reasons, Automods and Autobalancer
-feedback by recipient. It adds no machine-translation request to an RCON action.
+Language routing covers moderation messages and reasons, Automods, Autobalancer
+feedback and automatic report replies. It adds no machine-translation request to an RCON action.
 The interface is at `/settings/player-languages`, also linked from Templates.
 
 The translation workspace shows localized rule and message names instead of
@@ -70,6 +70,24 @@ before the existing game command; uncertain outcomes are recorded without
 replaying it. The additional audit retains original text, delivered text,
 language, template key and confirmed/rejected/uncertain outcome. Its profile view
 loads only when opened, capped at ten records.
+
+## Discord Report Bot
+
+On HLL and HLL-V, save the four original status messages in the bot settings
+first. These originals are shared across the installation. Open **Translate
+report messages** to review each game server's translations in the **Discord
+Report Bot** group. The nine templates cover receipt, claim, resolution,
+dismissal, three chat prompts and the kick and cheat-review confirmations.
+Both confirmations require the `{target_name}` placeholder.
+
+Enable player language routing for the server after reviewing the templates.
+Replies follow the reporting player's preference. Custom originals have no
+stock translations. Changing an original flags saved translations for review
+and stops their use until saved again. With routing off, the existing status
+texts, chat prompts and Report Admin acknowledgement setting apply.
+
+The admin channel keeps the bot's language. Private voice cases retain their
+own delivery flow. Sanction reasons and free-form admin replies are separate.
 
 ## Installation and validation
 

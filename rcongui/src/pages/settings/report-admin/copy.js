@@ -1,6 +1,6 @@
 export const copy = {
   fr: {
-    receiptLanguage: "Langue de l’accusé de réception", receiptLanguageHelp: "Concerne les confirmations envoyées au joueur ayant effectué le signalement. Les motifs d’expulsion personnalisés ne sont pas modifiés.",
+    receiptLanguage: "Langue de l’accusé de réception", receiptLanguageHelp: "Cette langue s’applique si la langue du destinataire est désactivée. Sinon, le joueur reçoit la confirmation dans sa langue si elle est disponible. Les motifs d’expulsion personnalisés restent inchangés.",
     title: "Administration des signalements – communication, teamkills et triche",
     info: "Automatisation des signalements propre au serveur, avec interprétation facultative du motif complet par IA. Enregistrez ici séparément ; configurez le fournisseur d’IA ci-dessous. Les autres plaintes restent manuelles. Les votes de commandement ont été supprimés.",
     reasonMode: "Interprétation du motif du signalement", aiReason: "IA – interpréter le signalement complet", rulesReason: "Règles de mots-clés existantes (sans IA)",
@@ -19,7 +19,7 @@ export const copy = {
     save: "Enregistrer les règles de signalement", saved: "Enregistré", loading: "Chargement…", permission: "Vous n’avez pas l’autorisation de modifier cette configuration."
   },
   de: {
-    receiptLanguage: "Sprache der Eingangsbestätigung", receiptLanguageHelp: "Gilt für Bestätigungen an den meldenden Spieler. Individuelle Kick-Gründe bleiben unverändert.",
+    receiptLanguage: "Sprache der Eingangsbestätigung", receiptLanguageHelp: "Diese Einstellung gilt bei ausgeschalteter Sprachwahl pro Spieler. Bei aktiver Sprachwahl erhält der Melder die Bestätigung nach Möglichkeit in seiner Sprache. Eigene Kick-Gründe bleiben unverändert.",
     title: "Report-Admin – Kommunikation, Teamkills & Cheatprüfung",
     info: "Serverbezogene Report-Automatik mit wählbarer KI-Einordnung des vollständigen Meldegrunds. Hier separat speichern; die KI-Anbindung wird darunter eingerichtet. Andere Beschwerden bleiben manuell. Führungsabstimmungen wurden eingestellt.",
     reasonMode: "Einordnung des Meldegrunds",
@@ -61,7 +61,7 @@ export const copy = {
     permission: "Keine Berechtigung zur Konfiguration.",
   },
   en: {
-    receiptLanguage: "Acknowledgement language", receiptLanguageHelp: "Applies to confirmations sent to the reporting player. Custom kick reasons are unchanged.",
+    receiptLanguage: "Acknowledgement language", receiptLanguageHelp: "This setting applies when player language routing is off. When enabled, the reporter receives the confirmation in their preferred language if available. Custom kick reasons stay unchanged.",
     title: "Report admin – communication, teamkills & cheat review",
     info: "Server-specific report automation with optional AI interpretation of the entire complaint. Save separately here; configure the AI provider below. Other complaints remain manual. Leadership voting has been retired.",
     reasonMode: "Report reason interpretation",

@@ -7,6 +7,7 @@ export function templateLabel(template, t) {
     return `${tr(`modules.${module}`)} · ${tr(`actions.${action}`)}`;
   }
   if (area === 'autobalancer') return tr(`balanceLabels.${module}`);
+  if (area === 'reports') return tr(`reportLabels.${module}`);
   if (area === 'messages') return tr(`messageLabels.${module}`);
   return tr('unnamedTemplate');
 }

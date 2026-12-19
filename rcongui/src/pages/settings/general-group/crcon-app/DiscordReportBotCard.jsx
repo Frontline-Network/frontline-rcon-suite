@@ -50,6 +50,9 @@ import {
   WarningAmber as WarningIcon,
 } from "@mui/icons-material";
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router-dom";
+import { useAuth } from "@/hooks/useAuth";
+import { allowed } from "@/features/player-language/api";
 import { toast } from "react-toastify";
 import { useGlobalStore } from "@/stores/global-state";
 import { discordRequest } from "@/utils/fetchUtils";
@@ -203,6 +206,7 @@ const TechnicalDetails = ({ error, status, t }) => {
 
 export default function DiscordReportBotCard() {
   const { t, i18n } = useTranslation();
+  const { permissions } = useAuth();
   const theme = useTheme();
   const compact = useMediaQuery(theme.breakpoints.down("sm"));
   const phone = useAuroraPhone();
@@ -650,6 +654,7 @@ export default function DiscordReportBotCard() {
       <TextField
         select
         label={t("settings.discordReports.language")}
+        helperText={t("playerLanguages.reportChannelHint")}
         value={config.language || "de"}
         onChange={(event) =>
           setConfig({ ...config, language: event.target.value })
@@ -696,6 +701,22 @@ export default function DiscordReportBotCard() {
         title={t("settings.discordReports.sectionTemplates")}
         help={t("settings.discordReports.sectionTemplatesHelp")}
       />
+      <Stack alignItems="flex-start" spacing={0.5}>
+        <Typography variant="body2" color="text.secondary">
+          {t("playerLanguages.reportTranslationHint")}
+        </Typography>
+        {allowed(permissions, "can_view_message_templates") && (
+          <Button
+            component={Link}
+            to="/settings/player-languages?template=reports.received"
+            target="_blank"
+            rel="noopener noreferrer"
+            size="small"
+          >
+            {t("playerLanguages.translateReports")}
+          </Button>
+        )}
+      </Stack>
       <Box
         sx={{
           display: "grid",

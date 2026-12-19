@@ -31,6 +31,7 @@ from rcon.admin_incidents import (
     reserve_incident_action,
 )
 from rcon.incident_notifications import notify_incident_reporter, player_status_text
+from rcon.report_messages import DEFAULT_REPORTER_TEMPLATES
 from rcon.message_templates import get_message_templates
 from rcon.models import AdminIncidentDiscordDelivery, enter_session
 from rcon.moderation import (
@@ -75,12 +76,6 @@ from .models import (
 # until they are deliberately added to this CRCON-side contract and its tests.
 ALL_ACTIONS = set(DISCORD_GAME_ACTIONS)
 DESTRUCTIVE_ACTIONS = {"perma_ban", "blacklist", "disband_squad"}
-DEFAULT_REPORTER_TEMPLATES = {
-    "received": "Dein Admin-Report ist eingegangen.",
-    "claimed": "Dein Admin-Report wird jetzt bearbeitet.",
-    "resolved": "Dein Admin-Report wurde abgeschlossen.",
-    "dismissed": "Dein Admin-Report wurde abgelehnt.",
-}
 DEFAULT_AI_CONFIG = {
     "reports_enabled": False,
     "chat_enabled": False,
@@ -1496,7 +1491,7 @@ def transition_incident(request):
                 notify_incident_reporter(
                     views.rcon_api,
                     result,
-                    message=player_status_text(result, "claimed" if template_key == "claimed" else "closed", template),
+                    message=player_status_text(result, template_key, template),
                     by=actor_name,
                     save_message=True,
                 )
@@ -1611,7 +1606,7 @@ def execute_action(request, preparation_id):
                                 notify_incident_reporter(
                                     views.rcon_api,
                                     updated,
-                                    message=template,
+                                    message=player_status_text(updated, "resolved", template),
                                     by=actor_name,
                                     save_message=True,
                                 )

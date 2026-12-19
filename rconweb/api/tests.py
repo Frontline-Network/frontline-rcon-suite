@@ -1991,8 +1991,16 @@ class DiscordActionTemplateTests(TestCase):
     @patch("api.discord_integration.mutate_incident")
     @patch("api.discord_integration._validate_binding")
     @patch("api.discord_integration._authorized_integration")
+    @patch("api.views.rcon_api")
+    @patch("rcon.player_messages.routing_enabled", return_value=True)
+    @patch("rcon.player_messages.enter_session")
+    @patch("rcon.player_messages.preferred_language", return_value="fr")
     def test_transition_persists_datetime_result_as_idempotency_receipt(
         self,
+        preferred_language,
+        translations,
+        _routing_enabled,
+        rcon_api,
         authorized,
         validate_binding,
         mutate_incident,
@@ -2001,7 +2009,8 @@ class DiscordActionTemplateTests(TestCase):
     ):
         from api.models import DiscordInteractionReceipt
 
-        authorized.return_value = (SimpleNamespace(reporter_templates={}), None)
+        translations.return_value.__enter__.return_value.get.return_value = None
+        authorized.return_value = (SimpleNamespace(reporter_templates={}, language="de"), None)
         get_incident.return_value = {
             "id": "22222222-2222-2222-2222-222222222222",
             "server_number": 1,
@@ -2011,7 +2020,7 @@ class DiscordActionTemplateTests(TestCase):
             "status": "resolved",
             "revision": 2,
             "updated_at": timezone.now(),
-            "reporter_id": None,
+            "reporter_id": "reporter",
         }
         response = self.client.post(
             "/api/discord/v1/incidents/transition",
@@ -2040,6 +2049,10 @@ class DiscordActionTemplateTests(TestCase):
         )
         self.assertIsInstance(receipt.result["updated_at"], str)
         self.assertEqual(receipt.result["status"], "resolved")
+        preferred_language.assert_called_once_with("reporter")
+        rcon_api.message_player.assert_called_once()
+        self.assertEqual(rcon_api.message_player.call_args.kwargs["player_id"], "reporter")
+        self.assertEqual(rcon_api.message_player.call_args.kwargs["message"], "Ton signalement a été traité.")
         validate_binding.assert_called_once()
 
     @patch("api.discord_integration.mutate_incident")
