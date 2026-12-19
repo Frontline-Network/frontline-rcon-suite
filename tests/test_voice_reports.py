@@ -44,6 +44,130 @@ def snapshot(database, iid):
         ).payload
 
 
+@pytest.fixture
+def reporter_pilot(pilot, monkeypatch):
+    monkeypatch.delenv("FRONTLINE_VOICE_LIVE_KICK_SERVERS")
+    monkeypatch.setenv("FRONTLINE_VOICE_REPORTER_KICK_SERVERS", "1")
+    assert voice_reports.live_kicks_enabled(1)
+    assert not voice_reports.live_kicks_enabled(2)
+    return pilot
+
+
+@pytest.mark.parametrize(
+    "reply", ["ok", "still", "timeout", "channel_change", "disabled"]
+)
+def test_reporter_confirmation_after_ai(reporter_pilot, reply, monkeypatch):
+    from tests.test_report_reason import complete, decision
+
+    scenario, advance = reporter_pilot
+    database, players, ctx = scenario
+    service.configure(
+        1,
+        service.Config(
+            enabled=True,
+            mode="active",
+            reason_mode="ai",
+            communication_squad_members=True,
+        ),
+    )
+    api = transport()
+    iid = report(scenario, "!admin BattlefieldHero redet nicht", reporter_id="member")[
+        "id"
+    ]
+    complete(scenario, iid, decision(excerpt="redet nicht"))
+    service.tick(api, 1)
+    with database() as sess:
+        case = sess.scalar(
+            select(AdminIncidentEvent.id).where(
+                AdminIncidentEvent.incident_id == iid,
+                AdminIncidentEvent.event_type == "report_admin",
+            )
+        )
+
+    def chat(text, pid="member", age=0):
+        return voice_reports.handle_chat(
+            api,
+            {
+                "player_id_1": pid,
+                "sub_content": text,
+                "timestamp_ms": (database.clock.now - age) * 1000,
+            },
+            1,
+        )
+
+    service.tick(api, 1)
+    assert api.message_player.call_args.args[0] == "target"
+    advance(59)
+    assert chat(f"!voice {case} still")
+    service.tick(api, 1)
+    assert snapshot(database, iid)["voice"]["phase"] == "notice_sent"
+    advance(1)
+    service.tick(api, 1)
+    recipient, body = api.message_player.call_args.args
+    assert recipient == "member"
+    assert (
+        f"!voice {case} ok" in body
+        and f"!voice {case} still" in body
+        and "Kick" in body
+    )
+    assert not chat("Nein")
+    assert not chat("no")
+    assert chat("!voice nein")
+    assert chat(f"!voice {case} still", pid="v0")
+    assert chat(f"!voice {case + 1} still")
+    assert chat(f"!voice {case} still", age=1)
+    assert not voice_reports.answer(1, iid, "member", False, ctx)
+    service.tick(api, 1)
+    assert f"!voice {case} still" in api.message_player.call_args.args[1]
+    assert snapshot(database, iid)["voice"]["phase"] == "awaiting_answer"
+    api.kick.assert_not_called()
+    if reply == "timeout":
+        advance(120)
+    assert chat(f"!voice {case} {'ok' if reply == 'ok' else 'still'}")
+    if reply == "channel_change":
+        players[1]["unit_name"] = "Bravo"
+    if reply == "disabled":
+        monkeypatch.delenv("FRONTLINE_VOICE_REPORTER_KICK_SERVERS")
+    service.tick(api, 1)
+    assert chat(f"!voice {case} still")
+    service.tick(api, 1)
+    state = snapshot(database, iid)
+    assert state["status"] == {"ok": "resolved", "still": "kicked"}.get(reply, "manual")
+    assert api.kick.call_count == int(reply == "still")
+    if reply == "still":
+        assert state["voice"]["answered_by"] == "member"
+        assert api.kick.call_args.args[0] == "target"
+
+
+def test_no_replacement_witness_for_reporter_outside_channel(reporter_pilot):
+    scenario, advance = reporter_pilot
+    database, players, _ = scenario
+    players[1]["unit_name"] = "Bravo"
+    iid = report(scenario, "!admin BattlefieldHero no comms", reporter_id="member")[
+        "id"
+    ]
+    api = transport()
+    service.tick(api, 1)
+    advance(60)
+    service.tick(api, 1)
+    assert snapshot(database, iid)["status"] == "manual"
+    assert all(call.args[0] == "member" for call in api.message_player.call_args_list)
+    api.kick.assert_not_called()
+
+
+def test_preexisting_direct_case_cannot_bypass_reporter_check(pilot, monkeypatch):
+    scenario, _ = pilot
+    database, _, _ = scenario
+    monkeypatch.delenv("FRONTLINE_VOICE_REPORT_SERVERS")
+    iid = report(scenario, reporter_id="member")["id"]
+    assert snapshot(database, iid)["status"] == "queued"
+    monkeypatch.setenv("FRONTLINE_VOICE_REPORTER_KICK_SERVERS", "1")
+    api = transport()
+    service.tick(api, 1)
+    assert snapshot(database, iid)["status"] == "manual"
+    api.kick.assert_not_called()
+
+
 @pytest.mark.parametrize("working", [True, False])
 def test_first_report_needs_later_same_channel_confirmation(pilot, working):
     setup, advance = pilot
@@ -905,11 +1029,16 @@ def test_delayed_old_log_never_answers_next_serialised_question(pilot):
     assert snapshot(database, second)["voice"]["phase"] == "resolved"
 
 
-def test_linked_discord_reporter_only_gets_buttons_as_the_question(pilot):
+@pytest.mark.parametrize("strict", [True, False])
+def test_linked_discord_reporter_only_gets_buttons_as_the_question(
+    pilot, strict, monkeypatch
+):
     from tests.test_report_reason import decision, complete
     from rcon import admin_incidents
 
     setup, advance = pilot
+    if strict:
+        monkeypatch.setenv("FRONTLINE_VOICE_REPORTER_KICK_SERVERS", "1")
     database, players, ctx = setup
     next(p for p in players if p["player_id"] == "member")[
         "platform"
@@ -956,3 +1085,8 @@ def test_linked_discord_reporter_only_gets_buttons_as_the_question(pilot):
         api.message_player.call_args.args[0] == "member"
         and "!voice" not in api.message_player.call_args.args[1]
     )
+    if strict:
+        assert not voice_reports.answer(1, iid, "v0", False, ctx)
+        assert voice_reports.answer(1, iid, "member", False, ctx)
+        service.tick(api, 1)
+        api.kick.assert_called_once()

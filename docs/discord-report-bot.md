@@ -158,10 +158,33 @@ erneuten Zustellung vor; CRCON und Mobile Admin bleiben funktionsfähig.
 
 ## Antworten auf Voice-Rückfragen im Spiel
 
-Auf die Frage, ob der Spieler inzwischen im Voice antwortet, genügt das
+Im normalen Rückfrageverfahren genügt auf die Frage, ob der Spieler inzwischen im Voice antwortet, das
 angezeigte **Ja/Nein** beziehungsweise **Yes/No**. Die bisherigen Kurzbefehle
 wie `!voice ja`, `!voice nein`, `!voice yes` und `!voice no` sowie die alten
 Antworten mit Fallnummer bleiben kompatibel.
+
+### Bestätigung ausschließlich durch den Melder
+
+Für diesen Modus trägt der Betreiber die Servernummer in
+`FRONTLINE_VOICE_REPORT_SERVERS` und `FRONTLINE_VOICE_REPORTER_KICK_SERVERS` ein.
+Er entfernt sie aus `FRONTLINE_VOICE_LIVE_KICK_SERVERS`. Das gilt für die
+Spielüberwachung und bei aktivierten Discord-Spielermeldungen auch für die
+zuständige API. Der zweite Schalter erlaubt **echte Kicks** bei aktiver
+Kommunikationsregel im Live-Modus. Der Testmodus bleibt eine Simulation.
+
+Der Bot bittet den gemeldeten Spieler privat um eine Antwort im Squad- oder
+Führungsfunk. Frühestens 60 Sekunden nach bestätigtem Versand fragt er den
+ursprünglichen Melder, ob der Spieler jetzt antwortet. Der Melder hat 120 Sekunden Zeit.
+Bei einer Meldung im Spiel zeigt der Bot beide Befehle mit der passenden Fallnummer an.
+
+* `!voice 123 ok` schließt Fall 123 ohne Kick ab.
+* `!voice 123 still` bestätigt für Fall 123, dass der Spieler weiterhin schweigt.
+  Vor dem Kick prüft der Bot erneut Runde, Rollen, Sprachkanal und Sitzungen.
+
+Ein einzelnes „Nein“, ein Kurzbefehl ohne Fallnummer oder die Antwort eines
+anderen Spielers löst keinen Kick aus. Bei Discord-Meldungen antwortet der
+verknüpfte Melder über die Schaltflächen des Falls. Bei fehlender Antwort,
+fehlgeschlagener Zustellung oder unklarer Zuordnung prüfen Admins den Fall.
 
 Ist der Zielspieler unklar, antwortet der Melder nur mit dessen genauem
 Spielernamen. Dafür muss genau eine Zielklärung für diesen Melder offen sein;

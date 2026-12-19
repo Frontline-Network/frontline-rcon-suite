@@ -554,6 +554,10 @@ def invalid_reason(sess, event, context, now):
         )
     if p.get("voice") and not voice_reports.enabled(i.server_number):
         return "Voice pilot disabled"
+    if p["rule"] == "communication" and (
+        problem := voice_reports.reporter_problem(sess, event)
+    ):
+        return problem
     max_age = voice_reports.max_age(p) if p.get("voice") else (evidence_rules.CASE_TTL if p["rule"] == "teamkills" else MAX_REPORT_AGE)
     if not 0 <= now - p["report_time"] <= max_age:
         return "Report abgelaufen / Report expired"

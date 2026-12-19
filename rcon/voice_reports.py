@@ -37,8 +37,15 @@ def enabled(server):
     return _listed(server, "FRONTLINE_VOICE_REPORT_SERVERS")
 
 
+def reporter_only(server):
+    """Opt in to live confirmation by the original reporter, never a substitute."""
+    return _listed(server, "FRONTLINE_VOICE_REPORTER_KICK_SERVERS")
+
+
 def live_kicks_enabled(server):
-    return enabled(server) and _listed(server, "FRONTLINE_VOICE_LIVE_KICK_SERVERS")
+    return enabled(server) and (
+        reporter_only(server) or _listed(server, "FRONTLINE_VOICE_LIVE_KICK_SERVERS")
+    )
 
 
 def discord_intake(incident, context):
@@ -363,12 +370,14 @@ def _channel(witness, target):
 
 def begin(sess, event, players, now):
     i, p = event.incident, event.payload
+    strict = reporter_only(i.server_number)
     sess.flush()
     event.payload = {
         **p,
         "mode": p["mode"] if live_kicks_enabled(i.server_number) else "dry_run",
         "voice": {
             "phase": "notice_pending",
+            "reporter_only": strict,
             "reporter_language": _reporter_language(sess, i, players),
         },
     }
@@ -411,6 +420,8 @@ def begin(sess, event, players, now):
     candidates = []
     for player in players:
         pid = str(player.get("player_id") or "")
+        if strict and pid != i.reporter_id:
+            continue
         channel = _channel(player, p["target"]["seat"])
         if not channel or not pid or pid == p["target_id"]:
             continue
@@ -445,6 +456,15 @@ def begin(sess, event, players, now):
             channel = witness_channel
             witness_route = route
             break
+    if strict and not witness_id:
+        _final(
+            sess,
+            event,
+            "manual",
+            "manual",
+            "Original reporter unavailable in the affected voice channel",
+        )
+        return
     _replace(
         event,
         witness_id=witness_id,
@@ -464,6 +484,47 @@ def begin(sess, event, players, now):
         from rcon.voice_live_test import bind
 
         bind(sess, event, now)
+
+
+def reporter_problem(sess, event):
+    """Check policy again at reservation and dispatch, including pre-switch cases."""
+    i, p = event.incident, event.payload
+    v = p.get("voice") or {}
+    if not (reporter_only(i.server_number) or v.get("reporter_only")):
+        return None
+    if not (
+        v.get("reporter_only")
+        and reporter_only(i.server_number)
+        and i.reporter_id
+        and i.reporter_id != p.get("target_id")
+        and v.get("witness_id") == i.reporter_id
+        and p.get("reporter_session") is not None
+        and v.get("witness_session") == p.get("reporter_session")
+        and v.get("witness_route") == ("pc" if i.source == "chat" else "discord")
+        and not v.get("external")
+    ):
+        return "Original reporter confirmation required"
+    if v["witness_route"] == "discord":
+        from rcon.voice_language import linked_discord_id
+
+        original = (i.reporter_context or {}).get("voice_discord_id")
+        if not original or linked_discord_id(sess, i.reporter_id) != str(original):
+            return "Original reporter Discord account unavailable"
+    if p["status"] in {"queued", "waiting", "sending"} and not (
+        v.get("phase") == "kick_ready"
+        and v.get("answer") == "still_silent"
+        and v.get("answered_by") == i.reporter_id
+        and v.get("notice_sent_at")
+        and v.get("question_at")
+        and v.get("answer_at")
+        and v.get("deadline")
+        and v["notice_sent_at"] + 60
+        <= v["question_at"]
+        <= v["answer_at"]
+        < v["deadline"]
+    ):
+        return "Missing explicit follow-up from the original reporter"
+    return None
 
 
 def witness_problem(sess, event, players, now):
@@ -529,6 +590,14 @@ def _pc_slot(sess, event, now):
     return ready
 
 
+def _numbered_hint(sess, locale, case):
+    from rcon.voice_language import render
+
+    yes = render(sess, "fixed", locale)
+    no = render(sess, "still_silent", locale)
+    return f"Chat (120 s)\n{yes} → !voice {case} ok\n{no} (Kick) → !voice {case} still"
+
+
 def advance(api, server, event_id, context):
     from rcon.voice_language import preferred_language, render
     from rcon.voice_player_delivery import queue_update
@@ -583,7 +652,7 @@ def advance(api, server, event_id, context):
                     sess, event, "manual", "manual", "No verified participant available"
                 )
                 return
-            if v.get("witness_route") == "pc":
+            if v.get("witness_route") == "pc" and not v.get("reporter_only"):
                 ready = _pc_slot(sess, event, now)
                 if ready is None or ready > v["notice_sent_at"] + 240:
                     _final(
@@ -649,7 +718,10 @@ def advance(api, server, event_id, context):
             body = render(
                 sess, key, locale, target=p["target_name"], case=str(event.id)
             )
-            if sending == "question_sending":
+            if sending == "question_sending" and v.get("reporter_only"):
+                body += "\n" + _numbered_hint(sess, locale, event.id)
+                _replace(event, reply_language=locale)
+            elif sending == "question_sending":
                 hint = render(sess, "pc_reply", locale, case=str(event.id))
                 if locale == "en":
                     # Keep the English prompt concise while retaining the reply
@@ -788,6 +860,12 @@ def _answer(
             or not v["question_at"] <= stamp <= now < v["deadline"]
         ):
             return False
+        if v.get("reporter_only") and (
+            case is None
+            or str(player_id) != event.incident.reporter_id
+            or v.get("witness_route") != ("pc" if by_event else "discord")
+        ):
+            return False
         if reason := admin.invalid_reason(sess, event, context, now):
             _final(sess, event, "manual", "manual", reason)
             return False
@@ -795,7 +873,12 @@ def _answer(
             from rcon.voice_live_test import keep_or_simulate
 
             keep_or_simulate(sess, event, now)
-        _replace(event, answer_at=now, answer="working" if working else "still_silent")
+        _replace(
+            event,
+            answer_at=now,
+            answered_by=str(player_id),
+            answer="working" if working else "still_silent",
+        )
         if working:
             _final(
                 sess,
@@ -908,6 +991,8 @@ def handle_chat(api, log, server):
     if _clarify_chat(api, log, server, text):
         return True
     if word in _BARE:
+        if reporter_only(server):
+            return False
         from rcon.leadership_vote.domain import event_time
 
         stamp = event_time(log)
@@ -941,6 +1026,9 @@ def handle_chat(api, log, server):
         return False
     short = re.fullmatch(r"!voice\s+(ja|nein|yes|no|oui|non|tak|nie|nee)", text, re.I)
     if short:
+        if reporter_only(server):
+            _command_hint(server, log)
+            return True
         from rcon.leadership_vote.domain import event_time
 
         stamp = event_time(log)
@@ -1062,13 +1150,16 @@ def flush_messages(api, server):
             ):
                 job.payload = {**p, "status": "expired"}
                 return
-        msg = render(
-            sess,
-            p["key"],
-            p["locale"],
-            target=case.incident.target_name or "",
-            case=str(case.id),
-        )
+        if p["key"] == "pc_reply" and case.payload["voice"].get("reporter_only"):
+            msg = _numbered_hint(sess, p["locale"], case.id)
+        else:
+            msg = render(
+                sess,
+                p["key"],
+                p["locale"],
+                target=case.incident.target_name or "",
+                case=str(case.id),
+            )
         if p["key"] == "clarify":
             msg += "\n" + render(sess, "pc_clarify", p["locale"], case=str(case.id))
         job_id, recipient = job.id, p["recipient"]
