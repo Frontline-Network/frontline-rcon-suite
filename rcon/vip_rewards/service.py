@@ -18,6 +18,7 @@ from rcon.user_config.vip_rewards import VipRewardsUserConfig
 from rcon.utils import get_server_number
 from rcon.vip_rewards.engine import RELEASE_SECONDS, Engine, budget, gate
 from rcon.vip_rewards.locking import lock, switch_state_lock, vip_lock
+from rcon.vip_rewards.melee import RESULT_SLOT, progress_text, result_text
 
 logger = logging.getLogger(__name__)
 NOTICE_MAX_ATTEMPTS = 3
@@ -303,6 +304,13 @@ def tick(rcon):
             for event in events:
                 if event.preview == cfg.dry_run:
                     engine.event(event.payload, now)
+                    feedback = engine.melee_notices.get(event.key)
+                    if feedback and feedback["reason"]:
+                        # Journal the progress in event order, never as payable VIP.
+                        engine.claims.append(dict(
+                            player_id=feedback["player_id"], rule="melee", trigger=event.key,
+                            occurred=now, hours=0, limit=0, skip=feedback["reason"],
+                        ))
                 event.processed = True
             # Also detect boundaries missed while this worker/log loop was offline.
             if data.get("round_id") != round_id:
@@ -329,7 +337,7 @@ def tick(rcon):
             engine.snapshot(now, players, counts, thresholds, healthy, blocked_balances)
             row.data = data
             for claim in engine.claims:
-                session.execute(
+                grant_id = session.execute(
                     insert(VipRewardGrant)
                     .values(
                         server_number=server(),
@@ -341,12 +349,18 @@ def tick(rcon):
                         requested_seconds=claim["hours"] * 3600,
                         credited_seconds=0,
                         limit=claim["limit"],
-                        status="queued",
-                        reason="",
+                        status="skipped" if claim.get("skip") else "queued",
+                        reason=claim.get("skip", ""),
                         description="",
                     )
                     .on_conflict_do_nothing()
-                )
+                    .returning(VipRewardGrant.id)
+                ).scalar_one_or_none()
+                feedback = engine.melee_notices.get(claim["trigger"])
+                if grant_id is not None and claim["rule"] == "melee" and feedback:
+                    grant = session.get(VipRewardGrant, grant_id)
+                    message = progress_text(feedback, cfg, data["players"][grant.player_id], now)
+                    queue_reward_notice(session, grant, cfg, now, message=message)
         # Journal and progress are committed before any VIP writes.
         with enter_session() as session:
             ids = [
@@ -447,18 +461,38 @@ def reward_rule_config(config, rule):
     return getattr(config, rule, None)
 
 
-def queue_reward_notice(session, grant, cfg, now):
-    """Commit a notice atomically with the confirmed grant, never backfill legacy awards."""
+def queue_reward_notice(session, grant, cfg, now, *, message=None):
+    """Reserve one notice per grant. A melee update replaces the generic confirmation."""
     if not cfg.notify_player or grant.preview:
         return
     session.execute(
         insert(VipRewardNotice).values(
             grant_id=grant.id, server_number=grant.server_number,
-            player_id=grant.player_id, message=reward_message(cfg, grant.credited_seconds),
+            player_id=grant.player_id, message=message or reward_message(cfg, grant.credited_seconds),
             status="queued", attempts=0, created_at=now, due_at=now,
             expires_at=now + NOTICE_LIFETIME_SECONDS, updated_at=now,
         ).on_conflict_do_nothing(index_elements=["grant_id"])
     )
+
+
+def finalize_melee_notice(session, grant, notice, cfg, now):
+    # Capture the result once, after VIP delivery. Do not include later kills
+    # from the same tick or count unconfirmed writes as credited hours.
+    credited = session.execute(
+        select(VipRewardGrant.credited_seconds).where(
+            VipRewardGrant.server_number == grant.server_number,
+            VipRewardGrant.player_id == grant.player_id,
+            VipRewardGrant.preview.is_(False),
+            VipRewardGrant.status == "awarded",
+            VipRewardGrant.written_at > now - 86400,
+            VipRewardGrant.id <= grant.id,
+        )
+    ).scalars()
+    message = notice.message.replace(RESULT_SLOT, result_text(grant, cfg, sum(credited)))
+    session.execute(update(VipRewardNotice).where(
+        VipRewardNotice.grant_id == grant.id
+    ).values(message=message))
+    return message
 
 
 def deliver_reward_notice(rcon, grant_id):
@@ -489,12 +523,24 @@ def deliver_reward_notice(rcon, grant_id):
             .returning(VipRewardNotice.player_id, VipRewardNotice.message,
                        VipRewardNotice.attempts, VipRewardNotice.expires_at)
         ).one_or_none()
+        if notice is not None:
+            message = notice.message
+            if notice.attempts == 1:
+                grant = session.get(VipRewardGrant, grant_id)
+                if grant.rule == "melee" and grant.status in ("queued", "prepared"):
+                    # Preserve the reservation for the next reconciliation tick.
+                    session.execute(update(VipRewardNotice).where(
+                        VipRewardNotice.grant_id == grant_id
+                    ).values(status="queued", attempts=0, due_at=now + NOTICE_RETRY_SECONDS))
+                    return
+                if grant.rule == "melee" and RESULT_SLOT in message:
+                    message = finalize_melee_notice(session, grant, notice, cfg, now)
     if notice is None:
         return
     result = None
     try:
         with rcon.without_retries():
-            result = rcon.message_player(player_id=notice.player_id, message=notice.message)
+            result = rcon.message_player(player_id=notice.player_id, message=message)
     except Exception:
         logger.exception("VIP reward notice result is uncertain for grant %s", grant_id)
     now = time.time()

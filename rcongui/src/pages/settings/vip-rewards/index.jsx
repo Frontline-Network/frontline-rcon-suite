@@ -98,6 +98,9 @@ function getCopy() {
     expired: tr("Nachricht abgelaufen"),
   };
   const reasons = {
+    progress: tr("Nahkampfziel noch offen"),
+    opponent_cooldown: tr("Wartezeit für denselben Gegner"),
+    paused: tr("Deaktiviert oder pausiert"),
     daily_budget: tr("24-Stunden-Budget erreicht"),
     rule_limit: tr("Regellimit erreicht"),
     permanent_vip: tr("Dauerhaftes VIP"),
@@ -617,6 +620,10 @@ export default function VipRewards() {
       </Alert>
     );
   const changed = JSON.stringify(saved) !== JSON.stringify(config);
+  const meleeKills = config.melee.kills ?? 1;
+  const invalidKills =
+    !Number.isInteger(meleeKills) || meleeKills < 1 || meleeKills > 100;
+  const killsError = tr("Bitte gib für Nahkampf eine ganze Zahl von 1 bis 100 ein.");
   const toggle = (label, checked, onChange) => (
     <FormControlLabel
       label={label}
@@ -783,7 +790,7 @@ export default function VipRewards() {
                   (v) => change("pause_during_seeding", v)
                 )}
                 {toggle(
-                  tr("Spieler nach erfolgreicher Vergabe benachrichtigen"),
+                  tr("Spieler über VIP-Vergaben und Nahkampffortschritt informieren"),
                   config.notify_player,
                   (v) => change("notify_player", v)
                 )}
@@ -1062,11 +1069,33 @@ export default function VipRewards() {
                               {tr("Voraussetzungen")}
                             </Typography>
                             {key === "melee" && (
-                              <Typography color="text.secondary">
-                                {tr(
-                                  "Ein gültiger Nahkampfkill gegen einen Gegner. Der eingestellte Abstand beim selben Gegner gilt zusätzlich."
-                                )}
-                              </Typography>
+                              <Box sx={sliderBoxSx}>
+                                <TextField
+                                  fullWidth
+                                  type="number"
+                                  label={tr("Benötigte Nahkampfkills")}
+                                  value={meleeKills}
+                                  disabled={!canEdit || busy}
+                                  slotProps={{
+                                    htmlInput: { min: 1, max: 100, step: 1, inputMode: "numeric" },
+                                  }}
+                                  onChange={({ target }) =>
+                                    ruleChange(key, "kills", target.value === "" ? "" : target.valueAsNumber)
+                                  }
+                                  error={invalidKills}
+                                  helperText={invalidKills ? killsError : tr("Messer und Spaten zählen zusammen, auch über Runden hinweg. Nach jedem erreichten Ziel beginnt der Zähler wieder bei null.")}
+                                />
+                                <Slider
+                                  aria-label={tr("Benötigte Nahkampfkills")}
+                                  min={1}
+                                  max={100}
+                                  value={invalidKills ? saved.melee.kills ?? 1 : meleeKills}
+                                  getAriaValueText={String}
+                                  valueLabelDisplay="auto"
+                                  disabled={!canEdit || busy}
+                                  onChange={(_, v) => ruleChange(key, "kills", v)}
+                                />
+                              </Box>
                             )}
                             {key === "milestones" && (
                               <Typography color="text.secondary">
@@ -1551,7 +1580,9 @@ export default function VipRewards() {
                   color="text.secondary"
                   sx={{ flex: 1 }}
                 >
-                  {changed
+                  {invalidKills
+                    ? killsError
+                    : changed
                     ? tr("Ungespeicherte Änderungen")
                     : tr("Alle Änderungen gespeichert")}
                 </Typography>
@@ -1571,7 +1602,7 @@ export default function VipRewards() {
                       color: "primary.contrastText",
                       "&:hover": { bgcolor: "primary.dark" },
                     }}
-                    disabled={!canEdit || !changed || busy}
+                    disabled={!canEdit || !changed || busy || invalidKills}
                     onClick={save}
                   >
                     {busy ? tr("Speichert …") : tr("Speichern")}

@@ -87,6 +87,7 @@ class Engine:
         self.s, self.c = state, cfg
         self.melee_weapons = VIETNAM_MELEE if game == "hllv" else MELEE
         self.claims = []
+        self.melee_notices = {}
         state.setdefault("players", {})
         state.setdefault("opponents", {})
         state.setdefault("round_seconds", 0)
@@ -103,6 +104,24 @@ class Engine:
                     player["round"] = 0
             for player in state["players"].values():
                 player.pop("balance", None)
+        if state.get("melee_goal") != cfg.melee.kills:
+            for player in state["players"].values():
+                player.pop("melee_kills", None)
+            state["melee_goal"] = cfg.melee.kills
+
+    def melee_notice(self, event, count, reason=""):
+        if self.c.dry_run or not self.c.notify_player:
+            return
+        pid = event["player_id"]
+        player = self.player(pid)
+        spade = "spaten" in weapon(event["weapon"]) or "spade" in weapon(event["weapon"])
+        counter = "spade_jokes" if spade else "knife_jokes"
+        variant = player.get(counter, 0)
+        player[counter] = variant + 1
+        self.melee_notices[event["key"]] = dict(
+            player_id=pid, count=count, goal=self.c.melee.kills,
+            spade=spade, variant=variant, reason=reason,
+        )
 
     def rule_keys(self):
         keys = [
@@ -353,7 +372,14 @@ class Engine:
                 p.pop("support_highwater", None)
                 p.pop("balance", None)
             return
-        if not active or not self.eligible(pid):
+        if not self.eligible(pid):
+            return
+        if not active:
+            if (kind == "kill" and c.enabled and c.melee.enabled
+                    and event.get("victim") and event["victim"] != pid
+                    and weapon(event.get("weapon")) in self.melee_weapons
+                    and 0 <= now - ts <= 60 and event.get("config") == s["config"]):
+                self.melee_notice(event, s["players"].get(pid, {}).get("melee_kills", 0), "paused")
             return
         p = self.player(pid)
         if kind == "signup" and c.balance.enabled:
@@ -416,12 +442,19 @@ class Engine:
                 ts - s["opponents"].get(pair, float("-inf"))
                 < c.opponent_cooldown_minutes * 60
             ):
+                if c.melee.enabled and w in self.melee_weapons:
+                    self.melee_notice(event, p.get("melee_kills", 0), "opponent_cooldown")
                 return
             s["opponents"][pair] = ts
             if c.melee.enabled and w in self.melee_weapons:
-                self.claim(
-                    pid, "melee", event["key"], c.melee.hours, now, c.melee.limit
-                )
+                count = p.get("melee_kills", 0) + 1
+                reached = count >= c.melee.kills
+                p["melee_kills"] = 0 if reached else count
+                self.melee_notice(event, count, "" if reached else "progress")
+                if reached:
+                    self.claim(
+                        pid, "melee", event["key"], c.melee.hours, now, c.melee.limit
+                    )
             day, week = periods(ts, c.timezone)
             for challenge in matching:
                 period = (

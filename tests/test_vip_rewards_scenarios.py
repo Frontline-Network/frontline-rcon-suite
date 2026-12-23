@@ -445,5 +445,7 @@ def test_full_hour_all_activity_rules_journal_and_preview(world, preview):
     else:
         alice_writes = [r for r in w.writes if r["player_id"] == alice]
         alice_messages = [r for r in w.messages if r["player_id"] == alice]
-        assert len(alice_writes) == len(alice_messages) == 6
+        assert len(alice_writes) == 6
+        assert len(alice_messages) == 7  # includes the capped melee kill
+        assert sum("Vergabelimit erreicht" in m["message"] for m in alice_messages) == 1
         assert service.expiration(w.vips[alice]["vip_expiration"]).timestamp() == START + 20 * 3600

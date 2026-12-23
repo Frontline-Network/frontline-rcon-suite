@@ -42,6 +42,8 @@ export const vipCopy = {
   "Manuell geprüft": "Manually reviewed",
   "24-Stunden-Budget erreicht": "24-hour budget reached",
   "Regellimit erreicht": "Rule limit reached",
+  "Nahkampfziel noch offen": "Melee goal in progress",
+  "Wartezeit für denselben Gegner": "Same opponent cooldown",
   "Dauerhaftes VIP": "Permanent VIP",
   "Deaktiviert oder pausiert": "Disabled or paused",
   "Frühere Vergabe prüfen": "Review earlier award",
@@ -115,8 +117,8 @@ export const vipCopy = {
   "Vorschau: keine VIP-Vergabe und keine Spielernachrichten":
     "Preview: no VIP awards or player messages",
   "Während des Seedens pausieren": "Pause during seeding",
-  "Spieler nach erfolgreicher Vergabe benachrichtigen":
-    "Notify players after a successful award",
+  "Spieler über VIP-Vergaben und Nahkampffortschritt informieren":
+    "Notify players about VIP awards and melee progress",
   "Seed-VIP-Zielzahlen müssen fünf Minuten gehalten werden. Prüfung alle 30 Sekunden. Vorschau und Livebetrieb haben getrennte Fortschritte und Budgets.":
     "Seed-VIP population targets must hold for five minutes. Checked every 30 seconds. Preview and live operation have separate progress and budgets.",
   "Maximale VIP-Tage pro Spieler je 24 Stunden":
@@ -142,8 +144,10 @@ export const vipCopy = {
   "Aktiviere diese Regel, um Voraussetzungen und Belohnung einzustellen. Gespeicherte Werte bleiben beim Ausschalten erhalten.":
     "Enable this rule to configure its requirements and reward. Disabling it preserves your settings.",
   Voraussetzungen: "Requirements",
-  "Ein gültiger Nahkampfkill gegen einen Gegner. Der eingestellte Abstand beim selben Gegner gilt zusätzlich.":
-    "A valid melee kill against an enemy. The configured same-opponent cooldown also applies.",
+  "Benötigte Nahkampfkills": "Required melee kills",
+  "Bitte gib für Nahkampf eine ganze Zahl von 1 bis 100 ein.": "Enter a whole number from 1 to 100 for melee kills.",
+  "Messer und Spaten zählen zusammen, auch über Runden hinweg. Nach jedem erreichten Ziel beginnt der Zähler wieder bei null.":
+    "Knife and shovel kills count together across rounds. The counter resets each time the goal is reached.",
   "Erreichte Spielstunden und die zugehörige Belohnung legst du unten je Stufe fest.":
     "Set the playtime threshold and reward for each milestone below.",
   "Mindestspielzeit (Minuten)": "Minimum playtime (minutes)",

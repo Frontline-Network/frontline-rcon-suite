@@ -33,6 +33,16 @@ remaining budget; excess is discarded. Completed challenges and milestones are
 consumed even if nothing can be awarded. Daily rule limits count positive grants.
 Uncertain writes reserve their budget conservatively.
 
+The melee rule has a separate `kills` setting (1–100, default 1 for existing
+servers). Knife and shovel kills against opponents share a per-player counter
+across rounds and reconnects. Changing the goal resets partial counts. Each
+completed goal consumes one cycle, even at the VIP cap. The same-opponent
+cooldown and seeding pause prevent increments. With notifications enabled, live
+players receive a private update for each melee kill, including the count,
+the confirmed 24-hour total, weekly attendance when enabled, and any reason
+the kill did not count. Intermediate entries are non-payable journal rows.
+One notice covers both progress and the result of a completed melee cycle.
+
 Only confirmed team membership at consecutive observations earns attendance time.
 This is not an AFK detector. Round attendance is measured against observed,
 unpaused round time. Daily and weekly rules use the configured time zone (default
