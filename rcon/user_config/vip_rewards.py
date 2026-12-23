@@ -19,6 +19,11 @@ class RewardRule(BaseModel):
     limit_period: Literal["rolling_day", "day", "week", "month"] = "rolling_day"
 
 
+class MeleeRule(RewardRule):
+    kills: int = Field(default=1, ge=1, le=100, strict=True)
+    limit: int = Field(default=3, ge=1, le=1000)
+
+
 class RoundRule(RewardRule):
     minutes: int = Field(default=30, ge=1)
     fraction: float = Field(default=0.7, gt=0, le=1)
@@ -132,7 +137,7 @@ class VipRewardsUserConfig(BaseUserConfig):
     status_command: str = "!rewards"
     excluded_player_ids: list[str] = Field(default_factory=list)
     opponent_cooldown_minutes: int = Field(default=30, ge=1)
-    melee: RewardRule = Field(default_factory=lambda: RewardRule(limit=3))
+    melee: MeleeRule = Field(default_factory=MeleeRule)
     round: RoundRule = Field(default_factory=RoundRule)
     weekly: WeeklyRule = Field(default_factory=WeeklyRule)
     weekly_support: WeeklySupportRule = Field(default_factory=WeeklySupportRule)

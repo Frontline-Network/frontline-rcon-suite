@@ -156,6 +156,20 @@ test("rules reveal details and weapon choices survive save and reload reset", as
     })
   ).toHaveCount(0);
   await melee.check();
+  const kills = page.getByRole("slider", { name: "Benötigte Nahkampfkills" });
+  const input = page.getByRole("spinbutton", { name: "Benötigte Nahkampfkills" });
+  const save = page.getByRole("button", { name: "Einstellungen speichern", exact: true });
+  for (const invalid of ["", "0", "101", "2.5"]) {
+    await input.fill(invalid);
+    await expect(input).toHaveAttribute("aria-invalid", "true");
+    await expect(save).toBeDisabled();
+  }
+  await input.fill("2");
+  await expect(kills).toHaveAttribute("aria-valuetext", "2");
+  await kills.press("ArrowRight");
+  await expect(input).toHaveValue("3");
+  await expect(save).toBeEnabled();
+  await expect(kills).toHaveAttribute("aria-valuetext", "3");
   await expect(
     page.getByRole("slider", {
       name: "Maximale Vergaben",
@@ -175,6 +189,7 @@ test("rules reveal details and weapon choices survive save and reload reset", as
     })
   ).toHaveCount(0);
   await melee.check();
+  await expect(kills).toHaveAttribute("aria-valuetext", "3");
   await expect(
     page.getByRole("slider", {
       name: "Maximale Vergaben",
@@ -209,6 +224,7 @@ test("rules reveal details and weapon choices survive save and reload reset", as
     .click();
   await expect(page.getByText(/Einstellungen gespeichert/)).toBeVisible();
   await expect(page.getByText("M1 GARAND", { exact: true })).toBeVisible();
+  expect((await persistedConfig(page)).melee.kills).toBe(3);
   await expect(page.getByText("MP40", { exact: true })).toBeVisible();
   await page.reload();
   await chooseRule(page, "Nahkampf");
@@ -344,6 +360,41 @@ test("excluded players and timezone are searchable selections", async ({
   await expect(page.getByText("FLN_Wolf", { exact: true })).toBeVisible();
   await page.setViewportSize({ width: 390, height: 844 });
   await expectNoHorizontalPageOverflow(page);
+});
+
+for (const [theme, preset] of [
+  ["Aurora", "wardogs"],
+  ["Vanguard", "frontline-gold"],
+]) {
+  test(`${theme} melee controls save the kill goal and award limit separately`, async ({ page }) => {
+    await page.addInitScript((preset) => {
+      localStorage.setItem("crcon.demo.appearance.admin", JSON.stringify({ preset, mode: "dark" }));
+    }, preset);
+    await openDemoPage(page, path);
+    await expect(page.locator("html")).toHaveAttribute("data-theme-preset", preset);
+    await chooseRule(page, "Nahkampf");
+    await page.getByLabel("Nahkampf aktivieren", { exact: true }).check();
+    await page.getByRole("spinbutton", { name: "Benötigte Nahkampfkills" }).fill("3");
+    await page.getByRole("slider", { name: "Maximale Vergaben", exact: true }).press("Home");
+    await page.getByRole("button", { name: "Einstellungen speichern", exact: true }).click();
+    await expect(page.getByText(/Einstellungen gespeichert/)).toBeVisible();
+    expect((await persistedConfig(page)).melee).toMatchObject({ kills: 3, limit: 1 });
+  });
+}
+
+test("mobile melee target accepts typed numbers and saves them", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openDemoPage(page, path);
+  await chooseRule(page, "Nahkampf");
+  await page.getByLabel("Nahkampf aktivieren", { exact: true }).check();
+  const input = page.getByRole("spinbutton", { name: "Benötigte Nahkampfkills" });
+  await expect(input).toHaveAttribute("inputmode", "numeric");
+  await input.fill("12");
+  await expectNoHorizontalPageOverflow(page);
+  await page.getByRole("button", { name: "Fertig", exact: true }).click();
+  await page.getByRole("button", { name: "Einstellungen speichern", exact: true }).click();
+  await expect(page.getByText(/Einstellungen gespeichert/)).toBeVisible();
+  expect((await persistedConfig(page)).melee.kills).toBe(12);
 });
 
 test("mobile rule selector and compact actions preserve unsaved values", async ({

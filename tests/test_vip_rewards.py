@@ -45,6 +45,10 @@ def event(kind="kill", **kwargs):
 
 def test_safe_defaults_and_validation():
     cfg = VipRewardsUserConfig()
+    assert cfg.melee.kills == 1
+    for bad in (0, -1, 101, 2.5, True):
+        with pytest.raises(ValidationError):
+            VipRewardsUserConfig(melee={"kills": bad})
     assert not cfg.enabled and cfg.dry_run and cfg.pause_during_seeding
     assert not any(
         getattr(cfg, k).enabled
@@ -710,6 +714,78 @@ def test_automatic_reward_notification_uses_configured_language(delivery, langua
     service.deliver_reward_notice(rcon, grant_id)
     assert read(grant_id)["status"] == "awarded"
     assert rcon.message_player.call_args.kwargs == {"player_id": "a", "message": expected}
+
+
+def test_german_melee_jokes_rotate_separately_across_restarts():
+    from rcon.vip_rewards.melee import JOKES, progress_text
+
+    cfg = config(dry_run=False, melee={"enabled": True, "kills": 3})
+    e = engine(cfg)
+    knives, spades = JOKES["de"]
+    assert len(set(knives + spades)) == len(knives) + len(spades)
+    for i, group in enumerate((knives, spades)):
+        assert len(group) >= 20
+        for n, expected in enumerate((*group, group[0])):
+            e = Engine(copy.deepcopy(e.s), cfg)
+            key = f"{i}-{n}"
+            e.event(dict(event(), key=key, victim=key, weapon=("M3 KNIFE", "FELDSPATEN")[i]), NOW + 1)
+            info = e.melee_notices[key]
+            text = progress_text(info, cfg, e.player("a"), NOW + 1)
+            assert text.splitlines()[0] == expected
+            assert f'Nahkampf {info["count"]}/3' in text
+
+
+def test_melee_progress_and_payout_in_one_batch(delivery, monkeypatch):
+    from rcon.user_config.seed_vip import SeedVIPUserConfig
+
+    service, cfg, rcon, remote, add, read = delivery
+    cfg.melee.kills, cfg.melee.hours, cfg.weekly.enabled = 3, 24, True
+    monkeypatch.setattr(service, "read_gate_state", service._test_read_gate)
+    monkeypatch.setattr(service, "observe", lambda *_: (PLAYERS, COUNTS, True))
+    monkeypatch.setattr(service.SeedVIPUserConfig, "load_from_db", lambda: SeedVIPUserConfig())
+    service.tick(rcon)
+
+    def kill(key, victim, weapon="M3 KNIFE"):
+        service.enqueue(dict(event(), time=NOW, key=key, victim=victim, weapon=weapon))
+
+    kill("1", "b")
+    kill("1", "b")
+    kill("2", "b")
+    kill("3", "c", "FELDSPATEN")
+    kill("4", "a")
+    kill("5", "d", "M1 GARAND")
+    service.tick(rcon)
+    assert not rcon.add_vip.called
+    kill("6", "d")
+    kill("7", "e")
+    kill("8", "f")
+    kill("9", "g")
+    service.tick(rcon)
+    service.tick(rcon)
+    texts = [call.kwargs["message"] for call in rcon.message_player.call_args_list]
+    assert len(texts) == 7
+    assert all(f"Nahkampf {count}/3" in text for count, text in zip([1, 1, 2, 3, 1, 2, 3], texts))
+    assert "Gleicher Gegner" in texts[1] and "Spaten" in texts[2]
+    assert len({text.splitlines()[0] for text in texts}) == 7
+    assert all("Woche 0/3 Tage" in text for text in texts)
+    assert "+24 h VIP gutgeschrieben" in texts[3]
+    assert all("24/24 h VIP" in text for text in texts[3:])
+    assert "24-h-Limit erreicht" in texts[-1]
+    assert sum("gutgeschrieben" in text for text in texts) == rcon.add_vip.call_count == 1
+
+
+def test_melee_goal_restart_pause_and_change():
+    cfg = config(dry_run=False, melee={"enabled": True, "kills": 3})
+    e = engine(cfg)
+    e.event(event(), NOW + 1)
+    e = Engine(copy.deepcopy(e.s), cfg)
+    e.event(dict(event(), key="2", victim="c", weapon="FELDSPATEN"), NOW + 2)
+    assert e.player("a")["melee_kills"] == 2 and not e.claims
+    e.event(dict(event(), key="3", victim="d", config=cfg.policy_signature(), allowed=False), NOW + 3)
+    assert e.melee_notices["3"]["reason"] == "paused"
+    assert e.player("a")["melee_kills"] == 2
+    cfg.melee.kills = 2
+    assert Engine(e.s, cfg).player("a").get("melee_kills", 0) == 0
 
 
 def test_durable_queue_tick_duplicate_and_restart(delivery, monkeypatch):
